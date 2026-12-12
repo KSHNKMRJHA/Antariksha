@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070910">
+  <meta name="description" content="An offline 3D atlas for the Solar System, nearby stars, exoplanets, galaxies, and Earth satellites, powered by local OpenSpace and JPL data.">
+  <title>Antariksha — Open Cosmic Atlas</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+    {"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <main class="experience" id="experience">
+    <div class="scene-wrap" id="sceneWrap" aria-label="Interactive three-dimensional map of selected Solar System objects">
+      <div class="scene-vignette" aria-hidden="true"></div>
+      <div class="scene-stars" aria-hidden="true"></div>
+      <div class="scene-grid" aria-hidden="true"></div>
+      <div id="sceneCanvas" class="scene-canvas"></div>
+      <div class="scene-labels" id="sceneLabels" aria-hidden="true"></div>
+      <div class="scene-load" id="sceneLoad"><span class="loading-ring"></span><span>ALIGNING THE ATLAS</span></div>
+      <div class="scene-offline" id="sceneOffline" hidden><span>✦</span><strong>3D view did not start</strong><p id="sceneOfflineMessage">Reload the page; if the problem continues, enable hardware acceleration or use a browser with WebGL support.</p></div>
+    </div>
+
+    <header class="hud-top">
+      <a class="brand" href="#" aria-label="Antariksha cosmic atlas overview"><span class="brand-symbol"><i></i></span><span><strong>antariksha</strong><small>YOUR WINDOW TO SPACE</small></span></a>
+      <div class="top-center"><span class="breadcrumbs" id="breadcrumbs">ATLAS <b>／</b> SOLAR SYSTEM</span><span class="top-live" id="dataStatus"><i></i> LOADING LOCAL PARAMETERS</span></div>
+      <div class="top-right"><button class="glass-icon" id="aboutButton" aria-label="About this map" title="About this map">i</button><button class="glass-icon fullscreen-button" id="fullscreenButton" aria-label="Enter full screen" title="Full screen">⛶</button></div>
+    </header>
+
+    <section class="hud-search" aria-label="Search the atlas">
+      <div class="search-mark">⌕</div><input id="searchInput" type="search" placeholder="Search the Solar System" aria-label="Search Solar System objects" autocomplete="off"><kbd>⌘ K</kbd><button class="search-filter" id="filterToggle" aria-label="Show object filters" title="Object filters">≡</button>
+    </section>
+
+    <aside class="filter-dock glass-panel" id="filterDock" aria-label="Filter objects by type"><div class="dock-heading"><span>OBJECT TYPES</span><button id="closeFilters" aria-label="Close filters">×</button></div><div id="filters"></div><div class="dock-note">Selected records · source linked</div></aside>
+
+    <section class="scene-heading"><div class="scene-eyebrow"><span></span><span id="sceneEyebrow">OUR LOCAL NEIGHBORHOOD</span></div><h1 id="sceneTitle">Solar <em>System</em></h1><p id="sceneSubtitle">One star. Eight planets. Endless perspective.</p><div class="scene-chips"><span class="scene-chip"><i></i><span id="objectCount">12 OBJECTS</span></span><span class="scene-chip mode-chip" id="sceneModeChip">3D EXPLORER</span></div></section>
+
+    <aside class="model-stage-card glass-panel" id="modelStageCard" aria-live="polite"><span class="stage-card-kicker">OPENSPACE MODEL INSPECTOR</span><strong id="modelStageName">Choose a local model</strong><span id="modelStageStatus">Scanning bundled GLB · glTF · FBX files</span><small id="modelStageSource"></small></aside>
+
+    <nav class="atlas-modebar glass-panel" aria-label="Atlas view">
+      <label><span>EXPLORE</span><select id="atlasMode"><option value="solar">Solar System</option><option value="universe">Wider Universe</option><option value="satellites">Earth satellites</option><option value="models">3D model gallery</option></select></label>
+      <label id="universeDatasetWrap" hidden><span>CATALOG</span><select id="universeDataset"><option value="stars">Nearby stars</option><option value="exoplanets">Exoplanet systems</option><option value="galaxies">Galaxies</option><option value="quasars">Quasars</option><option value="pulsars">Pulsars</option><option value="globular-clusters">Globular clusters</option><option value="open-clusters">Open clusters</option><option value="nebulae">Planetary nebulae</option><option value="supernova-remnants">Supernova remnants</option><option value="brown-dwarfs">Brown dwarfs</option><option value="nearby-galaxies">Nearby galaxies</option><option value="2mass">2MASS survey</option><option value="sloan-dss">Sloan Digital Sky Survey</option><option value="6df">6dF survey</option><option value="2df">2dF survey</option></select></label>
+      <label id="satelliteFeedWrap" hidden><span>ORBIT GROUP</span><select id="satelliteFeed"><option value="all">All feeds</option><option value="iss">ISS</option><option value="starlink">Starlink</option><option value="stations">Space stations</option><option value="tiangong">Tiangong</option><option value="geo">Geostationary</option><option value="gps-ops">GPS satellites</option><option value="visual">Visible satellites</option><option value="tle-new">Other satellites</option></select></label>
+      <label id="modelAssetWrap" hidden><span>LOCAL MODEL</span><select id="modelAsset" aria-label="Choose a bundled 3D model"></select></label>
+      <button type="button" id="loadModelAsset" hidden>LOAD MODEL <span>↗</span></button>
+      <button type="button" id="loadMoreCatalog" hidden>LOAD NEXT 50K</button><button type="button" id="spacecraftModels" hidden>LOAD 3D CRAFT</button><button type="button" id="libraryButton">DATA LIBRARY <span>↗</span></button>
+    </nav>
+
+    <section class="map-disclaimer glass-panel"><span class="disclaimer-icon">✳</span><div><strong>LOCAL ORBIT MODEL · VISUAL SCALE</strong><small>Calculated for <span id="epochCaption">— UTC</span><br>Distances and planet sizes are compressed for clarity.</small></div><button id="aboutInline" aria-label="Learn about map scale">ⓘ</button></section>
+
+    <nav class="view-toolbar glass-panel" aria-label="View controls">
+      <button class="tool-button" id="viewHome" title="Reset camera" aria-label="Reset camera"><span>⌂</span></button><span class="tool-divider"></span><button class="tool-button" id="zoomIn" title="Zoom in" aria-label="Zoom in"><span>＋</span></button><button class="tool-button" id="zoomOut" title="Zoom out" aria-label="Zoom out"><span>－</span></button><span class="tool-divider"></span><button class="tool-button active" id="motionToggle" title="Toggle gentle scene rotation" aria-label="Pause scene motion"><span>Ⅱ</span></button>
+    </nav>
+
+    <div class="scene-hint"><span class="mouse-hint">↖</span><span>DRAG TO ORBIT <b>·</b> SCROLL TO ZOOM</span></div>
+
+    <section class="timeline glass-panel"><div class="timeline-top"><span class="timeline-icon">◷</span><span class="timeline-title">TIME TRAVEL</span><label class="timeline-model"><span>MODEL</span><select id="positionModel"><option value="spice">DE430 SPICE</option><option value="kepler">Kepler model</option></select></label><button class="now-button" id="nowButton" type="button">NOW <i></i></button></div><div class="timeline-controls"><button id="dateBack" class="date-step" aria-label="One day earlier">‹</button><label class="date-input-wrap"><span>SELECT DATE &amp; TIME · UTC</span><input id="epochInput" type="datetime-local" aria-label="Choose a date and time in UTC"></label><button id="dateForward" class="date-step" aria-label="One day later">›</button><button id="recalculateButton" class="recalculate" type="button">UPDATE VIEW <span>↗</span></button></div><div class="timeline-foot"><span><i></i> ORBITAL MODEL · NOT LIVE TRACKING</span><span id="retrievedCaption">Waiting for ephemeris data</span></div></section>
+
+    <section class="object-rail glass-panel" aria-label="Selected Solar System objects"><div class="rail-head"><div><span class="rail-kicker">A FEW WORLDS TO MEET</span><strong id="railTitle">Explore the neighborhood</strong></div><button id="viewAll" class="rail-all">ALL OBJECTS <span>↗</span></button></div><div class="object-list" id="objectGrid"></div></section>
+
+    <aside class="detail-panel glass-panel" id="detailPanel" aria-label="Object details" aria-hidden="true"><div class="detail-head"><div><span class="detail-kicker">OBJECT FIELD NOTES</span><span class="detail-index">· SELECTED OBJECT</span></div><button class="close-panel" id="closePanel" aria-label="Close object details">×</button></div><div id="detailContent"></div></aside>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <dialog id="dataLibrary" class="data-library"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><div class="section-kicker">LOCAL OPENSPACE DATA · 0.22.1</div><h2>Data library</h2><p id="dataLibrarySummary">Loading local datasets…</p><input id="dataLibrarySearch" type="search" placeholder="Search datasets and asset definitions" aria-label="Search the local data library"><div id="dataLibraryGroups" class="data-library-groups"></div><small class="data-license-note">Source data is stored locally. Catalog and imagery licenses vary; see the bundled OpenSpace attribution files before redistributing.</small></dialog>
+
+    <dialog id="aboutDialog" class="about-dialog"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><span class="dialog-star">✳</span><div class="section-kicker">A NOTE FROM THE ATLAS</div><h2>Wonder, with receipts.</h2><p>Antariksha combines local OpenSpace scientific assets, catalogs, textures, satellite records, and SPICE kernels. The 3D model gallery discovers the local GLB, glTF, and FBX files; planetary positions use DE430 or the Kepler fallback. Nearby-star, exoplanet, galaxy, and satellite views use the bundled local data.</p><p>Scene distances and body sizes are compressed to fit the view. Satellite records are a dated TLE/OMM snapshot, not live spacecraft tracking. Data and model files keep their source attribution and individual terms.</p><a class="dialog-link" href="https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/spk.html" target="_blank" rel="noopener noreferrer">NAIF SPK documentation ↗</a></dialog>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

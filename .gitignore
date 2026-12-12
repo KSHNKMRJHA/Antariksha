@@ -1,0 +1,18 @@
+# Local configuration and Python build output
+.env
+__pycache__/
+*.py[cod]
+
+# Local OpenSpace bundle is intentionally kept out of Git history (about 15 GB).
+data/openspace-0.22.1/
+
+# Browser diagnostics and temporary render captures
+.chrome-diagnostic*/
+.chrome-render-*/
+.chrome-screenshot/
+diagnostic*.png
+chrome-diagnostic*.txt
+
+# Downloaded sample reference and local package caches
+sample/
+vendor/python/**/__pycache__/
