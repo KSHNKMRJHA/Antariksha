@@ -306,19 +306,23 @@ def universe_points(catalog_id: str, offset: int, limit: int, query: str = "") -
             rows = [row for row in rows if needle in row.get("name", "").casefold()]
         total = len(rows)
         page = rows[offset:offset + limit]
+        max_radius = max((math.hypot(row["x"], row["y"], row["z"]) for row in rows), default=0.0)
     else:
         total = 0
         page = []
+        max_radius = 0.0
         with path.open("r", encoding="utf-8", errors="replace") as source:
             for line in source:
                 record = speck_record(line, catalog_id)
                 if record is None or (needle and needle not in record["name"].casefold()):
                     continue
+                max_radius = max(max_radius, math.hypot(record["x"], record["y"], record["z"]))
                 if offset <= total < offset + limit:
                     page.append(record)
                 total += 1
     return {"catalog": catalog_id, "total": total, "offset": offset,
             "nextOffset": offset + len(page) if offset + len(page) < total else None,
+            "maxRadius": max_radius,
             "points": page, "units": "parsecs" if catalog_id in {"stars", "exoplanets"} else "native catalog coordinates",
             "source": "OpenSpace Digital Universe local SPECK catalog"}
 

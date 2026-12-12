@@ -47,6 +47,8 @@ Use this as a map when changing data behavior. The implementation lives in `serv
 | 3D assets | `.glb`, `.gltf`, `.fbx` in synchronized assets/cache | Three.js loaders; model is rendered in inspection stage | This does not mean `.asset`, `.wms`, `.vrt`, `.bsp`, shaders, transfer functions, and all other OpenSpace formats are rendered |
 | Planet maps | Local application image assets and selected imported maps | Texture mapped to a sphere; high-resolution maps are deferred until selected | Image provenance, projection, resolution, and license must be retained when replaced |
 
+The UI's **1×** choice uses the standard bundled surface maps. **Best local detail** is available for Mars and Jupiter using the larger local OpenSpace textures; it is opt-in to avoid the graphics-memory cost. Other bodies use their best currently bundled standard map. The Solar System camera can focus and zoom close to the selected body, but displayed planet sizes remain intentionally enlarged and are not to scale.
+
 The Data Library indexes OpenSpace asset definitions and synchronized dataset families. “Indexed”, “copied”, “listed”, and “rendered” are separate capabilities. A file in the bundle is preserved even when the atlas has no decoder for it.
 
 ## 4. Snapshot update workflow

@@ -44,7 +44,7 @@ The project now contains a read-only copy of the local OpenSpace science data in
 
 The app has four views:
 
-- **Solar System:** local DE430 SPICE positions from 1850–2150, with the existing JPL Kepler model available as a fallback for 1800–2050. Earth uses the bundled Blue Marble and cloud maps. Higher-resolution Mars and Jupiter maps load when those bodies are selected.
+- **Solar System:** local DE430 SPICE positions from 1850–2150, with the existing JPL Kepler model available as a fallback for 1800–2050. Earth uses the bundled Blue Marble and cloud maps. The Layers panel offers standard 1× maps or the bundled high-detail Mars/Jupiter maps, which load only when selected.
 - **Wider Universe:** the 112,747-star Gaia/XHIP nearby-star catalog, 4,680 exoplanet host systems, and the bundled OpenSpace point catalogs. Large catalogs load in batches of 50,000 points; the full source remains in the project and is browsable in Data Library.
 - **Earth satellites:** local ISS, Starlink, Tiangong, GPS, geostationary, station, visual, and general TLE/OMM feeds propagated with SGP4. The globe uses local Earth textures; optional ISS and Tiangong 3D models load on request. TLE element ages are shown because offline snapshots do not update themselves.
 - **3D model gallery:** indexes every local `.glb`, `.gltf`, and `.fbx` model under the OpenSpace synchronized assets and cache, then loads the selected file into an orbitable, normalized inspection stage. The current bundle has eight model files across ISS, Tiangong, Phobos, and Deimos; cached and synchronized versions are listed separately.
@@ -54,6 +54,8 @@ The app has four views:
 Python libraries for SPICE and SGP4 are bundled in `vendor/python`, so the new views work offline. The bundled native SPICE wheel targets 64-bit Windows and CPython 3.14; the Kepler fallback remains available when running without the compatible SPICE runtime. Package versions are listed in `requirements-offline.txt`.
 
 The OpenSpace source license and credits are preserved in `data/openspace-0.22.1/attribution`. OpenSpace's software license does not automatically cover every included catalog, image, or model; review each dataset's attribution and license before redistributing the bundle.
+
+The view toolbar provides zoom in/out, reset, gentle motion, and per-view scene layers. The Scale Journey selector moves between the Solar System, the Gaia nearby-star neighborhood, galaxies, and quasars with a camera flight; these are separate catalog views with visual scale compression, not a single continuous distance simulation. Solar System body selection focuses the camera close enough to inspect the available local surface maps.
 
 ## Attribution and licensing
 

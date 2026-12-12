@@ -21,6 +21,7 @@ let currentUniverseCatalog="stars";
 let universeSearchTimer;
 let universeOffset=0;
 let currentUniverseUnits="parsecs";
+const layerPreferences={labels:true,orbits:true,asteroidBelt:true,starfield:true,catalogPoints:true,referenceGrid:true,earth:true,clouds:true,satellitePoints:true,spacecraft:false,modelGrid:true};
 
 function esc(value){return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[char]));}
 function niceDate(value,options={dateStyle:"medium",timeStyle:"short"}){return new Date(value).toLocaleString(undefined,{...options,timeZone:"UTC"});}
@@ -100,6 +101,7 @@ function renderDetails(body){
 function selectObject(id){
   const body=atlasObjects.find(item=>item.id===id);if(!body)return;
   selectedId=id;sceneView?.setSelection(id);sceneView?.focus(id);renderDetails(body);drawObjects();
+  updateTextureDetailNote();
   detailPanel.classList.add("open");detailPanel.setAttribute("aria-hidden","false");
 }
 function closeDetails(){detailPanel.classList.remove("open");detailPanel.setAttribute("aria-hidden","true");selectedId=null;sceneView?.setSelection(null);drawObjects();}
@@ -120,7 +122,7 @@ async function loadUniverse(catalog=currentUniverseCatalog,query="",append=false
   const offset=append?universeOffset:0;const params=new URLSearchParams({catalog,limit:"50000",offset:String(offset)});if(query.trim())params.set("q",query.trim());
   try{
     const response=await fetch(`/api/openspace/universe?${params}`);const payload=await response.json();if(!response.ok)throw new Error(payload.error||"Catalog could not be loaded.");
-    sceneView?.setUniverse(payload.points,append);currentUniverseUnits=payload.units;universeOffset=offset+payload.points.length;$("#loadMoreCatalog").hidden=payload.nextOffset===null;$("#objectCount").textContent=`${payload.total.toLocaleString()} RECORDS`;
+    sceneView?.setUniverse(payload.points,append,catalog,payload.maxRadius);currentUniverseUnits=payload.units;universeOffset=offset+payload.points.length;$("#loadMoreCatalog").hidden=payload.nextOffset===null;$("#objectCount").textContent=`${payload.total.toLocaleString()} RECORDS`;
     const label=$("#universeDataset").selectedOptions[0]?.textContent||catalog;
     status.className="top-live ready";status.innerHTML=`<i></i> ${label.toUpperCase()} · ${payload.total.toLocaleString()}`;
     $("#retrievedCaption").textContent=`LOCAL CATALOG · ${universeOffset.toLocaleString()} / ${payload.total.toLocaleString()}`;
@@ -181,8 +183,26 @@ function loadSelectedModel(){
   sceneView?.setModelAsset(model);
 }
 
-function setAtlasMode(mode){
-  currentMode=mode;$("#experience").dataset.mode=mode;sceneView?.setMode(mode);closeDetails();
+function layerChoices(mode){
+  const byMode={solar:[["labels","Planet labels"],["orbits","Orbit paths"],["asteroidBelt","Asteroid belt"],["starfield","Background starfield"]],universe:[["catalogPoints","Catalog points"],["referenceGrid","Reference grid"]],satellites:[["earth","Earth globe"],["clouds","Cloud layer"],["satellitePoints","Satellite markers"],["spacecraft","3D spacecraft"]],models:[["modelGrid","Inspection stage"]]};
+  $("#layerOptions").innerHTML=(byMode[mode]||[]).map(([id,label])=>`<label class="layer-option"><input type="checkbox" data-layer="${id}" ${layerPreferences[id]?"checked":""}><span>${label}</span></label>`).join("");
+  $("#layerOptions").querySelectorAll("input[data-layer]").forEach(input=>input.addEventListener("change",()=>{
+    const id=input.dataset.layer;layerPreferences[id]=input.checked;
+    if(id==="spacecraft"){$("#spacecraftModels").dataset.enabled=String(input.checked);$("#spacecraftModels").textContent=input.checked?"HIDE 3D CRAFT":"LOAD 3D CRAFT";sceneView?.setSpacecraftModels(input.checked);}
+    else sceneView?.setLayer(id,input.checked);
+  }));
+}
+
+function updateTextureDetailNote(){
+  const eligible=selectedId==="mars"||selectedId==="jupiter";
+  $("#textureDetailNote").textContent=eligible?`Local high-detail ${selectedId} map available; may use more graphics memory.`:"Select Mars or Jupiter for the bundled high-detail map. Other worlds use their best local standard map.";
+}
+
+function setAtlasMode(mode,travel=false){
+  currentMode=mode;$("#experience").dataset.mode=mode;sceneView?.setMode(mode,travel);closeDetails();
+  $("#atlasMode").value=mode;
+  layerChoices(mode);
+  if(travel)sceneView?.travelTo(mode,$("#universeDataset").value);
   $("#searchInput").placeholder=mode==="models"?"Search local 3D models":mode==="universe"?"Search this universe catalog":mode==="satellites"?"Search satellites":"Search the Solar System";
   const solar=mode==="solar",universe=mode==="universe",satellites=mode==="satellites",models=mode==="models";
   $("#breadcrumbs").innerHTML=`ATLAS <b>／</b> ${solar?"SOLAR SYSTEM":universe?"WIDER UNIVERSE":satellites?"EARTH ORBIT":"3D MODELS"}`;
@@ -258,6 +278,7 @@ function setDate(date){$("#epochInput").value=date.toISOString().slice(0,16);if(
 
 async function init(){
   setupScene();
+  layerChoices(currentMode);updateTextureDetailNote();
   try{
     const response=await fetch("/api/catalog");if(!response.ok)throw new Error("Could not load object catalogue.");
     const catalog=await response.json();atlasObjects=catalog.objects;
@@ -278,9 +299,17 @@ $("#atlasMode").addEventListener("change",event=>setAtlasMode(event.target.value
 $("#universeDataset").addEventListener("change",event=>loadUniverse(event.target.value,$("#searchInput").value));
 $("#satelliteFeed").addEventListener("change",()=>loadSatellites($("#searchInput").value));
 $("#loadMoreCatalog").addEventListener("click",()=>loadUniverse(currentUniverseCatalog,$("#searchInput").value,true));
-$("#spacecraftModels").addEventListener("click",event=>{const button=event.currentTarget;const enabled=button.dataset.enabled!=="true";button.dataset.enabled=String(enabled);button.textContent=enabled?"HIDE 3D CRAFT":"LOAD 3D CRAFT";sceneView?.setSpacecraftModels(enabled);});
+$("#spacecraftModels").addEventListener("click",event=>{const button=event.currentTarget;const enabled=button.dataset.enabled!=="true";button.dataset.enabled=String(enabled);button.textContent=enabled?"HIDE 3D CRAFT":"LOAD 3D CRAFT";layerPreferences.spacecraft=enabled;const layerInput=$("#layerOptions [data-layer='spacecraft']");if(layerInput)layerInput.checked=enabled;sceneView?.setSpacecraftModels(enabled);});
 $("#modelAsset").addEventListener("change",()=>{const model=localModels.find(item=>item.id===$("#modelAsset").value);updateModelCard(model);});
 $("#loadModelAsset").addEventListener("click",loadSelectedModel);
+$("#layerToggle").addEventListener("click",()=>{const panel=$("#layerPanel");panel.hidden=!panel.hidden;const open=!panel.hidden;$("#layerToggle").setAttribute("aria-expanded",String(open));$("#layerToggle").setAttribute("aria-label",open?"Hide scene layers":"Show scene layers");$("#layerToggle").title=open?"Hide scene layers":"Show scene layers";});
+$("#closeLayers").addEventListener("click",()=>{const button=$("#layerToggle");$("#layerPanel").hidden=true;button.setAttribute("aria-expanded","false");button.setAttribute("aria-label","Show scene layers");button.title="Show scene layers";});
+$("#textureDetail").addEventListener("change",event=>{const high=event.target.value==="high";sceneView?.setHighDetail(high);updateTextureDetailNote();});
+$("#travelButton").addEventListener("click",()=>{
+  const destination=$("#scaleDestination").value;
+  if(destination==="solar"){setAtlasMode("solar",true);return;}
+  if(["stars","galaxies","quasars"].includes(destination)){$("#universeDataset").value=destination;setAtlasMode("universe",true);}
+});
 $("#positionModel").addEventListener("change",loadPositions);
 $("#libraryButton").addEventListener("click",async()=>{$("#dataLibrary").showModal();try{await loadDataLibrary();}catch(error){$("#dataLibrarySummary").textContent=error.message;}});
 $("#dataLibrary").addEventListener("click",event=>{if(event.target===$("#dataLibrary"))$("#dataLibrary").close();});

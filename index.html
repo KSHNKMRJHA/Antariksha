@@ -47,13 +47,16 @@
       <label id="modelAssetWrap" hidden><span>LOCAL MODEL</span><select id="modelAsset" aria-label="Choose a bundled 3D model"></select></label>
       <button type="button" id="loadModelAsset" hidden>LOAD MODEL <span>↗</span></button>
       <button type="button" id="loadMoreCatalog" hidden>LOAD NEXT 50K</button><button type="button" id="spacecraftModels" hidden>LOAD 3D CRAFT</button><button type="button" id="libraryButton">DATA LIBRARY <span>↗</span></button>
+      <label class="scale-control" id="scaleControl"><span>SCALE JOURNEY · CATALOG SCALES</span><select id="scaleDestination" aria-label="Choose a scale journey"><option value="solar">Solar System</option><option value="stars">Milky Way neighborhood · Gaia stars</option><option value="galaxies">Galaxies · wider universe</option><option value="quasars">Quasars · deep universe</option></select></label><button type="button" id="travelButton">TRAVEL <span>↗</span></button>
     </nav>
 
     <section class="map-disclaimer glass-panel"><span class="disclaimer-icon">✳</span><div><strong>LOCAL ORBIT MODEL · VISUAL SCALE</strong><small>Calculated for <span id="epochCaption">— UTC</span><br>Distances and planet sizes are compressed for clarity.</small></div><button id="aboutInline" aria-label="Learn about map scale">ⓘ</button></section>
 
     <nav class="view-toolbar glass-panel" aria-label="View controls">
-      <button class="tool-button" id="viewHome" title="Reset camera" aria-label="Reset camera"><span>⌂</span></button><span class="tool-divider"></span><button class="tool-button" id="zoomIn" title="Zoom in" aria-label="Zoom in"><span>＋</span></button><button class="tool-button" id="zoomOut" title="Zoom out" aria-label="Zoom out"><span>－</span></button><span class="tool-divider"></span><button class="tool-button active" id="motionToggle" title="Toggle gentle scene rotation" aria-label="Pause scene motion"><span>Ⅱ</span></button>
+      <button class="tool-button" id="viewHome" title="Reset camera" aria-label="Reset camera"><span>⌂</span></button><span class="tool-divider"></span><button class="tool-button" id="zoomIn" title="Zoom in" aria-label="Zoom in"><span>＋</span></button><button class="tool-button" id="zoomOut" title="Zoom out" aria-label="Zoom out"><span>－</span></button><span class="tool-divider"></span><button class="tool-button active" id="motionToggle" title="Toggle gentle scene rotation" aria-label="Pause scene motion"><span>Ⅱ</span></button><span class="tool-divider"></span><button class="tool-button" id="layerToggle" title="Show scene layers" aria-label="Show scene layers" aria-expanded="false"><span>☷</span></button>
     </nav>
+
+    <aside class="layer-panel glass-panel" id="layerPanel" aria-label="Scene layers and map detail" hidden><div class="layer-panel-head"><strong>SCENE LAYERS</strong><button type="button" id="closeLayers" aria-label="Close scene layers">×</button></div><div id="layerOptions" class="layer-options"></div><label class="map-detail-choice"><span>PLANET MAP DETAIL</span><select id="textureDetail" aria-label="Planet surface map detail"><option value="base">1× · Standard map</option><option value="high">Best local detail · Mars / Jupiter</option></select></label><small id="textureDetailNote">High-detail maps load locally when an eligible planet is selected.</small></aside>
 
     <div class="scene-hint"><span class="mouse-hint">↖</span><span>DRAG TO ORBIT <b>·</b> SCROLL TO ZOOM</span></div>
 

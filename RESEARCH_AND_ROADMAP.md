@@ -4,6 +4,8 @@ This document records a research-led audit of the current project and the next i
 
 **Audit baseline:** 2026-12-12. The local checkout is `D:\Project\solar_map`; OpenSpace 0.22.1 is imported as local ignored data. The external `D:\Project\OpenSpace-0.22.1` folder is read-only.
 
+**Shipped after the audit:** per-view layer visibility controls, standard/high-detail planet map choice, close Solar System camera focus, and animated catalog-scale travel were added. Universe catalogs now use catalog-wide bounds and different display extents/camera distances. These display extents are visual navigation aids, not a claim of a unified physical coordinate scale.
+
 ## What works today
 
 - A localhost web app with Solar System, Wider Universe, satellite, local model-gallery, search, date selection, and a Data Library view.
