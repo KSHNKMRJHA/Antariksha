@@ -4,7 +4,7 @@ This document records a research-led audit of the current project and the next i
 
 **Audit baseline:** 2026-12-12. The local checkout is `D:\Project\solar_map`; OpenSpace 0.22.1 is imported as local ignored data. The external `D:\Project\OpenSpace-0.22.1` folder is read-only.
 
-**Shipped after the audit:** per-view layer visibility controls, standard/high-detail planet map choice, close Solar System camera focus, animated catalog-scale travel, and illustrated local wider-space rendering were added. Galaxy points use an instanced spiral mesh proxy; other catalog classes use procedural sprites. Universe catalogs use catalog-wide bounds and different display extents/camera distances. These visual aids do not claim a unified physical coordinate scale or measured object morphology.
+**Shipped after the audit:** per-view layer visibility controls, standard/high-detail planet map choice, close Solar System camera focus, animated catalog-scale travel, illustrated local wider-space rendering, and linear coordinate display were added. Solar System coordinates use AU directly; wider-space coordinates retain each source catalog’s native linear spacing, with per-catalog camera framing. Galaxy points use an instanced spiral mesh proxy; other catalog classes use procedural sprites. Planet display radii are enlarged for visibility, and catalogs with different units/frames are not treated as a unified physical coordinate system.
 
 ## What works today
 
@@ -53,7 +53,7 @@ The wording “full OpenSpace data” means the project has a local copy of the 
 ## Product design and navigation recommendations
 
 1. **Keep four clear workspaces:** Solar System, Wider Universe, Earth Orbit, and Model Gallery. Put data controls in a consistent left panel and facts/provenance in a right detail panel; keep the 3D canvas as the primary full-window surface.
-2. **Make state explicit:** selected date/time and time scale, active ephemeris, frame, units, source release, local snapshot date, element age, and visual scale compression belong near the values they qualify.
+2. **Make state explicit:** selected date/time and time scale, active ephemeris, frame, units, source release, local snapshot date, element age, and visual size exaggeration belong near the values they qualify.
 3. **Make search scoped and visible:** search should say whether it searches objects, the current catalog, satellites, local files, or models. Provide a clear scope and result count.
 4. **Give Data Library a capability badge per source:** “rendered in scene”, “parsed/searchable”, “indexed only”, and “retained source file”. This is the cleanest way to honor the request to preserve all source data without overclaiming format support.
 5. **Add export only with provenance:** any generated CSV/JSON should include source and retrieval/model metadata, units, coordinate frame, time, and known approximations.
@@ -82,7 +82,7 @@ The phrase “whole universe” cannot mean a complete, offline, fully rendered 
 - expose catalog coverage, units, epochs, source, and uncertainty;
 - add carefully bounded modern snapshots from primary scientific archives;
 - keep refresh optional and the app functional offline;
-- distinguish measured or catalogued data from approximations and artistic scale compression.
+- distinguish measured or catalogued positions from illustrative glyph sizes and other visual aids.
 
 This is both more useful to learners and more scientifically defensible than a single unqualified “all data” label.
 

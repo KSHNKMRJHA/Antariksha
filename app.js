@@ -22,6 +22,8 @@ let universeSearchTimer;
 let universeOffset=0;
 let currentUniverseUnits="parsecs";
 const layerPreferences={labels:true,orbits:true,asteroidBelt:true,starfield:true,catalogPoints:true,referenceGrid:true,earth:true,clouds:true,satellitePoints:true,spacecraft:false,modelGrid:true};
+layerPreferences.trajectory=false;
+let orbitRequestGeneration=0,trajectoryRequestGeneration=0;
 
 function esc(value){return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[char]));}
 function niceDate(value,options={dateStyle:"medium",timeStyle:"short"}){return new Date(value).toLocaleString(undefined,{...options,timeZone:"UTC"});}
@@ -86,7 +88,7 @@ function renderDetails(body){
   const position=positions.get(body.id);
   const catalogId=body.horizons.replace(/^DES=/,"").replace(/;$/,"");
   const facts=body.facts.map(([label,value,status])=>`<div class="fact-row"><span>${esc(label)}</span><span class="fact-value">${esc(value)}<small>${factStatus(status)}</small></span></div>`).join("");
-  const vector=position?`<strong>HELIOCENTRIC VECTOR · ECLIPTIC FRAME</strong><br>X&nbsp; ${position.x.toFixed(6)} au<br>Y&nbsp; ${position.y.toFixed(6)} au<br>Z&nbsp; ${position.z.toFixed(6)} au<br>Sun distance&nbsp; ${distanceLabel(position.distanceAu)}<small class="vector-note">${esc(position.method)}. ${body.id==="moon"?"Moon’s visible marker is offset for legibility.":"Scene distances and planet sizes are compressed for display."}</small>`:`<strong>POSITION UNAVAILABLE</strong><br>No local model position for this object at this epoch.`;
+  const vector=position?`<strong>HELIOCENTRIC VECTOR · ECLIPTIC FRAME</strong><br>X&nbsp; ${position.x.toFixed(6)} au<br>Y&nbsp; ${position.y.toFixed(6)} au<br>Z&nbsp; ${position.z.toFixed(6)} au<br>Sun distance&nbsp; ${distanceLabel(position.distanceAu)}<small class="vector-note">${esc(position.method)}. Orbital distances are linear in AU. Planet display sizes are enlarged for clarity.${body.id==="moon"?" The Moon marker is offset as a callout; the listed coordinates remain unshifted.":""}</small>`:`<strong>POSITION UNAVAILABLE</strong><br>No local model position for this object at this epoch.`;
   const sources=body.sources.map(([name,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)} <span>↗</span></a>`).join("");
   const images=`https://images.nasa.gov/search?q=${encodeURIComponent(body.name)}`;
   const color=body.color;
@@ -101,10 +103,30 @@ function renderDetails(body){
 function selectObject(id){
   const body=atlasObjects.find(item=>item.id===id);if(!body)return;
   selectedId=id;sceneView?.setSelection(id);sceneView?.focus(id);renderDetails(body);drawObjects();
+  if(layerPreferences.trajectory)loadSelectedTrajectory(id);
   updateTextureDetailNote();
   detailPanel.classList.add("open");detailPanel.setAttribute("aria-hidden","false");
 }
-function closeDetails(){detailPanel.classList.remove("open");detailPanel.setAttribute("aria-hidden","true");selectedId=null;sceneView?.setSelection(null);drawObjects();}
+function closeDetails(){detailPanel.classList.remove("open");detailPanel.setAttribute("aria-hidden","true");selectedId=null;sceneView?.setSelection(null);sceneView?.setTrajectory(null);drawObjects();}
+
+async function loadOrbitPaths(epoch=$("#epochInput").value){
+  const generation=++orbitRequestGeneration;if(!layerPreferences.orbits||!epoch)return;
+  try{
+    const params=new URLSearchParams({epoch:epoch,samples:"180"});const response=await fetch("/api/orbits?"+params);const payload=await response.json();
+    if(!response.ok)throw new Error(payload.error||"Orbit paths unavailable.");
+    if(generation===orbitRequestGeneration)sceneView?.setOrbitTraces(payload.paths);
+  }catch(error){if(generation===orbitRequestGeneration)console.warn("Could not load local orbit paths:",error.message);}
+}
+
+async function loadSelectedTrajectory(id=selectedId){
+  const generation=++trajectoryRequestGeneration;if(!id||!layerPreferences.trajectory||currentMode!=="solar")return;
+  const epoch=$("#epochInput").value||new Date().toISOString().slice(0,16),model=$("#positionModel").value||"spice",days=$("#trajectoryWindow").value||"365";
+  try{
+    const params=new URLSearchParams({epoch:epoch,id:id,model:model,days:days,samples:"120"});const response=await fetch("/api/trajectory?"+params);const payload=await response.json();
+    if(!response.ok)throw new Error(payload.error||"Trajectory unavailable.");
+    if(generation===trajectoryRequestGeneration)sceneView?.setTrajectory(payload);
+  }catch(error){if(generation===trajectoryRequestGeneration)announce(error.message);}
+}
 
 function selectPoint(point){
   const isSatellite=Number.isFinite(point.latitude)&&Number.isFinite(point.longitude);
@@ -112,7 +134,7 @@ function selectPoint(point){
   const facts=isSatellite
     ?`<div class="fact-row"><span>Orbit group</span><span class="fact-value">${esc(point.group)}</span></div><div class="fact-row"><span>Subpoint</span><span class="fact-value">${point.latitude.toFixed(2)}°, ${point.longitude.toFixed(2)}°</span></div><div class="fact-row"><span>Altitude</span><span class="fact-value">${point.altitudeKm.toFixed(1)} km</span></div><div class="fact-row"><span>Element age</span><span class="fact-value">${point.ageHours.toFixed(1)} hours</span></div>`
     :`<div class="fact-row"><span>Catalog</span><span class="fact-value">${esc(currentUniverseCatalog)}</span></div><div class="fact-row"><span>Distance</span><span class="fact-value">${point.distanceLy?`${point.distanceLy.toFixed(1)} ly`:`Catalog coordinates · ${esc(currentUniverseUnits)}`}</span></div>${point.discoveryYear?`<div class="fact-row"><span>Discovery year</span><span class="fact-value">${point.discoveryYear}</span></div>`:""}${point.planetCount?`<div class="fact-row"><span>Known planets</span><span class="fact-value">${point.planetCount}</span></div>`:""}${point.apparentMagnitude!==undefined?`<div class="fact-row"><span>Apparent magnitude</span><span class="fact-value">${point.apparentMagnitude.toFixed(2)}</span></div>`:""}`;
-  $("#detailContent").innerHTML=`<div class="detail-world"><span class="detail-orb" style="--planet-color:${isSatellite?"#84e7c4":"#c9b8ff"}">✦</span><div><h2>${esc(title)}</h2><span class="detail-type">${isSatellite?"Earth-orbiting object":"Digital Universe catalog record"}</span></div></div><p class="detail-description">${isSatellite?"Position propagated from the bundled element set using SGP4. Orbit height and Earth rendering are visually compressed.":"Position comes from the bundled OpenSpace catalog. Universe scene distances are compressed for the display."}</p><div class="detail-section"><h3>LOCAL DATA RECORD</h3>${facts}</div><div class="detail-section"><h3>SOURCE</h3><div class="vector-box">OpenSpace 0.22.1 local data snapshot. See Data Library for catalog files and attribution.</div></div>`;
+  $("#detailContent").innerHTML=`<div class="detail-world"><span class="detail-orb" style="--planet-color:${isSatellite?"#84e7c4":"#c9b8ff"}">✦</span><div><h2>${esc(title)}</h2><span class="detail-type">${isSatellite?"Earth-orbiting object":"Digital Universe catalog record"}</span></div></div><p class="detail-description">${isSatellite?"Position propagated from the bundled element set using SGP4. Satellite altitude is plotted linearly against the displayed Earth radius.":"Source catalog coordinates are plotted without distance rescaling. Each catalog retains its own units and coordinate frame; only compare distances within the selected catalog."}</p><div class="detail-section"><h3>LOCAL DATA RECORD</h3>${facts}</div><div class="detail-section"><h3>SOURCE</h3><div class="vector-box">OpenSpace 0.22.1 local data snapshot. See Data Library for catalog files and attribution.</div></div>`;
   detailPanel.classList.add("open");detailPanel.setAttribute("aria-hidden","false");
 }
 
@@ -185,12 +207,14 @@ function loadSelectedModel(){
 
 function layerChoices(mode){
   const byMode={solar:[["labels","Planet labels"],["orbits","Orbit paths"],["asteroidBelt","Asteroid belt"],["starfield","Background starfield"]],universe:[["catalogPoints","Catalog points"],["referenceGrid","Reference grid"]],satellites:[["earth","Earth globe"],["clouds","Cloud layer"],["satellitePoints","Satellite markers"],["spacecraft","3D spacecraft"]],models:[["modelGrid","Inspection stage"]]};
+  byMode.solar.splice(2,0,["trajectory","Selected-object trajectory"]);
   $("#catalogStyleWrap").hidden=mode!=="universe";$("#catalogStyleNote").hidden=mode!=="universe";
+  $("#trajectoryWindowWrap").hidden=mode!=="solar";$("#skyBackgroundWrap").hidden=!(mode==="solar"||mode==="universe");
   $("#layerOptions").innerHTML=(byMode[mode]||[]).map(([id,label])=>`<label class="layer-option"><input type="checkbox" data-layer="${id}" ${layerPreferences[id]?"checked":""}><span>${label}</span></label>`).join("");
   $("#layerOptions").querySelectorAll("input[data-layer]").forEach(input=>input.addEventListener("change",()=>{
     const id=input.dataset.layer;layerPreferences[id]=input.checked;
     if(id==="spacecraft"){$("#spacecraftModels").dataset.enabled=String(input.checked);$("#spacecraftModels").textContent=input.checked?"HIDE 3D CRAFT":"LOAD 3D CRAFT";sceneView?.setSpacecraftModels(input.checked);}
-    else sceneView?.setLayer(id,input.checked);
+    else{sceneView?.setLayer(id,input.checked);if(id==="orbits"&&input.checked)loadOrbitPaths();if(id==="trajectory"){if(input.checked)loadSelectedTrajectory();else sceneView?.setTrajectory(null);}}
   }));
 }
 
@@ -258,6 +282,8 @@ async function loadPositions(){
   if(!payload.positions?.length)throw new Error("The local ephemeris returned no positions.");
     positions=new Map(payload.positions.map(item=>[item.id,item]));
     sceneView?.setPositions(payload.positions);
+    if(layerPreferences.orbits)loadOrbitPaths(epoch);
+    if(layerPreferences.trajectory&&selectedId)loadSelectedTrajectory(selectedId);
     positionsEpoch=payload.epoch;calculatedAt=payload.calculatedAt;parameterSnapshotDate=payload.parameterSnapshotDate;
     const readable=niceDate(`${payload.epoch.replace(" ","T")}:00Z`);
     $("#epochCaption").textContent=`${readable} UTC`;
@@ -307,6 +333,8 @@ $("#layerToggle").addEventListener("click",()=>{const panel=$("#layerPanel");pan
 $("#closeLayers").addEventListener("click",()=>{const button=$("#layerToggle");$("#layerPanel").hidden=true;button.setAttribute("aria-expanded","false");button.setAttribute("aria-label","Show scene layers");button.title="Show scene layers";});
 $("#textureDetail").addEventListener("change",event=>{const high=event.target.value==="high";sceneView?.setHighDetail(high);updateTextureDetailNote();});
 $("#catalogStyle").addEventListener("change",event=>sceneView?.setCatalogStyle(event.target.value));
+$("#skyBackground").addEventListener("change",event=>sceneView?.setSkyBackground(event.target.value));
+$("#trajectoryWindow").addEventListener("change",()=>loadSelectedTrajectory());
 $("#travelButton").addEventListener("click",()=>{
   const destination=$("#scaleDestination").value;
   if(destination==="solar"){setAtlasMode("solar",true);return;}

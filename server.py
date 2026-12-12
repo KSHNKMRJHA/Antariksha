@@ -8,7 +8,7 @@ import os
 import csv
 import threading
 from functools import lru_cache
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
@@ -245,6 +245,66 @@ def spice_positions_for(epoch: str) -> dict:
         "parameterSnapshotDate": "DE430", "calculatedAt": datetime.now(timezone.utc).isoformat(),
         "positions": positions, "errors": [],
     }
+
+
+def orbit_paths_for(epoch: str, samples: int = 180) -> dict:
+    """Return full osculating Kepler paths in heliocentric AU coordinates."""
+    date = datetime.fromisoformat(epoch.replace("Z", "+00:00"))
+    if date.tzinfo is None:
+        date = date.replace(tzinfo=timezone.utc)
+    jd = julian_date(date)
+    paths = []
+    for body_id, element_key in ((key, key) for key in ORBIT_DATA["planets"] if key != "earth_moon_barycenter"):
+        base = ORBIT_DATA["planets"][element_key]
+        centuries = (jd - 2451545.0) / 36525.0
+        rates = base["rates"]
+        values = {name: base[name] + rates[name] * centuries for name in ("a", "e", "i", "L", "peri", "node")}
+        current_anomaly = values["L"] - values["peri"]
+        xyz = [rotate_orbital_plane(values["a"], values["e"], values["i"], values["node"], values["peri"] - values["node"], current_anomaly + 360.0 * index / samples) for index in range(samples + 1)]
+        paths.append({"id": body_id, "points": xyz, "source": "JPL approximate osculating elements"})
+
+    earth_base = ORBIT_DATA["planets"]["earth_moon_barycenter"]
+    centuries = (jd - 2451545.0) / 36525.0
+    earth_values = {name: earth_base[name] + earth_base["rates"][name] * centuries for name in ("a", "e", "i", "L", "peri", "node")}
+    earth_anomaly = earth_values["L"] - earth_values["peri"]
+    earth_path = [rotate_orbital_plane(earth_values["a"], earth_values["e"], earth_values["i"], earth_values["node"], earth_values["peri"] - earth_values["node"], earth_anomaly + 360.0 * index / samples) for index in range(samples + 1)]
+    paths.append({"id": "earth", "points": earth_path, "source": "JPL approximate Earth-Moon barycenter elements"})
+
+    for body_id, elements in ORBIT_DATA["small_bodies"].items():
+        anomaly = elements["mean_anomaly_deg"]
+        xyz = [rotate_orbital_plane(elements["a_au"], elements["e"], elements["i_deg"], elements["node_deg"], elements["argument_perihelion_deg"], anomaly + 360.0 * index / samples) for index in range(samples + 1)]
+        paths.append({"id": body_id, "points": xyz, "source": "JPL SBDB osculating elements"})
+
+    moon = ORBIT_DATA["moon"]
+    lunar_days = jd - 2451545.0
+    moon_longitude = moon["mean_longitude_deg"] + moon["mean_longitude_rate_deg_day"] * lunar_days
+    moon_perihelion = moon["longitude_perihelion_deg"] + moon["longitude_perihelion_rate_deg_day"] * lunar_days
+    moon_node = moon["ascending_node_deg"] + moon["ascending_node_rate_deg_day"] * lunar_days
+    moon_anomaly = moon_longitude - moon_perihelion
+    earth_now = planet_position("earth_moon_barycenter", jd)
+    moon_relative = [rotate_orbital_plane(moon["a_au"], moon["e"], moon["i_deg"], moon_node, moon_perihelion - moon_node, moon_anomaly + 360.0 * index / samples) for index in range(samples + 1)]
+    paths.append({"id": "moon", "points": [tuple(earth_now[i] + p[i] for i in range(3)) for p in moon_relative], "source": "Simplified local lunar mean orbit"})
+    return {"epoch": epoch, "units": "AU", "model": "Keplerian osculating orbit paths", "samples": samples, "paths": paths}
+
+
+def trajectory_for(epoch: str, object_id: str, model: str, days: int = 365, samples: int = 120) -> dict:
+    """Propagate one local object through a trailing time window."""
+    date = datetime.fromisoformat(epoch.replace("Z", "+00:00"))
+    if date.tzinfo is None:
+        date = date.replace(tzinfo=timezone.utc)
+    days = min(3650, max(1, int(days)))
+    samples = min(240, max(24, int(samples)))
+    positions_at = spice_positions_for if model == "spice" else positions_for
+    track = []
+    source = ""
+    for index in range(samples + 1):
+        sample_date = date - timedelta(days=days * (1.0 - index / samples))
+        result = positions_at(sample_date.strftime("%Y-%m-%dT%H:%M"))
+        match = next((item for item in result["positions"] if item["id"] == object_id), None)
+        if match:
+            track.append([match["x"], match["y"], match["z"]])
+            source = match["method"]
+    return {"id": object_id, "epoch": epoch, "days": days, "units": "AU", "source": source, "points": track}
 
 
 def speck_record(line: str, catalog_id: str) -> dict | None:
@@ -490,6 +550,36 @@ class AtlasHandler(SimpleHTTPRequestHandler):
             try:
                 return self.send_json(spice_positions_for(epoch) if model == "spice" else positions_for(epoch))
             except ValueError as exc:
+                return self.send_json({"error": str(exc)}, 400)
+        if parsed.path == "/api/orbits":
+            query = parse_qs(parsed.query)
+            epoch = query.get("epoch", [""])[0]
+            try:
+                parsed_epoch = datetime.fromisoformat(epoch.replace("Z", "+00:00"))
+                if parsed_epoch.tzinfo is None:
+                    parsed_epoch = parsed_epoch.replace(tzinfo=timezone.utc)
+                samples = min(360, max(48, int(query.get("samples", ["180"])[0])))
+                return self.send_json(orbit_paths_for(parsed_epoch.astimezone(timezone.utc).isoformat(), samples))
+            except (ValueError, OverflowError) as exc:
+                return self.send_json({"error": str(exc)}, 400)
+        if parsed.path == "/api/trajectory":
+            query = parse_qs(parsed.query)
+            epoch = query.get("epoch", [""])[0]
+            object_id = query.get("id", [""])[0]
+            try:
+                parsed_epoch = datetime.fromisoformat(epoch.replace("Z", "+00:00"))
+                if parsed_epoch.tzinfo is None:
+                    parsed_epoch = parsed_epoch.replace(tzinfo=timezone.utc)
+                days = int(query.get("days", ["365"])[0])
+                samples = int(query.get("samples", ["120"])[0])
+                model = query.get("model", ["spice"])[0]
+                if not object_id:
+                    raise ValueError("Select an object to draw its trajectory.")
+                result = trajectory_for(parsed_epoch.astimezone(timezone.utc).isoformat(), object_id, model, days, samples)
+                if len(result["points"]) < 2:
+                    raise ValueError("The selected object has no local trajectory for that date range.")
+                return self.send_json(result)
+            except (ValueError, OverflowError) as exc:
                 return self.send_json({"error": str(exc)}, 400)
         return super().do_GET()
 

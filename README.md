@@ -30,7 +30,7 @@ The importer copies into Antariksha and never removes files from the source. Kee
 - The Moon uses a simplified mean orbit around the Earth-Moon barycenter. Earth and Moon positions are therefore approximate.
 - Three.js 0.172.0 and its OrbitControls addon are bundled in `vendor/three`, with the package license retained there. Fonts use local system fallbacks. There are no runtime CDN dependencies.
 
-The DE430 mode calculates positions with the local JPL SPICE kernel. Kepler mode solves orbital elements and transforms heliocentric coordinates into the J2000 ecliptic frame. Distances and displayed planet sizes are compressed for legibility. Orbit guide circles and the asteroid belt are visual aids. Neither mode is live spacecraft tracking.
+The DE430 mode calculates positions with the local JPL SPICE kernel. Kepler mode solves orbital elements and transforms heliocentric coordinates into the J2000 ecliptic frame. Solar System positions and orbit paths use a linear scale of 1 scene unit per AU. Full orbit curves use the bundled osculating elements; the selected-object trail samples the active DE430 or Kepler ephemeris over 30 days, 1 year, or 10 years. Planet display sizes are enlarged for clarity and are not to scale; the Moon’s visible marker is offset as a callout while its displayed position values remain unchanged. The asteroid belt remains a visual guide. Neither mode is live spacecraft tracking.
 
 ## Offline limits
 
@@ -55,7 +55,9 @@ Python libraries for SPICE and SGP4 are bundled in `vendor/python`, so the new v
 
 The OpenSpace source license and credits are preserved in `data/openspace-0.22.1/attribution`. OpenSpace's software license does not automatically cover every included catalog, image, or model; review each dataset's attribution and license before redistributing the bundle.
 
-The view toolbar provides zoom in/out, reset, gentle motion, and per-view scene layers. In Wider Universe, choose illustrated catalog symbols or simple point markers. Galaxy entries use a procedural instanced spiral mesh; other catalogs use local star, quasar, and nebula sprites. These are visual proxies, not measured surface models. Selecting an object opens its catalog record and focuses the camera. The Scale Journey selector moves between the Solar System, the Gaia nearby-star neighborhood, galaxies, and quasars with a camera flight; these are separate catalog views with visual scale compression, not a single continuous distance simulation. Solar System body selection focuses the camera close enough to inspect the available local surface maps.
+The view toolbar provides zoom in/out, reset, gentle motion, and per-view scene layers. In Wider Universe, choose illustrated catalog symbols or simple point markers. Galaxy entries use a procedural instanced spiral mesh; other catalogs use local star, quasar, and nebula sprites. These are visual proxies, not measured surface models. Selecting an object opens its catalog record and focuses the camera. Distances within each Wider Universe catalog retain the source coordinates’ linear spacing; each catalog has its own coordinate units and frame, so separate catalogs are not presented as one shared scale. Camera framing adjusts to the selected dataset. Solar System body selection focuses the camera close enough to inspect the available local surface maps.
+
+Choose the local Milky Way H-alpha all-sky image or the Planck cosmic microwave background map in Scene Layers. Both images are bundled from OpenSpace and render offline; the CMB option is a false-color microwave survey, not visible-light scenery.
 
 ## Attribution and licensing
 

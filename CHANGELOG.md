@@ -5,6 +5,8 @@ Project changes are recorded here and in the Git commit history. This file follo
 ## [Unreleased]
 
 ### Added
+- Full local orbital paths, optional selected-object trajectory trails with 30-day/1-year/10-year windows, and offline Milky Way H-alpha / Planck all-sky background choices.
+- Linear distance rendering: Solar System positions use 1 scene unit per AU, wider-space points preserve native catalog coordinates, satellite altitudes scale linearly against the displayed Earth radius, and camera framing adapts to each dataset. Planet display sizes remain enlarged for clarity.
 - Wider-universe rendering choice with local star, quasar, and nebula sprites plus instanced spiral-galaxy mesh proxies; selecting a catalog object opens its record and focuses the camera.
 - Scene layer switches, a guided scale journey from the Solar System through nearby stars to galaxies/quasars, and a 1×/local high-detail planet map choice.
 - Detailed data operations handbook and research-led UI/data/performance roadmap for future maintainers.
