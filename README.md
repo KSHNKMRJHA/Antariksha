@@ -55,7 +55,7 @@ Python libraries for SPICE and SGP4 are bundled in `vendor/python`, so the new v
 
 The OpenSpace source license and credits are preserved in `data/openspace-0.22.1/attribution`. OpenSpace's software license does not automatically cover every included catalog, image, or model; review each dataset's attribution and license before redistributing the bundle.
 
-The view toolbar provides zoom in/out, reset, gentle motion, and per-view scene layers. The Scale Journey selector moves between the Solar System, the Gaia nearby-star neighborhood, galaxies, and quasars with a camera flight; these are separate catalog views with visual scale compression, not a single continuous distance simulation. Solar System body selection focuses the camera close enough to inspect the available local surface maps.
+The view toolbar provides zoom in/out, reset, gentle motion, and per-view scene layers. In Wider Universe, choose illustrated catalog symbols or simple point markers. Galaxy entries use a procedural instanced spiral mesh; other catalogs use local star, quasar, and nebula sprites. These are visual proxies, not measured surface models. Selecting an object opens its catalog record and focuses the camera. The Scale Journey selector moves between the Solar System, the Gaia nearby-star neighborhood, galaxies, and quasars with a camera flight; these are separate catalog views with visual scale compression, not a single continuous distance simulation. Solar System body selection focuses the camera close enough to inspect the available local surface maps.
 
 ## Attribution and licensing
 

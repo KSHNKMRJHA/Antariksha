@@ -34,10 +34,12 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onReady, onFai
   let universeGroup, earthGroup, satelliteCloud, spacecraftGroup, modelStageGroup;
   let universeMesh, pointRecords = [], satelliteRecords = [];
   let atlasMode = "solar";
+  let catalogStyle = "illustrated";
   let spacecraftEnabled = false;
   let modelLoadGeneration = 0;
   const spacecraftLoads = new Set();
   const localTextures = new Map();
+  const catalogSprites = new Map();
   let worldRecords = [];
   let worldMeshes = [];
   let sceneDecorations = [];
@@ -49,6 +51,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onReady, onFai
   let cameraFlight = null;
   let highDetailEnabled = false;
   let currentUniverseCatalog="stars";
+  let currentUniverseMaxRadius=0;
   const layerState = { labels:true, orbits:true, asteroidBelt:true, starfield:true, catalogPoints:true, referenceGrid:true, earth:true, clouds:true, satellitePoints:true, spacecraft:false, modelGrid:true };
   let disposed = false;
   let firstFrame = true;
@@ -132,7 +135,8 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onReady, onFai
       if (hit) onSelect?.(hit.object.userData.objectId);
       else if(atlasMode==="universe"&&universeMesh){
         const pointHit=raycaster.intersectObject(universeMesh,false)[0];
-        if(pointHit?.index!==undefined&&pointRecords[pointHit.index])onSelectPoint?.(pointRecords[pointHit.index]);
+        const pointIndex=pointHit?.instanceId??pointHit?.index;
+        if(pointIndex!==undefined&&pointRecords[pointIndex]){focusUniversePoint(pointIndex);onSelectPoint?.(pointRecords[pointIndex]);}
       }else if(atlasMode==="satellites"){
         const satelliteHit=raycaster.intersectObject(satelliteCloud,false)[0];
         if(satelliteHit?.index!==undefined&&satelliteRecords[satelliteHit.index])onSelectPoint?.(satelliteRecords[satelliteHit.index]);
@@ -325,6 +329,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onReady, onFai
 
   function setUniverse(points,append=false,catalogId="stars",catalogMaxRadius=0){
     currentUniverseCatalog=catalogId;
+    currentUniverseMaxRadius=catalogMaxRadius;
     pointRecords=append?[...pointRecords,...points]:points;
     points=pointRecords;
     for(const child of universeGroup.children){child.geometry?.dispose();child.material?.dispose();}
@@ -338,10 +343,28 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onReady, onFai
       const color=colorIndex(p.colorIndex);
       colors[index*3]=color.r;colors[index*3+1]=color.g;colors[index*3+2]=color.b;
     }
-    const geometry=new THREE.BufferGeometry();
-    geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
-    geometry.setAttribute("color",new THREE.BufferAttribute(colors,3));
-    universeMesh=new THREE.Points(geometry,new THREE.PointsMaterial({size:.11,vertexColors:true,sizeAttenuation:true,transparent:true,opacity:.9,depthWrite:false}));
+    if(catalogId==="galaxies"&&catalogStyle==="illustrated"){
+      const geometry=createGalaxyProxyGeometry();
+      const material=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.96,side:THREE.DoubleSide,toneMapped:false,depthWrite:false});
+      universeMesh=new THREE.InstancedMesh(geometry,material,points.length);
+      const matrix=new THREE.Matrix4(),orientation=new THREE.Quaternion(),scaleVector=new THREE.Vector3(),position=new THREE.Vector3(),color=new THREE.Color();
+      points.forEach((record,index)=>{
+        const name=record.name||String(index);let seed=0;for(let c=0;c<name.length;c++)seed=(seed*31+name.charCodeAt(c))>>>0;
+        const random=(seed%10000)/10000;
+        position.set(positions[index*3],positions[index*3+1],positions[index*3+2]);
+        orientation.setFromEuler(new THREE.Euler(random*.7,random*Math.PI*2,(1-random)*.65));
+        const size=.62+random*1.12;scaleVector.set(size,size,size*.42);
+        matrix.compose(position,orientation,scaleVector);universeMesh.setMatrixAt(index,matrix);
+        color.copy(colorIndex(record.colorIndex));universeMesh.setColorAt(index,color);
+      });
+      universeMesh.instanceMatrix.needsUpdate=true;if(universeMesh.instanceColor)universeMesh.instanceColor.needsUpdate=true;
+      universeMesh.computeBoundingSphere();
+    }else{
+      const geometry=new THREE.BufferGeometry();
+      geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
+      geometry.setAttribute("color",new THREE.BufferAttribute(colors,3));
+      universeMesh=new THREE.Points(geometry,makeCatalogMaterial(catalogId));
+    }
     universeMesh.userData.layer="catalogPoints";
     universeMesh.userData.records=points;
     universeGroup.add(universeMesh);
@@ -357,6 +380,88 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onReady, onFai
     const stops=[[.12,.35,1],[.65,.78,1],[1,.94,.78],[1,.64,.34],[1,.28,.2]];
     const scaled=t*(stops.length-1),left=Math.floor(scaled),mix=scaled-left,a=stops[left],b=stops[Math.min(stops.length-1,left+1)];
     return new THREE.Color(a[0]+(b[0]-a[0])*mix,a[1]+(b[1]-a[1])*mix,a[2]+(b[2]-a[2])*mix);
+  }
+
+  // An illustrative, procedural spiral-galaxy proxy. It is a lightweight
+  // mesh, not measured morphology for an individual catalog object.
+  function createGalaxyProxyGeometry(){
+    const vertices=[],colors=[],indices=[];
+    const arms=3,segments=30;
+    const pushVertex=(x,y,z,r,g,b)=>{vertices.push(x,y,z);colors.push(r,g,b);return vertices.length/3-1;};
+    for(let arm=0;arm<arms;arm++){
+      let previousInner=-1,previousOuter=-1;
+      for(let step=0;step<=segments;step++){
+        const t=step/segments;
+        const radius=.08+t*.92;
+        const angle=t*Math.PI*3.7+arm*Math.PI*2/arms;
+        const width=.012+t*.105;
+        const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius*.72;
+        const fade=.34+.58*Math.sin(Math.PI*(.12+t*.76));
+        const inner=pushVertex(x-Math.cos(angle)*width,y-Math.sin(angle)*width*.72,0,.48*fade,.62*fade,1*fade);
+        const outer=pushVertex(x+Math.cos(angle)*width,y+Math.sin(angle)*width*.72,0,.8*fade,.72*fade,1*fade);
+        if(previousInner>=0){indices.push(previousInner,previousOuter,inner,previousOuter,outer,inner);}
+        previousInner=inner;previousOuter=outer;
+      }
+    }
+    const center=pushVertex(0,0,.018,1,.94,.78),coreSegments=24,ring=[];
+    for(let step=0;step<coreSegments;step++){
+      const angle=step/coreSegments*Math.PI*2;
+      ring.push(pushVertex(Math.cos(angle)*.2,Math.sin(angle)*.15,0,.94,.78,.58));
+    }
+    for(let step=0;step<coreSegments;step++)indices.push(center,ring[step],ring[(step+1)%coreSegments]);
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+    geometry.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+    geometry.setIndex(indices);geometry.computeVertexNormals();
+    return geometry;
+  }
+
+  function catalogSprite(catalogId){
+    const canvas=document.createElement("canvas");canvas.width=canvas.height=128;
+    const ctx=canvas.getContext("2d");const center=64;
+    const kind=/galax|cluster/.test(catalogId)?"galaxy":/quasar|pulsar/.test(catalogId)?"beacon":/nebula|remnant/.test(catalogId)?"nebula":"star";
+    if(kind==="galaxy"){
+      const halo=ctx.createRadialGradient(center,center,2,center,center,62);halo.addColorStop(0,"#fff8");halo.addColorStop(.18,"#c9b8ffb0");halo.addColorStop(.55,"#7799ff4a");halo.addColorStop(1,"#466aff00");ctx.fillStyle=halo;ctx.fillRect(0,0,128,128);
+      ctx.save();ctx.translate(center,center);ctx.rotate(-.28);
+      for(let arm=0;arm<3;arm++){
+        ctx.save();ctx.rotate(arm*Math.PI*2/3);ctx.beginPath();
+        for(let i=0;i<=110;i++){const a=i*.067,r=2+i*.43,x=Math.cos(a)*r,y=Math.sin(a)*r*.42;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+        const gradient=ctx.createLinearGradient(-48,0,48,0);gradient.addColorStop(0,"#8f9fff00");gradient.addColorStop(.45,"#d9d1ffb0");gradient.addColorStop(1,"#8abaff08");ctx.strokeStyle=gradient;ctx.lineWidth=5;ctx.lineCap="round";ctx.stroke();ctx.restore();
+      }
+      const core=ctx.createRadialGradient(0,0,1,0,0,17);core.addColorStop(0,"#fff");core.addColorStop(.2,"#fff3d9");core.addColorStop(1,"#e5aaff00");ctx.fillStyle=core;ctx.beginPath();ctx.arc(0,0,17,0,Math.PI*2);ctx.fill();ctx.restore();
+    }else if(kind==="beacon"){
+      const glow=ctx.createRadialGradient(center,center,1,center,center,62);glow.addColorStop(0,"#fff");glow.addColorStop(.08,"#fff7d9");glow.addColorStop(.22,"#9deeffb5");glow.addColorStop(.58,"#789bff38");glow.addColorStop(1,"#6688ff00");ctx.fillStyle=glow;ctx.fillRect(0,0,128,128);
+      ctx.save();ctx.translate(center,center);ctx.rotate(Math.PI/4);ctx.scale(1,.24);const flare=ctx.createLinearGradient(-62,0,62,0);flare.addColorStop(0,"#fff0");flare.addColorStop(.5,"#e7faffcc");flare.addColorStop(1,"#fff0");ctx.fillStyle=flare;ctx.fillRect(-62,-5,124,10);ctx.restore();
+    }else if(kind==="nebula"){
+      for(const [x,y,r,color] of [[48,57,39,"#bc8aff70"],[76,48,33,"#668bff66"],[65,76,38,"#ff8dc455"]]){const cloud=ctx.createRadialGradient(x,y,1,x,y,r);cloud.addColorStop(0,color);cloud.addColorStop(1,"#6caaff00");ctx.fillStyle=cloud;ctx.fillRect(x-r,y-r,r*2,r*2);}
+    }else{
+      const glow=ctx.createRadialGradient(center,center,1,center,center,60);glow.addColorStop(0,"#fff");glow.addColorStop(.08,"#fffbdc");glow.addColorStop(.18,"#d9e7ffcc");glow.addColorStop(.46,"#a8bdff3d");glow.addColorStop(1,"#a8bdff00");ctx.fillStyle=glow;ctx.fillRect(0,0,128,128);
+    }
+    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;catalogSprites.set(kind,texture);return texture;
+  }
+
+  function makeCatalogMaterial(catalogId){
+    const sizes={stars:.55,exoplanets:.58,galaxies:1.6,quasars:1.05,pulsars:.92,nebulae:1.8,"supernova-remnants":1.6};
+    const material=new THREE.PointsMaterial({size:catalogStyle==="illustrated"?(sizes[catalogId]||.52):.11,alphaTest:catalogStyle==="illustrated"?.015:0,vertexColors:true,sizeAttenuation:true,transparent:true,opacity:.96,depthWrite:false,toneMapped:false});
+    if(catalogStyle==="illustrated"){const kind=/galax|cluster/.test(catalogId)?"galaxy":/quasar|pulsar/.test(catalogId)?"beacon":/nebula|remnant/.test(catalogId)?"nebula":"star";if(!catalogSprites.has(kind))catalogSprite(catalogId);material.map=catalogSprites.get(kind);}
+    return material;
+  }
+
+  function setCatalogStyle(style){
+    catalogStyle=style==="simple"?"simple":"illustrated";
+    if(!universeMesh||!pointRecords.length)return;
+    setUniverse(pointRecords,false,currentUniverseCatalog,currentUniverseMaxRadius);
+  }
+
+  function focusUniversePoint(index){
+    if(!universeMesh||!controls||!camera)return;
+    cameraFlight=null;
+    const target=new THREE.Vector3();
+    if(universeMesh.isInstancedMesh){if(index>=universeMesh.count)return;const matrix=new THREE.Matrix4();universeMesh.getMatrixAt(index,matrix);target.setFromMatrixPosition(matrix);}
+    else{const attribute=universeMesh.geometry.getAttribute("position");if(!attribute||index>=attribute.count)return;target.fromBufferAttribute(attribute,index);}
+    const direction=camera.position.clone().sub(controls.target).normalize();
+    const distance=currentUniverseCatalog==="galaxies"?22:currentUniverseCatalog==="quasars"?18:currentUniverseCatalog==="stars"?8:12;
+    controls.target.copy(target);camera.position.copy(target.clone().add(direction.multiplyScalar(distance)));controls.update();
   }
 
   function createGrid(radius){
@@ -694,7 +799,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onReady, onFai
     const destinations={solar:new THREE.Vector3(0,31,38),universe:new THREE.Vector3(0,distance*.3,distance),satellites:new THREE.Vector3(0,5.5,13),models:new THREE.Vector3(0,2.6,10)};
     cameraFlight={started:performance.now(),duration:1800,startPosition:camera.position.clone(),endPosition:destinations[mode]||destinations.solar,startTarget:controls.target.clone(),endTarget:new THREE.Vector3(0,0,0)};
   }
-  function dispose(){disposed=true;resizeObserver?.disconnect();window.removeEventListener("resize",resize);controls?.dispose();renderer?.dispose();for(const texture of localTextures.values())texture.dispose();}
+  function dispose(){disposed=true;resizeObserver?.disconnect();window.removeEventListener("resize",resize);controls?.dispose();renderer?.dispose();for(const texture of localTextures.values())texture.dispose();for(const texture of catalogSprites.values())texture.dispose();}
 
-  return { setObjects,setPositions,focus,setSelection,setMotion,setLayer,setHighDetail,travelTo,reset,zoomIn,zoomOut,setMode,setUniverse,setSatellites,setSpacecraftModels,setModelAsset,dispose };
+  return { setObjects,setPositions,focus,setSelection,setMotion,setLayer,setHighDetail,setCatalogStyle,travelTo,reset,zoomIn,zoomOut,setMode,setUniverse,setSatellites,setSpacecraftModels,setModelAsset,dispose };
 }

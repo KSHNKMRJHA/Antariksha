@@ -185,6 +185,7 @@ function loadSelectedModel(){
 
 function layerChoices(mode){
   const byMode={solar:[["labels","Planet labels"],["orbits","Orbit paths"],["asteroidBelt","Asteroid belt"],["starfield","Background starfield"]],universe:[["catalogPoints","Catalog points"],["referenceGrid","Reference grid"]],satellites:[["earth","Earth globe"],["clouds","Cloud layer"],["satellitePoints","Satellite markers"],["spacecraft","3D spacecraft"]],models:[["modelGrid","Inspection stage"]]};
+  $("#catalogStyleWrap").hidden=mode!=="universe";$("#catalogStyleNote").hidden=mode!=="universe";
   $("#layerOptions").innerHTML=(byMode[mode]||[]).map(([id,label])=>`<label class="layer-option"><input type="checkbox" data-layer="${id}" ${layerPreferences[id]?"checked":""}><span>${label}</span></label>`).join("");
   $("#layerOptions").querySelectorAll("input[data-layer]").forEach(input=>input.addEventListener("change",()=>{
     const id=input.dataset.layer;layerPreferences[id]=input.checked;
@@ -305,6 +306,7 @@ $("#loadModelAsset").addEventListener("click",loadSelectedModel);
 $("#layerToggle").addEventListener("click",()=>{const panel=$("#layerPanel");panel.hidden=!panel.hidden;const open=!panel.hidden;$("#layerToggle").setAttribute("aria-expanded",String(open));$("#layerToggle").setAttribute("aria-label",open?"Hide scene layers":"Show scene layers");$("#layerToggle").title=open?"Hide scene layers":"Show scene layers";});
 $("#closeLayers").addEventListener("click",()=>{const button=$("#layerToggle");$("#layerPanel").hidden=true;button.setAttribute("aria-expanded","false");button.setAttribute("aria-label","Show scene layers");button.title="Show scene layers";});
 $("#textureDetail").addEventListener("change",event=>{const high=event.target.value==="high";sceneView?.setHighDetail(high);updateTextureDetailNote();});
+$("#catalogStyle").addEventListener("change",event=>sceneView?.setCatalogStyle(event.target.value));
 $("#travelButton").addEventListener("click",()=>{
   const destination=$("#scaleDestination").value;
   if(destination==="solar"){setAtlasMode("solar",true);return;}

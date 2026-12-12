@@ -5,6 +5,7 @@ Project changes are recorded here and in the Git commit history. This file follo
 ## [Unreleased]
 
 ### Added
+- Wider-universe rendering choice with local star, quasar, and nebula sprites plus instanced spiral-galaxy mesh proxies; selecting a catalog object opens its record and focuses the camera.
 - Scene layer switches, a guided scale journey from the Solar System through nearby stars to galaxies/quasars, and a 1×/local high-detail planet map choice.
 - Detailed data operations handbook and research-led UI/data/performance roadmap for future maintainers.
 - Local model gallery that indexes and renders every bundled GLB, glTF, and FBX asset.

@@ -49,6 +49,8 @@ Use this as a map when changing data behavior. The implementation lives in `serv
 
 The UI's **1×** choice uses the standard bundled surface maps. **Best local detail** is available for Mars and Jupiter using the larger local OpenSpace textures; it is opt-in to avoid the graphics-memory cost. Other bodies use their best currently bundled standard map. The Solar System camera can focus and zoom close to the selected body, but displayed planet sizes remain intentionally enlarged and are not to scale.
 
+Wider-space catalogs offer **Illustrated** or **Simple points** rendering. Illustrated stars, quasars/pulsars, and nebulae/remnants use procedural local sprites. The galaxy catalog instead uses an instanced three-arm spiral mesh proxy to avoid square markers while keeping the 30,000-object catalog to one draw call. These are visual symbols, not scientific surface imagery or measured morphologies for individual objects. Clicking a catalog object opens its record and focuses the camera on it. Keep the simple-points option available for lower-power graphics hardware.
+
 The Data Library indexes OpenSpace asset definitions and synchronized dataset families. “Indexed”, “copied”, “listed”, and “rendered” are separate capabilities. A file in the bundle is preserved even when the atlas has no decoder for it.
 
 ## 4. Snapshot update workflow
