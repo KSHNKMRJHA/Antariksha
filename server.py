@@ -376,8 +376,10 @@ def satellite_positions(epoch: str, selected_feed: str = "all", query: str = "")
         satellites.append({"id": item["id"], "name": item["name"], "group": item["feed"],
                            "latitude": math.degrees(lat), "longitude": math.degrees(math.atan2(y, x)),
                            "altitudeKm": alt, "epoch": item["epoch"].isoformat(), "ageHours": age_hours})
+    latest_element_epoch = max((item["epoch"] for item in latest_by_id.values()), default=None)
     return {"epoch": when.isoformat(), "source": "OpenSpace TLE/OMM snapshot propagated with SGP4",
-            "tleSnapshotDate": "2026-12-12", "count": len(satellites), "propagationErrors": errors,
+            "tleSnapshotDate": latest_element_epoch.date().isoformat() if latest_element_epoch else None,
+            "count": len(satellites), "propagationErrors": errors,
             "stale": any(abs(item["ageHours"]) > 72 for item in satellites), "satellites": satellites}
 
 

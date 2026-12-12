@@ -75,3 +75,5 @@ python server.py
 To add a body, add its local facts/source links to `BODIES` in `server.py`, add its orbital parameters to `data/orbital_elements.json`, and extend `positions_for` with the matching model. Record the source and epoch, mark the model status, and show unavailable values rather than guessing them.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the development and review process. `CHANGELOG.md` records shipped changes; Git commits provide the full source history. GitHub Actions checks Python and JavaScript syntax on each push and pull request.
+
+For detailed data import, refresh, provenance, and future-agent procedures, read [DATA_OPERATIONS.md](DATA_OPERATIONS.md). Research findings and the prioritized UI, data, and performance roadmap are in [RESEARCH_AND_ROADMAP.md](RESEARCH_AND_ROADMAP.md).

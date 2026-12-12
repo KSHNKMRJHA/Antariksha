@@ -135,9 +135,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onReady, onFai
       pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
       raycaster.setFromCamera(pointer,camera);
       const solarHit=atlasMode==="solar"&&raycaster.intersectObjects(worldMeshes,false).length;
-      const universeHit=atlasMode==="universe"&&universeMesh&&raycaster.intersectObject(universeMesh,false).length;
-      const satelliteHit=atlasMode==="satellites"&&satelliteCloud&&raycaster.intersectObject(satelliteCloud,false).length;
-      renderer.domElement.style.cursor=solarHit||universeHit||satelliteHit?"pointer":"grab";
+      renderer.domElement.style.cursor=solarHit?"pointer":"grab";
     });
     resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvasHolder);

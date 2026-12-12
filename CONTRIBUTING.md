@@ -22,3 +22,7 @@ Antariksha is an offline-first scientific visualization project. Keep features u
 - Distinguish measured ephemerides, propagated orbit elements, and artistic scale compression.
 - Use bundled textures/models only when their local attribution and terms can be preserved.
 - For a format not supported by the renderer, retain and index its source file; never silently convert or discard it.
+
+## Data maintenance
+
+Read [DATA_OPERATIONS.md](DATA_OPERATIONS.md) before importing or refreshing science data. The external OpenSpace directory is read-only; the importer copies into the ignored local bundle. Normal application startup must stay offline. Research priorities and known rendering/data limitations are tracked in [RESEARCH_AND_ROADMAP.md](RESEARCH_AND_ROADMAP.md).
