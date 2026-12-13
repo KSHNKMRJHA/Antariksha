@@ -21,20 +21,107 @@ let currentUniverseCatalog="stars";
 let universeSearchTimer;
 let universeOffset=0;
 let currentUniverseUnits="parsecs";
-const layerPreferences={labels:true,orbits:true,asteroidBelt:true,starfield:true,catalogPoints:true,referenceGrid:true,earth:true,clouds:true,satellitePoints:true,spacecraft:false,modelGrid:true};
+let exploreRecords=[];
+let universeNamedRecords=[];
+const layerPreferences={labels:true,orbits:true,asteroidBelt:true,kuiperBelt:true,trojans:true,eclipticBand:false,oortCloud:true,starfield:true,constellations:true,constellationLabels:true,catalogPoints:true,referenceGrid:true,earth:true,clouds:true,satellitePoints:true,satelliteOrbits:true,spacecraft:false,modelGrid:true,meteor:false};
 layerPreferences.trajectory=false;
-let orbitRequestGeneration=0,trajectoryRequestGeneration=0;
+let orbitRequestGeneration=0,trajectoryRequestGeneration=0,selectedSatOrbitGeneration=0,satOrbitBatchGeneration=0,universeNamesGeneration=0;
+let currentRenderMode="transparent",currentModelOpacity=0.95;
+const ORB_WINDOWS=["search","quick","catalog","options","inspector","camera","timeline"];
+const ICON_PAUSE=`<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`;
+const ICON_PLAY=`<svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5.5v13l11-6.5L7 5.5Z"/></svg>`;
+
+function setLoadStage(percent,label){
+  const bar=$("#sceneLoadBar"),stage=$("#sceneLoadStage");
+  if(bar)bar.style.inlineSize=`${Math.max(8,Math.min(100,percent))}%`;
+  if(stage&&label)stage.textContent=label;
+}
+
+function updateOrbButtonState(key,isOpen){
+  const btn=document.querySelector(`[data-orb-trigger="${key}"]`);
+  if(btn)btn.setAttribute("aria-expanded",String(Boolean(isOpen)));
+}
+
+function openOrbWindow(key){
+  const win=document.querySelector(`[data-window="${key}"]`);
+  if(!win)return;
+  if(matchMedia("(max-width: 760px)").matches){
+    ORB_WINDOWS.forEach(k=>{if(k!==key)closeOrbWindow(k);});
+  }
+  win.classList.remove("is-collapsed");
+  updateOrbButtonState(key,true);
+  const allBtn=$("#hudCollapseAll");if(allBtn)allBtn.classList.add("is-active");
+}
+
+function closeOrbWindow(key){
+  const win=document.querySelector(`[data-window="${key}"]`);
+  if(!win)return;
+  win.classList.add("is-collapsed");
+  updateOrbButtonState(key,false);
+  const anyOpen=ORB_WINDOWS.some(k=>!document.querySelector(`[data-window="${k}"]`)?.classList.contains("is-collapsed"));
+  const allBtn=$("#hudCollapseAll");if(allBtn)allBtn.classList.toggle("is-active",anyOpen);
+}
+
+function toggleOrbWindow(key){
+  const win=document.querySelector(`[data-window="${key}"]`);
+  if(!win)return;
+  if(win.classList.contains("is-collapsed"))openOrbWindow(key);
+  else closeOrbWindow(key);
+}
+
+function collapseAllOrbs(){
+  ORB_WINDOWS.forEach(k=>closeOrbWindow(k));
+}
+
+function syncRenderControls(){
+  document.querySelectorAll("[data-render-choice]").forEach(btn=>{
+    const active=btn.dataset.renderChoice===currentRenderMode;
+    btn.classList.toggle("is-active",active);
+    if(btn.hasAttribute("aria-pressed"))btn.setAttribute("aria-pressed",String(active));
+  });
+  const sel=$("#renderMode");if(sel)sel.value=currentRenderMode;
+  const slider=$("#modelOpacity"),out=$("#modelOpacityValue");
+  if(slider)slider.value=String(currentModelOpacity);
+  if(out)out.textContent=`${Math.round(currentModelOpacity*100)}%`;
+}
+
+function setSurfaceRenderMode(mode,opacity=null){
+  currentRenderMode=["transparent","solid","reference"].includes(mode)?mode:"transparent";
+  if(opacity!==null&&Number.isFinite(Number(opacity))){
+    currentModelOpacity=Math.max(0.2,Math.min(1.0,Number(opacity)));
+  }else if(currentRenderMode==="solid"||currentRenderMode==="reference"){
+    currentModelOpacity=1.0;
+  }else if(currentRenderMode==="transparent"&&currentModelOpacity>=0.99){
+    currentModelOpacity=0.95;
+  }
+  sceneView?.setRenderStyle(currentRenderMode,currentModelOpacity);
+  syncRenderControls();
+}
+let universeAbortController=null,satelliteAbortController=null;
+let timeLapseTimer=null,timeLapseActive=false,mediaRecorder=null,recordingChunks=[];
+let positionsBusy=false,positionsPending=false;
+let observer={lat:-6.2088,lon:106.8456,name:"Jakarta"};
+let manualMode=false;
+let dayMode=false;
+let previousSkyStyle="visible";
+const SKY_MOODS=[["night","DEEP NIGHT"],["midnight","MIDNIGHT BLUE"],["violet","VIOLET DARK"],["warm","WARM EMBER"],["daylight","DAYLIGHT BLUE"]];
+let skyMoodIndex=0;
+let lastMeteorShower="geminids";
 
 function esc(value){return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[char]));}
 function niceDate(value,options={dateStyle:"medium",timeStyle:"short"}){return new Date(value).toLocaleString(undefined,{...options,timeZone:"UTC"});}
 function distanceLabel(value){if(!Number.isFinite(value))return"Unavailable";return`${value<10?value.toFixed(2):value.toFixed(1)} au`;}
+function formatRa(deg){const hours=(deg/15+24)%24;const h=Math.floor(hours),m=Math.floor((hours-h)*60);return`${String(h).padStart(2,"0")}h ${String(m).padStart(2,"0")}m`;}
+function formatMass(kg){if(!Number.isFinite(kg))return"—";const earths=kg/5.972e24;return earths>=.01?`${earths.toLocaleString(undefined,{maximumFractionDigits:2})} M⊕`:`${kg.toExponential(2)} kg`;}
+function formatNumber(value,digits=0){return Number.isFinite(value)?value.toLocaleString(undefined,{maximumFractionDigits:digits}):"—";}
+function observerLabel(){const lat=Math.abs(observer.lat).toFixed(1),lon=Math.abs(observer.lon).toFixed(1);const coords=`${lat}°${observer.lat>=0?"N":"S"} ${lon}°${observer.lon>=0?"E":"W"}`;return observer.name&&observer.name!=="Custom"?`${observer.name} · ${coords}`:coords;}
 function announce(message){const toast=$("#toast");toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);}
 
 function setupScene(){
   const motionButton=$("#motionToggle");
   const motionAllowed=!window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   motionButton.classList.toggle("active",motionAllowed);
-  motionButton.innerHTML=motionAllowed?"Ⅱ":"▶";
+  motionButton.innerHTML=motionAllowed?ICON_PAUSE:ICON_PLAY;
   motionButton.setAttribute("aria-label",motionAllowed?"Pause scene motion":"Resume scene motion");
   const sceneLoad=$("#sceneLoad");
   const sceneOffline=$("#sceneOffline");
@@ -50,8 +137,11 @@ function setupScene(){
     sceneView=createSolarScene(holder,{
       onSelect:selectObject,
       onSelectPoint:selectPoint,
+      onSelectInfo:msg=>announce(msg),
       onModelError:error=>announce(`A spacecraft model could not load: ${error?.message||"file error"}`),
-      onReady:()=>{clearTimeout(sceneReadyTimer);sceneLoad.classList.add("loaded");},
+      onModelStatus:status=>{const node=$("#spacecraftModelStatus");if(node)node.textContent=status;},
+      onSkyCoordinates:({ra,dec})=>{const node=$("#skyReadout");if(node)node.textContent=`RA ${formatRa(ra)} · DEC ${dec>=0?"+":""}${dec.toFixed(1)}°`;},
+      onReady:()=>{clearTimeout(sceneReadyTimer);setLoadStage(86,"SYNCHRONIZING COSMIC ATLAS");sceneView?.setHighDetail($("#textureDetail")?.value!=="base");sceneView?.setRenderStyle(currentRenderMode,currentModelOpacity);if(atlasObjects.length){setLoadStage(100,"ATLAS ALIGNED");$("#sceneLoad").classList.add("loaded");}},
       onFailure:showFailure
     });
   }catch(error){showFailure(error);}
@@ -72,13 +162,99 @@ function filteredObjects(){
 function drawObjects(){
   const found=filteredObjects();
   $("#objectCount").textContent=`${found.length} OBJECT${found.length===1?"":"S"}`;
+  const badge=$("#objectCountBadge");if(badge)badge.textContent=String(found.length);
   if(!found.length){$("#objectGrid").innerHTML=`<div class="rail-empty">Nothing found. Try another search.</div>`;return;}
   $("#objectGrid").innerHTML=found.map(body=>{
     const position=positions.get(body.id);
-    return`<button class="world-card${selectedId===body.id?" is-selected":""}" type="button" data-id="${esc(body.id)}" aria-label="Open ${esc(body.name)} details">
+    const bodyImages={earth:"earth.jpg",mercury:"mercury.jpg",venus:"venus.jpg",moon:"moon.jpg",mars:"mars.jpg",jupiter:"jupiter.jpg",saturn:"saturn.jpg",uranus:"uranus.jpg",neptune:"neptune.jpg",pluto:"pluto.jpg"};
+    const map=bodyImages[body.id]?`/data/openspace-0.22.1/sync/http/userinterface_maps/1/${bodyImages[body.id]}`:"";
+    return`<button class="world-card solar-card${selectedId===body.id?" is-selected":""}" style="--card-map:${map?`url('${map}')`:"none"}" type="button" data-id="${esc(body.id)}" aria-label="Open ${esc(body.name)} details">
       <span class="card-orb" style="--planet-color:${esc(body.color)}">${esc(body.symbol)}</span><span class="card-copy"><b>${esc(body.name)}</b><small>${esc(body.kind)}</small></span><span class="card-distance">${position?distanceLabel(position.distanceAu):"—"}</span><span class="card-arrow">↗</span></button>`;
   }).join("");
   $("#objectGrid").querySelectorAll(".world-card").forEach(button=>button.addEventListener("click",()=>selectObject(button.dataset.id)));
+  updateDistanceMeter();
+}
+
+function formatCosmicDistance(point){
+  if(Number.isFinite(point.distanceMpc)){
+    return point.distanceMpc>=10?`${point.distanceMpc.toFixed(1)} Mpc`:`${point.distanceMpc.toFixed(2)} Mpc`;
+  }
+  if(Number.isFinite(point.distanceLy)){
+    if(point.distanceLy>=1e6)return`${(point.distanceLy/1e6).toFixed(1)} Mly`;
+    return`${point.distanceLy.toFixed(1)} ly`;
+  }
+  return currentUniverseUnits;
+}
+
+function renderExploreCards(records,kind){
+  const rail=$("#objectRail"),title=$("#railTitle");
+  title.textContent=kind==="satellite"?"Earth orbit · local collection":`Explore ${$("#universeDataset").selectedOptions[0]?.textContent||"the catalog"}`;
+  const sorted=kind==="satellite"
+    ?[...records].sort((a,b)=>(/ISS|TIANGONG|CSS|HUBBLE/i.test(b.name||"")?1:0)-(/ISS|TIANGONG|CSS|HUBBLE/i.test(a.name||"")?1:0))
+    :[...records].sort((a,b)=>(b.properName?1:0)-(a.properName?1:0));
+  const cards=sorted.slice(0,120);
+  $("#objectGrid").innerHTML=cards.map((point,index)=>{
+    const name=point.properName||point.displayName||point.name||point.id||`${kind} ${index+1}`;
+    const type=point.catalogLabel||(kind==="satellite"?(point.group||"Earth satellite"):currentUniverseCatalog.replaceAll("-"," "));
+    const detail=kind==="satellite"?`${point.altitudeKm.toFixed(0)} km`:formatCosmicDistance(point);
+    const map=kind==="satellite"?"/data/openspace-0.22.1/sync/http/earth_textures/2/earth_bluemarble.jpg":"/data/openspace-0.22.1/sync/http/milkyway_textures/2/DarkUniverse_mellinger_4k.jpg";
+    return `<button class="world-card explore-card ${kind}-card" style="--card-map:url('${map}')" type="button" data-index="${index}" aria-label="Focus ${esc(name)} · ${esc(type)}"><span class="card-orb">✦</span><span class="card-copy"><b>${esc(name)}</b><small>${esc(type)}</small></span><span class="card-distance">${esc(detail)}</span><span class="card-arrow">↗</span></button>`;
+  }).join("")||`<div class="rail-empty">No objects match this view.</div>`;
+  const count=kind==="satellite"?`${records.length.toLocaleString()} SATELLITES`:`${records.length.toLocaleString()} CATALOG RECORDS`;
+  $("#objectCount").textContent=count;
+  const badge=$("#objectCountBadge");if(badge)badge.textContent=records.length>=1000?`${(records.length/1000).toFixed(0)}k`:String(records.length);
+  $("#objectGrid").querySelectorAll(".explore-card").forEach(button=>button.addEventListener("click",()=>{
+    const point=cards[Number(button.dataset.index)];if(!point)return;
+    if(kind==="satellite")sceneView?.focusSatelliteRecord(point);else sceneView?.focusUniverseRecord(point);
+    selectPoint(point);
+  }));
+}
+
+function populateUniverseObjectSelector(records){
+  const select=$("#universeObjectSelect");if(!select)return;
+  const named=records.filter(r=>(r.properName||r.displayName||r.name)&&!/^(Point|Catalog|Object|Milky Way point) /i.test(r.properName||r.displayName||r.name||""));
+  universeNamedRecords=named.slice(0,2500);
+  if(!universeNamedRecords.length){
+    select.innerHTML=`<option value="">No named objects in selection</option>`;
+    return;
+  }
+  select.innerHTML=`<option value="">Choose object name (${universeNamedRecords.length.toLocaleString()})…</option>`+
+    universeNamedRecords.map((item,idx)=>{
+      const title=item.properName||item.displayName||item.name;
+      const dist=formatCosmicDistance(item);
+      return `<option value="${idx}">${esc(title)} · ${esc(dist)}</option>`;
+    }).join("");
+}
+
+function populateSatelliteSelector(records){
+  const select=$("#satelliteObjectSelect");if(!select)return;
+  const sorted=[...records].sort((a,b)=>(/ISS|TIANGONG|CSS|HUBBLE/i.test(b.name||"")?1:0)-(/ISS|TIANGONG|CSS|HUBBLE/i.test(a.name||"")?1:0));
+  const list=sorted.slice(0,500);
+  select.innerHTML=`<option value="">Choose satellite (${records.length.toLocaleString()})…</option>`+
+    list.map(sat=>`<option value="${esc(sat.id)}">${esc(sat.name)} · ${sat.altitudeKm.toFixed(0)} km</option>`).join("");
+}
+
+async function loadUniverseNames(catalog=currentUniverseCatalog,query=""){
+  const gen=++universeNamesGeneration;
+  try{
+    const params=new URLSearchParams({catalog,limit:"2500"});
+    if(query.trim())params.set("q",query.trim());
+    const response=await fetch(`/api/openspace/universe-names?${params}`);
+    if(!response.ok)return;
+    const payload=await response.json();
+    if(gen!==universeNamesGeneration||currentMode!=="universe"||currentUniverseCatalog!==catalog)return;
+    if(payload.items?.length)populateUniverseObjectSelector(payload.items);
+  }catch{}
+}
+
+function updateDistanceMeter(){
+  const from=$("#distanceFrom"),to=$("#distanceTo"),output=$("#distanceReadout");if(!from||!to||!output)return;
+  const options=atlasObjects.map(body=>`<option value="${esc(body.id)}">${esc(body.name)}</option>`).join("");
+  if(from.options.length!==atlasObjects.length){from.innerHTML=options;to.innerHTML=options;from.value="earth";to.value="mars";}
+  const a=positions.get(from.value),b=positions.get(to.value);
+  if(!a||!b){output.textContent="Apply an epoch to measure distance";return;}
+  const au=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+  output.textContent=`${au.toFixed(6)} AU · ${(au*149597870.7).toLocaleString(undefined,{maximumFractionDigits:0})} km`;
 }
 
 function factStatus(status){return status==="estimated"?"ESTIMATED":status==="modelled"?"MODELLED":status==="catalogued"?"CATALOGUED":"MEASURED";}
@@ -86,18 +262,46 @@ function factStatus(status){return status==="estimated"?"ESTIMATED":status==="mo
 function renderDetails(body){
   if(!body)return;
   const position=positions.get(body.id);
+  const observing=position?.observing;
   const catalogId=body.horizons.replace(/^DES=/,"").replace(/;$/,"");
   const facts=body.facts.map(([label,value,status])=>`<div class="fact-row"><span>${esc(label)}</span><span class="fact-value">${esc(value)}<small>${factStatus(status)}</small></span></div>`).join("");
+  const distanceAu=position?.distanceAu??body.distanceAu;
+  const radiusKm=body.radiusKm;
+  const stats=[
+    ["Radius",Number.isFinite(radiusKm)?`${formatNumber(radiusKm)} km`:null],
+    ["Diameter",Number.isFinite(radiusKm)?`${formatNumber(radiusKm*2)} km`:null],
+    ["Mass",Number.isFinite(body.massKg)?formatMass(body.massKg):null],
+    ["Surface gravity",Number.isFinite(body.gravity)?`${formatNumber(body.gravity,2)} m/s²`:null],
+    ["Day length",Number.isFinite(body.dayHours)&&body.dayHours>0?`${formatNumber(body.dayHours,2)} hours`:null],
+    ["Orbital period",Number.isFinite(body.yearDays)&&body.yearDays>0?`${formatNumber(body.yearDays,1)} days`:null],
+    ["Mean temperature",Number.isFinite(body.tempC)?`${formatNumber(body.tempC)} °C`:null],
+    ["Moons",Number.isFinite(body.moons)?formatNumber(body.moons):null],
+    ["Apparent magnitude",Number.isFinite(body.magnitude)?formatNumber(body.magnitude,2):null],
+    ["Heliocentric distance",Number.isFinite(distanceAu)?`${distanceLabel(distanceAu)} · ${formatNumber(distanceAu*149597870.7)} km`:null],
+  ].filter(([,value])=>value!==null);
+  const statsMarkup=stats.map(([label,value])=>`<div class="detail-stat"><span>${esc(label)}</span><b>${esc(value)}</b></div>`).join("");
+  const riseSet=observing?`<div class="detail-riseset">
+      <div><span>RISES</span><b>${esc(observing.rise)}</b><em>${esc(observing.status)}</em></div>
+      <div><span>TRANSIT</span><b>${esc(observing.transit)}</b><em>${esc(observing.transitAltitude)}° alt</em></div>
+      <div><span>SETS</span><b>${esc(observing.set)}</b><em>${esc(observing.altitude)}° now</em></div>
+      <div><span>AZIMUTH</span><b>${esc(observing.azimuth)}°</b><em>RA ${esc(observing.ra)}°</em></div>
+    </div><p class="detail-note">Topocentric rise, transit, and set for ${esc(observerLabel())} · ${esc(positionsEpoch||"—")} UTC.</p>`
+    :`<p class="detail-note">Rise and set are not available for this record. Choose a planet or the Moon, then apply a UTC epoch to compute them for ${esc(observerLabel())}.</p>`;
+  const hero=body.imageUrl?`<div class="detail-hero"><img src="${esc(body.imageUrl)}" alt="${esc(body.name)} local surface map" loading="lazy"><span class="detail-hero-shade"></span><span class="detail-hero-tag">LOCAL MAP · ${esc(body.imageUrl.split("/").pop())}</span></div>`
+    :`<div class="detail-hero" aria-hidden="true"><span class="detail-hero-shade"></span><span class="detail-hero-tag">NO LOCAL SURFACE MAP</span></div>`;
   const vector=position?`<strong>HELIOCENTRIC VECTOR · ECLIPTIC FRAME</strong><br>X&nbsp; ${position.x.toFixed(6)} au<br>Y&nbsp; ${position.y.toFixed(6)} au<br>Z&nbsp; ${position.z.toFixed(6)} au<br>Sun distance&nbsp; ${distanceLabel(position.distanceAu)}<small class="vector-note">${esc(position.method)}. Orbital distances are linear in AU. Planet display sizes are enlarged for clarity.${body.id==="moon"?" The Moon marker is offset as a callout; the listed coordinates remain unshifted.":""}</small>`:`<strong>POSITION UNAVAILABLE</strong><br>No local model position for this object at this epoch.`;
   const sources=body.sources.map(([name,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)} <span>↗</span></a>`).join("");
   const images=`https://images.nasa.gov/search?q=${encodeURIComponent(body.name)}`;
-  const color=body.color;
-  $("#detailContent").innerHTML=`<div class="detail-world"><span class="detail-orb" style="--planet-color:${esc(color)}">${esc(body.symbol)}</span><div><h2>${esc(body.name)}</h2><span class="detail-type">${esc(body.kind)}</span><small class="catalog-id">JPL Horizons ID · ${esc(catalogId)}</small></div></div>
+  $("#detailContent").innerHTML=`<div class="detail-world"><span class="detail-orb" style="--planet-color:${esc(body.color)}">${esc(body.symbol)}</span><div><h2>${esc(body.name)}</h2><span class="detail-type">${esc(body.kind)}</span><small class="catalog-id">JPL Horizons ID · ${esc(catalogId)}</small></div></div>
     <p class="detail-description">${esc(body.about)}</p>
+    ${hero}
+    <div class="detail-funfact"><b>DID YOU KNOW</b>${esc(body.funFact||"Open the local data library to trace this object's source record.")}</div>
+    <div class="detail-section"><h3>PHYSICAL PROFILE</h3><div class="detail-stats">${statsMarkup}</div></div>
+    <div class="detail-section"><h3>RISE · SET · TRANSIT <span>${esc(observerLabel())}</span></h3>${riseSet}</div>
     <div class="detail-section"><h3>QUICK FACTS</h3>${facts}</div>
     <div class="detail-section"><h3>CALCULATED POSITION <span>${esc(positionsEpoch||"—")} UTC</span></h3><div class="vector-box">${vector}<small class="retrieved">LOCAL CALCULATION · ${calculatedAt?niceDate(calculatedAt):"not available"} UTC<br>PARAMETER SNAPSHOT · ${esc(parameterSnapshotDate||"—")}</small></div></div>
     <div class="detail-section"><h3>LOCAL DATA SOURCES</h3><div class="detail-links">${sources}<a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html" target="_blank" rel="noopener noreferrer">JPL planetary element table <span>↗</span></a><a href="https://ssd-api.jpl.nasa.gov/doc/sbdb.html" target="_blank" rel="noopener noreferrer">JPL Small-Body Database docs <span>↗</span></a></div></div>
-    <div class="detail-section"><h3>IMAGE REFERENCES</h3><div class="image-link"><p>Images are not bundled with this offline build. This saved NASA search opens when you are online.</p><a href="${images}" target="_blank" rel="noopener noreferrer">Search ${esc(body.name)} images ↗</a></div></div>`;
+    <div class="detail-section"><h3>IMAGE REFERENCES</h3><div class="image-link"><p>Surface maps are bundled locally from OpenSpace. This saved NASA search opens when you are online.</p><a href="${images}" target="_blank" rel="noopener noreferrer">Search ${esc(body.name)} images ↗</a></div></div>`;
 }
 
 function selectObject(id){
@@ -106,8 +310,9 @@ function selectObject(id){
   if(layerPreferences.trajectory)loadSelectedTrajectory(id);
   updateTextureDetailNote();
   detailPanel.classList.add("open");detailPanel.setAttribute("aria-hidden","false");
+  openOrbWindow("inspector");
 }
-function closeDetails(){detailPanel.classList.remove("open");detailPanel.setAttribute("aria-hidden","true");selectedId=null;sceneView?.setSelection(null);sceneView?.setTrajectory(null);drawObjects();}
+function closeDetails(){selectedSatOrbitGeneration++;detailPanel.classList.remove("open");detailPanel.setAttribute("aria-hidden","true");selectedId=null;sceneView?.setSelection(null);sceneView?.setTrajectory(null);sceneView?.setSelectedSatelliteOrbit(null,null);closeOrbWindow("inspector");drawObjects();}
 
 async function loadOrbitPaths(epoch=$("#epochInput").value){
   const generation=++orbitRequestGeneration;if(!layerPreferences.orbits||!epoch)return;
@@ -118,9 +323,14 @@ async function loadOrbitPaths(epoch=$("#epochInput").value){
   }catch(error){if(generation===orbitRequestGeneration)console.warn("Could not load local orbit paths:",error.message);}
 }
 
+async function loadConstellations(){
+  try{const response=await fetch("/api/openspace/constellations");const payload=await response.json();if(response.ok)sceneView?.setConstellationLines(payload);}
+  catch(error){announce(`Constellation boundaries unavailable: ${error.message}`);}
+}
+
 async function loadSelectedTrajectory(id=selectedId){
   const generation=++trajectoryRequestGeneration;if(!id||!layerPreferences.trajectory||currentMode!=="solar")return;
-  const epoch=$("#epochInput").value||new Date().toISOString().slice(0,16),model=$("#positionModel").value||"spice",days=$("#trajectoryWindow").value||"365";
+  const epoch=readEpochDate().toISOString().slice(0,16),model=$("#positionModel").value||"spice",days=$("#trajectoryWindow").value||"365";
   try{
     const params=new URLSearchParams({epoch:epoch,id:id,model:model,days:days,samples:"120"});const response=await fetch("/api/trajectory?"+params);const payload=await response.json();
     if(!response.ok)throw new Error(payload.error||"Trajectory unavailable.");
@@ -128,39 +338,168 @@ async function loadSelectedTrajectory(id=selectedId){
   }catch(error){if(generation===trajectoryRequestGeneration)announce(error.message);}
 }
 
+let pointRiseSetGeneration=0;
+
 function selectPoint(point){
   const isSatellite=Number.isFinite(point.latitude)&&Number.isFinite(point.longitude);
-  const title=point.name||point.id||"Catalog object";
-  const facts=isSatellite
-    ?`<div class="fact-row"><span>Orbit group</span><span class="fact-value">${esc(point.group)}</span></div><div class="fact-row"><span>Subpoint</span><span class="fact-value">${point.latitude.toFixed(2)}°, ${point.longitude.toFixed(2)}°</span></div><div class="fact-row"><span>Altitude</span><span class="fact-value">${point.altitudeKm.toFixed(1)} km</span></div><div class="fact-row"><span>Element age</span><span class="fact-value">${point.ageHours.toFixed(1)} hours</span></div>`
-    :`<div class="fact-row"><span>Catalog</span><span class="fact-value">${esc(currentUniverseCatalog)}</span></div><div class="fact-row"><span>Distance</span><span class="fact-value">${point.distanceLy?`${point.distanceLy.toFixed(1)} ly`:`Catalog coordinates · ${esc(currentUniverseUnits)}`}</span></div>${point.discoveryYear?`<div class="fact-row"><span>Discovery year</span><span class="fact-value">${point.discoveryYear}</span></div>`:""}${point.planetCount?`<div class="fact-row"><span>Known planets</span><span class="fact-value">${point.planetCount}</span></div>`:""}${point.apparentMagnitude!==undefined?`<div class="fact-row"><span>Apparent magnitude</span><span class="fact-value">${point.apparentMagnitude.toFixed(2)}</span></div>`:""}`;
-  $("#detailContent").innerHTML=`<div class="detail-world"><span class="detail-orb" style="--planet-color:${isSatellite?"#84e7c4":"#c9b8ff"}">✦</span><div><h2>${esc(title)}</h2><span class="detail-type">${isSatellite?"Earth-orbiting object":"Digital Universe catalog record"}</span></div></div><p class="detail-description">${isSatellite?"Position propagated from the bundled element set using SGP4. Satellite altitude is plotted linearly against the displayed Earth radius.":"Source catalog coordinates are plotted without distance rescaling. Each catalog retains its own units and coordinate frame; only compare distances within the selected catalog."}</p><div class="detail-section"><h3>LOCAL DATA RECORD</h3>${facts}</div><div class="detail-section"><h3>SOURCE</h3><div class="vector-box">OpenSpace 0.22.1 local data snapshot. See Data Library for catalog files and attribution.</div></div>`;
+  const title=point.properName||point.name||point.id||"Catalog object";
+  const typeLabel=point.catalogLabel||(isSatellite?"Earth-orbiting object":currentUniverseCatalog.replaceAll("-"," "));
+  const galactocentric=point.frame==="Galactocentric"||currentUniverseCatalog==="milky-way";
+  const ra=Number.isFinite(point.ra)?point.ra:null;
+  const dec=Number.isFinite(point.dec)?point.dec:null;
+  const distance=isSatellite
+    ?`${formatNumber(point.altitudeKm,1)} km altitude`
+    :Number.isFinite(point.distanceMpc)
+      ?`${formatNumber(point.distanceMpc,2)} Mpc · ${formatNumber(point.distanceLy/1e6,2)} Mly`
+      :Number.isFinite(point.distanceLy)
+        ?`${formatNumber(point.distanceLy,2)} ly`
+        :`${esc(currentUniverseUnits)} catalog coordinates`;
+  const heroImage=isSatellite?"/data/openspace-0.22.1/sync/http/earth_textures/2/earth_bluemarble.jpg":"/data/openspace-0.22.1/sync/http/milkyway_textures/2/DarkUniverse_mellinger_4k.jpg";
+  const discoveryMethods={1:"Radial Velocity",2:"Transit",3:"Direct Imaging",4:"Microlensing",5:"Timing Variations",6:"Astrometry"};
+  const stats=[
+    ["Catalog",typeLabel],
+    ["Distance",distance],
+    ["Catalog ID",isSatellite?(point.id?`NORAD ${point.id}`:null):(point.catalogId||currentUniverseCatalog)],
+    ["Coordinate frame",!isSatellite?(point.frame||"Galactic"):null],
+    ["Apparent magnitude",Number.isFinite(point.apparentMagnitude)?formatNumber(point.apparentMagnitude,2):null],
+    ["Absolute magnitude",Number.isFinite(point.absoluteMagnitude)?formatNumber(point.absoluteMagnitude,2):null],
+    ["Luminosity",Number.isFinite(point.luminosity)?`${formatNumber(point.luminosity,2)} L☉`:null],
+    ["Colour index",Number.isFinite(point.colorIndex)?formatNumber(point.colorIndex,3):null],
+    ["Distance · Mpc",Number.isFinite(point.distanceMpc)?`${formatNumber(point.distanceMpc,3)} Mpc`:null],
+    ["Galaxy diameter",Number.isFinite(point.diamKpc)?`${formatNumber(point.diamKpc,1)} kpc`:null],
+    ["Distance · parsecs",!Number.isFinite(point.distanceMpc)&&Number.isFinite(point.distancePc)?`${formatNumber(point.distancePc,2)} pc`:null],
+    ["Right ascension",Number.isFinite(ra)?`${formatRa(ra)} · ${ra.toFixed(2)}°`:null],
+    ["Declination",Number.isFinite(dec)?`${dec>=0?"+":""}${dec.toFixed(2)}°`:null],
+    ["Orbit group",isSatellite?point.group:null],
+    ["COSPAR / Object ID",isSatellite&&point.objectId?point.objectId:null],
+    ["Sub-satellite point",isSatellite?`${point.latitude.toFixed(2)}°, ${point.longitude.toFixed(2)}°`:null],
+    ["Altitude",isSatellite?`${formatNumber(point.altitudeKm,1)} km`:null],
+    ["Orbital speed",isSatellite&&Number.isFinite(point.speedKmS)?`${formatNumber(point.speedKmS,2)} km/s`:null],
+    ["Orbital period",isSatellite&&Number.isFinite(point.periodMinutes)?`${formatNumber(point.periodMinutes,1)} min`:null],
+    ["Inclination",isSatellite&&Number.isFinite(point.inclinationDeg)?`${formatNumber(point.inclinationDeg,2)}°`:null],
+    ["Perigee / Apogee",isSatellite&&Number.isFinite(point.perigeeKm)&&Number.isFinite(point.apogeeKm)?`${formatNumber(point.perigeeKm,0)} / ${formatNumber(point.apogeeKm,0)} km`:null],
+    ["Eccentricity",isSatellite&&Number.isFinite(point.eccentricity)?point.eccentricity.toFixed(5):null],
+    ["RA of asc. node",isSatellite&&Number.isFinite(point.raanDeg)?`${formatNumber(point.raanDeg,2)}°`:null],
+    ["Arg of perigee",isSatellite&&Number.isFinite(point.argPerigeeDeg)?`${formatNumber(point.argPerigeeDeg,2)}°`:null],
+    ["Element age",isSatellite?`${formatNumber(point.ageHours,1)} hours`:null],
+    ["Discovery method",Number.isFinite(point.discoveryMethod)&&point.discoveryMethod>0?(discoveryMethods[point.discoveryMethod]||`Method ${point.discoveryMethod}`):null],
+    ["Discovery year",Number.isFinite(point.discoveryYear)&&point.discoveryYear>0?String(point.discoveryYear):null],
+    ["Known planets",Number.isFinite(point.planetCount)&&point.planetCount>0?String(point.planetCount):null],
+  ].filter(([,value])=>value!==null);
+  const statsMarkup=stats.map(([label,value])=>`<div class="detail-stat"><span>${esc(label)}</span><b>${esc(value)}</b></div>`).join("");
+  const epochSummary=readEpochDate().toISOString().slice(0,16).replace("T"," ");
+  const summary=isSatellite?`3D SGP4 orbit & velocity state propagated from local ${point.group||"orbital"} OMM/TLE elements at ${epochSummary} UTC.`:typeLabel==="Star"?`A catalogued star in the local Digital Universe/Gaia neighborhood. Coordinates and luminosity come from the bundled catalog.`:`A ${typeLabel.toLowerCase()} record in the local OpenSpace Digital Universe catalogs.`;
+  const funFact=point.planetCount?`This system has ${point.planetCount} known planet${point.planetCount===1?"":"s"} in the local catalog.`:Number.isFinite(point.apparentMagnitude)?`The catalog apparent magnitude is ${point.apparentMagnitude.toFixed(2)}; lower values are brighter.` : isSatellite?`SGP4 velocity ${Number.isFinite(point.speedKmS)?point.speedKmS.toFixed(2)+" km/s":"propagated"} · inclination ${Number.isFinite(point.inclinationDeg)?point.inclinationDeg.toFixed(1)+"°":"—"} · full 3D track, nadir beam & footprint active.`:"Use the catalogue labels in the 3D view to compare this object with nearby stars, galaxies, and survey points.";
+  const riseSetNote=isSatellite
+    ?"3D Kepler/SGP4 orbital track, nadir footprint, and tangent velocity vector are displayed in Earth Orbit view."
+    :galactocentric
+      ?"This Milky Way volume model uses Galactocentric coordinates; Earth rise and set do not apply."
+      :"Computing local rise and set from the J2000 Equatorial direction…";
+  $("#detailContent").innerHTML=`<div class="detail-world"><span class="detail-orb ${isSatellite?"detail-earth":"detail-cosmos"}" style="--planet-color:${isSatellite?"#84e7c4":"#c9b8ff"}">✦</span><div><h2>${esc(title)}</h2><span class="detail-type">${esc(typeLabel)}</span></div></div>
+    <p class="detail-description">${esc(summary)}</p>
+    <div class="detail-hero"><img src="${heroImage}" alt="Local sky survey context" loading="lazy"><span class="detail-hero-shade"></span><span class="detail-hero-tag">${isSatellite?"LOCAL EARTH TEXTURE":"LOCAL SKY SURVEY · MELLINGER"}</span></div>
+    <div class="detail-funfact"><b>FIELD NOTE</b>${esc(funFact)}</div>
+    <div class="detail-section"><h3>OBJECT CARD · LOCAL DATA</h3><div class="detail-stats">${statsMarkup}</div></div>
+    <div class="detail-section"><h3>${isSatellite?"3D ORBITAL STATE":"RISE · SET · TRANSIT"} <span>${esc(isSatellite?point.group||"SGP4":observerLabel())}</span></h3><div id="pointRiseSet"><p class="detail-note">${riseSetNote}</p></div></div>
+    <div class="detail-section"><h3>SOURCE</h3><div class="vector-box">OpenSpace 0.22.1 local data snapshot. See the Data Library for catalog files and attribution.</div></div>`;
   detailPanel.classList.add("open");detailPanel.setAttribute("aria-hidden","false");
+  openOrbWindow("inspector");
+  if(isSatellite)loadSelectedSatelliteOrbit(point);
+  else{
+    selectedSatOrbitGeneration++;sceneView?.setSelectedSatelliteOrbit(null,null);
+    if(!galactocentric&&Number.isFinite(ra)&&Number.isFinite(dec))loadPointRiseSet(ra,dec);
+  }
+}
+
+async function loadSelectedSatelliteOrbit(point){
+  if(!point?.id){sceneView?.setSelectedSatelliteOrbit(null,null);return;}
+  const generation=++selectedSatOrbitGeneration;
+  sceneView?.setSelectedSatelliteOrbit(null,point);
+  const epoch=readEpochDate().toISOString().slice(0,16);
+  const feed=$("#satelliteFeed")?.value||"all";
+  try{
+    const params=new URLSearchParams({epoch,feed,id:point.id,samples:"144"});
+    const response=await fetch(`/api/openspace/satellite-orbits?${params}`);
+    const payload=await response.json();
+    if(!response.ok||generation!==selectedSatOrbitGeneration)return;
+    sceneView?.setSelectedSatelliteOrbit(payload.orbits?.[0]||null,point);
+  }catch{}
+}
+
+async function loadPointRiseSet(ra,dec){
+  const generation=++pointRiseSetGeneration,target=$("#pointRiseSet");if(!target)return;
+  const epoch=readEpochDate().toISOString().slice(0,16);
+  try{
+    const params=new URLSearchParams({ra:String(ra),dec:String(dec),epoch,lat:String(observer.lat),lon:String(observer.lon)});
+    const response=await fetch(`/api/riseset?${params}`),payload=await response.json();
+    if(!response.ok)throw new Error(payload.error||"Rise and set unavailable.");
+    if(generation!==pointRiseSetGeneration||!target.isConnected)return;
+    target.innerHTML=`<div class="detail-riseset">
+      <div><span>RISES</span><b>${esc(payload.rise)}</b><em>${esc(payload.status)}</em></div>
+      <div><span>TRANSIT</span><b>${esc(payload.transit)}</b><em>${esc(payload.transitAltitude)}° alt</em></div>
+      <div><span>SETS</span><b>${esc(payload.set)}</b><em>${esc(payload.altitude)}° now</em></div>
+      <div><span>AZIMUTH</span><b>${esc(payload.azimuth)}°</b><em>DEC ${payload.dec>=0?"+":""}${payload.dec}°</em></div>
+    </div><p class="detail-note">Topocentric direction: RA ${formatRa(payload.ra)} · Dec ${payload.dec>=0?"+":""}${payload.dec}° · ${esc(observerLabel())}</p>`;
+  }catch(error){
+    if(generation!==pointRiseSetGeneration||!target.isConnected)return;
+    target.innerHTML=`<p class="detail-note">Rise and set unavailable: ${esc(error.message)}</p>`;
+  }
 }
 
 async function loadUniverse(catalog=currentUniverseCatalog,query="",append=false){
   currentUniverseCatalog=catalog;
+  if(universeAbortController)universeAbortController.abort();
+  const controller=new AbortController();
+  universeAbortController=controller;
   const status=$("#dataStatus");status.className="top-live loading";status.innerHTML="<i></i> LOADING LOCAL CATALOG";
   const offset=append?universeOffset:0;const params=new URLSearchParams({catalog,limit:"50000",offset:String(offset)});if(query.trim())params.set("q",query.trim());
   try{
-    const response=await fetch(`/api/openspace/universe?${params}`);const payload=await response.json();if(!response.ok)throw new Error(payload.error||"Catalog could not be loaded.");
-    sceneView?.setUniverse(payload.points,append,catalog,payload.maxRadius);currentUniverseUnits=payload.units;universeOffset=offset+payload.points.length;$("#loadMoreCatalog").hidden=payload.nextOffset===null;$("#objectCount").textContent=`${payload.total.toLocaleString()} RECORDS`;
+    const response=await fetch(`/api/openspace/universe?${params}`,{signal:controller.signal});const payload=await response.json();if(!response.ok)throw new Error(payload.error||"Catalog could not be loaded.");
+    if(controller!==universeAbortController)return;
+    sceneView?.setUniverse(payload.points,append,catalog,payload.maxRadius,append);currentUniverseUnits=payload.units;exploreRecords=append?[...exploreRecords,...payload.points]:payload.points;renderExploreCards(exploreRecords,"universe");populateUniverseObjectSelector(exploreRecords);if(!append)loadUniverseNames(catalog,query);universeOffset=offset+payload.points.length;$("#loadMoreCatalog").hidden=payload.nextOffset===null;$("#objectCount").textContent=`${payload.total.toLocaleString()} RECORDS`;
     const label=$("#universeDataset").selectedOptions[0]?.textContent||catalog;
     status.className="top-live ready";status.innerHTML=`<i></i> ${label.toUpperCase()} · ${payload.total.toLocaleString()}`;
     $("#retrievedCaption").textContent=`LOCAL CATALOG · ${universeOffset.toLocaleString()} / ${payload.total.toLocaleString()}`;
-  }catch(error){status.className="top-live partial";status.innerHTML="<i></i> CATALOG UNAVAILABLE";announce(error.message);}
+  }catch(error){
+    if(error?.name==="AbortError")return;
+    status.className="top-live partial";status.innerHTML="<i></i> CATALOG UNAVAILABLE";announce(error.message);
+  }
 }
 
-async function loadSatellites(query=""){
+async function loadSatelliteOrbits(query=$("#searchInput").value,signal=null){
+  const generation=++satOrbitBatchGeneration;
+  if(!layerPreferences.satelliteOrbits){sceneView?.setSatelliteOrbits([]);return;}
+  const epoch=readEpochDate().toISOString().slice(0,16);
+  const params=new URLSearchParams({epoch,feed:$("#satelliteFeed").value||"all",limit:"72",samples:"64"});
+  if(query.trim())params.set("q",query.trim());
+  try{
+    const response=await fetch(`/api/openspace/satellite-orbits?${params}`,signal?{signal}:{});
+    const payload=await response.json();
+    if(!response.ok||generation!==satOrbitBatchGeneration)return;
+    sceneView?.setSatelliteOrbits(payload.orbits||[]);
+  }catch(error){
+    if(error?.name!=="AbortError")console.warn("Satellite 3D orbits unavailable:",error?.message);
+  }
+}
+
+async function loadSatellites(query="",preserveCamera=true){
+  if(satelliteAbortController)satelliteAbortController.abort();
+  const controller=new AbortController();
+  satelliteAbortController=controller;
   const status=$("#dataStatus");status.className="top-live loading";status.innerHTML="<i></i> PROPAGATING LOCAL ORBITS";
-  const epoch=$("#epochInput").value||new Date().toISOString().slice(0,16);
+  const epoch=readEpochDate().toISOString().slice(0,16);
   try{
     const params=new URLSearchParams({epoch,feed:$("#satelliteFeed").value||"all"});if(query.trim())params.set("q",query.trim());
-    const response=await fetch(`/api/openspace/satellites?${params}`);const payload=await response.json();if(!response.ok)throw new Error(payload.error||"Satellite data could not be loaded.");
-    sceneView?.setSatellites(payload.satellites);$("#objectCount").textContent=`${payload.count.toLocaleString()} SATELLITES`;
+    const response=await fetch(`/api/openspace/satellites?${params}`,{signal:controller.signal});const payload=await response.json();if(!response.ok)throw new Error(payload.error||"Satellite data could not be loaded.");
+    if(controller!==satelliteAbortController)return;
+    sceneView?.setSatellites(payload.satellites,preserveCamera);exploreRecords=payload.satellites;renderExploreCards(exploreRecords,"satellite");populateSatelliteSelector(exploreRecords);$("#objectCount").textContent=`${payload.count.toLocaleString()} SATELLITES`;
     status.className=`top-live${payload.stale?" partial":" ready"}`;status.innerHTML=`<i></i> ${payload.count.toLocaleString()} LOCAL SATELLITES`;
-    $("#retrievedCaption").textContent=`TLE SNAPSHOT · ${payload.tleSnapshotDate}${payload.stale?" · AGED ELEMENTS":""}`;
-  }catch(error){status.className="top-live partial";status.innerHTML="<i></i> SATELLITE DATA UNAVAILABLE";announce(error.message);}
+    $("#retrievedCaption").textContent=`SGP4 3D ORBITS · TLE ${payload.tleSnapshotDate}${payload.stale?" · AGED ELEMENTS":""}`;
+    loadSatelliteOrbits(query,controller.signal);
+  }catch(error){
+    if(error?.name==="AbortError")return;
+    status.className="top-live partial";status.innerHTML="<i></i> SATELLITE DATA UNAVAILABLE";announce(error.message);
+  }
 }
 
 function formatBytes(bytes){return bytes>=1e9?`${(bytes/1e9).toFixed(2)} GB`:`${(bytes/1e6).toFixed(1)} MB`;}
@@ -205,47 +544,126 @@ function loadSelectedModel(){
   sceneView?.setModelAsset(model);
 }
 
+async function toggleSpacecraftModel(enabling){
+  const button=$("#spacecraftModels"),model=$("#spacecraftChoice").value;
+  if(enabling){
+    const matchRegex=model.startsWith("iss")?/(ISS \(ZARYA\)|INTERNATIONAL SPACE STATION)/i:/TIANGONG/i;
+    if(!exploreRecords.some(item=>matchRegex.test(item.name||""))){
+      const targetFeed=model.startsWith("iss")?"iss":"tiangong";
+      if($("#satelliteFeed")&&$("#satelliteFeed").value!=="all"){
+        $("#satelliteFeed").value="all";
+        await loadSatellites("",true);
+      }
+      if(!exploreRecords.some(item=>matchRegex.test(item.name||""))){
+        $("#satelliteFeed").value=targetFeed;
+        await loadSatellites("",true);
+      }
+    }
+  }
+  button.dataset.enabled=String(enabling);
+  button.textContent=enabling?"Hide Craft":`Load ${model.startsWith("iss")?"ISS":"Tiangong"} (Opaque)`;
+  layerPreferences.spacecraft=enabling;
+  const layerInput=$("#layerOptions [data-layer='spacecraft']");if(layerInput)layerInput.checked=enabling;
+  sceneView?.setSpacecraftModels(enabling,model);
+  return true;
+}
+
 function layerChoices(mode){
-  const byMode={solar:[["labels","Planet labels"],["orbits","Orbit paths"],["asteroidBelt","Asteroid belt"],["starfield","Background starfield"]],universe:[["catalogPoints","Catalog points"],["referenceGrid","Reference grid"]],satellites:[["earth","Earth globe"],["clouds","Cloud layer"],["satellitePoints","Satellite markers"],["spacecraft","3D spacecraft"]],models:[["modelGrid","Inspection stage"]]};
-  byMode.solar.splice(2,0,["trajectory","Selected-object trajectory"]);
+  const byMode={
+    solar:[
+      ["labels","Names & labels"],
+      ["orbits","Orbital paths"],
+      ["trajectory","Selected trajectory"],
+      ["asteroidBelt","Main asteroid belt"],
+      ["trojans","Jupiter Trojans (L4/L5)"],
+      ["kuiperBelt","Kuiper belt (30–50 AU)"],
+      ["eclipticBand","Ecliptic zodiac band"],
+      ["oortCloud","Oort cloud envelope"],
+      ["starfield","3D starfield"],
+      ["constellations","Constellation overlay"],
+      ["constellationLabels","Constellation names"],
+      ["meteor","Meteor radiant"],
+    ],
+    universe:[
+      ["catalogPoints","Catalog objects"],
+      ["referenceGrid","Coordinate grid"],
+      ["eclipticBand","Ecliptic zodiac band"],
+      ["starfield","3D starfield"],
+      ["constellations","Constellation overlay"],
+      ["constellationLabels","Constellation names"],
+      ["meteor","Meteor radiant"],
+    ],
+    satellites:[
+      ["earth","Earth globe"],
+      ["clouds","Cloud layer"],
+      ["satellitePoints","Satellite markers"],
+      ["satelliteOrbits","3D orbital paths"],
+      ["spacecraft","ISS / Tiangong models"],
+      ["eclipticBand","Ecliptic zodiac band"],
+      ["starfield","3D starfield"],
+      ["constellations","Constellation overlay"],
+      ["constellationLabels","Constellation names"],
+      ["meteor","Meteor radiant"],
+    ],
+    models:[["modelGrid","Inspection stage"]],
+  };
   $("#catalogStyleWrap").hidden=mode!=="universe";$("#catalogStyleNote").hidden=mode!=="universe";
-  $("#trajectoryWindowWrap").hidden=mode!=="solar";$("#skyBackgroundWrap").hidden=!(mode==="solar"||mode==="universe");
+  $("#trajectoryWindowWrap").hidden=mode!=="solar";$("#distanceWrap").hidden=mode!=="solar";
+  $("#constellationSection").hidden=mode==="models";
+  $("#skyBackgroundWrap").hidden=mode==="models";$("#skyMoodWrap").hidden=mode==="models";$("#skyBrightnessWrap").hidden=mode==="models";
+  $("#meteorWrap").hidden=mode==="models";$("#observerWrap").hidden=mode==="models";$("#observerNote").hidden=mode==="models";
   $("#layerOptions").innerHTML=(byMode[mode]||[]).map(([id,label])=>`<label class="layer-option"><input type="checkbox" data-layer="${id}" ${layerPreferences[id]?"checked":""}><span>${label}</span></label>`).join("");
-  $("#layerOptions").querySelectorAll("input[data-layer]").forEach(input=>input.addEventListener("change",()=>{
-    const id=input.dataset.layer;layerPreferences[id]=input.checked;
-    if(id==="spacecraft"){$("#spacecraftModels").dataset.enabled=String(input.checked);$("#spacecraftModels").textContent=input.checked?"HIDE 3D CRAFT":"LOAD 3D CRAFT";sceneView?.setSpacecraftModels(input.checked);}
-    else{sceneView?.setLayer(id,input.checked);if(id==="orbits"&&input.checked)loadOrbitPaths();if(id==="trajectory"){if(input.checked)loadSelectedTrajectory();else sceneView?.setTrajectory(null);}}
+  $("#layerOptions").querySelectorAll("input[data-layer]").forEach(input=>input.addEventListener("change",async()=>{
+    const id=input.dataset.layer;
+    if(id==="spacecraft"){if(!await toggleSpacecraftModel(input.checked))input.checked=false;return;}
+    layerPreferences[id]=input.checked;
+    if(id==="constellations"){if(input.checked)await loadConstellations();sceneView?.setLayer(id,input.checked);syncSpaceDock();}
+    else if(id==="meteor"){sceneView?.setMeteorShower(input.checked?lastMeteorShower:"off",input.checked);const select=$("#meteorShower");if(select)select.value=input.checked?lastMeteorShower:"off";syncSpaceDock();}
+    else{sceneView?.setLayer(id,input.checked);if(id==="orbits"&&input.checked)loadOrbitPaths();if(id==="satelliteOrbits"&&input.checked)loadSatelliteOrbits($("#searchInput").value);if(id==="trajectory"){if(input.checked)loadSelectedTrajectory();else sceneView?.setTrajectory(null);syncSpaceDock();}if(id==="eclipticBand")syncSpaceDock();}
   }));
 }
 
 function updateTextureDetailNote(){
   const eligible=selectedId==="mars"||selectedId==="jupiter";
-  $("#textureDetailNote").textContent=eligible?`Local high-detail ${selectedId} map available; may use more graphics memory.`:"Select Mars or Jupiter for the bundled high-detail map. Other worlds use their best local standard map.";
+  const high=$("#textureDetail")?.value!=="base";
+  $("#textureDetailNote").textContent=high
+    ?(eligible?`High-detail 1× local OpenSpace ${selectedId} surface map active.`:"High-detail 1× local OpenSpace maps are active by default (Mars 8K, Jupiter Juno/Cassini, Mellinger 8K sky).")
+    :"Standard lightweight maps active. Switch back to High detail · 1× default for maximum surface clarity.";
 }
 
 function setAtlasMode(mode,travel=false){
   currentMode=mode;$("#experience").dataset.mode=mode;sceneView?.setMode(mode,travel);closeDetails();
   $("#atlasMode").value=mode;
+  document.querySelectorAll("[data-mode-tab]").forEach(tab=>{const active=tab.dataset.modeTab===mode;tab.classList.toggle("is-active",active);tab.setAttribute("aria-selected",String(active));});
   layerChoices(mode);
   if(travel)sceneView?.travelTo(mode,$("#universeDataset").value);
   $("#searchInput").placeholder=mode==="models"?"Search local 3D models":mode==="universe"?"Search this universe catalog":mode==="satellites"?"Search satellites":"Search the Solar System";
   const solar=mode==="solar",universe=mode==="universe",satellites=mode==="satellites",models=mode==="models";
+  $("#filterToggle").hidden=!solar;if(!solar)$("#filterDock").classList.remove("open");
   $("#breadcrumbs").innerHTML=`ATLAS <b>／</b> ${solar?"SOLAR SYSTEM":universe?"WIDER UNIVERSE":satellites?"EARTH ORBIT":"3D MODELS"}`;
+  $("#scaleControl").hidden=!solar;$("#travelButton").hidden=!solar;
   $("#universeDatasetWrap").hidden=!universe;
+  const uObjWrap=$("#universeObjectWrap");if(uObjWrap)uObjWrap.hidden=!universe;
   $("#satelliteFeedWrap").hidden=!satellites;
+  const sObjWrap=$("#satelliteObjectWrap");if(sObjWrap)sObjWrap.hidden=!satellites;
   $("#modelAssetWrap").hidden=!models;
   $("#loadModelAsset").hidden=!models;
+  const stageCard=$("#modelStageCard");if(stageCard)stageCard.hidden=!models;
   $("#spacecraftModels").hidden=!satellites;
+  $("#spacecraftChoiceWrap").hidden=!satellites;
+  $("#spacecraftModelStatus").hidden=!satellites;
   $("#loadMoreCatalog").hidden=true;
   $("#positionModel").closest(".timeline-model").hidden=!solar;
+  $("#timeline")?.toggleAttribute("hidden",models);
   $("#sceneEyebrow").textContent=solar?"OUR LOCAL NEIGHBORHOOD":universe?"OPENSPACE DIGITAL UNIVERSE":satellites?"EARTH ORBIT · LOCAL ELEMENTS":"LOCAL MODEL COLLECTION";
   $("#sceneTitle").innerHTML=solar?"Solar <em>System</em>":universe?"Wider <em>Universe</em>":satellites?"Earth <em>Orbit</em>":"3D Model <em>Gallery</em>";
   $("#sceneSubtitle").textContent=solar?"One star. Eight planets. Endless perspective.":universe?"Explore mapped stars, exoplanets, galaxies, and deep-sky catalogs.":satellites?"Explore the local satellite snapshot propagated from its saved orbital elements.":"Inspect every locally bundled spacecraft and small-body model.";
   $("#sceneModeChip").textContent=solar?"DE430 · KEPLER":universe?"LOCAL CATALOGS":satellites?"SGP4 PROPAGATION":"GLTF · FBX ASSETS";
   if(universe)loadUniverse($("#universeDataset").value,"");
-  if(satellites)loadSatellites("");
+  if(satellites)loadSatellites("",!travel);
   if(models)loadModelGallery();
   if(solar)loadPositions();
+  syncSpaceDock();
 }
 
 async function loadDataLibrary(){
@@ -253,8 +671,12 @@ async function loadDataLibrary(){
   const response=await fetch("/api/openspace/catalog");if(!response.ok)throw new Error("Local data library could not be indexed.");
   openspaceIndex=await response.json();
   const chosen=$("#universeDataset").value;
-  $("#universeDataset").innerHTML=openspaceIndex.pointCatalogs.filter(item=>item.available).map(item=>`<option value="${esc(item.id)}">${esc(item.name)} · ${(item.bytes/1e6).toFixed(1)} MB</option>`).join("");
-  if(openspaceIndex.pointCatalogs.some(item=>item.id===chosen))$("#universeDataset").value=chosen;
+  const curated=openspaceIndex.pointCatalogs.filter(item=>item.available&&item.curated!==false);
+  if(curated.length){
+    const labelMap=new Map([...$("#universeDataset").options].map(opt=>[opt.value,opt.textContent]));
+    $("#universeDataset").innerHTML=curated.map(item=>`<option value="${esc(item.id)}">${esc(labelMap.get(item.id)||item.name)}</option>`).join("");
+    if(curated.some(item=>item.id===chosen))$("#universeDataset").value=chosen;
+  }
   const totalBytes=openspaceIndex.groups.reduce((sum,group)=>sum+group.bytes,0);
   const totalFiles=openspaceIndex.groups.reduce((sum,group)=>sum+group.files,0);
   $("#dataLibrarySummary").textContent=`${totalFiles.toLocaleString()} local files · ${(totalBytes/1e9).toFixed(1)} GB · ${openspaceIndex.datasets.length} synchronized dataset families · DE430 and SGP4 ready`;
@@ -271,12 +693,16 @@ async function loadDataLibrary(){
 }
 
 async function loadPositions(){
+  if(positionsBusy){positionsPending=true;return;}
+  positionsBusy=true;
+  positionsPending=false;
   const status=$("#dataStatus");status.innerHTML="<i></i> CALCULATING OFFLINE";status.className="top-live loading";
   $("#recalculateButton").disabled=true;
-  const epoch=$("#epochInput").value||new Date().toISOString().slice(0,16);
+  const epoch=readEpochDate().toISOString().slice(0,16);
   try{
     const model=$("#positionModel").value||"spice";
-    const response=await fetch(`/api/positions?epoch=${encodeURIComponent(epoch)}&model=${model}`);
+    const params=new URLSearchParams({epoch,model,lat:String(observer.lat),lon:String(observer.lon)});
+    const response=await fetch(`/api/positions?${params}`);
     if(!response.ok){const problem=await response.json().catch(()=>({}));throw new Error(problem.error||`Request failed (${response.status})`);}
     const payload=await response.json();
   if(!payload.positions?.length)throw new Error("The local ephemeris returned no positions.");
@@ -285,32 +711,216 @@ async function loadPositions(){
     if(layerPreferences.orbits)loadOrbitPaths(epoch);
     if(layerPreferences.trajectory&&selectedId)loadSelectedTrajectory(selectedId);
     positionsEpoch=payload.epoch;calculatedAt=payload.calculatedAt;parameterSnapshotDate=payload.parameterSnapshotDate;
+    if(payload.observer){observer={...observer,lat:payload.observer.latitude,lon:payload.observer.longitude};$("#observerLat").value=observer.lat;$("#observerLon").value=observer.lon;}
     const readable=niceDate(`${payload.epoch.replace(" ","T")}:00Z`);
     $("#epochCaption").textContent=`${readable} UTC`;
+    const orbEp=$("#orbEpochLabel");if(orbEp)orbEp.textContent=`${payload.epoch} UTC`;
+    $("#observerNote").textContent=`Rise, set, transit, and altitude use ${observerLabel()} in UTC.`;
     const usesSpice=payload.model?.startsWith("JPL DE430 SPICE ephemeris");
-    $("#retrievedCaption").textContent=usesSpice?"SPICE KERNEL · DE430 · 1850–2150 · SMALL-BODY FALLBACK":`KEPLER PARAMETERS · ${parameterSnapshotDate} · 1800–2050`;
+    const isFallback=payload.fallbackFrom==="spice";
+    $("#retrievedCaption").textContent=usesSpice?"SPICE KERNEL · DE430 · 1850–2150 · SMALL-BODY FALLBACK":isFallback?`KEPLER FALLBACK · ${parameterSnapshotDate} · 1800–2050`:`KEPLER PARAMETERS · ${parameterSnapshotDate} · 1800–2050`;
     const missing=payload.errors?.length||0;
     status.className=`top-live${missing?" partial":" ready"}`;
-    status.innerHTML=`<i></i> ${missing?`${positions.size} POSITIONS · ${missing} UNAVAILABLE`:usesSpice?"LOCAL JPL DE430 SPICE":"LOCAL KEPLER MODEL"}`;
+    status.innerHTML=`<i></i> ${missing?`${positions.size} POSITIONS · ${missing} UNAVAILABLE`:usesSpice?"LOCAL JPL DE430 SPICE":isFallback?"KEPLER FALLBACK MODE":"LOCAL KEPLER MODEL"}`;
     drawObjects();if(selectedId)renderDetails(atlasObjects.find(body=>body.id===selectedId));
+    setLoadStage(100,"ATLAS ALIGNED");$("#sceneLoad").classList.add("loaded");
     if(missing)announce(`${missing} object position${missing===1?"":"s"} unavailable for this date.`);
   }catch(error){
     console.error("Could not load local ephemeris positions:",error);
     status.className="top-live partial";status.innerHTML="<i></i> LOCAL MODEL ERROR";
     $("#retrievedCaption").textContent="LOCAL CALCULATION FAILED";announce(error.message||"Could not calculate local positions.");
-  }finally{$("#recalculateButton").disabled=false;}
+  }finally{
+    positionsBusy=false;$("#recalculateButton").disabled=false;
+    if(positionsPending&&currentMode==="solar")loadPositions();
+  }
 }
 
-function setDate(date){$("#epochInput").value=date.toISOString().slice(0,16);if(currentMode==="satellites")loadSatellites($("#searchInput").value);else loadPositions();}
+function setDate(date){$("#epochInput").value=date.toISOString().slice(0,16);}
+function readEpochDate(){
+  const raw=$("#epochInput").value;
+  const parsed=raw?new Date(`${raw}:00Z`):new Date();
+  if(Number.isFinite(parsed.getTime()))return parsed;
+  const now=new Date();setDate(now);return now;
+}
+function applyEpoch(stopPlayback=true){
+  if(stopPlayback&&timeLapseActive)stopTimeLapse();
+  if(currentMode==="satellites")return loadSatellites($("#searchInput").value,true);
+  if(currentMode==="solar")return loadPositions();
+  const epochLabel=readEpochDate().toISOString().slice(0,16).replace("T"," ");
+  $("#epochCaption").textContent=`${epochLabel} UTC`;
+  $("#retrievedCaption").textContent=`${currentUniverseCatalog.toUpperCase()} CATALOG · STATIC POSITIONS`;
+  sceneView?.advanceSky(0);
+  if(selectedId)renderDetails(atlasObjects.find(body=>body.id===selectedId));
+}
+function stopTimeLapse(){
+  timeLapseActive=false;
+  clearTimeout(timeLapseTimer);timeLapseTimer=null;
+  const button=$("#timeLapseToggle");button.textContent="▶ PLAY";button.setAttribute("aria-pressed","false");
+}
+function startTimeLapse(){
+  const start=readEpochDate(),end=new Date(`${$("#timeLapseEnd").value}:00Z`);
+  if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start){announce("Set an end date later than the selected start date.");return;}
+  stopTimeLapse();
+  timeLapseActive=true;
+  const button=$("#timeLapseToggle");button.textContent="Ⅱ PAUSE";button.setAttribute("aria-pressed","true");
+  const step=async()=>{
+    if(!timeLapseActive)return;
+    const current=readEpochDate(),seconds=Number($("#timeLapseSpeed").value)||86400;
+    const next=new Date(Math.min(current.getTime()+seconds*1000,end.getTime()));setDate(next);
+    sceneView?.advanceSky(seconds);
+    await applyEpoch(false);
+    if(!timeLapseActive||next>=end){stopTimeLapse();return;}
+    timeLapseTimer=setTimeout(step,950);
+  };
+  timeLapseTimer=setTimeout(step,950);
+}
+function toggleRecording(){
+  const button=$("#recordToggle"),status=$("#recordStatus");
+  if(mediaRecorder?.state==="recording"){mediaRecorder.stop();button.classList.remove("recording");button.textContent="● REC";status.textContent="Saving video…";return;}
+  const canvas=holder.querySelector("canvas");
+  if(!canvas?.captureStream||!window.MediaRecorder){announce("Video recording is unavailable in this browser.");return;}
+  try{
+    const stream=canvas.captureStream(30),mimeType=MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm";
+    recordingChunks=[];mediaRecorder=new MediaRecorder(stream,{mimeType});
+    mediaRecorder.ondataavailable=event=>{if(event.data.size)recordingChunks.push(event.data);};
+    mediaRecorder.onstop=()=>{const file=new Blob(recordingChunks,{type:"video/webm"}),url=URL.createObjectURL(file),link=document.createElement("a");link.href=url;link.download=`antariksha-${new Date().toISOString().replaceAll(":","-")}.webm`;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent=`Saved ${formatBytes(file.size)} video`;stream.getTracks().forEach(track=>track.stop());};
+    mediaRecorder.start(1000);button.classList.add("recording");button.textContent="■ STOP";status.textContent="Recording 3D canvas · WebM";
+  }catch(error){announce(`Could not start video recording: ${error.message}`);}
+}
+
+function syncAppearanceControls(){
+  const moodEntry=SKY_MOODS[Math.max(0,skyMoodIndex)]||SKY_MOODS[0];
+  $("#skyMoodLabel").textContent=moodEntry[1];
+  const moodSelect=$("#skyMood");if(moodSelect)moodSelect.value=moodEntry[0];
+  document.querySelectorAll("[data-theme-choice]").forEach(button=>{
+    const active=button.dataset.themeChoice===(dayMode?"day":"night");
+    button.classList.toggle("is-active",active);button.setAttribute("aria-pressed",String(active));
+  });
+  const brightnessInput=$("#skyBrightness"),brightnessOutput=$("#skyBrightnessValue");
+  if(brightnessInput&&brightnessOutput)brightnessOutput.textContent=`${Math.round(Number(brightnessInput.value)*100)}%`;
+}
+
+function setDaylight(enabled,darkMoodId=null){
+  dayMode=Boolean(enabled);
+  document.body.dataset.theme=dayMode?"day":"night";
+  $("#sceneTheme").value=dayMode?"day":"night";
+  if(dayMode){
+    if($("#skyBackground").value!=="stars")previousSkyStyle=$("#skyBackground").value;
+    sceneView?.setSkyMood("daylight");
+    sceneView?.setSkyBackground("stars");
+    $("#skyBackground").value="stars";
+    skyMoodIndex=SKY_MOODS.findIndex(([id])=>id==="daylight");
+  }else{
+    const targetMood=darkMoodId&&darkMoodId!=="daylight"?darkMoodId:"night";
+    const targetIndex=SKY_MOODS.findIndex(([id])=>id===targetMood);
+    skyMoodIndex=targetIndex>=0?targetIndex:0;
+    sceneView?.setSkyMood(SKY_MOODS[skyMoodIndex][0]);
+    sceneView?.setSkyBackground(previousSkyStyle||"visible");
+    $("#skyBackground").value=previousSkyStyle||"visible";
+  }
+  syncAppearanceControls();
+  syncSpaceDock();
+}
+
+function syncSpaceDock(){
+  const winOpt=$("#winOptions");
+  const layersOpen=Boolean(winOpt&&!winOpt.classList.contains("is-collapsed"));
+  document.querySelectorAll("[data-space-action]").forEach(button=>{
+    const action=button.dataset.spaceAction;
+    const active=action==="day"?dayMode:action==="night"?!dayMode:action==="constellations"?layerPreferences.constellations:action==="ecliptic"?layerPreferences.eclipticBand:action==="meteor"?layerPreferences.meteor:action==="manual"?manualMode:action==="layers"?layersOpen:false;
+    button.classList.toggle("is-active",Boolean(active));
+  });
+}
+
+function handleSpaceAction(action){
+  if(action==="star"){
+    if(currentMode==="solar"){selectObject("sun");return;}
+    if(currentMode==="universe"){$("#universeDataset").value="stars";loadUniverse("stars","");announce("Showing the nearby-star catalog.");return;}
+    setAtlasMode("solar",true);setTimeout(()=>selectObject("sun"),900);return;
+  }
+  if(action==="deep-sky"){
+    $("#universeDataset").value="milky-way";setAtlasMode("universe",true);announce("Deep sky · Milky Way 3D structure.");return;
+  }
+  if(action==="sky-tone"){
+    const wasDay=dayMode;
+    skyMoodIndex=(skyMoodIndex+1)%SKY_MOODS.length;
+    const [id,label]=SKY_MOODS[skyMoodIndex];
+    if(id==="daylight"){setDaylight(true);}
+    else{
+      if(wasDay)setDaylight(false);
+      skyMoodIndex=SKY_MOODS.findIndex(([key])=>key===id);
+      sceneView?.setSkyMood(id);
+      $("#skyMoodLabel").textContent=label;
+    }
+    announce(`Sky tone · ${label.toLowerCase()}`);
+    return;
+  }
+  if(action==="day"){setDaylight(true);announce("Daylight atlas · interface and sky tone switched.");return;}
+  if(action==="night"){setDaylight(false);announce("Night observatory restored.");return;}
+  if(action==="constellations"){
+    const enabled=!layerPreferences.constellations;
+    layerPreferences.constellations=enabled;
+    if(enabled)loadConstellations();
+    sceneView?.setLayer("constellations",enabled);
+    const input=$("#layerOptions [data-layer='constellations']");if(input)input.checked=enabled;
+    syncSpaceDock();announce(enabled?"Constellation lines and names shown.":"Constellation lines hidden.");return;
+  }
+  if(action==="ecliptic"){
+    const enabled=!layerPreferences.eclipticBand;
+    layerPreferences.eclipticBand=enabled;
+    sceneView?.setLayer("eclipticBand",enabled);
+    const input=$("#layerOptions [data-layer='eclipticBand']");if(input)input.checked=enabled;
+    syncSpaceDock();announce(enabled?"Ecliptic Zodiac belt & 12 signs enabled.":"Ecliptic Zodiac belt hidden.");return;
+  }
+  if(action==="meteor"){
+    const enabled=!layerPreferences.meteor;
+    layerPreferences.meteor=enabled;
+    const id=enabled?lastMeteorShower:"off";
+    sceneView?.setMeteorShower(id,enabled);
+    const select=$("#meteorShower");if(select)select.value=id;
+    const input=$("#layerOptions [data-layer='meteor']");if(input)input.checked=enabled;
+    syncSpaceDock();announce(enabled?`Meteor radiant · ${id.replaceAll("-"," ")} active.`:"Meteor radiant hidden.");return;
+  }
+  if(action==="manual"){
+    manualMode=!manualMode;
+    sceneView?.setManualMode(manualMode);
+    const motionBtn=$("#motionToggle");
+    const drifting=motionBtn.classList.contains("active")&&!manualMode;
+    motionBtn.innerHTML=drifting?ICON_PAUSE:ICON_PLAY;
+    motionBtn.setAttribute("aria-label",drifting?"Pause scene motion":"Resume scene motion");
+    syncSpaceDock();announce(manualMode?"Manual orbit · automatic camera drift paused.":"Automatic camera drift resumed.");return;
+  }
+  if(action==="layers"){$("#layerToggle").click();return;}
+}
+
+function readObserverInputs(){
+  const lat=Number($("#observerLat").value),lon=Number($("#observerLon").value);
+  if(Number.isFinite(lat)&&Number.isFinite(lon)){
+    const preset=$("#observerPreset");
+    const presetName=preset&&preset.value!=="custom"?(preset.selectedOptions[0]?.textContent?.split("·")[0]?.trim()||""):"Custom";
+    observer={lat:Math.max(-89.5,Math.min(89.5,lat)),lon:((lon+180)%360+360)%360-180,name:presetName};
+    $("#observerNote").textContent=`Rise, set, transit, and altitude use ${observerLabel()} in UTC.`;
+    if(currentMode==="solar")loadPositions();
+    else if(detailPanel.classList.contains("open")){const body=atlasObjects.find(item=>item.id===selectedId);if(body)renderDetails(body);}
+  }
+}
+
 
 async function init(){
+  $("#experience").dataset.mode=currentMode;
+  setLoadStage(22,"MOUNTING WEBGL2 OBSERVATORY");
+  collapseAllOrbs();
   setupScene();
-  layerChoices(currentMode);updateTextureDetailNote();
+  layerChoices(currentMode);updateTextureDetailNote();syncAppearanceControls();syncRenderControls();syncSpaceDock();
+  if(layerPreferences.constellations)loadConstellations();
   try{
+    setLoadStage(48,"LOADING SOLAR SYSTEM & UNIVERSE INDEX");
     const response=await fetch("/api/catalog");if(!response.ok)throw new Error("Could not load object catalogue.");
     const catalog=await response.json();atlasObjects=catalog.objects;
     sceneView?.setObjects(atlasObjects);drawFilters();drawObjects();
     $("#epochInput").value=new Date().toISOString().slice(0,16);
+    const defaultEnd=new Date();defaultEnd.setUTCFullYear(defaultEnd.getUTCFullYear()+1);$("#timeLapseEnd").value=defaultEnd.toISOString().slice(0,16);
+    setLoadStage(74,"PROPAGATING DE430 & SGP4 ORBITS");
     await loadPositions();
   }catch(error){console.error(error);announce("Could not load the object catalogue.");$("#sceneLoad").classList.add("loaded");}
 }
@@ -323,17 +933,104 @@ $("#searchInput").addEventListener("input",event=>{
   universeSearchTimer=setTimeout(()=>currentMode==="universe"?loadUniverse(currentUniverseCatalog,searchText):loadSatellites(searchText),250);
 });
 $("#atlasMode").addEventListener("change",event=>setAtlasMode(event.target.value));
+document.querySelectorAll("[data-mode-tab]").forEach(tab=>tab.addEventListener("click",()=>setAtlasMode(tab.dataset.modeTab)));
 $("#universeDataset").addEventListener("change",event=>loadUniverse(event.target.value,$("#searchInput").value));
+$("#universeObjectSelect")?.addEventListener("change",event=>{
+  const idx=Number(event.target.value);
+  if(!Number.isFinite(idx)||event.target.value==="")return;
+  const record=universeNamedRecords[idx];
+  if(!record)return;
+  sceneView?.focusUniverseRecord(record);
+  selectPoint(record);
+});
 $("#satelliteFeed").addEventListener("change",()=>loadSatellites($("#searchInput").value));
+$("#satelliteObjectSelect")?.addEventListener("change",event=>{
+  const id=event.target.value;if(!id)return;
+  const record=exploreRecords.find(item=>item.id===id);
+  if(!record)return;
+  sceneView?.focusSatelliteRecord(record);
+  selectPoint(record);
+});
 $("#loadMoreCatalog").addEventListener("click",()=>loadUniverse(currentUniverseCatalog,$("#searchInput").value,true));
-$("#spacecraftModels").addEventListener("click",event=>{const button=event.currentTarget;const enabled=button.dataset.enabled!=="true";button.dataset.enabled=String(enabled);button.textContent=enabled?"HIDE 3D CRAFT":"LOAD 3D CRAFT";layerPreferences.spacecraft=enabled;const layerInput=$("#layerOptions [data-layer='spacecraft']");if(layerInput)layerInput.checked=enabled;sceneView?.setSpacecraftModels(enabled);});
+$("#spacecraftModels").addEventListener("click",event=>{toggleSpacecraftModel(event.currentTarget.dataset.enabled!=="true");});
+$("#spacecraftChoice").addEventListener("change",()=>{const button=$("#spacecraftModels");if(button.dataset.enabled==="true")toggleSpacecraftModel(true);});
 $("#modelAsset").addEventListener("change",()=>{const model=localModels.find(item=>item.id===$("#modelAsset").value);updateModelCard(model);});
 $("#loadModelAsset").addEventListener("click",loadSelectedModel);
-$("#layerToggle").addEventListener("click",()=>{const panel=$("#layerPanel");panel.hidden=!panel.hidden;const open=!panel.hidden;$("#layerToggle").setAttribute("aria-expanded",String(open));$("#layerToggle").setAttribute("aria-label",open?"Hide scene layers":"Show scene layers");$("#layerToggle").title=open?"Hide scene layers":"Show scene layers";});
-$("#closeLayers").addEventListener("click",()=>{const button=$("#layerToggle");$("#layerPanel").hidden=true;button.setAttribute("aria-expanded","false");button.setAttribute("aria-label","Show scene layers");button.title="Show scene layers";});
-$("#textureDetail").addEventListener("change",event=>{const high=event.target.value==="high";sceneView?.setHighDetail(high);updateTextureDetailNote();});
+$("#layerToggle").addEventListener("click",()=>{toggleOrbWindow("options");const open=!$("#winOptions")?.classList.contains("is-collapsed");$("#layerToggle").classList.toggle("active",open);$("#layerToggle").setAttribute("aria-expanded",String(open));syncSpaceDock();});
+$("#closeLayers").addEventListener("click",()=>{closeOrbWindow("options");const button=$("#layerToggle");button.classList.remove("active");button.setAttribute("aria-expanded","false");syncSpaceDock();});
+document.querySelectorAll("[data-orb-trigger]").forEach(btn=>btn.addEventListener("click",()=>{toggleOrbWindow(btn.dataset.orbTrigger);syncSpaceDock();}));
+document.querySelectorAll("[data-orb-min]").forEach(btn=>btn.addEventListener("click",()=>{closeOrbWindow(btn.dataset.orbMin);syncSpaceDock();}));
+$("#hudCollapseAll")?.addEventListener("click",()=>{
+  const anyOpen=ORB_WINDOWS.some(k=>!document.querySelector(`[data-window="${k}"]`)?.classList.contains("is-collapsed"));
+  if(anyOpen){collapseAllOrbs();announce("All windows minimized to edge orbs.");}
+  else{["search","catalog","quick","timeline"].forEach(k=>openOrbWindow(k));announce("Primary observatory windows expanded.");}
+  syncSpaceDock();
+});
+document.querySelectorAll("[data-render-choice]").forEach(btn=>btn.addEventListener("click",()=>setSurfaceRenderMode(btn.dataset.renderChoice)));
+$("#renderMode")?.addEventListener("change",event=>setSurfaceRenderMode(event.target.value));
+$("#modelOpacity")?.addEventListener("input",event=>{
+  const value=Number(event.target.value)||0.95;
+  const targetMode=value<0.99?"transparent":(currentRenderMode==="transparent"?"solid":currentRenderMode);
+  setSurfaceRenderMode(targetMode,value);
+});
+["constellationFigures","constellationBoundaries","constellationArtwork","constellationZodiacOnly"].forEach(id=>{
+  $("#"+id)?.addEventListener("change",async()=>{
+    if(!layerPreferences.constellations){
+      layerPreferences.constellations=true;
+      await loadConstellations();
+      sceneView?.setLayer("constellations",true);
+      const input=$("#layerOptions [data-layer='constellations']");if(input)input.checked=true;
+      syncSpaceDock();
+    }
+    sceneView?.setConstellationOptions({
+      figures:Boolean($("#constellationFigures")?.checked),
+      boundaries:Boolean($("#constellationBoundaries")?.checked),
+      artwork:Boolean($("#constellationArtwork")?.checked),
+      zodiacOnly:Boolean($("#constellationZodiacOnly")?.checked),
+    });
+  });
+});
+$("#textureDetail").addEventListener("change",event=>{const high=event.target.value!=="base";sceneView?.setHighDetail(high);updateTextureDetailNote();});
 $("#catalogStyle").addEventListener("change",event=>sceneView?.setCatalogStyle(event.target.value));
-$("#skyBackground").addEventListener("change",event=>sceneView?.setSkyBackground(event.target.value));
+$("#skyMood").addEventListener("change",event=>{
+  const moodId=event.target.value;
+  if(moodId==="daylight"){setDaylight(true);return;}
+  if(dayMode){setDaylight(false,moodId);return;}
+  const idx=SKY_MOODS.findIndex(([id])=>id===moodId);
+  skyMoodIndex=idx>=0?idx:0;
+  sceneView?.setSkyMood(SKY_MOODS[skyMoodIndex][0]);
+  syncAppearanceControls();
+});
+$("#skyBrightness").addEventListener("input",event=>{
+  const value=Number(event.target.value)||1;
+  sceneView?.setSkyBrightness(value);
+  const output=$("#skyBrightnessValue");if(output)output.textContent=`${Math.round(value*100)}%`;
+});
+document.querySelectorAll("[data-theme-choice]").forEach(button=>button.addEventListener("click",()=>setDaylight(button.dataset.themeChoice==="day")));
+$("#skyBackground").addEventListener("change",event=>{
+  previousSkyStyle=event.target.value;
+  if(dayMode)setDaylight(false);
+  sceneView?.setSkyBackground(previousSkyStyle);
+});
+$("#meteorShower").addEventListener("change",event=>{
+  lastMeteorShower=event.target.value==="off"?"geminids":event.target.value;
+  layerPreferences.meteor=event.target.value!=="off";
+  const layerInput=$("#layerOptions [data-layer='meteor']");if(layerInput)layerInput.checked=layerPreferences.meteor;
+  sceneView?.setMeteorShower(event.target.value,layerPreferences.meteor);
+  syncSpaceDock();
+});
+$("#sceneTheme").addEventListener("change",event=>setDaylight(event.target.value==="day"));
+document.querySelectorAll("[data-space-action]").forEach(button=>button.addEventListener("click",()=>handleSpaceAction(button.dataset.spaceAction)));
+$("#observerPreset").addEventListener("change",event=>{
+  if(event.target.value==="custom")return;
+  const [lat,lon]=event.target.value.split(",").map(Number);
+  $("#observerLat").value=lat;$("#observerLon").value=lon;
+  readObserverInputs();
+});
+["observerLat","observerLon"].forEach(id=>$("#"+id).addEventListener("change",()=>{
+  $("#observerPreset").value="custom";
+  readObserverInputs();
+}));
 $("#trajectoryWindow").addEventListener("change",()=>loadSelectedTrajectory());
 $("#travelButton").addEventListener("click",()=>{
   const destination=$("#scaleDestination").value;
@@ -343,11 +1040,15 @@ $("#travelButton").addEventListener("click",()=>{
 $("#positionModel").addEventListener("change",loadPositions);
 $("#libraryButton").addEventListener("click",async()=>{$("#dataLibrary").showModal();try{await loadDataLibrary();}catch(error){$("#dataLibrarySummary").textContent=error.message;}});
 $("#dataLibrary").addEventListener("click",event=>{if(event.target===$("#dataLibrary"))$("#dataLibrary").close();});
-$("#epochInput").addEventListener("change",()=>currentMode==="satellites"?loadSatellites($("#searchInput").value):loadPositions());
-$("#recalculateButton").addEventListener("click",loadPositions);
-$("#nowButton").addEventListener("click",()=>setDate(new Date()));
-$("#dateBack").addEventListener("click",()=>{const date=new Date(`${$("#epochInput").value}:00Z`);date.setUTCDate(date.getUTCDate()-1);setDate(date);});
-$("#dateForward").addEventListener("click",()=>{const date=new Date(`${$("#epochInput").value}:00Z`);date.setUTCDate(date.getUTCDate()+1);setDate(date);});
+$("#recalculateButton").addEventListener("click",applyEpoch);
+$("#nowButton").addEventListener("click",()=>{setDate(new Date());applyEpoch();});
+$("#dateBack").addEventListener("click",()=>{const date=readEpochDate();date.setUTCDate(date.getUTCDate()-1);setDate(date);applyEpoch();});
+$("#dateForward").addEventListener("click",()=>{const date=readEpochDate();date.setUTCDate(date.getUTCDate()+1);setDate(date);applyEpoch();});
+$("#timeLapseToggle").addEventListener("click",()=>timeLapseActive?stopTimeLapse():startTimeLapse());
+$("#recordToggle").addEventListener("click",toggleRecording);
+$("#distanceFrom").addEventListener("change",updateDistanceMeter);$("#distanceTo").addEventListener("change",updateDistanceMeter);
+$("#railCollapse").addEventListener("click",event=>{const rail=$("#objectRail"),collapsed=rail.classList.toggle("collapsed");event.currentTarget.textContent=collapsed?"⌃":"⌄";event.currentTarget.setAttribute("aria-expanded",String(!collapsed));event.currentTarget.setAttribute("aria-label",collapsed?"Expand object cards":"Minimize object cards");});
+$("#exploreCollapse").addEventListener("click",event=>{const bar=$("#experience .atlas-modebar"),collapsed=bar.classList.toggle("collapsed");event.currentTarget.textContent=collapsed?"⌄":"⌃";event.currentTarget.setAttribute("aria-expanded",String(!collapsed));event.currentTarget.setAttribute("aria-label",collapsed?"Expand exploration controls":"Collapse exploration controls");});
 $("#zoomIn").addEventListener("click",()=>sceneView?.zoomIn());
 $("#zoomOut").addEventListener("click",()=>sceneView?.zoomOut());
 $("#viewHome").addEventListener("click",()=>{closeDetails();sceneView?.reset();});
@@ -355,16 +1056,35 @@ $("#closePanel").addEventListener("click",closeDetails);
 $("#viewAll").addEventListener("click",()=>{searchText="";selectedType="All";$("#searchInput").value="";drawFilters();drawObjects();closeDetails();});
 $("#filterToggle").addEventListener("click",()=>$("#filterDock").classList.toggle("open"));
 $("#closeFilters").addEventListener("click",()=>$("#filterDock").classList.remove("open"));
-$("#motionToggle").addEventListener("click",event=>{const button=event.currentTarget;const active=button.classList.toggle("active");sceneView?.setMotion(active);button.innerHTML=active?"Ⅱ":"▶";button.setAttribute("aria-label",active?"Pause scene motion":"Resume scene motion");});
+$("#motionToggle").addEventListener("click",event=>{
+  const button=event.currentTarget;
+  let active=button.classList.toggle("active");
+  if(manualMode){manualMode=false;sceneView?.setManualMode(false);active=true;button.classList.add("active");syncSpaceDock();}
+  sceneView?.setMotion(active);
+  button.innerHTML=active?ICON_PAUSE:ICON_PLAY;
+  button.setAttribute("aria-label",active?"Pause scene motion":"Resume scene motion");
+});
 $("#fullscreenButton").addEventListener("click",async()=>{
   try{if(!document.fullscreenElement)await $("#experience").requestFullscreen();else await document.exitFullscreen();}catch{announce("Full screen is not available in this browser.");}
 });
-document.addEventListener("fullscreenchange",()=>$("#fullscreenButton").setAttribute("aria-label",document.fullscreenElement?"Exit full screen":"Enter full screen"));
+document.addEventListener("fullscreenchange",()=>{
+  $("#fullscreenButton").setAttribute("aria-label",document.fullscreenElement?"Exit full screen":"Enter full screen");
+  sceneView?.resize?.();
+  requestAnimationFrame(()=>sceneView?.resize?.());
+  setTimeout(()=>sceneView?.resize?.(),140);
+});
 $("#aboutButton").addEventListener("click",()=>$("#aboutDialog").showModal());
 $("#aboutInline").addEventListener("click",()=>$("#aboutDialog").showModal());
 $("#aboutDialog").addEventListener("click",event=>{if(event.target===$("#aboutDialog"))$("#aboutDialog").close();});
 document.addEventListener("keydown",event=>{
-  if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){event.preventDefault();$("#searchInput").focus();}
-  if(event.key==="Escape"&&detailPanel.classList.contains("open"))closeDetails();
+  if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){event.preventDefault();openOrbWindow("search");$("#searchInput").focus();}
+  if(event.key==="Escape"){
+    if(detailPanel.classList.contains("open"))closeDetails();
+    if(!$("#winOptions")?.classList.contains("is-collapsed"))$("#closeLayers").click();
+    $("#filterDock").classList.remove("open");
+  }
+  if(!event.metaKey&&!event.ctrlKey&&!event.altKey&&event.key.toLowerCase()==="h"&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||"")){
+    $("#hudCollapseAll")?.click();
+  }
 });
 init();

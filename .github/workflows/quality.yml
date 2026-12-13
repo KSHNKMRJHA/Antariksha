@@ -17,6 +17,8 @@ jobs:
           node-version: '22'
       - name: Check Python syntax
         run: python -m py_compile server.py
+      - name: Run Python unit and HTTP tests
+        run: python -m unittest discover -s tests -v
       - name: Check JavaScript syntax
         run: |
           node --check app.js
