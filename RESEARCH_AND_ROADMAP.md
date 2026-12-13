@@ -6,6 +6,8 @@ This document records a research-led audit of the current project and the next i
 
 **Shipped after the audit:** per-view layer visibility controls, standard/high-detail planet map choice, close Solar System camera focus, animated catalog-scale travel, illustrated local wider-space rendering, and linear coordinate display were added. Solar System coordinates use AU directly; wider-space coordinates retain each source catalog’s native linear spacing, with per-catalog camera framing. Galaxy points use an instanced spiral mesh proxy; other catalog classes use procedural sprites. Planet display radii are enlarged for visibility, and catalogs with different units/frames are not treated as a unified physical coordinate system.
 
+**Additional local-space controls:** a sampled OpenSpace Milky Way 3D point model, moving photographic sky dome choices, constellation boundaries, shower-radiant illustrations, satellite/universe object cards, distance measuring, UTC time-lapse, and WebM scene recording are now integrated. Wider-universe catalogs remain static snapshots where proper-motion data is absent; avoid presenting the background drift as measured object motion.
+
 ## What works today
 
 - A localhost web app with Solar System, Wider Universe, satellite, local model-gallery, search, date selection, and a Data Library view.
