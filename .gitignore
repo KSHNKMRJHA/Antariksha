@@ -13,6 +13,7 @@ data/openspace-0.22.1/
 diagnostic*.png
 chrome-diagnostic*.txt
 final/
+hf-space/
 dist/
 *.zip
 .ruff_cache/
