@@ -2,6 +2,8 @@
 .env
 __pycache__/
 *.py[cod]
+# Vendored Windows extension modules are runtime dependencies, not build output
+!final/v1.2/vendor/python/**/*.pyd
 
 # Local OpenSpace bundle is intentionally kept out of Git history (about 15 GB).
 data/openspace-0.22.1/
@@ -12,9 +14,11 @@ data/openspace-0.22.1/
 .chrome-screenshot/
 diagnostic*.png
 chrome-diagnostic*.txt
-final/
+final/*
+!final/v1.2/
+final/v1.2/data/openspace-0.22.1/
 hf-space/
-dist/
+/dist/
 *.zip
 .ruff_cache/
 
@@ -23,17 +27,14 @@ sample/
 v2_cards_staging/
 vendor/python/**/__pycache__/
 
-# Mobile build dependencies, compiled bundles, binaries, local docs/logs, and keystores
+# Mobile build dependencies, release binaries, local logs, and keystores
 node_modules/
 **/node_modules/
-mobile/dist/
 mobile/releases/
-mobile/docs/
 mobile/public/data/v2_cards/QA_AUDIT_REPORT.md
 mobile/android/.gradle/
 mobile/android/local.properties
 mobile/android/**/build/
-mobile/android/app/src/main/assets/
 mobile/android/pack_openspace_media/src/
 mobile/android/pack_universe_catalogs/src/
 *.apk

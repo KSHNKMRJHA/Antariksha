@@ -1,0 +1,20 @@
+{
+  "name": "Antariksha",
+  "version": "1.2.0",
+  "profile": "full-with-v2-encyclopedia",
+  "filesCopied": 5621,
+  "totalBytes": 1375014640,
+  "totalMB": 1311.32,
+  "openSpaceCuratedFiles": 3345,
+  "openSpaceCuratedMB": 1212.61,
+  "v2CardsPackFiles": 161,
+  "v2CardsPackMB": 25.8,
+  "entrypoint": "python server.py",
+  "checksumSha256": {
+    "server.py": "e46091b4c6d4327afa9839764acbdb9701ec1b84c3289eab9cbf1f8269b668e3",
+    "index.html": "187a58b696ed0e528f5d57ae56dee9a5a38f2b20f133d123d7b9ea55868df70c",
+    "app.js": "2bed1d71b66ebe22097c044bd689d49c4a988e3cad16f974742712d15aa57497",
+    "scene.js": "af49d41366911113990ba17f2817b1865028af901f12240eee336c67547baa81",
+    "styles.css": "655643c1f22c0e4533d295c13b50165fab13627262163d99adc25f69bd8a6364"
+  }
+}

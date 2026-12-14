@@ -1,0 +1,3 @@
+numpy>=2.0.0
+sgp4>=2.23
+spiceypy>=6.0.0
