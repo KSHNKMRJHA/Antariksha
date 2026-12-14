@@ -39,6 +39,7 @@
 
 Grab the signed universal APK directly from **[GitHub Releases](https://github.com/KSHNKMRJHA/Antariksha/releases)**:
 - **`Antariksha-v1.2.0-universal.apk`** (~`1.24 GB`): Complete standalone offline APK bundling DE430 SPICE, OpenSpace `0.22.1` planetary textures/models, all `34` Digital Universe catalogs, `354` encyclopedia cards, and SGP4 feeds (Android 8.0+ / API 26+, `largeHeap` enabled).
+- **SourceForge mirror:** [`Antariksha-v1.2.0-universal.apk`](https://sourceforge.net/projects/antariksha/files/v1.2.0/Antariksha-v1.2.0-universal.apk/download) — identical signed universal APK, `1,302,987,111` bytes.
 - **Play Store Bundle (`app-release.aab`):** Splits OpenSpace media and universe catalogs cleanly across two `install-time` **Play Asset Delivery** packs (`:pack_openspace_media` and `:pack_universe_catalogs`).
 
 ### 2. Desktop / Web Observatory (`server.py`)
