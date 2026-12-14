@@ -1,0 +1,9 @@
+{
+  "appId": "com.antariksha.observatory",
+  "appName": "Antariksha",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#070914"
+  }
+}

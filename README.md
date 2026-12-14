@@ -1,182 +1,143 @@
 <div align="center">
-  <img src="brand-icon-192.png" alt="Antariksha Emblem" width="108" height="108" />
+  <img src="brand-icon-192.png" alt="Antariksha Emblem" width="112" height="112" />
 
-  <h1>Antariksha</h1>
-  <p><strong>An offline-first 3D cosmic observatory uniting Solar System ephemerides, 34 deep-universe catalogs, real-time SGP4 satellites, J2000 bright stars, and a 354-card NASA/IAU encyclopedia in WebGL2.</strong></p>
-  <p>8 planets + Moon · 9 dwarf &amp; minor worlds · 3,188 J2000 stars · 89 constellations · 354 encyclopedia cards · 34 Digital Universe catalogs · 10 meteor showers</p>
+  <h1>ANTARIKSHA</h1>
+  <p><strong>An offline-first 3D cosmic observatory uniting Solar System ephemerides, 34 deep-universe catalogs, real-time SGP4 satellites, J2000 bright stars, and a 354-card NASA/IAU encyclopedia — on Desktop Web and native Android.</strong></p>
+  <p>8 Planets + Moon · 9 Dwarf &amp; Minor Worlds · 3,188 J2000 Stars · 89 Constellations · 354 Encyclopedia Cards · 2.86M SDSS Galaxies · SGP4 Satellites</p>
 
   <p>
-    <a href="https://github.com/KSHNKMRJHA/Antariksha/actions/workflows/quality.yml"><img src="https://github.com/KSHNKMRJHA/Antariksha/actions/workflows/quality.yml/badge.svg" alt="CI" /></a>
-    <a href="https://github.com/KSHNKMRJHA/Antariksha/releases"><img src="https://img.shields.io/badge/version-1.2.0-blue" alt="Version 1.2.0" /></a>
-    <a href="https://github.com/KSHNKMRJHA/Antariksha/commits/main"><img src="https://img.shields.io/github/last-commit/KSHNKMRJHA/Antariksha" alt="Last Commit" /></a>
-    <img src="https://img.shields.io/badge/python-3.10%E2%80%933.14-blue" alt="Python 3.10 to 3.14" />
-    <img src="https://img.shields.io/badge/Three.js-0.172.0%20%2F%20WebGL2-7c5cff" alt="Three.js WebGL2" />
-    <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License" />
-    <img src="https://img.shields.io/badge/offline-100%25-brightgreen" alt="100% Offline" />
+    <a href="https://github.com/KSHNKMRJHA/Antariksha/actions/workflows/quality.yml"><img src="https://github.com/KSHNKMRJHA/Antariksha/actions/workflows/quality.yml/badge.svg?style=for-the-badge" alt="CI" /></a>
+    <a href="https://github.com/KSHNKMRJHA/Antariksha/releases"><img src="https://img.shields.io/badge/release-v1.2.0-7c5cff?style=for-the-badge" alt="Version 1.2.0" /></a>
+    <a href="https://github.com/KSHNKMRJHA/Antariksha/releases"><img src="https://img.shields.io/badge/Android-APK%20%7C%20Play%20AAB-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK and AAB" /></a>
+    <img src="https://img.shields.io/badge/Three.js-0.172.0%20WebGL2-0a0e1f?style=for-the-badge&logo=threedotjs" alt="Three.js WebGL2" />
+    <img src="https://img.shields.io/badge/Capacitor-9.2-119eff?style=for-the-badge&logo=capacitor" alt="Capacitor Android" />
+    <img src="https://img.shields.io/badge/SPICE-DE430%20%2B%20SGP4-f0b45a?style=for-the-badge" alt="DE430 SPICE and SGP4" />
+    <img src="https://img.shields.io/badge/Offline-100%25-10b981?style=for-the-badge" alt="100% Offline" />
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="MIT License" /></a>
   </p>
 
-  <p><strong>Created &amp; maintained by <a href="https://www.linkedin.com/in/kshnkmrjha/">Kishan J.</a> (<a href="https://github.com/KSHNKMRJHA">@KSHNKMRJHA</a>)</strong> · Made with love and Open-Source AI</p>
+  <p><strong>Created &amp; maintained by <a href="https://www.linkedin.com/in/kshnkmrjha/">Kishan J.</a> (<a href="https://github.com/KSHNKMRJHA">@KSHNKMRJHA</a>)</strong> · Built with Open-Source Science &amp; AI</p>
 </div>
 
 ---
 
-## Why Antariksha
+## Highlights
 
-Space data is usually fragmented across planetarium viewers, static tables, NASA image archives, and command-line orbital tools. **Antariksha** merges verified astrometry, offline planetary ephemerides, satellite propagation, and curated reference cards inside one local browser interface — with zero runtime internet dependencies or telemetry.
-
-| Principle | What it means in practice |
-|---|---|
-| **Offline-first** | Runs from local Python + bundled Three.js `0.172.0` (`vendor/three`) and packaged wheels. Even without the optional 1.2 GB OpenSpace asset pack, Keplerian ephemerides and all 354 encyclopedia cards work out of the box. |
-| **True ephemeris & orbit math** | Computes planetary vectors from NASA/JPL **DE430 SPICE** (`1850–2150`) with automatic Keplerian (`1800–2050`) fallback, plus **SGP4** 3D satellite orbits, velocity vectors, and topocentric rise/transit/set times. |
-| **Copyright-clean 354-card encyclopedia** | Bundles 68 high-res NASA/JPL public-domain photos (`>= 500 px`), 89 custom Delporte IAU SVG star charts, key metrics, and machine-verifiable license attribution (`MEDIA_LICENSE_MANIFEST.json`). |
-| **Uncluttered 3D sky & label solver** | Pre-reserves projected sphere radii and star exclusion zones so labels sit beside planets, moons, bright stars, and deep-sky objects rather than covering their centers. |
-
----
-
-## At a Glance
-
-| Aspect | Details |
-|---|---|
-| **Release** | `v1.2.0` (`2026-12-14`) |
-| **Explorers** | Solar System · Wider Universe (`34` catalogs) · Earth Satellites (`SGP4`) · 3D Model Gallery |
-| **Encyclopedia** | `354` curated cards (`Constellations`, `Deep Sky`, `Stars`, `Moons`, `Planets`, `Showers`, `Spacecraft`) |
-| **Sky Star Catalog** | `3,188` real J2000 stars in `B–V` spectral color · `326` proper-named bright stars · `89` IAU constellations |
-| **Observation Sites** | `23` presets including `13` Indian cities & observatories (`Hanle IAO`, `ARIES Nainital`, `Kavalur`, `IUCAA Pune`, `PRL`, etc.) |
-| **Runtime** | Python `3.10–3.14` (`ThreadingHTTPServer`) · ES Modules + WebGL2 |
-| **Verification** | `unittest` (`12` backend/HTTP tests) · `py_compile` · `node --check` · Playwright WebGL E2E |
-| **License** | [MIT License](LICENSE) © 2026 Kishan J. |
+- **Cross-Platform Offline Observatory:** Run cleanly as a local Python + WebGL2 observatory on desktop browsers **or** install the standalone Android app (`mobile/`, Capacitor `9.2` + Play Asset Delivery) with **zero runtime internet requirement**.
+- **True Astrometry in Python & Pure JavaScript:**
+  - **JPL DE430 SPICE** (`1850–2150`) via NAIF `de430.bsp` binary byte-range reads (`spiceypy` on desktop, custom pure-JS Type-2 Chebyshev reader [`spk_de430.js`](mobile/src/engine/spk_de430.js) streamed over `/api/openspace/asset-range` on Android) with automatic **Keplerian (`1800–2050`)** fallback.
+  - **SGP4 Earth Satellites (`satellite.js` v7 / Python `sgp4`)** propagating live `12,000+` TLE/OMM orbital tracks, speed telemetry, and nadir views alongside 100% opaque 3D **ISS (`.fbx`)** and **Tiangong (`.glb`)** spacecraft models.
+- **Native Streaming Engine for Multi-Million-Point Catalogs (`AntarikshaAssetEngine.java`):** Zero-allocation Java `.speck` / `.off` / `.label` parser inside Android WebView serving all `34` AMNH Digital Universe catalogs (including `2,862,767` Sloan Digital Sky Survey points and `118k+` stars) directly offline.
+- **Copyright-Clean 354-Card Encyclopedia:** Bundled NASA/JPL/STScI public-domain imagery, `89` IAU Delporte SVG constellation charts, `3,188` J2000 bright stars, and machine-verifiable license attribution ([`MEDIA_LICENSE_MANIFEST.json`](data/v2_cards/MEDIA_LICENSE_MANIFEST.json)).
+- **Localized Observation Sites:** `23` built-in coordinates including `13` Indian observatories & cities (*Hanle IAO*, *ARIES Nainital*, *Kavalur VBO*, *IUCAA Pune*, *PRL Ahmedabad*, *Jantar Mantar Jaipur*, etc.) plus live device GPS support on Android.
 
 ---
 
-## What's New in v1.2.0
+## Downloads & Quick Start
 
-- **354-Card Cosmic Encyclopedia (`data/v2_cards/`)**: Interactive category tabs (`Constellations`, `Deep Sky`, `Stars & Asterisms`, `Moons`, `Planets & Craft`, `Showers`), universal catalog search matches, NASA public-domain imagery, IAU vector constellation charts, attribution license pills, clickable member stars, and related-object jump links.
-- **Constellation Star Names & 3,188 J2000 Stars (`sky_catalog.json`)**: Real J2000 starfield aligned with constellation stick figures and IAU Delporte boundaries, toggleable via **Constellation star names** (`constellationStars`) across Solar, Universe, and Satellites modes and clickable directly on the 3D sky.
-- **Zero-Overlap Radial & Perimeter Label Solver**: Dynamically reserves projected world spheres (`DISPLAY_RADII_AU`, camera FOV, Saturn rings) and star dots, placing labels along 8 radial perimeter slots (`right`, `tr`, `br`, `top`, `bottom`, `tl`, `bl`, `left`) across concentric rings instead of over object centers.
-- **All 10 Annual Meteor Showers**: Added `Delta Aquariids`, `Puppid-Velids`, and `Ursids` alongside `Quadrantids`, `Lyrids`, `Eta Aquariids`, `Perseids`, `Orionids`, `Leonids`, and `Geminids`.
+### 1. Android App (`Antariksha v1.2.0`)
 
----
+Grab the signed universal APK directly from **[GitHub Releases](https://github.com/KSHNKMRJHA/Antariksha/releases)**:
+- **`Antariksha-v1.2.0-universal.apk`** (~`1.24 GB`): Complete standalone offline APK bundling DE430 SPICE, OpenSpace `0.22.1` planetary textures/models, all `34` Digital Universe catalogs, `354` encyclopedia cards, and SGP4 feeds (Android 8.0+ / API 26+, `largeHeap` enabled).
+- **Play Store Bundle (`app-release.aab`):** Splits OpenSpace media and universe catalogs cleanly across two `install-time` **Play Asset Delivery** packs (`:pack_openspace_media` and `:pack_universe_catalogs`).
 
-## Four Explorers in One HUD
-
-| Mode | Capabilities |
-|---|---|
-| **Solar System** | Photosphere Sun, 8 planets + Moon, Phobos/Deimos GLB moons, Galilean/Saturnian/Uranian moons, `Vesta`, `Ceres`, `Orcus`, `Haumea`, `Quaoar`, `Makemake`, `Gonggong`, `Eris`, `Sedna`, `1P/Halley`, Main Asteroid Belt, Jupiter Trojans (`L4`/`L5`), Kuiper Belt, Oort Cloud, Zodiac sectors, and 95% optical glass default material. |
-| **Wider Universe** | `34` AMNH Digital Universe catalogs (`Stars`, `Milky Way 3D`, `Exoplanets`, `Tully Galaxies` with 23 NOAO cutouts, `Abell Clusters`, `Superclusters`, `Cosmic Voids`, `Quasars`, `Pulsars`, `Planetary Nebulae`, `WMAP/Planck/COBE`), named object dropdown, and J2000/Horizon rise-set calculation. |
-| **Earth Orbit (Satellites)** | Local TLE/OMM SGP4 feeds (`ISS`, `Starlink`, `Tiangong`, `GPS`, `Stations`, `GEO`, `Visual`), 3D orbital curves, velocity & Keplerian telemetry, nadir ground footprint, and 100% opaque `ISS.fbx` / `tiangong.glb` 3D models. |
-| **3D Models** | Normalized studio inspection turntable stage for local `.glb`, `.gltf`, and `.fbx` geometry files. |
-
----
-
-## Quick Start
-
-### Option 1 — Run From This Repository
+### 2. Desktop / Web Observatory (`server.py`)
 
 ```powershell
-# Clone repository (includes 354 encyclopedia cards, NASA/IAU media & 3,188 J2000 stars)
 git clone https://github.com/KSHNKMRJHA/Antariksha.git
 cd Antariksha
 
-# Windows (uses bundled wheels or installed Python 3.10–3.14)
+# Windows (uses bundled wheels or Python 3.10–3.14)
 python server.py
 ```
 
-Open **<http://127.0.0.1:8000>** in any WebGL2-capable browser.
+Open **<http://127.0.0.1:8000>** in any WebGL2-capable browser (`pip install -r requirements.txt` on Linux/macOS).
 
-> **Linux / macOS or clean environments:** Install `pip install -r requirements.txt` before `python server.py`. If the optional `data/openspace-0.22.1/` asset mirror is omitted, Antariksha automatically uses built-in Keplerian orbital math (`1800–2050`), all `354` encyclopedia cards, and all `3,188` J2000 catalog stars.
+> **Optional 1.21 GB OpenSpace Pack:** Without `data/openspace-0.22.1/`, desktop Antariksha still runs Keplerian ephemerides (`1800–2050`), all `354` encyclopedia cards, and all `3,188` J2000 stars out of the box. Use `tools/import_openspace.ps1` when a local OpenSpace `0.22.1` mirror is available.
 
-### Option 2 — Standalone Offline Distribution (`final/v1.2`)
+### 3. Build Android Project From Source (`mobile/`)
 
-- **Windows:** Double-click [`Launch_Antariksha.bat`](Launch_Antariksha.bat) inside `final/v1.2/`.
-- **macOS / Linux:** `chmod +x start.sh && ./start.sh`.
-- **Rebuild from source** (when `data/openspace-0.22.1/` is present):
-  ```powershell
-  python tools/build_v1_bundle.py --profile full --dest final/v1.2
-  ```
+Requirements: **Node.js 22+**, **JDK 21**, **Android SDK (API 37)**, and Python `3.10+` (`bundletool` optional for universal `.apk` extraction).
 
-### Option 3 — Docker
+```powershell
+cd mobile
+npm install
+npm test                  # Vitest parity tests (Kepler, DE430 SPICE, SGP4, Gal->Eq)
+npm run build             # Vite production bundle -> dist/
+npx cap sync android      # Sync web bundle + Capacitor Geolocation plugin
 
-```bash
-docker build -t antariksha:v1.2 .
-docker run --rm -p 8000:7860 antariksha:v1.2
+cd android
+.\gradlew.bat bundleRelease   # Signed/release Play Asset Delivery .aab
 ```
 
-See [HOSTING.md](HOSTING.md) for Hugging Face Spaces, Oracle Cloud Always Free ARM, Render, Fly.io, and Cloudflare Quick Tunnel deployment notes.
+> **Note:** OpenSpace `data/openspace-0.22.1/` binaries (`> 100 MB` files like `de430.bsp` and `sdss.speck`) are excluded from Git tracking. Populate `mobile/android/pack_openspace_media` & `pack_universe_catalogs` via `python tools/prepare_mobile_data.py` after placing your OpenSpace `0.22.1` bundle locally, or install the prebuilt APK from [GitHub Releases](https://github.com/KSHNKMRJHA/Antariksha/releases).
 
 ---
 
-## Architecture & Layout
+## Four Explorers in One Observatory
+
+| Mode | Capabilities |
+|---|---|
+| **Solar System** | Photosphere Sun, 8 planets + Moon, Phobos/Deimos GLB moons, Galilean/Saturnian/Uranian moons, `Vesta`, `Ceres`, `Orcus`, `Haumea`, `Quaoar`, `Makemake`, `Gonggong`, `Eris`, `Sedna`, `1P/Halley`, Main Asteroid Belt, Jupiter Trojans (`L4`/`L5`), Kuiper Belt, Oort Cloud, Zodiac sectors, and 95% optical Glass default material. |
+| **Wider Universe** | `34` AMNH Digital Universe catalogs (`Stars`, `Milky Way 3D`, `Exoplanets`, `Tully Galaxies` with 23 NOAO cutouts, `Abell Clusters`, `Superclusters`, `Cosmic Voids`, `Quasars`, `Pulsars`, `Planetary Nebulae`, `WMAP/Planck/COBE`), searchable object dropdown, and horizon rise/set telemetry. |
+| **Earth Orbit (Satellites)** | Local TLE/OMM SGP4 feeds (`ISS`, `Starlink`, `Tiangong`, `GPS`, `Stations`, `GEO`, `Visual`), live 3D orbital tracks, orbital velocity/altitude metrics, and 100% opaque `ISS.fbx` / `tiangong.glb` 3D craft models. |
+| **3D Models** | Normalized studio inspection turntable stage for local `.glb`, `.gltf`, and `.fbx` spacecraft & minor-body geometry. |
+
+---
+
+## Repository Architecture
 
 ```text
 Antariksha/
-├── server.py                  Python ThreadingHTTPServer, DE430/Kepler/SGP4/v2/OpenSpace engines
-├── index.html                 Responsive Edge-Orb HUD, modals, mode switcher & observatory layout
-├── styles.css                 Theme tokens (Midnight/Day), container queries & radial label styling
-├── app.js                     State controller, 354-card encyclopedia, SGP4/Universe & rise-set UI
-├── scene.js                   Three.js WebGL2 engine, 3,188 J2000 stars & zero-overlap label solver
+├── server.py                        Python ThreadingHTTPServer, DE430/Kepler/SGP4/v2/OpenSpace engines
+├── index.html · styles.css · app.js · scene.js
 ├── data/
-│   ├── orbital_elements.json  JPL Keplerian orbital parameters & ephemeris snapshot
-│   ├── kernels/naif0012.tls   NAIF SPICE leap-seconds kernel
-│   └── v2_cards/              354 encyclopedia cards, sky_catalog.json & verified NASA/IAU media
-├── tools/
-│   ├── build_v1_bundle.py     Standalone release packager (--profile full / lite)
-│   ├── build_hf_space.py      < 1 GB Hugging Face Spaces packager
-│   └── import_openspace.ps1   Read-only OpenSpace 0.22.1 mirror importer
-└── tests/
-    └── test_atlas.py          Unit & live HTTP integration tests (12 tests)
+│   ├── orbital_elements.json        JPL Keplerian parameters & ephemeris snapshot
+│   ├── kernels/naif0012.tls         NAIF SPICE leap-seconds kernel
+│   └── v2_cards/                    354 encyclopedia cards, sky_catalog.json & NASA/IAU media
+├── mobile/                          Standalone Android Capacitor + Vite workspace
+│   ├── package.json · vite.config.js · capacitor.config.json
+│   ├── src/
+│   │   ├── engine/                  Pure-JS DE430 SPICE reader, Kepler/rise-set, SGP4, v2_cards store
+│   │   ├── bridge/api_shim.js       Drop-in /api/* offline interceptor for Android WebView
+│   │   ├── main_mobile.js           Capacitor Geolocation & Android Back handler bridge
+│   │   └── index.html · styles.css · app.js · scene.js
+│   ├── android/
+│   │   ├── app/src/main/java/com/antariksha/observatory/
+│   │   │   ├── AntarikshaAssetEngine.java  Same-origin PAD byte-range & zero-alloc SPECK parser
+│   │   │   └── MainActivity.java           Edge-to-Edge WindowInsets & WebView hooks
+│   │   ├── pack_openspace_media/    PAD install-time module spec (~564 MB media + DE430)
+│   │   └── pack_universe_catalogs/  PAD install-time module spec (~648 MB 34 catalogs)
+│   ├── tools/prepare_mobile_data.py Read-only asset exporter & PAD pack splitter
+│   └── tests/engine.test.js         JS vs Python DE430/Kepler/SGP4 astrometry parity suite
+├── tools/                           Desktop bundle packagers & OpenSpace importer
+└── tests/test_atlas.py              Backend unit & live HTTP integration suite (12 tests)
 ```
 
 ---
 
-## API Endpoints
+## Verification Status
 
-| Route | Description |
-|---|---|
-| `GET /` & `HEAD /health` | App shell and JSON runtime health status (`version`, `v2Cards`, `v2SkyCatalog`, `spice`, `sgp4`, `openSpaceData`) |
-| `GET /api/catalog` | Solar System bodies, physical telemetry & local map references |
-| `GET /api/positions` | Heliocentric Ecliptic XYZ (`DE430 SPICE` or `Kepler`), phase, elongation & rise/transit/set (`lat`/`lon`/`epoch`) |
-| `GET /api/orbits` & `/api/trajectory` | Planetary orbital paths and historical trajectory curves |
-| `GET /api/riseset` | Topocentric Horizon rise/transit/set & azimuth/altitude from J2000 `(ra, dec)` |
-| `GET /api/v2/cards` | Complete `354`-card encyclopedia bundle with media paths, license metadata & cross-links |
-| `GET /api/v2/sky-stars` | `3,188` J2000 bright stars mapped across all `89` IAU constellations |
-| `GET /api/openspace/*` | Digital Universe point clouds (`universe`, `universe-names`), `satellites`, `satellite-orbits`, `constellations`, `models`, `catalog` |
-
----
-
-## Verification & CI
-
-```powershell
-python -m py_compile server.py tests/test_atlas.py
-python -m unittest discover -s tests -v
-node --check app.js
-node --check scene.js
-```
-
-Every push and pull request runs automated verification on Windows via [`.github/workflows/quality.yml`](.github/workflows/quality.yml). See [CHANGELOG.md](CHANGELOG.md) for the full release history.
-
----
-
-## Links
-
-- 📦 **Repository:** <https://github.com/KSHNKMRJHA/Antariksha>
-- 🏷️ **Releases:** <https://github.com/KSHNKMRJHA/Antariksha/releases>
-- 🐛 **Issues & Feature Requests:** <https://github.com/KSHNKMRJHA/Antariksha/issues>
-- 💼 **LinkedIn:** <https://www.linkedin.com/in/kshnkmrjha/>
+| Suite | Coverage | Result |
+|---|---|---|
+| **Desktop & CI (`tests/test_atlas.py`)** | Python syntax, coordinate math, DE430 vs Kepler, SGP4, HTTP API endpoints (`12` tests) | Passed (`py_compile` + `unittest` + `node --check`) |
+| **Mobile Astrometry (`mobile/tests/engine.test.js`)** | JS Kepler parity (`< 1e-9 AU`), DE430 SPK Type-2 range read parity (`< 1e-8 AU`), SGP4 ISS & tracks (`5` tests) | Passed (`Vitest`) |
+| **Android Emulator E2E (`Antariksha_API37`, `411×914`)** | Live CDP WebView verification: DE430 SPICE (`fallbackFrom: null`), `354` v2 cards, `3,188` stars, `12,059` SGP4 satellites, `2,862,767` SDSS points, zero `AndroidRuntime`/`chromium` fatal errors, signed release APK cold boot | Verified on emulator |
 
 ---
 
 ## Credits & Data Attributions
 
 - **Created & maintained by** [Kishan J.](https://www.linkedin.com/in/kshnkmrjha/) — [@KSHNKMRJHA](https://github.com/KSHNKMRJHA)
-- **Made with** love and Open-Source AI
+- **Made with** open-source astronomy science & AI tooling
 
-Scientific catalogs, ephemeris data, 3D assets, and reference imagery are compiled from publicly documented astronomical & government sources:
-- **NASA / JPL:** NAIF SPICE kernels (`de430.bsp`, `naif0012.tls`), SSD planetary orbital elements, and public-domain NASA/CXC/STScI mission imagery (`data/v2_cards/MEDIA_LICENSE_MANIFEST.json`).
-- **OpenSpace 0.22.1 & AMNH Digital Universe:** Deep-space catalogs, galaxy cutouts, sky surveys, and `ISS`/`Tiangong`/`Phobos`/`Deimos` 3D geometry (`data/openspace-0.22.1/attribution/`).
-- **IAU Boundaries & WebGL2 Engine:** Eugène Delporte (1930) B1875/J2000 constellation boundary coordinates and bundled `Three.js 0.172.0` (`vendor/three/LICENSE`).
+Scientific catalogs, ephemeris kernels, 3D models, and public-domain imagery are compiled from documented open archives:
+- **NASA / JPL:** NAIF SPICE kernels (`de430.bsp`, `naif0012.tls`), SSD planetary elements, and public-domain NASA/CXC/STScI mission imagery ([`MEDIA_LICENSE_MANIFEST.json`](data/v2_cards/MEDIA_LICENSE_MANIFEST.json)).
+- **OpenSpace 0.22.1 & AMNH Digital Universe:** Digital Universe point catalogs, Tully galaxy cutouts, all-sky surveys, and `ISS`/`Tiangong`/`Phobos`/`Deimos` 3D geometry.
+- **IAU & Open-Source Ecosystem:** Eugène Delporte (1930) constellation boundaries, bundled `Three.js 0.172.0` (`MIT`), `satellite.js` (`MIT`), and `Capacitor` (`MIT`).
 
 ---
 
 ## License
 
-[MIT](LICENSE) © 2026 Kishan J.
+[MIT](LICENSE) © 2026 [Kishan J.](https://github.com/KSHNKMRJHA)
