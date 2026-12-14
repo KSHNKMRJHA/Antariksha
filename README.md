@@ -41,6 +41,7 @@ Grab the signed universal APK directly from **[GitHub Releases](https://github.c
 - **`Antariksha-v1.2.0-universal.apk`** (~`1.24 GB`): Complete standalone offline APK bundling DE430 SPICE, OpenSpace `0.22.1` planetary textures/models, all `34` Digital Universe catalogs, `354` encyclopedia cards, and SGP4 feeds (Android 8.0+ / API 26+, `largeHeap` enabled).
 - **SourceForge mirror:** [`Antariksha-v1.2.0-universal.apk`](https://sourceforge.net/projects/antariksha/files/v1.2.0/Antariksha-v1.2.0-universal.apk/download) — identical signed universal APK, `1,302,987,111` bytes.
 - **Play Store Bundle (`app-release.aab`):** Splits OpenSpace media and universe catalogs cleanly across two `install-time` **Play Asset Delivery** packs (`:pack_openspace_media` and `:pack_universe_catalogs`).
+- **Verify downloads:** [`Antariksha-v1.2.0-SHA256SUMS.txt`](https://github.com/KSHNKMRJHA/Antariksha/releases/download/v1.2.0/Antariksha-v1.2.0-SHA256SUMS.txt) — SHA-256 checksums for the universal APK and the desktop bundle.
 
 ### 2. Desktop / Web Observatory (`server.py`)
 
@@ -60,11 +61,15 @@ Open **<http://127.0.0.1:8000>** in any WebGL2-capable browser (`pip install -r 
 
 The packaged desktop build used for the v1.2.0 release lives in [`final/v1.2/`](final/v1.2/) and is tracked in this repository — source, launcher, bundled Python wheels, and encyclopedia data included:
 
+- **Download full offline bundle:** [`Antariksha-v1.2.0-desktop-python-windows-macos-linux.zip`](https://github.com/KSHNKMRJHA/Antariksha/releases/download/v1.2.0/Antariksha-v1.2.0-desktop-python-windows-macos-linux.zip) (`852,768,811` bytes) — complete `final/v1.2` tree including OpenSpace `0.22.1`, `354` encyclopedia cards, and bundled Python wheels.
+  - **Windows x64:** run **`Launch_Antariksha.bat`** (uses the bundled `vendor/python` runtime, no install needed).
+  - **macOS / Linux:** run `pip install -r requirements.txt && python3 server.py` (Python `3.10–3.14`; the same source tree is cross-platform).
+  - **SourceForge mirror:** [`Antariksha-v1.2.0-desktop-python-windows-macos-linux.zip`](https://downloads.sourceforge.net/project/antariksha/v1.2.0/Antariksha-v1.2.0-desktop-python-windows-macos-linux.zip) — identical archive, `852,768,811` bytes.
 - **`Launch_Antariksha.bat`** — one-click Windows launcher (uses the bundled `vendor/python` runtime; `python server.py` works too).
 - **`PACKAGE_MANIFEST.json`** — build manifest (`5,621` files, `1,311.32 MB`) with SHA-256 checksums for `server.py`, `index.html`, `app.js`, `scene.js`, and `styles.css`.
 - **Identical web source** — `server.py`, `index.html`, `app.js`, `scene.js`, and `styles.css` match the repository root byte-for-byte.
 
-> **GitHub file-size note:** The OpenSpace `0.22.1` runtime pack (`final/v1.2/data/openspace-0.22.1/`, `1.21 GB`) cannot be tracked because GitHub rejects files over `100 MB` (`de430.bsp`, `sdss.speck`, `MilkyWayPoints.off`, `tiangong.glb`). Populate it with `tools/import_openspace.ps1`, or use the prebuilt APK / full desktop archive from [GitHub Releases](https://github.com/KSHNKMRJHA/Antariksha/releases).
+> **GitHub file-size note:** The OpenSpace `0.22.1` runtime pack (`final/v1.2/data/openspace-0.22.1/`, `1.21 GB`) cannot be tracked because GitHub rejects files over `100 MB` (`de430.bsp`, `sdss.speck`, `MilkyWayPoints.off`, `tiangong.glb`). It is included in the full desktop bundle above; to rebuild it locally use `tools/import_openspace.ps1`.
 
 ### 4. Build Android Project From Source (`mobile/`)
 
