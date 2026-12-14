@@ -23,7 +23,7 @@
 
 ## Highlights
 
-- **Cross-Platform Offline Observatory:** Run cleanly as a local Python + WebGL2 observatory on desktop browsers **or** install the standalone Android app (`mobile/`, Capacitor `9.2` + Play Asset Delivery) with **zero runtime internet requirement**.
+- **Cross-Platform Offline Observatory:** Run the packaged desktop build ([`final/v1.2/`](final/v1.2/)) or a local Python + WebGL2 observatory on desktop browsers **or** install the standalone Android app (`mobile/`, Capacitor `9.2` + Play Asset Delivery) with **zero runtime internet requirement**.
 - **True Astrometry in Python & Pure JavaScript:**
   - **JPL DE430 SPICE** (`1850–2150`) via NAIF `de430.bsp` binary byte-range reads (`spiceypy` on desktop, custom pure-JS Type-2 Chebyshev reader [`spk_de430.js`](mobile/src/engine/spk_de430.js) streamed over `/api/openspace/asset-range` on Android) with automatic **Keplerian (`1800–2050`)** fallback.
   - **SGP4 Earth Satellites (`satellite.js` v7 / Python `sgp4`)** propagating live `12,000+` TLE/OMM orbital tracks, speed telemetry, and nadir views alongside 100% opaque 3D **ISS (`.fbx`)** and **Tiangong (`.glb`)** spacecraft models.
@@ -55,7 +55,17 @@ Open **<http://127.0.0.1:8000>** in any WebGL2-capable browser (`pip install -r 
 
 > **Optional 1.21 GB OpenSpace Pack:** Without `data/openspace-0.22.1/`, desktop Antariksha still runs Keplerian ephemerides (`1800–2050`), all `354` encyclopedia cards, and all `3,188` J2000 stars out of the box. Use `tools/import_openspace.ps1` when a local OpenSpace `0.22.1` mirror is available.
 
-### 3. Build Android Project From Source (`mobile/`)
+### 3. Windows Final Build (`final/v1.2/`)
+
+The packaged desktop build used for the v1.2.0 release lives in [`final/v1.2/`](final/v1.2/) and is tracked in this repository — source, launcher, bundled Python wheels, and encyclopedia data included:
+
+- **`Launch_Antariksha.bat`** — one-click Windows launcher (uses the bundled `vendor/python` runtime; `python server.py` works too).
+- **`PACKAGE_MANIFEST.json`** — build manifest (`5,621` files, `1,311.32 MB`) with SHA-256 checksums for `server.py`, `index.html`, `app.js`, `scene.js`, and `styles.css`.
+- **Identical web source** — `server.py`, `index.html`, `app.js`, `scene.js`, and `styles.css` match the repository root byte-for-byte.
+
+> **GitHub file-size note:** The OpenSpace `0.22.1` runtime pack (`final/v1.2/data/openspace-0.22.1/`, `1.21 GB`) cannot be tracked because GitHub rejects files over `100 MB` (`de430.bsp`, `sdss.speck`, `MilkyWayPoints.off`, `tiangong.glb`). Populate it with `tools/import_openspace.ps1`, or use the prebuilt APK / full desktop archive from [GitHub Releases](https://github.com/KSHNKMRJHA/Antariksha/releases).
+
+### 4. Build Android Project From Source (`mobile/`)
 
 Requirements: **Node.js 22+**, **JDK 21**, **Android SDK (API 37)**, and Python `3.10+` (`bundletool` optional for universal `.apk` extraction).
 
@@ -70,7 +80,7 @@ cd android
 .\gradlew.bat bundleRelease   # Signed/release Play Asset Delivery .aab
 ```
 
-> **Note:** OpenSpace `data/openspace-0.22.1/` binaries (`> 100 MB` files like `de430.bsp` and `sdss.speck`) are excluded from Git tracking. Populate `mobile/android/pack_openspace_media` & `pack_universe_catalogs` via `python tools/prepare_mobile_data.py` after placing your OpenSpace `0.22.1` bundle locally, or install the prebuilt APK from [GitHub Releases](https://github.com/KSHNKMRJHA/Antariksha/releases).
+> **Note:** The complete mobile source workspace — `mobile/src/`, `mobile/dist/`, `mobile/android/app/src/main/assets/`, Gradle specs, tests, tools, and `mobile/docs/` — is tracked in Git. The OpenSpace `data/openspace-0.22.1/` binaries (`> 100 MB` files like `de430.bsp` and `sdss.speck`), `mobile/releases/` APK/AAB binaries, `node_modules/`, and Gradle `build/` outputs stay untracked. Populate `mobile/android/pack_openspace_media` & `pack_universe_catalogs` via `python tools/prepare_mobile_data.py` after placing your OpenSpace `0.22.1` bundle locally, or install the prebuilt APK from [GitHub Releases](https://github.com/KSHNKMRJHA/Antariksha/releases).
 
 ---
 
@@ -95,21 +105,31 @@ Antariksha/
 │   ├── orbital_elements.json        JPL Keplerian parameters & ephemeris snapshot
 │   ├── kernels/naif0012.tls         NAIF SPICE leap-seconds kernel
 │   └── v2_cards/                    354 encyclopedia cards, sky_catalog.json & NASA/IAU media
-├── mobile/                          Standalone Android Capacitor + Vite workspace
+├── mobile/                          Standalone Android Capacitor + Vite workspace (full source tree)
 │   ├── package.json · vite.config.js · capacitor.config.json
+│   ├── dist/                        Production Vite web bundle (synced into Android assets)
 │   ├── src/
 │   │   ├── engine/                  Pure-JS DE430 SPICE reader, Kepler/rise-set, SGP4, v2_cards store
 │   │   ├── bridge/api_shim.js       Drop-in /api/* offline interceptor for Android WebView
 │   │   ├── main_mobile.js           Capacitor Geolocation & Android Back handler bridge
 │   │   └── index.html · styles.css · app.js · scene.js
 │   ├── android/
+│   │   ├── app/src/main/assets/     Capacitor-synced web bundle packaged into the APK/AAB
 │   │   ├── app/src/main/java/com/antariksha/observatory/
 │   │   │   ├── AntarikshaAssetEngine.java  Same-origin PAD byte-range & zero-alloc SPECK parser
 │   │   │   └── MainActivity.java           Edge-to-Edge WindowInsets & WebView hooks
 │   │   ├── pack_openspace_media/    PAD install-time module spec (~564 MB media + DE430)
 │   │   └── pack_universe_catalogs/  PAD install-time module spec (~648 MB 34 catalogs)
+│   ├── docs/                        Android UI/UX research notes
 │   ├── tools/prepare_mobile_data.py Read-only asset exporter & PAD pack splitter
 │   └── tests/engine.test.js         JS vs Python DE430/Kepler/SGP4 astrometry parity suite
+├── final/
+│   └── v1.2/                        Packaged standalone desktop build (v1.2.0 release bundle)
+│       ├── Launch_Antariksha.bat    One-click Windows launcher
+│       ├── PACKAGE_MANIFEST.json    Build manifest & SHA-256 checksums
+│       ├── server.py · index.html · app.js · scene.js · styles.css
+│       ├── vendor/python/           Bundled offline Python packages (numpy, sgp4, spiceypy)
+│       └── data/                    Encyclopedia cards & kernels (openspace-0.22.1 excluded: >100 MB files)
 ├── tools/                           Desktop bundle packagers & OpenSpace importer
 └── tests/test_atlas.py              Backend unit & live HTTP integration suite (12 tests)
 ```

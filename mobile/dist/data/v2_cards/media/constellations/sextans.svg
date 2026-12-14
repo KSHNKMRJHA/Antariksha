@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" width="960" height="640">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="48%" r="70%">
+      <stop offset="0%" stop-color="#0f1b38"/>
+      <stop offset="100%" stop-color="#040712"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="640" fill="url(#bg)"/>
+  <circle cx="480.0" cy="320.0" r="250" fill="none" stroke="#7dc7ff" stroke-opacity="0.10" stroke-dasharray="4 6"/>
+  <polyline points="259.5,522.4 259.0,497.1 258.6,471.7 258.2,446.3 257.9,420.8 257.7,395.3 257.5,369.8 257.4,344.3 257.4,318.8 257.4,293.3 257.5,267.7 257.7,242.2 257.9,216.8 258.2,191.3 258.6,165.9 259.0,140.6 259.6,115.2 260.1,90.0 285.2,90.0 310.3,90.0 335.5,90.1 360.8,90.1 386.0,90.2 411.3,90.3 436.6,90.4 462.0,90.5 487.3,90.6 512.6,90.8 538.0,91.0 563.3,91.1 588.6,91.3 613.8,91.6 639.0,91.8 664.2,92.0 689.3,92.3 701.8,92.4 702.1,117.7 702.3,143.0 702.5,168.3 702.6,193.7 702.6,219.2 702.6,244.7 702.5,270.2 702.3,295.7 702.1,321.2 701.8,346.7 701.4,372.3 701.0,397.8 700.4,423.2 699.9,448.7 699.2,474.1 698.5,499.5 697.7,524.8 696.9,550.0 672.1,549.7 647.2,549.5 622.3,549.3 597.4,549.0 572.4,548.8 547.4,548.7 522.3,548.5 497.3,548.3 472.2,548.2 447.2,548.1 422.1,547.9 397.1,547.9 372.1,547.8 347.1,547.7 322.2,547.7 297.3,547.6 272.5,547.6 260.1,547.6 259.5,522.4" fill="#1b3058" fill-opacity="0.22" stroke="#5ea7e8" stroke-opacity="0.72" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <circle cx="445.1" cy="566.6" r="1.9" fill="#e9f2ff"/><circle cx="246.2" cy="282.5" r="1.7" fill="#e9f2ff"/><circle cx="425.2" cy="262.0" r="1.4" fill="#e9f2ff"/><circle cx="411.7" cy="584.5" r="1.4" fill="#e9f2ff"/><circle cx="239.4" cy="135.2" r="1.4" fill="#e9f2ff"/><circle cx="331.2" cy="459.4" r="1.4" fill="#e9f2ff"/><circle cx="566.8" cy="268.9" r="1.4" fill="#e9f2ff"/><circle cx="562.8" cy="322.5" r="1.4" fill="#e9f2ff"/><circle cx="486.3" cy="458.3" r="1.4" fill="#e9f2ff"/><circle cx="441.4" cy="578.4" r="1.4" fill="#e9f2ff"/><circle cx="718.7" cy="307.8" r="1.4" fill="#e9f2ff"/>
+  <text x="252.9" y="285.5" fill="#cde2ff" fill-opacity="0.88" font-family="system-ui,Segoe UI,sans-serif" font-size="11">Ukdah</text>
+  <text x="36" y="46" fill="#eef4ff" font-family="system-ui,Segoe UI,sans-serif" font-size="24" font-weight="600" letter-spacing="2">SEXTANS (SEX)</text>
+  <text x="36" y="70" fill="#8eb4e3" font-family="system-ui,Segoe UI,sans-serif" font-size="12" letter-spacing="2">DELPORTE IAU BOUNDARY · J2000 BRIGHT STAR FIELD · ANTARIKSHA VECTOR CHART</text>
+</svg>
