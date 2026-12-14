@@ -3138,6 +3138,207 @@ body[data-theme="day"] .recalculate {
   border-color: #145f47;
 }
 
+/* ── v1.2 Star Names, Directional Label Solvers & V2 Card Inspector ────── */
+.world-label[data-placement],
+.extra-label[data-placement] {
+  transition: opacity 0.16s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.world-label[data-placement="right"]::after,
+.world-label[data-placement="tr"]::after,
+.world-label[data-placement="br"]::after,
+.world-label[data-placement="left"]::after,
+.world-label[data-placement="tl"]::after,
+.world-label[data-placement="bl"]::after,
+.world-label[data-placement="top"]::after,
+.world-label[data-placement="bottom"]::after {
+  content: "";
+  position: absolute;
+  inline-size: 4px;
+  block-size: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.world-label[data-placement="right"]::after { left: -3px; top: 50%; transform: translateY(-50%); }
+.world-label[data-placement="left"]::after { right: -3px; top: 50%; transform: translateY(-50%); }
+.world-label[data-placement="top"]::after { bottom: -3px; left: 50%; transform: translateX(-50%); }
+.world-label[data-placement="bottom"]::after { top: -3px; left: 50%; transform: translateX(-50%); }
+.world-label[data-placement="tr"]::after { left: -2px; bottom: -2px; }
+.world-label[data-placement="br"]::after { left: -2px; top: -2px; }
+.world-label[data-placement="tl"]::after { right: -2px; bottom: -2px; }
+.world-label[data-placement="bl"]::after { right: -2px; top: -2px; }
+
+.extra-label.star-name {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(164, 198, 255, 0.24);
+  background: rgba(7, 11, 24, 0.68);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.38);
+}
+
+.extra-label.star-name b {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #edf4ff;
+  letter-spacing: 0.01em;
+}
+
+.extra-label.star-name small {
+  font-size: 9px;
+  font-family: var(--mono);
+  color: #8da9d8;
+  opacity: 0.9;
+}
+
+.extra-label.star-name:hover {
+  border-color: rgba(164, 198, 255, 0.68);
+  background: rgba(15, 22, 46, 0.92);
+}
+
+.extra-label.constellation {
+  background: rgba(8, 12, 26, 0.34);
+  border: 1px solid rgba(169, 184, 255, 0.16);
+  border-radius: 999px;
+  padding: 3px 9px;
+  opacity: 0.78;
+}
+
+.extra-label.constellation:hover {
+  opacity: 1;
+  border-color: rgba(201, 184, 255, 0.62);
+  background: rgba(16, 22, 46, 0.88);
+}
+
+body[data-theme="day"] .extra-label.star-name {
+  background: rgba(244, 248, 255, 0.88);
+  border-color: rgba(56, 86, 134, 0.26);
+}
+
+body[data-theme="day"] .extra-label.star-name b { color: #122038; }
+body[data-theme="day"] .extra-label.star-name small { color: #435e87; }
+body[data-theme="day"] .extra-label.constellation {
+  background: rgba(242, 246, 255, 0.68);
+  border-color: rgba(70, 90, 140, 0.25);
+}
+
+.v2-scope-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.v2-scope-pill {
+  border: 1px solid rgba(200, 212, 255, 0.18);
+  background: rgba(16, 22, 44, 0.68);
+  color: var(--soft);
+  border-radius: 999px;
+  padding: 4px 9px;
+  font: 600 10.5px / 1.2 var(--sans);
+  cursor: pointer;
+  transition: background 0.16s, border-color 0.16s, color 0.16s;
+}
+
+.v2-scope-pill:hover {
+  border-color: rgba(196, 182, 255, 0.45);
+  color: var(--ink);
+}
+
+.v2-scope-pill.is-active {
+  background: linear-gradient(135deg, rgba(132, 231, 196, 0.22), rgba(143, 168, 255, 0.24));
+  border-color: rgba(132, 231, 196, 0.62);
+  color: #e9fff7;
+}
+
+.v2-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.v2-card-thumb {
+  inline-size: 36px;
+  block-size: 36px;
+  flex: none;
+  border-radius: 7px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  background: #0a0f1f;
+}
+
+.v2-card-thumb.is-svg {
+  object-fit: contain;
+  padding: 3px;
+}
+
+.detail-hero.is-svg img {
+  block-size: 176px;
+  object-fit: contain;
+  padding: 12px;
+  opacity: 0.96;
+  background: radial-gradient(circle at 50% 45%, #162044, #070a15 78%);
+}
+
+.detail-media-credit {
+  margin: -6px 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font: 500 10px / 1.4 var(--mono);
+  color: var(--soft);
+}
+
+.detail-license-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(132, 231, 196, 0.14);
+  border: 1px solid rgba(132, 231, 196, 0.32);
+  color: var(--mint);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.detail-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.detail-chip {
+  border: 1px solid rgba(180, 196, 255, 0.22);
+  background: rgba(18, 26, 52, 0.72);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 5px 9px;
+  font: 600 11px / 1.25 var(--sans);
+  cursor: pointer;
+  transition: border-color 0.16s, background 0.16s, transform 0.16s;
+}
+
+.detail-chip:hover {
+  border-color: var(--mint);
+  background: rgba(24, 42, 68, 0.88);
+  transform: translateY(-1px);
+}
+
+.detail-chip small {
+  color: var(--soft);
+  font-weight: 500;
+  margin-left: 4px;
+}
+
 /* ── Responsive Auto-Scale Breakpoints (Edge-Orb System) ───────────────── */
 @media (max-height: 760px) and (min-width: 761px) {
   .hud-top {

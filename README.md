@@ -1,189 +1,182 @@
 <div align="center">
-  <img src="brand-icon-192.png" alt="Antariksha v1.0 Emblem" width="112" height="112" />
+  <img src="brand-icon-192.png" alt="Antariksha Emblem" width="108" height="108" />
 
-  <h1>ANTARIKSHA · Cosmic Observatory (v1.0.0)</h1>
-  <p><strong>Offline-first 3D Solar System, Deep Universe, Earth Satellite & OpenSpace Asset Explorer</strong></p>
+  <h1>Antariksha</h1>
+  <p><strong>An offline-first 3D cosmic observatory uniting Solar System ephemerides, 34 deep-universe catalogs, real-time SGP4 satellites, J2000 bright stars, and a 354-card NASA/IAU encyclopedia in WebGL2.</strong></p>
+  <p>8 planets + Moon · 9 dwarf &amp; minor worlds · 3,188 J2000 stars · 89 constellations · 354 encyclopedia cards · 34 Digital Universe catalogs · 10 meteor showers</p>
 
   <p>
-    <a href="#quick-start"><img src="https://img.shields.io/badge/release-v1.0.0-ffd16b?style=flat-square" alt="Release v1.0.0" /></a>
-    <img src="https://img.shields.io/badge/python-3.10%20%E2%80%93%203.14-70c7ff?style=flat-square" alt="Python 3.10 to 3.14" />
-    <img src="https://img.shields.io/badge/renderer-Three.js%200.172.0%20%2F%20WebGL2-9dd6ff?style=flat-square" alt="Three.js WebGL2" />
-    <img src="https://img.shields.io/badge/ephemeris-JPL%20DE430%20%2B%20Kepler%20%2B%20SGP4-8cf5c6?style=flat-square" alt="DE430 Kepler SGP4" />
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-c8a8ff?style=flat-square" alt="MIT License" /></a>
+    <a href="https://github.com/KSHNKMRJHA/Antariksha/actions/workflows/quality.yml"><img src="https://github.com/KSHNKMRJHA/Antariksha/actions/workflows/quality.yml/badge.svg" alt="CI" /></a>
+    <a href="https://github.com/KSHNKMRJHA/Antariksha/releases"><img src="https://img.shields.io/badge/version-1.2.0-blue" alt="Version 1.2.0" /></a>
+    <a href="https://github.com/KSHNKMRJHA/Antariksha/commits/main"><img src="https://img.shields.io/github/last-commit/KSHNKMRJHA/Antariksha" alt="Last Commit" /></a>
+    <img src="https://img.shields.io/badge/python-3.10%E2%80%933.14-blue" alt="Python 3.10 to 3.14" />
+    <img src="https://img.shields.io/badge/Three.js-0.172.0%20%2F%20WebGL2-7c5cff" alt="Three.js WebGL2" />
+    <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License" />
+    <img src="https://img.shields.io/badge/offline-100%25-brightgreen" alt="100% Offline" />
   </p>
+
+  <p><strong>Created &amp; maintained by <a href="https://www.linkedin.com/in/kshnkmrjha/">Kishan J.</a> (<a href="https://github.com/KSHNKMRJHA">@KSHNKMRJHA</a>)</strong> · Made with love and Open-Source AI</p>
 </div>
 
 ---
 
-**Antariksha** is an interactive, offline-first 3D cosmic atlas combining **NASA/JPL DE430 SPICE** planetary ephemerides, **SGP4** Earth-satellite orbit propagation, **34 curated AMNH Digital Universe** deep-space catalogs, **IAU 88 constellations & illustrated sky plates**, **real 3D spacecraft models** (`ISS`, `Tiangong`), and **local Three.js WebGL2 rendering**—with zero runtime CDN or internet requirements.
+## Why Antariksha
+
+Space data is usually fragmented across planetarium viewers, static tables, NASA image archives, and command-line orbital tools. **Antariksha** merges verified astrometry, offline planetary ephemerides, satellite propagation, and curated reference cards inside one local browser interface — with zero runtime internet dependencies or telemetry.
+
+| Principle | What it means in practice |
+|---|---|
+| **Offline-first** | Runs from local Python + bundled Three.js `0.172.0` (`vendor/three`) and packaged wheels. Even without the optional 1.2 GB OpenSpace asset pack, Keplerian ephemerides and all 354 encyclopedia cards work out of the box. |
+| **True ephemeris & orbit math** | Computes planetary vectors from NASA/JPL **DE430 SPICE** (`1850–2150`) with automatic Keplerian (`1800–2050`) fallback, plus **SGP4** 3D satellite orbits, velocity vectors, and topocentric rise/transit/set times. |
+| **Copyright-clean 354-card encyclopedia** | Bundles 68 high-res NASA/JPL public-domain photos (`>= 500 px`), 89 custom Delporte IAU SVG star charts, key metrics, and machine-verifiable license attribution (`MEDIA_LICENSE_MANIFEST.json`). |
+| **Uncluttered 3D sky & label solver** | Pre-reserves projected sphere radii and star exclusion zones so labels sit beside planets, moons, bright stars, and deep-sky objects rather than covering their centers. |
 
 ---
 
-## Highlights in v1.0.0
+## At a Glance
 
-- **Four Explorers in One Unified HUD**
-  - **Solar System**: Photosphere Sun, 8 planets + Moon, Phobos/Deimos GLB moons, Galilean/Saturnian/Uranian moons, 8 dwarf/minor worlds (`Ceres`, `Vesta`, `Orcus`, `Haumea`, `Quaoar`, `Makemake`, `Gonggong`, `Eris`, `Sedna`), Halley, Main Asteroid Belt (`InstancedMesh`), **Jupiter Trojans**, Kuiper Belt, and **Oort Cloud envelope** (enabled by default).
-  - **Universe (`34` OpenSpace Digital Universe Catalogs)**: Stars (`stars.speck`), **Milky Way 3D point cloud** (`MilkyWayPoints.off`), Confirmed Exoplanets & Candidates, Galaxies (`tully.speck` with 23 NOAO cutouts in Supergalactic→Galactic 3D space), Abell Clusters, Superclusters, Cosmic Voids, Quasars, Pulsars, Globular & Open Clusters, Planetary Nebulae, Supernova Remnants, White & Brown Dwarfs, H II Regions, OB Associations, 2MASS, SDSS, 6dF, 2dF, WMAP/Planck/COBE CMB maps, plus a **deduplicated Named Object Selector** (`/api/openspace/universe-names`).
-  - **Satellites**: Local TLE/OMM SGP4 feeds (`ISS`, `Starlink`, `Tiangong`, `GPS`, `Stations`, `GEO`, `Visual`, `TLE-New`) with live velocity vectors, 3D orbital curves (`/api/openspace/satellite-orbits`), nadir beam/footprint, named satellite selector, and **100% opaque real OpenSpace 3D models** (`ISS.fbx` and `tiangong.glb`).
-  - **3D Model Gallery**: Normalized inspection stage for bundled `.glb`, `.gltf`, and `.fbx` geometry files (`Deimos`, `Phobos`, `ISS`, `Tiangong`).
-- **Default Optical Material & Visual Layers**
-  - **Glass Surface (`transparent`, `95%` opacity)** & Fresnel rim glow across Solar System, Universe, and 3D Models (with spacecraft in Satellites mode preserved 100% opaque).
-  - **High-Detail · 1× Default Maps**, **Jupiter Trojans**, **Oort Cloud**, and **Constellations (3D stick figures + IAU 88 boundaries + labels)** enabled cleanly out of the box.
-  - **Sky-Sphere Zodiac Belt & Tangent-Arc Meteor Showers**: Spherical ecliptic overlay with clickable 12-sign Zodiac sector markers (`Aries`–`Pisces`) and sky-dome tangent meteor shower radiants (`Perseids`, `Geminids`, `Leonids`, etc.).
-- **India & Global Observation Sites (`23` Presets)**
-  - Includes **13 Indian cities & observatories** (`New Delhi`, `Mumbai`, `Bengaluru`, `Chennai`, `Kolkata`, `Hyderabad`, `Pune · IUCAA`, `Ahmedabad · PRL`, `Jaipur · Jantar Mantar`, `Hanle · Indian Astronomical Obs`, `Nainital · ARIES Observatory`, `Kavalur · Vainu Bappu Obs`, `Mount Abu · IR Observatory`) alongside global observatories and Greenwich UTC for accurate rise/transit/set & horizon altitude calculations.
-- **Redesigned Responsive Edge-Orb HUD**
-  - Permanently labeled viewport-edge orbs (`Explore`, `Objects`, `Quick`, `Options`, `Inspector`, `Camera`, `Epoch`), crisp inline vector iconography, single-click staggered planet/star label hitboxes, responsive fullscreen canvas (`setSize(w, h, false)`), stacked mobile controls (`<= 760px`), and **Night / Daylight** UI themes.
+| Aspect | Details |
+|---|---|
+| **Release** | `v1.2.0` (`2026-12-14`) |
+| **Explorers** | Solar System · Wider Universe (`34` catalogs) · Earth Satellites (`SGP4`) · 3D Model Gallery |
+| **Encyclopedia** | `354` curated cards (`Constellations`, `Deep Sky`, `Stars`, `Moons`, `Planets`, `Showers`, `Spacecraft`) |
+| **Sky Star Catalog** | `3,188` real J2000 stars in `B–V` spectral color · `326` proper-named bright stars · `89` IAU constellations |
+| **Observation Sites** | `23` presets including `13` Indian cities & observatories (`Hanle IAO`, `ARIES Nainital`, `Kavalur`, `IUCAA Pune`, `PRL`, etc.) |
+| **Runtime** | Python `3.10–3.14` (`ThreadingHTTPServer`) · ES Modules + WebGL2 |
+| **Verification** | `unittest` (`12` backend/HTTP tests) · `py_compile` · `node --check` · Playwright WebGL E2E |
+| **License** | [MIT License](LICENSE) © 2026 Kishan J. |
 
 ---
 
-## Architecture
+## What's New in v1.2.0
 
-```
-+-----------------------------------------------------------------------+
-|  Browser UI (index.html · styles.css · app.js · scene.js)             |
-|  - Pure ES Modules + Bundled Three.js 0.172.0 (vendor/three)          |
-|  - Edge-Orb HUD, WebM Canvas Recorder, Offline PWA Manifest           |
-+----------------------------------+------------------------------------+
-                                   | HTTP JSON & Binary Assets (Local / Cloud)
-+----------------------------------v------------------------------------+
-|  Python Backend (server.py · AtlasHandler + ThreadingHTTPServer)      |
-|  - Ephemeris Engine : JPL DE430 SPICE (1850-2150) & Kepler fallback   |
-|  - Satellite Engine : SGP4 propagator from local OMM/TLE snapshots    |
-|  - Catalog Engine   : 34 .speck/.off/.label parsers & /universe-names |
-|  - Sky & Astrometry : IAU/AMNH constellations, J2000 & Horizon math   |
-|  - Security         : Allowlisted static paths, no shell/remote calls |
-+----------------------------------+------------------------------------+
-                                   | Local Files (or Docker / Cloud Storage)
-+----------------------------------v------------------------------------+
-|  data/                                                                |
-|  - orbital_elements.json & kernels/naif0012.tls (in Git)              |
-|  - openspace-0.22.1/ (curated ~1.25 GB standalone / ~15 GB full mirror)|
-+-----------------------------------------------------------------------+
-```
+- **354-Card Cosmic Encyclopedia (`data/v2_cards/`)**: Interactive category tabs (`Constellations`, `Deep Sky`, `Stars & Asterisms`, `Moons`, `Planets & Craft`, `Showers`), universal catalog search matches, NASA public-domain imagery, IAU vector constellation charts, attribution license pills, clickable member stars, and related-object jump links.
+- **Constellation Star Names & 3,188 J2000 Stars (`sky_catalog.json`)**: Real J2000 starfield aligned with constellation stick figures and IAU Delporte boundaries, toggleable via **Constellation star names** (`constellationStars`) across Solar, Universe, and Satellites modes and clickable directly on the 3D sky.
+- **Zero-Overlap Radial & Perimeter Label Solver**: Dynamically reserves projected world spheres (`DISPLAY_RADII_AU`, camera FOV, Saturn rings) and star dots, placing labels along 8 radial perimeter slots (`right`, `tr`, `br`, `top`, `bottom`, `tl`, `bl`, `left`) across concentric rings instead of over object centers.
+- **All 10 Annual Meteor Showers**: Added `Delta Aquariids`, `Puppid-Velids`, and `Ursids` alongside `Quadrantids`, `Lyrids`, `Eta Aquariids`, `Perseids`, `Orionids`, `Leonids`, and `Geminids`.
+
+---
+
+## Four Explorers in One HUD
+
+| Mode | Capabilities |
+|---|---|
+| **Solar System** | Photosphere Sun, 8 planets + Moon, Phobos/Deimos GLB moons, Galilean/Saturnian/Uranian moons, `Vesta`, `Ceres`, `Orcus`, `Haumea`, `Quaoar`, `Makemake`, `Gonggong`, `Eris`, `Sedna`, `1P/Halley`, Main Asteroid Belt, Jupiter Trojans (`L4`/`L5`), Kuiper Belt, Oort Cloud, Zodiac sectors, and 95% optical glass default material. |
+| **Wider Universe** | `34` AMNH Digital Universe catalogs (`Stars`, `Milky Way 3D`, `Exoplanets`, `Tully Galaxies` with 23 NOAO cutouts, `Abell Clusters`, `Superclusters`, `Cosmic Voids`, `Quasars`, `Pulsars`, `Planetary Nebulae`, `WMAP/Planck/COBE`), named object dropdown, and J2000/Horizon rise-set calculation. |
+| **Earth Orbit (Satellites)** | Local TLE/OMM SGP4 feeds (`ISS`, `Starlink`, `Tiangong`, `GPS`, `Stations`, `GEO`, `Visual`), 3D orbital curves, velocity & Keplerian telemetry, nadir ground footprint, and 100% opaque `ISS.fbx` / `tiangong.glb` 3D models. |
+| **3D Models** | Normalized studio inspection turntable stage for local `.glb`, `.gltf`, and `.fbx` geometry files. |
 
 ---
 
 ## Quick Start
 
-### 1. Run Standalone (`final/v1.0`) — Easiest Offline Option
-
-If you have the standalone `final/v1.0/` folder (built via `tools/build_v1_bundle.py`):
-
-- **Windows (Double-click):** Run [`Launch_Antariksha.bat`](Launch_Antariksha.bat) inside `final/v1.0/`. It starts `server.py` and opens `http://127.0.0.1:8000` automatically.
-- **macOS / Linux:**
-  ```sh
-  chmod +x start.sh
-  ./start.sh
-  ```
-
-### 2. Run From This Repository
+### Option 1 — Run From This Repository
 
 ```powershell
-# Windows (Python 3.14 recommended for bundled offline SPICE/SGP4 wheels)
+# Clone repository (includes 354 encyclopedia cards, NASA/IAU media & 3,188 J2000 stars)
+git clone https://github.com/KSHNKMRJHA/Antariksha.git
+cd Antariksha
+
+# Windows (uses bundled wheels or installed Python 3.10–3.14)
 python server.py
 ```
 
-Open **<http://127.0.0.1:8000>**.
+Open **<http://127.0.0.1:8000>** in any WebGL2-capable browser.
 
-> **Environment note:** When deploying on Linux/macOS or Docker containers where `vendor/python` (`cp314-win_amd64` Windows wheels) does not apply, install portable dependencies first:
-> ```bash
-> pip install -r requirements.txt
-> python server.py
-> ```
-> If `data/openspace-0.22.1/` is absent (for example in a lightweight Git clone), `server.py` automatically falls back to built-in **Keplerian approximation (`1800–2050`)** without failing startup.
+> **Linux / macOS or clean environments:** Install `pip install -r requirements.txt` before `python server.py`. If the optional `data/openspace-0.22.1/` asset mirror is omitted, Antariksha automatically uses built-in Keplerian orbital math (`1800–2050`), all `354` encyclopedia cards, and all `3,188` J2000 catalog stars.
 
-### 3. Recreate or Share the Standalone `final/v1.0` Distribution
+### Option 2 — Standalone Offline Distribution (`final/v1.2`)
 
-To copy **only** the required runtime files (~1.25 GB instead of the 14.3 GB raw OpenSpace mirror—omitting 12+ GB of unused moon kernels, caches, and volume RAWs) into `final/v1.0/`:
+- **Windows:** Double-click [`Launch_Antariksha.bat`](Launch_Antariksha.bat) inside `final/v1.2/`.
+- **macOS / Linux:** `chmod +x start.sh && ./start.sh`.
+- **Rebuild from source** (when `data/openspace-0.22.1/` is present):
+  ```powershell
+  python tools/build_v1_bundle.py --profile full --dest final/v1.2
+  ```
 
-```powershell
-# Full curated standalone release (~1.25 GB: DE430 SPICE, all 34 catalogs, ISS & Tiangong 3D, all maps)
-python tools/build_v1_bundle.py --profile full --dest final/v1.0
-
-# Lightweight web release (<100 MB per-file cap, omits >25 MB textures/catalogs/models)
-python tools/build_v1_bundle.py --profile lite --dest final/v1.0-lite
-```
-
-Each build writes a `PACKAGE_MANIFEST.json` with SHA-256 checksums and exact file counts.
-
-### 4. Run With Docker
+### Option 3 — Docker
 
 ```bash
-docker build -t antariksha:v1.0 .
-docker run --rm -p 8000:7860 antariksha:v1.0
+docker build -t antariksha:v1.2 .
+docker run --rm -p 8000:7860 antariksha:v1.2
 ```
 
-Then open **<http://127.0.0.1:8000>**. Notice `.dockerignore` excludes Windows wheels (`vendor/python`) so the Linux container uses native `requirements.txt` packages.
+See [HOSTING.md](HOSTING.md) for Hugging Face Spaces, Oracle Cloud Always Free ARM, Render, Fly.io, and Cloudflare Quick Tunnel deployment notes.
 
 ---
 
-## Free Live Hosting Options
+## Architecture & Layout
 
-See **[HOSTING.md](HOSTING.md)** for full step-by-step setup, free-tier quotas, and card/RAM tradeoffs:
-
-| Recommended Tier | Platform | Free Spec | Best Used For |
-|---|---|---|---|
-| **Best Free Full Demo** | **Hugging Face Spaces (Docker)** | `2 vCPU`, `16 GB RAM`, `50 GB` ephemeral disk, no card | Full **1.25 GB** bundle (`Dockerfile` ready on port `7860`, load >1 GB data via companion HF Dataset) |
-| **Best 24/7 Always-On** | **Oracle Cloud Always Free (ARM)** | `2 OCPUs`, `12 GB RAM`, `200 GB` disk, `10 TB/mo` egress | Always-on Docker VPS running full `final/v1.0` |
-| **Best Auto-Deploy (Lite)** | **Render (`render.yaml`)** | `512 MB RAM`, `750 hrs/mo`, no card (sleeps after 15m) | Lightweight Kepler clone straight from GitHub |
-| **Container Free Tiers** | **Koyeb** / **Railway** / **Fly.io** / **Cloud Run** | `512 MB` RAM free plans or `$5/mo` credits | Lite Docker deploys or R2-backed asset hosting |
-| **Instant PC Live URL** | **Cloudflare Quick Tunnel** | Uses your local SSD & GPU/CPU (`cloudflared tunnel`) | Live demoing your full workstation build in 30s |
+```text
+Antariksha/
+├── server.py                  Python ThreadingHTTPServer, DE430/Kepler/SGP4/v2/OpenSpace engines
+├── index.html                 Responsive Edge-Orb HUD, modals, mode switcher & observatory layout
+├── styles.css                 Theme tokens (Midnight/Day), container queries & radial label styling
+├── app.js                     State controller, 354-card encyclopedia, SGP4/Universe & rise-set UI
+├── scene.js                   Three.js WebGL2 engine, 3,188 J2000 stars & zero-overlap label solver
+├── data/
+│   ├── orbital_elements.json  JPL Keplerian orbital parameters & ephemeris snapshot
+│   ├── kernels/naif0012.tls   NAIF SPICE leap-seconds kernel
+│   └── v2_cards/              354 encyclopedia cards, sky_catalog.json & verified NASA/IAU media
+├── tools/
+│   ├── build_v1_bundle.py     Standalone release packager (--profile full / lite)
+│   ├── build_hf_space.py      < 1 GB Hugging Face Spaces packager
+│   └── import_openspace.ps1   Read-only OpenSpace 0.22.1 mirror importer
+└── tests/
+    └── test_atlas.py          Unit & live HTTP integration tests (12 tests)
+```
 
 ---
 
-## API & Health Endpoints
+## API Endpoints
 
 | Route | Description |
 |---|---|
-| `GET /` & `HEAD /health` | Main app shell and health check JSON (`spice`, `sgp4`, `openSpaceData`) |
-| `GET /api/catalog` | Solar System bodies, curated descriptions, local map metadata & NASA links |
-| `GET /api/positions?epoch=...&model=spice\|kepler&lat=...&lon=...` | Heliocentric J2000 Ecliptic XYZ, RA/Dec, elongation, phase, rise/transit/set & horizon altitude |
-| `GET /api/orbits?epoch=...&samples=180` | Full osculating orbital curves across Solar System bodies |
-| `GET /api/trajectory?epoch=...&id=...&model=...&days=365` | Sampled trailing historical orbit curve |
-| `GET /api/riseset?ra=...&dec=...&epoch=...&lat=...&lon=...` | Daily horizon rise/transit/set times & horizontal azimuth/altitude |
-| `GET /api/openspace/universe?catalog=...&limit=...&offset=...` | Paginated 3D point clouds from 34 OpenSpace Digital Universe catalogs |
-| `GET /api/openspace/universe-names?catalog=...&limit=...` | Deduplicated searchable named object picker for any Universe catalog |
-| `GET /api/openspace/satellites?epoch=...&feed=...` | SGP4-propagated lat/lon/alt, ECI/ECEF velocity & Keplerian orbital parameters |
-| `GET /api/openspace/satellite-orbits?epoch=...&id=...` | Multi-satellite or single-target 3D orbital track coordinates |
-| `GET /api/openspace/constellations` | IAU 88 boundary polylines, AMNH 3D stick figures & sky artwork plates |
-| `GET /api/openspace/models` | Local `.glb` / `.gltf` / `.fbx` spacecraft & moon geometry index |
-| `GET /api/openspace/catalog` | Full dataset family, asset definition & ephemeris availability inventory |
+| `GET /` & `HEAD /health` | App shell and JSON runtime health status (`version`, `v2Cards`, `v2SkyCatalog`, `spice`, `sgp4`, `openSpaceData`) |
+| `GET /api/catalog` | Solar System bodies, physical telemetry & local map references |
+| `GET /api/positions` | Heliocentric Ecliptic XYZ (`DE430 SPICE` or `Kepler`), phase, elongation & rise/transit/set (`lat`/`lon`/`epoch`) |
+| `GET /api/orbits` & `/api/trajectory` | Planetary orbital paths and historical trajectory curves |
+| `GET /api/riseset` | Topocentric Horizon rise/transit/set & azimuth/altitude from J2000 `(ra, dec)` |
+| `GET /api/v2/cards` | Complete `354`-card encyclopedia bundle with media paths, license metadata & cross-links |
+| `GET /api/v2/sky-stars` | `3,188` J2000 bright stars mapped across all `89` IAU constellations |
+| `GET /api/openspace/*` | Digital Universe point clouds (`universe`, `universe-names`), `satellites`, `satellite-orbits`, `constellations`, `models`, `catalog` |
 
 ---
 
-## Testing & Verification
+## Verification & CI
 
 ```powershell
-# Python syntax & unit + HTTP integration tests (12 tests)
-python -m py_compile server.py
+python -m py_compile server.py tests/test_atlas.py
 python -m unittest discover -s tests -v
-
-# JavaScript ES module syntax
 node --check app.js
 node --check scene.js
 ```
 
-GitHub Actions CI (`.github/workflows/quality.yml`) runs these checks automatically on pushes and pull requests.
+Every push and pull request runs automated verification on Windows via [`.github/workflows/quality.yml`](.github/workflows/quality.yml). See [CHANGELOG.md](CHANGELOG.md) for the full release history.
 
 ---
 
-## Project Structure & Documentation
+## Links
 
-- [server.py](server.py) — Local Python HTTP server, SPICE/Kepler/SGP4/catalog engines & allowlisted static file router
-- [index.html](index.html), [styles.css](styles.css), [app.js](app.js), [scene.js](scene.js) — UI shell, responsive HUD, controller & Three.js WebGL2 cosmic renderer
-- [tools/build_v1_bundle.py](tools/build_v1_bundle.py) — Curated standalone `final/v1.0` packager
-- [tools/import_openspace.ps1](tools/import_openspace.ps1) — Read-only OpenSpace 0.22.1 local data mirror importer
-- [HOSTING.md](HOSTING.md) — Detailed free cloud & container deployment blueprint
-- [DATA_OPERATIONS.md](DATA_OPERATIONS.md) — Data provenance, snapshot refresh workflow & model documentation
-- [RESEARCH_AND_ROADMAP.md](RESEARCH_AND_ROADMAP.md) — Design research & future roadmap
-- [CHANGELOG.md](CHANGELOG.md) — Version history (`v1.0.0`)
+- 📦 **Repository:** <https://github.com/KSHNKMRJHA/Antariksha>
+- 🏷️ **Releases:** <https://github.com/KSHNKMRJHA/Antariksha/releases>
+- 🐛 **Issues & Feature Requests:** <https://github.com/KSHNKMRJHA/Antariksha/issues>
+- 💼 **LinkedIn:** <https://www.linkedin.com/in/kshnkmrjha/>
 
 ---
 
-## Attribution & License
+## Credits & Data Attributions
 
-- Application code is released under the **[MIT License](LICENSE)**.
-- Bundled Three.js (`vendor/three`) retains [`vendor/three/LICENSE`](vendor/three/LICENSE).
-- Planetary orbital approximations derive from [NASA/JPL SSD Approximate Positions of the Planets](https://ssd.jpl.nasa.gov/planets/approx_pos.html) and the [NASA/JPL Small-Body Database API](https://ssd-api.jpl.nasa.gov/doc/sbdb.html).
-- Deep-space catalogs, textures, constellation artwork, DE430/NAIF kernels, and 3D spacecraft models preserve original **OpenSpace 0.22.1** and **AMNH Digital Universe** attributions under `data/openspace-0.22.1/attribution/`.
+- **Created & maintained by** [Kishan J.](https://www.linkedin.com/in/kshnkmrjha/) — [@KSHNKMRJHA](https://github.com/KSHNKMRJHA)
+- **Made with** love and Open-Source AI
+
+Scientific catalogs, ephemeris data, 3D assets, and reference imagery are compiled from publicly documented astronomical & government sources:
+- **NASA / JPL:** NAIF SPICE kernels (`de430.bsp`, `naif0012.tls`), SSD planetary orbital elements, and public-domain NASA/CXC/STScI mission imagery (`data/v2_cards/MEDIA_LICENSE_MANIFEST.json`).
+- **OpenSpace 0.22.1 & AMNH Digital Universe:** Deep-space catalogs, galaxy cutouts, sky surveys, and `ISS`/`Tiangong`/`Phobos`/`Deimos` 3D geometry (`data/openspace-0.22.1/attribution/`).
+- **IAU Boundaries & WebGL2 Engine:** Eugène Delporte (1930) B1875/J2000 constellation boundary coordinates and bundled `Three.js 0.172.0` (`vendor/three/LICENSE`).
+
+---
+
+## License
+
+[MIT](LICENSE) © 2026 Kishan J.

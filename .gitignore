@@ -18,6 +18,7 @@ dist/
 *.zip
 .ruff_cache/
 
-# Downloaded sample reference and local package caches
+# Downloaded sample reference, staging packs, and local package caches
 sample/
+v2_cards_staging/
 vendor/python/**/__pycache__/

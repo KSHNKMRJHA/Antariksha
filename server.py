@@ -2468,11 +2468,14 @@ def openspace_constellations() -> dict:
                 boundaries.append(entry)
         centroid = [sum(p[i] for p in points) / len(points) for i in range(3)]
         length = math.hypot(*centroid) or 1.0
+        sky_idx = v2_sky_catalog()
+        abbr_map = sky_idx.get("abbrToCardId", {})
         lines.append(
             {
                 "id": key,
                 "name": CONSTELLATION_LOOKUP.get(key, key),
                 "abbr": key,
+                "cardId": abbr_map.get(key),
                 "zodiac": is_zodiac,
                 "centroid": [
                     centroid[0] / length * 80.0,
@@ -2582,6 +2585,77 @@ def openspace_constellations() -> dict:
     }
 
 
+V2_CARDS_DIR = ROOT / "data" / "v2_cards"
+
+
+@lru_cache(maxsize=1)
+def v2_sky_catalog() -> dict:
+    """Load precomputed J2000 bright-star and constellation sky index for v1.2."""
+    path = V2_CARDS_DIR / "sky_catalog.json"
+    if not path.is_file():
+        return {
+            "stars": [],
+            "constellationStars": {},
+            "cardSkyCoords": {},
+            "abbrToCardId": {},
+            "cardToSolarBody": {},
+            "showerSlugMap": {},
+        }
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def v2_cards_bundle() -> dict:
+    """Load the standalone verified v2 encyclopedia cards and attach sky metadata."""
+    cards_path = V2_CARDS_DIR / "cards.json"
+    if not cards_path.is_file():
+        return {"cards": [], "totalCards": 0, "mediaPolicy": "", "byId": {}}
+    raw = json.loads(cards_path.read_text(encoding="utf-8"))
+    cards = raw.get("cards", raw) if isinstance(raw, dict) else raw
+    sky = v2_sky_catalog()
+    coords = sky.get("cardSkyCoords", {})
+    solar_map = sky.get("cardToSolarBody", {})
+    const_stars = sky.get("constellationStars", {})
+    shower_map = sky.get("showerSlugMap", {})
+
+    abbr_by_cid = {
+        v: k for k, v in sky.get("abbrToCardId", {}).items() if k not in ("SER",)
+    }
+    enriched = []
+    for card in cards:
+        item = dict(card)
+        cid = item["id"]
+        if item.get("imageFile"):
+            item["imageUrl"] = f"/data/v2_cards/{item['imageFile'].lstrip('/')}"
+        if cid in coords:
+            item["sky"] = coords[cid]
+        if cid in solar_map:
+            item["solarBodyId"] = solar_map[cid]
+        if cid in shower_map:
+            item["showerId"] = shower_map[cid]
+        abbr = abbr_by_cid.get(cid)
+        if abbr:
+            item["constAbbr"] = abbr
+            item["memberStars"] = const_stars.get(abbr, [])[:14]
+        enriched.append(item)
+
+    manifest_path = V2_CARDS_DIR / "MEDIA_LICENSE_MANIFEST.json"
+    policy = ""
+    if manifest_path.is_file():
+        policy = json.loads(manifest_path.read_text(encoding="utf-8")).get("policy", "")
+
+    return {
+        "version": "1.2.0",
+        "language": "en",
+        "totalCards": len(enriched),
+        "mediaPolicy": policy,
+        "abbrToCardId": sky.get("abbrToCardId", {}),
+        "cardToSolarBody": solar_map,
+        "showerSlugMap": shower_map,
+        "cards": enriched,
+    }
+
+
 ALLOWED_STATIC_FILES = {
     "/",
     "/index.html",
@@ -2593,7 +2667,11 @@ ALLOWED_STATIC_FILES = {
     "/brand-icon-192.png",
     "/site.webmanifest",
 }
-ALLOWED_STATIC_PREFIXES = ("/vendor/three/", "/data/openspace-0.22.1/")
+ALLOWED_STATIC_PREFIXES = (
+    "/vendor/three/",
+    "/data/openspace-0.22.1/",
+    "/data/v2_cards/",
+)
 
 
 class AtlasHandler(SimpleHTTPRequestHandler):
@@ -2603,6 +2681,9 @@ class AtlasHandler(SimpleHTTPRequestHandler):
         ".mjs": "text/javascript; charset=utf-8",
         ".css": "text/css; charset=utf-8",
         ".svg": "image/svg+xml",
+        ".json": "application/json; charset=utf-8",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
         ".glb": "model/gltf-binary",
         ".gltf": "model/gltf+json",
         ".webmanifest": "application/manifest+json",
@@ -2646,8 +2727,11 @@ class AtlasHandler(SimpleHTTPRequestHandler):
             return self.send_json(
                 {
                     "status": "ok",
-                    "service": "open-cosmic-atlas",
+                    "version": "1.2.0",
+                    "service": "antariksha-v1.2",
                     "openSpaceData": OPENSPACE_ROOT.is_dir(),
+                    "v2Cards": (V2_CARDS_DIR / "cards.json").is_file(),
+                    "v2SkyCatalog": (V2_CARDS_DIR / "sky_catalog.json").is_file(),
                     "spice": spice is not None,
                     "sgp4": Satrec is not None,
                 }
@@ -2660,6 +2744,40 @@ class AtlasHandler(SimpleHTTPRequestHandler):
                     "scope": "Selected Solar System objects",
                 }
             )
+        if parsed.path == "/api/v2/cards":
+            query = parse_qs(parsed.query)
+            card_id = query.get("id", [""])[0].strip()
+            cat_filter = query.get("category", [""])[0].strip().lower()
+            needle = query.get("q", [""])[0].strip().lower()
+            bundle = v2_cards_bundle()
+            if card_id:
+                match = next((c for c in bundle["cards"] if c["id"] == card_id), None)
+                if not match:
+                    return self.send_json({"error": "Card not found."}, 404)
+                return self.send_json({"card": match})
+            filtered = bundle["cards"]
+            if cat_filter and cat_filter != "all":
+                filtered = [c for c in filtered if c.get("category", "").lower() == cat_filter]
+            if needle:
+                filtered = [
+                    c
+                    for c in filtered
+                    if needle in f"{c.get('name','')} {c.get('category','')} {c.get('subtitle','')} {c.get('about','')} {c.get('constAbbr','')}".lower()
+                ]
+            return self.send_json(
+                {
+                    "version": bundle["version"],
+                    "language": bundle["language"],
+                    "totalCards": len(filtered),
+                    "mediaPolicy": bundle["mediaPolicy"],
+                    "abbrToCardId": bundle.get("abbrToCardId", {}),
+                    "cardToSolarBody": bundle.get("cardToSolarBody", {}),
+                    "showerSlugMap": bundle.get("showerSlugMap", {}),
+                    "cards": filtered,
+                }
+            )
+        if parsed.path == "/api/v2/sky-stars":
+            return self.send_json(v2_sky_catalog())
         if parsed.path == "/api/openspace/catalog":
             return self.send_json(openspace_inventory())
         if parsed.path == "/api/openspace/models":
