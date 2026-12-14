@@ -130,12 +130,13 @@ const EXTRA_ASSETS = {
   pointSupernova: `${OPENSPACE}/sync/http/digitaluniverse_supernovaremnants_textures/1/point3.png`,
 };
 
-export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, onReady, onFailure, onModelError, onModelStatus, onSkyCoordinates } = {}) {
+export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, onSelectInfo, onReady, onFailure, onModelError, onModelStatus, onSkyCoordinates } = {}) {
   let renderer, scene, camera, controls, raycaster, pointer, resizeObserver;
-  let worldGroup, skyAnchor, starPoints, sun, sunCorona, sunGlow, sunFlare, sunGroup, asteroidBelt, trojanBelt, kuiperBelt, eclipticGroup, oortGroup, moonConnector;
+  let worldGroup, skyAnchor, starPoints, skyCatalogStars, sun, sunCorona, sunGlow, sunFlare, sunGroup, asteroidBelt, trojanBelt, kuiperBelt, eclipticGroup, oortGroup, moonConnector;
   let universeGroup, earthGroup, satelliteCloud, satelliteFleetMesh, satelliteOrbitsGroup, selectedSatGroup, spacecraftGroup, modelStageGroup, skyDome, constellationGroup, meteorGroup;
   let focusGroup, focusSprite, focusRingSprite, focus3DRoot, satelliteSelection;
   let universeMesh, pointRecords = [], satelliteRecords = [], featuredSatelliteLabels = [], orbitLines = [], trajectoryLine;
+  let skyStarRecords = [], skyStarPickAttr = null, skyConstellationAbbrMap = {}, activeConstAbbrs = null;
   let galaxyInstancedMeshes = [];
   let constellationCache = null;
   const constellationOptions = { figures: true, boundaries: true, artwork: false, zodiacOnly: false };
@@ -181,7 +182,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
     labels:true, orbits:true, trajectory:false,
     asteroidBelt:true, kuiperBelt:true, trojans:true, eclipticBand:false, oortCloud:true,
     starfield:true,
-    constellations:true, constellationLabels:true, catalogPoints:true, referenceGrid:true,
+    constellations:true, constellationLabels:true, constellationStars:true, catalogPoints:true, referenceGrid:true,
     earth:true, clouds:true, satellitePoints:true, satelliteOrbits:true, spacecraft:false,
     modelGrid:true, meteor:false
   };
@@ -202,13 +203,16 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
   const tmpDummy = new THREE.Object3D();
   let universePickAttribute = null;
   const METEOR_SHOWERS = {
-    quadrantids:{name:"Quadrantids",month:"January",ra:230,dec:49},
-    lyrids:{name:"Lyrids",month:"April",ra:271,dec:34},
-    "eta-aquariids":{name:"Eta Aquariids",month:"May",ra:338,dec:-1},
-    perseids:{name:"Perseids",month:"August",ra:48,dec:58},
-    orionids:{name:"Orionids",month:"October",ra:95,dec:16},
-    leonids:{name:"Leonids",month:"November",ra:152,dec:22},
-    geminids:{name:"Geminids",month:"December",ra:112,dec:33},
+    quadrantids:{name:"Quadrantids",month:"January",ra:230,dec:49,cardId:"shower/quadrantids"},
+    lyrids:{name:"Lyrids",month:"April",ra:271,dec:34,cardId:"shower/lyrids"},
+    "eta-aquariids":{name:"Eta Aquariids",month:"May",ra:338,dec:-1,cardId:"shower/aquariids"},
+    "delta-aquariids":{name:"Delta Aquariids",month:"July",ra:340,dec:-16,cardId:"shower/deltaaquariids"},
+    perseids:{name:"Perseids",month:"August",ra:48,dec:58,cardId:"shower/perseids"},
+    orionids:{name:"Orionids",month:"October",ra:95,dec:16,cardId:"shower/orionids"},
+    leonids:{name:"Leonids",month:"November",ra:152,dec:22,cardId:"shower/leonids"},
+    "puppid-velids":{name:"Puppid-Velids",month:"December",ra:123,dec:-45,cardId:"shower/puppidvelids"},
+    geminids:{name:"Geminids",month:"December",ra:112,dec:33,cardId:"shower/geminids"},
+    ursids:{name:"Ursids",month:"December",ra:217,dec:76,cardId:"shower/ursids"},
   };
 
   try {
@@ -341,7 +345,16 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
         const hit = raycaster.intersectObjects(worldMeshes,false)[0];
         if (hit) { onSelect?.(hit.object.userData.objectId); return; }
         const fallbackId = pickSolarMeshOnScreen(event, 24);
-        if (fallbackId) onSelect?.(fallbackId);
+        if (fallbackId) { onSelect?.(fallbackId); return; }
+        if (skyStarPickAttr && skyCatalogStars?.visible) {
+          const sIdx = pickScreenPoint(skyStarRecords, skyStarPickAttr, event, 14, skyAnchor);
+          if (sIdx >= 0 && skyStarRecords[sIdx]) {
+            const st = skyStarRecords[sIdx];
+            focusSkyDirection(st.vec, st.name || st.constAbbr || "Catalog star");
+            onSelectCard?.(st.cardId || null, st);
+            return;
+          }
+        }
         return;
       }
       if(atlasMode==="universe"&&universePickAttribute){
@@ -580,11 +593,15 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
     }
     const labels = [];
     const zodiacOnly = Boolean(constellationOptions.zodiacOnly);
+    const nextAbbrs = new Set();
 
     for (const record of data.lines || []) {
+      const abbr = record.abbr || record.id;
+      if (zodiacOnly && !record.zodiac) continue;
+      if (abbr) nextAbbrs.add(abbr);
       if (record.label && record.centroid) {
-        if (zodiacOnly && !record.zodiac) continue;
         const pos = new THREE.Vector3(record.centroid[0], record.centroid[1], record.centroid[2]);
+        const cCardId = record.cardId || skyConstellationAbbrMap[abbr] || null;
         labels.push({
           key: `constellation:${record.id}`,
           className: "constellation",
@@ -592,11 +609,17 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
           type: record.zodiac ? "Zodiac constellation" : "Constellation",
           position: pos,
           parent: constellationGroup,
-          priority: record.zodiac ? 5 : 9,
-          onClick: () => focusSkyDirection(pos, `${record.name || record.id}${record.zodiac ? " (Zodiac)" : ""}`),
+          priority: record.zodiac ? 2 : 2.5,
+          allowCenter: true,
+          keepR: 4,
+          onClick: () => {
+            focusSkyDirection(pos, `${record.name || record.id}${record.zodiac ? " (Zodiac)" : ""}`);
+            if (cCardId) onSelectCard?.(cCardId, { ...record, cardId: cCardId });
+          },
         });
       }
     }
+    activeConstAbbrs = nextAbbrs;
 
     if (constellationOptions.boundaries) {
       const boundarySrc = (data.boundaries && data.boundaries.length) ? data.boundaries : (data.lines || []).filter(r => r.points);
@@ -714,8 +737,11 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
       key:"meteor:radiant",className:"meteor",
       name:`${shower.name} radiant`,
       type:`${shower.month} · RA ${Math.round(shower.ra/15)}h ${Math.round(shower.dec)}°`,
-      position:center.clone().multiplyScalar(90),parent:meteorGroup,priority:2,
-      onClick:()=>focusSkyDirection(center, `${shower.name} meteor radiant`)
+      position:center.clone().multiplyScalar(90),parent:meteorGroup,priority:2,keepR:18,
+      onClick:()=>{
+        focusSkyDirection(center, `${shower.name} meteor radiant`);
+        if(shower.cardId) onSelectCard?.(shower.cardId, shower);
+      }
     }]);
     if(focusRadiant) focusSkyDirection(center, `${shower.name} meteor radiant`);
   }
@@ -739,6 +765,9 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
         existing.position.copy(item.position);
         existing.parent=item.parent||null;
         existing.priority=item.priority??6;
+        existing.keepR=item.keepR??9;
+        existing.allowCenter=Boolean(item.allowCenter);
+        existing.constAbbr=item.constAbbr||null;
         existing.record=item.record||null;
         existing.onClick=item.onClick||null;
         const b=existing.el.querySelector("b"),sm=existing.el.querySelector("small");
@@ -762,22 +791,26 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
         }
       });
       labels.appendChild(el);
-      extraLabels.set(key,{el,group,position:item.position.clone(),parent:item.parent||null,priority:item.priority??6,record:item.record||null,onClick:item.onClick||null});
+      extraLabels.set(key,{
+        el,group,position:item.position.clone(),parent:item.parent||null,
+        priority:item.priority??6,keepR:item.keepR??9,allowCenter:Boolean(item.allowCenter),
+        constAbbr:item.constAbbr||null,record:item.record||null,onClick:item.onClick||null
+      });
     }
   }
 
   function setUniverseLabels(points,catalogId){
     const items=[];
     if(catalogId==="milky-way"){
-      items.push({key:"universe:milkyway",name:"Milky Way Core",type:"Galactocentric bulge · ~8 kpc from Sun",position:new THREE.Vector3(8,0,0),priority:0});
-      items.push({key:"universe:solar",name:"Solar System",type:"Local reference (0 kpc)",position:new THREE.Vector3(0,0,0),priority:1});
+      items.push({key:"universe:milkyway",name:"Milky Way Core",type:"Galactocentric bulge · ~8 kpc from Sun",position:new THREE.Vector3(8,0,0),priority:0,keepR:16});
+      items.push({key:"universe:solar",name:"Solar System",type:"Local reference (0 kpc)",position:new THREE.Vector3(0,0,0),priority:1,keepR:14});
     }else{
       const named=points.filter(point=>point.properName).slice(0,18);
       const candidates=named.length?named:points.slice(0,10);
       for(const point of candidates){
         const name=point.properName||(/^[A-Za-z][A-Za-z0-9 +\-]+$/.test(point.name||"")?point.name:"");
         if(!name||/^(Point|Catalog|Object) /i.test(name))continue;
-        items.push({key:`universe:${point.name}:${point.x}:${point.y}`,name,type:point.catalogLabel||catalogId,position:new THREE.Vector3(point.x,point.z,-point.y),priority:point.properName?1:6,record:point});
+        items.push({key:`universe:${point.name}:${point.x}:${point.y}`,name,type:point.catalogLabel||catalogId,position:new THREE.Vector3(point.x,point.z,-point.y),priority:point.properName?1:6,keepR:point.properName?12:9,record:point});
       }
     }
     setExtraLabels("universe",items);
@@ -788,6 +821,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
     if(skyStyle!=="stars")loadSkyTexture(skyStyle);
     applySkyVisual();
     if(starPoints)starPoints.visible=atlasMode!=="models"&&layerState.starfield;
+    if(skyCatalogStars)skyCatalogStars.visible=atlasMode!=="models"&&layerState.starfield;
   }
 
   function loadSkyTexture(style){
@@ -889,7 +923,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
     geo.setAttribute("aColor",new THREE.BufferAttribute(colors,3));
     geo.setAttribute("aSize",new THREE.BufferAttribute(sizes,1));
     const material=new THREE.ShaderMaterial({
-      uniforms:{uMap:{value:cachedTexture(EXTRA_ASSETS.starGlare,"extra:starGlare",true)},uPixelRatio:{value:Math.min(window.devicePixelRatio||1,2)},uOpacity:{value:0.95}},
+      uniforms:{uMap:{value:cachedTexture(EXTRA_ASSETS.starGlare,"extra:starGlare",true)},uPixelRatio:{value:Math.min(window.devicePixelRatio||1,2)},uOpacity:{value:0.46}},
       vertexShader:`uniform float uPixelRatio;attribute vec3 aColor;attribute float aSize;varying vec3 vColor;void main(){vColor=aColor;gl_PointSize=aSize*uPixelRatio;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
       fragmentShader:`uniform sampler2D uMap;uniform float uOpacity;varying vec3 vColor;void main(){vec4 texel=texture2D(uMap,gl_PointCoord);if(texel.a<.02)discard;gl_FragColor=vec4(vColor*texel.rgb,texel.a*uOpacity);}`,
       transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false
@@ -899,6 +933,124 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
     points.frustumCulled=false;
     points.userData.skyStars=true;
     return points;
+  }
+
+  function skyDirectionForRaDec(raDeg, decDeg) {
+    const ra = THREE.MathUtils.degToRad(Number(raDeg) || 0);
+    const dec = THREE.MathUtils.degToRad(Number(decDeg) || 0);
+    return new THREE.Vector3(Math.cos(dec) * Math.cos(ra), Math.sin(dec), -Math.cos(dec) * Math.sin(ra)).normalize();
+  }
+
+  function bvToColor(ci) {
+    const bv = THREE.MathUtils.clamp(Number.isFinite(Number(ci)) ? Number(ci) : 0.35, -0.35, 1.85);
+    if (bv < 0.0) return new THREE.Color(0x9fc2ff).lerp(new THREE.Color(0xeef3ff), (bv + 0.35) / 0.35);
+    if (bv < 0.45) return new THREE.Color(0xeef3ff).lerp(new THREE.Color(0xfff7e6), bv / 0.45);
+    if (bv < 1.0) return new THREE.Color(0xfff7e6).lerp(new THREE.Color(0xffd79b), (bv - 0.45) / 0.55);
+    return new THREE.Color(0xffd79b).lerp(new THREE.Color(0xff9c66), (bv - 1.0) / 0.85);
+  }
+
+  function setSkyStars(data) {
+    if (!data || !skyAnchor) return;
+    skyConstellationAbbrMap = { ...skyConstellationAbbrMap, ...(data.abbrToCardId || {}) };
+    if (skyCatalogStars) {
+      skyAnchor.remove(skyCatalogStars);
+      skyCatalogStars.geometry?.dispose();
+      skyCatalogStars.material?.dispose();
+      skyCatalogStars = null;
+    }
+    const rawStars = Array.isArray(data.stars) ? data.stars : [];
+    const count = rawStars.length;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+    const R = 81.2;
+    const records = [];
+    for (let i = 0; i < count; i++) {
+      const s = rawStars[i];
+      const vec = skyDirectionForRaDec(s.ra, s.dec);
+      const px = vec.x * R, py = vec.y * R, pz = vec.z * R;
+      positions[i * 3] = px; positions[i * 3 + 1] = py; positions[i * 3 + 2] = pz;
+      const col = bvToColor(s.ci);
+      colors[i * 3] = col.r; colors[i * 3 + 1] = col.g; colors[i * 3 + 2] = col.b;
+      const mag = Number(s.mag ?? 5.5);
+      sizes[i] = THREE.MathUtils.clamp((6.6 - mag) * (s.name ? 2.25 : 1.75), 1.8, 13.8);
+      records.push({
+        ...s,
+        vec,
+        worldPos: new THREE.Vector3(px, py, pz),
+        cardId: s.cardId || skyConstellationAbbrMap[s.constAbbr] || null,
+      });
+    }
+    skyStarRecords = records;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute("aColor", new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+    skyStarPickAttr = geo.getAttribute("position");
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        uMap: { value: cachedTexture(EXTRA_ASSETS.starGlare, "extra:starGlare", true) },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+        uOpacity: { value: 0.96 },
+      },
+      vertexShader: `uniform float uPixelRatio;attribute vec3 aColor;attribute float aSize;varying vec3 vColor;void main(){vColor=aColor;gl_PointSize=aSize*uPixelRatio;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+      fragmentShader: `uniform sampler2D uMap;uniform float uOpacity;varying vec3 vColor;void main(){vec4 texel=texture2D(uMap,gl_PointCoord);if(texel.a<.02)discard;gl_FragColor=vec4(vColor*texel.rgb,texel.a*uOpacity);}`,
+      transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+    });
+    skyCatalogStars = new THREE.Points(geo, material);
+    skyCatalogStars.renderOrder = -880;
+    skyCatalogStars.frustumCulled = false;
+    skyCatalogStars.userData.layer = "starfield";
+    skyCatalogStars.visible = atlasMode !== "models" && layerState.starfield;
+    skyAnchor.add(skyCatalogStars);
+
+    // Populate clean constellation star labels: guarantee brightest stars per constellation + top bright stars overall
+    const byId = new Map();
+    const constStarsObj = data.constellationStars || {};
+    const recordById = new Map(records.map(r => [r.id, r]));
+    for (const [abbr, list] of Object.entries(constStarsObj)) {
+      for (const entry of (list || []).slice(0, 2)) {
+        const matched = recordById.get(entry.id) || {
+          ...entry,
+          constAbbr: abbr,
+          vec: skyDirectionForRaDec(entry.ra, entry.dec),
+          worldPos: skyDirectionForRaDec(entry.ra, entry.dec).multiplyScalar(R),
+        };
+        if (matched.name && !byId.has(matched.id)) byId.set(matched.id, matched);
+      }
+    }
+    const sortedNamed = records.filter(r => r.name && !r.isFallbackName).sort((a, b) => Number(a.mag) - Number(b.mag));
+    for (const r of sortedNamed) {
+      if (byId.size >= 260) break;
+      if (!byId.has(r.id)) byId.set(r.id, r);
+    }
+    const labelItems = [...byId.values()].sort((a, b) => Number(a.mag) - Number(b.mag)).map(star => {
+      const magNum = Number(star.mag ?? 4);
+      const constCard = star.constCardId || skyConstellationAbbrMap[star.constAbbr] || null;
+      const targetCard = star.cardId || constCard;
+      const cleanName = star.isFallbackName
+        ? String(star.name || "").replace(/\s*\(mag [^)]+\)/i, "").replace("★#", "★").trim()
+        : star.name;
+      return {
+        key: `cstar:${star.id}`,
+        className: "star-name",
+        name: cleanName,
+        type: `${star.constAbbr || "SKY"} · mag ${magNum.toFixed(1)}`,
+        position: star.worldPos.clone(),
+        parent: skyAnchor,
+        priority: (star.isFallbackName ? 6.5 : 3) + THREE.MathUtils.clamp(magNum, -1.5, 6) * 0.55,
+        keepR: Math.max(8, Math.round(13 - Math.min(Math.max(magNum, 0), 5))),
+        allowCenter: false,
+        constAbbr: star.constAbbr,
+        record: star,
+        onClick: () => {
+          focusSkyDirection(star.vec, cleanName);
+          onSelectCard?.(targetCard, { ...star, name: cleanName, constCardId: constCard, cardId: targetCard });
+        },
+      };
+    });
+    setExtraLabels("constellationStar", labelItems);
+    if (constellationCache) rebuildConstellations();
   }
 
   function createFocusMarker(){
@@ -1199,6 +1351,8 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
         position: pos,
         parent: parentGroup,
         priority: 4,
+        allowCenter: true,
+        keepR: 2,
         onClick: () => {
           if (atlasMode === "solar") {
             const camDest = pos.clone().multiplyScalar(1.38).add(new THREE.Vector3(0, 14, 0));
@@ -2364,6 +2518,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
     worldGroup.visible=mode==="solar";
     if(sunGroup)sunGroup.visible=mode==="solar";
     starPoints.visible=mode!=="models"&&layerState.starfield;
+    if(skyCatalogStars)skyCatalogStars.visible=mode!=="models"&&layerState.starfield;
     universeGroup.visible=mode==="universe";
     earthGroup.visible=mode==="satellites";
     modelStageGroup.visible=mode==="models";
@@ -2390,6 +2545,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
     worldGroup.children.forEach(child=>{if(child.userData.layer)child.visible=layerState[child.userData.layer]!==false;});
     if(skyAnchor)skyAnchor.children.forEach(child=>{if(child.userData.layer)child.visible=layerState[child.userData.layer]!==false;});
     starPoints.visible=atlasMode!=="models"&&layerState.starfield;
+    if(skyCatalogStars)skyCatalogStars.visible=atlasMode!=="models"&&layerState.starfield;
     if(skyDome)skyDome.visible=atlasMode!=="models"&&skyStyle!=="stars"&&Boolean(skyTextures.get(skyStyle)?.image);
     const cssStars=document.querySelector(".scene-stars");
     if(cssStars)cssStars.style.visibility=layerState.starfield?"":"hidden";
@@ -2685,6 +2841,43 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
     labels.appendChild(el); labelById.set(body.id,el); mesh.userData.objectId=body.id;
   }
 
+  function findPerimeterSlot(bx, by, width, height, keepR, occupied, rect, sideMargin, bottomMargin, { gaps = [7, 22, 42], allowCenter = false } = {}) {
+    const minX = width * .5 + sideMargin, maxX = rect.width - width * .5 - sideMargin;
+    const minY = height * .5 + 62, maxY = rect.height - height * .5 - bottomMargin;
+    const inSafe = (cx, cy) => cx >= minX && cx <= maxX && cy >= minY && cy <= maxY;
+    const collidesAny = (cx, cy) => {
+      const box = { left: cx - width / 2 - 3, right: cx + width / 2 + 3, top: cy - height / 2 - 3, bottom: cy + height / 2 + 3 };
+      return occupied.some(o => box.left < o.right && box.right > o.left && box.top < o.bottom && box.bottom > o.top) ? null : box;
+    };
+    if (allowCenter && inSafe(bx, by)) {
+      const box = collidesAny(bx, by);
+      if (box) return { cx: bx, cy: by, box, dir: "center" };
+    }
+    const diag = 0.72;
+    for (const gap of gaps) {
+      const r = keepR + gap;
+      const dx = r + width * 0.5, dy = r + height * 0.5;
+      const ddx = r * diag + width * 0.48, ddy = r * diag + height * 0.48;
+      const dirs = [
+        [dx, 0, "right"],
+        [ddx, -ddy, "tr"],
+        [ddx, ddy, "br"],
+        [0, -dy, "top"],
+        [0, dy, "bottom"],
+        [-dx, 0, "left"],
+        [-ddx, -ddy, "tl"],
+        [-ddx, ddy, "bl"],
+      ];
+      for (const [ox, oy, dir] of dirs) {
+        const cx = bx + ox, cy = by + oy;
+        if (!inSafe(cx, cy)) continue;
+        const box = collidesAny(cx, cy);
+        if (box) return { cx, cy, box, dir };
+      }
+    }
+    return null;
+  }
+
   function updateLabels(){
     const rect=renderer.domElement?.getBoundingClientRect();
     if(!rect)return [];
@@ -2695,16 +2888,28 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
       const idx=PRIORITY.indexOf(id);
       return idx>=0?idx:99;
     };
+    const focalPx = rect.height * 0.5 / Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
     const entries=[...labelById.entries()].map(([id,label])=>{
       const mesh=meshById.get(id);
       if(!mesh)return null;
       const world=mesh.getWorldPosition(tmpVecA);
-      return {id,label,projected:world.clone().project(camera)};
+      const projected=world.clone().project(camera);
+      const dist=Math.max(0.005,camera.position.distanceTo(world));
+      const rAu=DISPLAY_RADII_AU[id]||0.03;
+      const pxR=(rAu/dist)*focalPx;
+      const mult=id==="saturn"?1.85:id==="sun"?1.28:1.06;
+      const keepR=THREE.MathUtils.clamp(pxR*mult,id==="sun"?15:id==="jupiter"||id==="saturn"?11:9,Math.min(rect.height*0.36,155));
+      const shieldR=Math.min(keepR,74);
+      const bx=(projected.x*.5+.5)*rect.width,by=(-projected.y*.5+.5)*rect.height;
+      const inDepth=projected.z>-1&&projected.z<1;
+      if(inDepth&&bx>-shieldR&&bx<rect.width+shieldR&&by>-shieldR&&by<rect.height+shieldR){
+        occupied.push({left:bx-shieldR,right:bx+shieldR,top:by-shieldR,bottom:by+shieldR});
+      }
+      return {id,label,projected,bx,by,keepR,inDepth};
     }).filter(Boolean).sort((a,b)=>rankOf(a.id)-rankOf(b.id));
-    const offsets=[[0,0],[0,-28],[0,28],[62,-14],[-62,-14],[62,14],[-62,14],[0,-56],[0,56],[104,0],[-104,0],[82,-40],[-82,-40],[82,40],[-82,40],[0,-84],[0,84]];
     const sideMargin = rect.width > 760 ? 128 : 10;
     const bottomMargin = rect.width > 760 ? 64 : 112;
-    for(const {id,label,projected} of entries){
+    for(const {id,label,bx,by,keepR,inDepth} of entries){
       const isHovered=label.matches(":hover")||activePointerLabel===label;
       if(isHovered){
         const r=label.getBoundingClientRect();
@@ -2712,26 +2917,28 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
         label.classList.toggle("is-selected",id===selectedId);
         continue;
       }
-      const bx=(projected.x*.5+.5)*rect.width,by=(-projected.y*.5+.5)*rect.height;
-      const width=label.offsetWidth||90,height=label.offsetHeight||24;
-      const inDepth=projected.z>-1&&projected.z<1;
-      let placedX=bx,placedY=by,placed=false;
+      const width=label.offsetWidth||96,height=label.offsetHeight||24;
+      let slot=null;
       if(inDepth){
-        for(const [ox,oy] of offsets){
-          const cx=bx+ox,cy=by+oy;
-          const inBounds=cx>width*.5+sideMargin&&cx<rect.width-width*.5-sideMargin&&cy>height*.5+62&&cy<rect.height-height*.5-bottomMargin;
-          if(!inBounds)continue;
-          const box={left:cx-width/2-3,right:cx+width/2+3,top:cy-height/2-3,bottom:cy+height/2+3};
-          const collides=occupied.some(other=>box.left<other.right&&box.right>other.left&&box.top<other.bottom&&box.bottom>other.top);
-          if(!collides){
-            occupied.push(box);
-            placedX=cx;placedY=cy;placed=true;
-            break;
+        slot=findPerimeterSlot(bx,by,width,height,keepR,occupied,rect,sideMargin,bottomMargin,{gaps:[7,22,42,68]});
+        if(!slot&&keepR>72){
+          // Closeup view: anchor smoothly near the outer limb inside viewport bounds without covering planet center
+          const limbX=THREE.MathUtils.clamp(bx+keepR*0.64+width*0.5,width*0.5+sideMargin,rect.width-width*0.5-sideMargin);
+          const limbY=THREE.MathUtils.clamp(by-keepR*0.54,height*0.5+62,rect.height-height*0.5-bottomMargin);
+          const box={left:limbX-width/2-3,right:limbX+width/2+3,top:limbY-height/2-3,bottom:limbY+height/2+3};
+          if(!occupied.some(o=>box.left<o.right&&box.right>o.left&&box.top<o.bottom&&box.bottom>o.top)){
+            slot={cx:limbX,cy:limbY,box,dir:"tr"};
           }
         }
       }
-      label.style.transform=`translate3d(${Math.round(placedX)}px,${Math.round(placedY)}px,0) translate(-50%,-50%)`;
-      label.classList.toggle("is-hidden",!inDepth||!placed);
+      if(slot){
+        occupied.push(slot.box);
+        label.dataset.placement=slot.dir;
+        label.style.transform=`translate3d(${Math.round(slot.cx)}px,${Math.round(slot.cy)}px,0) translate(-50%,-50%)`;
+        label.classList.remove("is-hidden");
+      }else{
+        label.classList.add("is-hidden");
+      }
       label.classList.toggle("is-selected",id===selectedId);
     }
     return occupied;
@@ -2743,13 +2950,19 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
     const sideMargin = rect.width > 760 ? 128 : 10;
     const bottomMargin = rect.width > 760 ? 64 : 112;
     const entries=[...extraLabels.values()].sort((a,b)=>a.priority-b.priority);
+    let shownConstStars=0;
+    const starCenters=[];
     for(const entry of entries){
       const {el,group}=entry;
       let allowed=Boolean(layerState.labels);
       if(group==="universe")allowed=allowed&&atlasMode==="universe";
       else if(group==="focus")allowed=allowed&&atlasMode==="universe"&&focusGroup?.visible;
       else if(group.startsWith("satellite"))allowed=allowed&&atlasMode==="satellites"&&layerState.satellitePoints;
-      else if(group==="constellation")allowed=allowed&&layerState.constellations&&layerState.constellationLabels;
+      else if(group==="constellation")allowed=allowed&&atlasMode!=="models"&&layerState.constellations&&layerState.constellationLabels;
+      else if(group==="constellationStar"){
+        allowed=allowed&&atlasMode!=="models"&&layerState.constellations&&layerState.constellationStars&&layerState.starfield;
+        if(allowed&&constellationOptions.zodiacOnly&&activeConstAbbrs&&entry.constAbbr)allowed=activeConstAbbrs.has(entry.constAbbr);
+      }
       else if(group==="ecliptic")allowed=allowed&&layerState.eclipticBand&&atlasMode!=="models";
       else if(group==="meteor")allowed=allowed&&layerState.meteor;
       else if(group==="model")allowed=allowed&&atlasMode==="models";
@@ -2760,19 +2973,29 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
         el.classList.remove("is-hidden");
         continue;
       }
+      if(group==="constellationStar"&&shownConstStars>=26){el.classList.add("is-hidden");continue;}
       let world=entry.position.clone();
       if(entry.parent){entry.parent.updateWorldMatrix(true,false);world.applyMatrix4(entry.parent.matrixWorld);}
       const projected=world.project(camera);
       if(projected.z<-1||projected.z>1){el.classList.add("is-hidden");continue;}
       const x=(projected.x*.5+.5)*rect.width,y=(-projected.y*.5+.5)*rect.height;
+      if(x<sideMargin-20||x>rect.width-sideMargin+20||y<42||y>rect.height-bottomMargin+20){el.classList.add("is-hidden");continue;}
+      if(group==="constellationStar"&&starCenters.some(p=>((p.x-x)**2+(p.y-y)**2)<2304)){el.classList.add("is-hidden");continue;}
       const width=el.offsetWidth||100,height=el.offsetHeight||24;
-      if(x<width*.5+sideMargin||x>rect.width-width*.5-sideMargin||y<62||y>rect.height-bottomMargin){el.classList.add("is-hidden");continue;}
-      const box={left:x-width/2-3,right:x+width/2+3,top:y-height/2-3,bottom:y+height/2+3};
-      const collides=occupied.some(other=>box.left<other.right&&box.right>other.left&&box.top<other.bottom&&box.bottom>other.top);
-      if(collides){el.classList.add("is-hidden");continue;}
-      occupied.push(box);
-      el.style.transform=`translate3d(${Math.round(x)}px,${Math.round(y)}px,0) translate(-50%,-50%)`;
+      const keepR=entry.keepR??9;
+      if(!entry.allowCenter){
+        occupied.push({left:x-keepR,right:x+keepR,top:y-keepR,bottom:y+keepR});
+      }
+      const slot=findPerimeterSlot(x,y,width,height,keepR,occupied,rect,sideMargin,bottomMargin,{
+        gaps:entry.allowCenter?[0]:[6,18],
+        allowCenter:Boolean(entry.allowCenter),
+      });
+      if(!slot){el.classList.add("is-hidden");continue;}
+      occupied.push(slot.box);
+      el.dataset.placement=slot.dir;
+      el.style.transform=`translate3d(${Math.round(slot.cx)}px,${Math.round(slot.cy)}px,0) translate(-50%,-50%)`;
       el.classList.remove("is-hidden");
+      if(group==="constellationStar"){shownConstStars++;starCenters.push({x,y});}
     }
   }
 
@@ -2877,6 +3100,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
     camera.aspect=width/height;
     camera.updateProjectionMatrix();
     if(starPoints?.material?.uniforms?.uPixelRatio) starPoints.material.uniforms.uPixelRatio.value = pr;
+    if(skyCatalogStars?.material?.uniforms?.uPixelRatio) skyCatalogStars.material.uniforms.uPixelRatio.value = pr;
     if(universeMesh?.material?.uniforms?.uPixelRatio) universeMesh.material.uniforms.uPixelRatio.value = pr;
     if(satelliteCloud?.material?.uniforms?.uPixelRatio) satelliteCloud.material.uniforms.uPixelRatio.value = pr;
   }
@@ -3097,5 +3321,5 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectInfo, 
     for(const texture of catalogSprites.values())texture.dispose();
   }
 
-  return { setObjects,setPositions,focus,setSelection,setMotion,setManualMode,setLayer,setHighDetail,setRenderStyle,setCatalogStyle,setSkyBackground,setSkyBrightness,setSkyMood,advanceSky,setConstellationLines,setConstellationOptions,setMeteorShower,setOrbitTraces,setTrajectory,travelTo,reset,resize,zoomIn,zoomOut,setMode,setUniverse,setSatellites,setSatelliteOrbits,setSelectedSatelliteOrbit,setSpacecraftModels,setModelAsset,focusUniverseRecord,focusSatelliteRecord,dispose };
+  return { setObjects,setPositions,focus,setSelection,setMotion,setManualMode,setLayer,setHighDetail,setRenderStyle,setCatalogStyle,setSkyBackground,setSkyBrightness,setSkyMood,advanceSky,setConstellationLines,setConstellationOptions,setMeteorShower,setSkyStars,skyDirectionForRaDec,focusSkyDirection,setOrbitTraces,setTrajectory,travelTo,reset,resize,zoomIn,zoomOut,setMode,setUniverse,setSatellites,setSatelliteOrbits,setSelectedSatelliteOrbit,setSpacecraftModels,setModelAsset,focusUniverseRecord,focusSatelliteRecord,dispose };
 }

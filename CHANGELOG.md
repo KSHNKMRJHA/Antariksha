@@ -2,6 +2,16 @@
 
 Project changes are recorded here and in the Git commit history. This file follows the structure of Keep a Changelog; dates use ISO `YYYY-MM-DD`.
 
+## [1.2.0] - 2026-12-14
+
+### Added
+- **354-Card NASA & IAU Cosmic Encyclopedia (`data/v2_cards/`)**: Merged the standalone copyright-audited English card pack (`354` curated cards across Constellations, Stars, Deep-Sky Objects, Moons, Planets & Sun, Meteor Showers, and Exotica) plus `68` high-resolution NASA/JPL public-domain photos (`>= 500 px`), `89` clean IAU/Delporte vector constellation charts (`.svg`), and machine-verifiable `MEDIA_LICENSE_MANIFEST.json` attribution badges in Inspector cards.
+- **3,188 Real J2000 Bright Stars & Constellation Star Names (`sky_catalog.json`)**: Indexed 3,188 real J2000 stars matched into all 89 IAU Delporte constellation boundaries, rendered in `B-V` spectral colors inside `skyAnchor`, clickable on the 3D canvas or via sleek hairline star pills (`Constellation star names` toggle in Solar, Universe, and Satellites modes), and linked inside Constellation Inspector cards as clickable star chips.
+- **v1.2 APIs & Interactive Explorer**: Added `GET /api/v2/cards`, `GET /api/v2/sky-stars`, category scope tabs (`All 354 Cards`, `Constellations`, `Stars`, `Deep Sky`, `Moons`, `Showers`, `Planets & Sun`, `Exotica`) in the Objects drawer, universal encyclopedia search fallback, related-object jump chips, and all 10 annual meteor showers (`Delta Aquariids`, `Puppid-Velids`, `Ursids` completed).
+
+### Fixed
+- **Zero-Overlap Smart Radial & Quadrant Label Solver**: Eliminated center-pinned `[0,0]` label placement over planets, moons, stars, DSOs, and satellites. Pre-reserves projected 3D sphere radii (`DISPLAY_RADII_AU` + camera FOV + Saturn rings) and star exclusion boxes in `occupied`, places labels cleanly along 8 radial perimeter slots outside object centers (`right`, `tr`, `br`, `top`, `bottom`, `tl`, `bl`, `left`) across 3 concentric rings with viewport clamping, caps simultaneous sky star pills (`<= 26` with minimum screen spacing) to prevent clutter, and keeps clickable wide-sky constellation names translucent and unobstructed.
+
 ## [1.0.0] - 2026-12-13
 
 ### Added

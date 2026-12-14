@@ -23,8 +23,25 @@ let universeOffset=0;
 let currentUniverseUnits="parsecs";
 let exploreRecords=[];
 let universeNamedRecords=[];
-const layerPreferences={labels:true,orbits:true,asteroidBelt:true,kuiperBelt:true,trojans:true,eclipticBand:false,oortCloud:true,starfield:true,constellations:true,constellationLabels:true,catalogPoints:true,referenceGrid:true,earth:true,clouds:true,satellitePoints:true,satelliteOrbits:true,spacecraft:false,modelGrid:true,meteor:false};
+const layerPreferences={labels:true,orbits:true,asteroidBelt:true,kuiperBelt:true,trojans:true,eclipticBand:false,oortCloud:true,starfield:true,constellations:true,constellationLabels:true,constellationStars:true,catalogPoints:true,referenceGrid:true,earth:true,clouds:true,satellitePoints:true,satelliteOrbits:true,spacecraft:false,modelGrid:true,meteor:false};
 layerPreferences.trajectory=false;
+let v2Cards=[];
+let v2CardsById=new Map();
+let v2SkyCatalog=null;
+let v2CardToSolarBody={};
+let v2ShowerSlugMap={};
+let currentV2Scope="solar";
+let selectedCardId=null;
+const V2_SCOPES=[
+  ["solar","Solar System"],
+  ["all","All 354 Cards"],
+  ["constellation","Constellations"],
+  ["deep_sky","Deep Sky"],
+  ["star","Stars & Asterisms"],
+  ["moon","Moons"],
+  ["planet_sun","Planets & Craft"],
+  ["meteor_shower","Showers"],
+];
 let orbitRequestGeneration=0,trajectoryRequestGeneration=0,selectedSatOrbitGeneration=0,satOrbitBatchGeneration=0,universeNamesGeneration=0;
 let currentRenderMode="transparent",currentModelOpacity=0.95;
 const ORB_WINDOWS=["search","quick","catalog","options","inspector","camera","timeline"];
@@ -137,6 +154,7 @@ function setupScene(){
     sceneView=createSolarScene(holder,{
       onSelect:selectObject,
       onSelectPoint:selectPoint,
+      onSelectCard:(cardId,extra)=>selectCardById(cardId,extra),
       onSelectInfo:msg=>announce(msg),
       onModelError:error=>announce(`A spacecraft model could not load: ${error?.message||"file error"}`),
       onModelStatus:status=>{const node=$("#spacecraftModelStatus");if(node)node.textContent=status;},
@@ -159,19 +177,102 @@ function filteredObjects(){
   return atlasObjects.filter(body=>(selectedType==="All"||body.kind===selectedType)&&(!needle||`${body.name} ${body.kind} ${body.about}`.toLowerCase().includes(needle)));
 }
 
+function v2CardForSolarId(bodyId){
+  if(!bodyId||!v2Cards.length)return null;
+  const direct=v2Cards.find(c=>c.solarBodyId===bodyId||v2CardToSolarBody[c.id]===bodyId);
+  if(direct)return direct;
+  return v2CardsById.get(`planet/${bodyId}`)||v2CardsById.get(`solar/${bodyId}`)||null;
+}
+
+function formatLicenseLabel(meta){
+  if(!meta)return "NASA / IAU Public Domain";
+  const lic=(meta.license||"Public Domain").trim();
+  const src=(meta.center||meta.provider||meta.source||"").trim();
+  if(!src||lic.toLowerCase().includes(src.toLowerCase()))return lic;
+  return `${src} · ${lic}`;
+}
+
+function cardInScope(card,scope){
+  if(!card)return false;
+  if(scope==="all")return true;
+  const prefix=(card.id||"").split("/")[0];
+  if(scope==="constellation")return prefix==="constellation";
+  if(scope==="deep_sky")return prefix==="dso";
+  if(scope==="star")return prefix==="star"||prefix==="asterism";
+  if(scope==="moon")return prefix==="moon"||card.id==="solar/moon";
+  if(scope==="planet_sun")return prefix==="solar"||prefix==="satellite";
+  if(scope==="meteor_shower")return prefix==="shower";
+  return false;
+}
+
+function drawV2ScopeBar(){
+  const bar=$("#v2ScopeBar");if(!bar)return;
+  if(currentMode!=="solar"||!v2Cards.length){bar.hidden=true;return;}
+  bar.hidden=false;
+  bar.innerHTML=V2_SCOPES.map(([key,label])=>{
+    const active=currentV2Scope===key;
+    const count=key==="solar"?atlasObjects.length:key==="all"?v2Cards.length:v2Cards.filter(c=>cardInScope(c,key)).length;
+    return `<button type="button" class="v2-scope-pill${active?" is-active":""}" data-v2-scope="${esc(key)}" role="tab" aria-selected="${active}">${esc(label)} <small>${count}</small></button>`;
+  }).join("");
+  bar.querySelectorAll("[data-v2-scope]").forEach(btn=>btn.addEventListener("click",()=>{
+    currentV2Scope=btn.dataset.v2Scope;
+    drawV2ScopeBar();
+    drawObjects();
+  }));
+}
+
+function filteredV2Cards(scope=currentV2Scope){
+  const needle=searchText.trim().toLowerCase();
+  return v2Cards.filter(card=>{
+    if(scope!=="all"&&scope!=="solar"&&!cardInScope(card,scope))return false;
+    if(!needle)return true;
+    return `${card.name} ${card.subtitle||""} ${card.category||""} ${card.constAbbr||""} ${card.about||""}`.toLowerCase().includes(needle);
+  });
+}
+
+function renderV2CardButton(card){
+  const isSvg=Boolean(card.imageUrl&&card.imageUrl.endsWith(".svg"));
+  const thumb=card.imageUrl
+    ?`<img class="v2-card-thumb${isSvg?" is-svg":""}" src="${esc(card.imageUrl)}" alt="" loading="lazy">`
+    :`<span class="card-orb" style="--planet-color:#8fa8ff">✦</span>`;
+  const tag=(card.category||"card").replace(/_/g," ");
+  const magShort=card.metrics?.magnitude!=null?`mag ${String(card.metrics.magnitude).replace(/\s*\(.*$/,"").trim().slice(0,8)}`:"";
+  const rightMeta=card.constAbbr||magShort;
+  return `<button class="world-card v2-card${selectedCardId===card.id?" is-selected":""}" type="button" data-card-id="${esc(card.id)}" aria-label="Open ${esc(card.name)} card">
+    ${thumb}<span class="card-copy"><b>${esc(card.name)}</b><small>${esc(card.subtitle||tag)}</small></span><span class="card-distance">${esc(String(rightMeta))}</span><span class="card-arrow">↗</span></button>`;
+}
+
 function drawObjects(){
+  drawV2ScopeBar();
+  if(currentV2Scope!=="solar"&&v2Cards.length){
+    const matches=filteredV2Cards(currentV2Scope);
+    const visible=matches.slice(0,180);
+    $("#objectCount").textContent=`${matches.length} CARD${matches.length===1?"":"S"}`;
+    const badge=$("#objectCountBadge");if(badge)badge.textContent=String(matches.length);
+    if(!visible.length){$("#objectGrid").innerHTML=`<div class="rail-empty">No encyclopedia cards match this search.</div>`;return;}
+    $("#objectGrid").innerHTML=visible.map(renderV2CardButton).join("")+(matches.length>visible.length?`<div class="rail-empty">Showing first ${visible.length} of ${matches.length}. Refine Search to narrow further.</div>`:"");
+    $("#objectGrid").querySelectorAll("[data-card-id]").forEach(btn=>btn.addEventListener("click",()=>selectCardById(btn.dataset.cardId)));
+    return;
+  }
   const found=filteredObjects();
-  $("#objectCount").textContent=`${found.length} OBJECT${found.length===1?"":"S"}`;
-  const badge=$("#objectCountBadge");if(badge)badge.textContent=String(found.length);
-  if(!found.length){$("#objectGrid").innerHTML=`<div class="rail-empty">Nothing found. Try another search.</div>`;return;}
-  $("#objectGrid").innerHTML=found.map(body=>{
+  const extraNeedle=searchText.trim().length>=2&&v2Cards.length?filteredV2Cards("all").slice(0,24):[];
+  const totalCount=found.length+extraNeedle.length;
+  $("#objectCount").textContent=`${found.length} OBJECT${found.length===1?"":"S"}${extraNeedle.length?` · +${extraNeedle.length} CARDS`:""}`;
+  const badge=$("#objectCountBadge");if(badge)badge.textContent=String(totalCount);
+  if(!found.length&&!extraNeedle.length){$("#objectGrid").innerHTML=`<div class="rail-empty">Nothing found. Try another search.</div>`;return;}
+  const solarHtml=found.map(body=>{
     const position=positions.get(body.id);
     const bodyImages={earth:"earth.jpg",mercury:"mercury.jpg",venus:"venus.jpg",moon:"moon.jpg",mars:"mars.jpg",jupiter:"jupiter.jpg",saturn:"saturn.jpg",uranus:"uranus.jpg",neptune:"neptune.jpg",pluto:"pluto.jpg"};
     const map=bodyImages[body.id]?`/data/openspace-0.22.1/sync/http/userinterface_maps/1/${bodyImages[body.id]}`:"";
     return`<button class="world-card solar-card${selectedId===body.id?" is-selected":""}" style="--card-map:${map?`url('${map}')`:"none"}" type="button" data-id="${esc(body.id)}" aria-label="Open ${esc(body.name)} details">
       <span class="card-orb" style="--planet-color:${esc(body.color)}">${esc(body.symbol)}</span><span class="card-copy"><b>${esc(body.name)}</b><small>${esc(body.kind)}</small></span><span class="card-distance">${position?distanceLabel(position.distanceAu):"—"}</span><span class="card-arrow">↗</span></button>`;
   }).join("");
-  $("#objectGrid").querySelectorAll(".world-card").forEach(button=>button.addEventListener("click",()=>selectObject(button.dataset.id)));
+  const extraHtml=extraNeedle.length
+    ?`<div class="rail-empty" style="text-align:left;padding:6px 4px;font-size:10px;letter-spacing:.08em">ENCYCLOPEDIA MATCHES</div>`+extraNeedle.map(renderV2CardButton).join("")
+    :"";
+  $("#objectGrid").innerHTML=solarHtml+extraHtml;
+  $("#objectGrid").querySelectorAll(".world-card[data-id]").forEach(button=>button.addEventListener("click",()=>selectObject(button.dataset.id)));
+  $("#objectGrid").querySelectorAll("[data-card-id]").forEach(button=>button.addEventListener("click",()=>selectCardById(button.dataset.cardId)));
   updateDistanceMeter();
 }
 
@@ -287,32 +388,136 @@ function renderDetails(body){
       <div><span>AZIMUTH</span><b>${esc(observing.azimuth)}°</b><em>RA ${esc(observing.ra)}°</em></div>
     </div><p class="detail-note">Topocentric rise, transit, and set for ${esc(observerLabel())} · ${esc(positionsEpoch||"—")} UTC.</p>`
     :`<p class="detail-note">Rise and set are not available for this record. Choose a planet or the Moon, then apply a UTC epoch to compute them for ${esc(observerLabel())}.</p>`;
-  const hero=body.imageUrl?`<div class="detail-hero"><img src="${esc(body.imageUrl)}" alt="${esc(body.name)} local surface map" loading="lazy"><span class="detail-hero-shade"></span><span class="detail-hero-tag">LOCAL MAP · ${esc(body.imageUrl.split("/").pop())}</span></div>`
+  const v2Card=v2CardForSolarId(body.id);
+  const heroUrl=v2Card?.imageUrl||body.imageUrl;
+  const heroIsSvg=Boolean(heroUrl&&heroUrl.endsWith(".svg"));
+  const heroTag=v2Card?.imageUrl
+    ?(v2Card.mediaMetadata?.title||v2Card.name)
+    :(body.imageUrl?`LOCAL MAP · ${body.imageUrl.split("/").pop()}`:"NO LOCAL SURFACE MAP");
+  const hero=heroUrl
+    ?`<div class="detail-hero${heroIsSvg?" is-svg":""}"><img src="${esc(heroUrl)}" alt="${esc(body.name)} imagery" loading="lazy"><span class="detail-hero-shade"></span><span class="detail-hero-tag">${esc(heroTag)}</span></div>`
     :`<div class="detail-hero" aria-hidden="true"><span class="detail-hero-shade"></span><span class="detail-hero-tag">NO LOCAL SURFACE MAP</span></div>`;
+  const mediaCredit=v2Card?.imageUrl
+    ?`<div class="detail-media-credit"><span>${esc(v2Card.mediaMetadata?.credit||"NASA / JPL-Caltech")}</span><span class="detail-license-pill">${esc(formatLicenseLabel(v2Card.mediaMetadata))}</span></div>`
+    :"";
+  const extraFacts=Array.isArray(v2Card?.keyFacts)&&v2Card.keyFacts.length
+    ?`<div class="detail-section"><h3>V2 ENCYCLOPEDIA NOTES</h3>${v2Card.keyFacts.map(f=>`<div class="fact-row"><span>${esc(typeof f==="string"?f:f.label||"Note")}</span>${typeof f==="object"&&f.value?`<span class="fact-value">${esc(f.value)}</span>`:""}</div>`).join("")}</div>`
+    :"";
+  const relatedChips=Array.isArray(v2Card?.relatedIds)&&v2Card.relatedIds.length
+    ?v2Card.relatedIds.map(rid=>v2CardsById.get(rid)).filter(Boolean).slice(0,8)
+    :[];
+  const relatedMarkup=relatedChips.length
+    ?`<div class="detail-section"><h3>RELATED OBJECTS</h3><div class="detail-chip-row">${relatedChips.map(rc=>`<button type="button" class="detail-chip" data-jump-card="${esc(rc.id)}">${esc(rc.name)}</button>`).join("")}</div></div>`
+    :"";
   const vector=position?`<strong>HELIOCENTRIC VECTOR · ECLIPTIC FRAME</strong><br>X&nbsp; ${position.x.toFixed(6)} au<br>Y&nbsp; ${position.y.toFixed(6)} au<br>Z&nbsp; ${position.z.toFixed(6)} au<br>Sun distance&nbsp; ${distanceLabel(position.distanceAu)}<small class="vector-note">${esc(position.method)}. Orbital distances are linear in AU. Planet display sizes are enlarged for clarity.${body.id==="moon"?" The Moon marker is offset as a callout; the listed coordinates remain unshifted.":""}</small>`:`<strong>POSITION UNAVAILABLE</strong><br>No local model position for this object at this epoch.`;
   const sources=body.sources.map(([name,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)} <span>↗</span></a>`).join("");
   const images=`https://images.nasa.gov/search?q=${encodeURIComponent(body.name)}`;
   $("#detailContent").innerHTML=`<div class="detail-world"><span class="detail-orb" style="--planet-color:${esc(body.color)}">${esc(body.symbol)}</span><div><h2>${esc(body.name)}</h2><span class="detail-type">${esc(body.kind)}</span><small class="catalog-id">JPL Horizons ID · ${esc(catalogId)}</small></div></div>
-    <p class="detail-description">${esc(body.about)}</p>
+    <p class="detail-description">${esc(v2Card?.about||body.about)}</p>
     ${hero}
-    <div class="detail-funfact"><b>DID YOU KNOW</b>${esc(body.funFact||"Open the local data library to trace this object's source record.")}</div>
+    ${mediaCredit}
+    <div class="detail-funfact"><b>DID YOU KNOW</b>${esc(v2Card?.funFact||body.funFact||"Open the local data library to trace this object's source record.")}</div>
     <div class="detail-section"><h3>PHYSICAL PROFILE</h3><div class="detail-stats">${statsMarkup}</div></div>
     <div class="detail-section"><h3>RISE · SET · TRANSIT <span>${esc(observerLabel())}</span></h3>${riseSet}</div>
     <div class="detail-section"><h3>QUICK FACTS</h3>${facts}</div>
+    ${extraFacts}
+    ${relatedMarkup}
     <div class="detail-section"><h3>CALCULATED POSITION <span>${esc(positionsEpoch||"—")} UTC</span></h3><div class="vector-box">${vector}<small class="retrieved">LOCAL CALCULATION · ${calculatedAt?niceDate(calculatedAt):"not available"} UTC<br>PARAMETER SNAPSHOT · ${esc(parameterSnapshotDate||"—")}</small></div></div>
     <div class="detail-section"><h3>LOCAL DATA SOURCES</h3><div class="detail-links">${sources}<a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html" target="_blank" rel="noopener noreferrer">JPL planetary element table <span>↗</span></a><a href="https://ssd-api.jpl.nasa.gov/doc/sbdb.html" target="_blank" rel="noopener noreferrer">JPL Small-Body Database docs <span>↗</span></a></div></div>
-    <div class="detail-section"><h3>IMAGE REFERENCES</h3><div class="image-link"><p>Surface maps are bundled locally from OpenSpace. This saved NASA search opens when you are online.</p><a href="${images}" target="_blank" rel="noopener noreferrer">Search ${esc(body.name)} images ↗</a></div></div>`;
+    <div class="detail-section"><h3>IMAGE REFERENCES</h3><div class="image-link"><p>High-resolution NASA imagery and OpenSpace surface maps are bundled locally. This saved NASA search opens when you are online.</p><a href="${images}" target="_blank" rel="noopener noreferrer">Search ${esc(body.name)} images ↗</a></div></div>`;
+  $("#detailContent").querySelectorAll("[data-jump-card]").forEach(btn=>btn.addEventListener("click",()=>selectCardById(btn.dataset.jumpCard)));
+}
+
+function renderCardDetails(card,extraStar=null){
+  if(!card&&!extraStar)return;
+  const title=card?.name||extraStar?.name||"Catalog Star";
+  const subtitle=card?.subtitle||(extraStar?`${extraStar.constAbbr||"Sky"} Star · mag ${Number(extraStar.mag??0).toFixed(2)}`:"Cosmic Encyclopedia");
+  const categoryLabel=(card?.category||"star").replace(/_/g," ").toUpperCase();
+  const isSvg=Boolean(card?.imageUrl&&card.imageUrl.endsWith(".svg"));
+  const heroUrl=card?.imageUrl||"/data/openspace-0.22.1/sync/http/milkyway_textures/2/DarkUniverse_mellinger_4k.jpg";
+  const heroTag=card?.imageUrl?(card.mediaMetadata?.title||card.name):"LOCAL SKY SURVEY · MELLINGER";
+  const creditText=card?.imageUrl?(card.mediaMetadata?.credit||(isSvg?"IAU / Delporte Boundary Atlas":"NASA Image Library")):"Mellinger Optical Sky Survey";
+  const licText=card?.imageUrl?formatLicenseLabel(card.mediaMetadata):"OpenSpace Bundled";
+  const ra=Number.isFinite(extraStar?.ra)?extraStar.ra:card?.sky?.ra;
+  const dec=Number.isFinite(extraStar?.dec)?extraStar.dec:card?.sky?.dec;
+  const mag=Number.isFinite(extraStar?.mag)?extraStar.mag:card?.sky?.mag;
+  const starBanner=extraStar&&card&&card.category==="constellation"&&extraStar.name
+    ?`<div class="detail-funfact" style="margin-bottom:10px"><b>SELECTED CONSTELLATION STAR</b>${esc(extraStar.name)} · Mag ${Number(extraStar.mag??0).toFixed(2)} · RA ${formatRa(extraStar.ra)} · Dec ${extraStar.dec>=0?"+":""}${Number(extraStar.dec).toFixed(2)}°</div>`
+    :"";
+  const metricPairs=Object.entries(card?.metrics||{}).filter(([,v])=>v!==null&&v!==undefined&&v!=="");
+  if(Number.isFinite(mag)&&!metricPairs.some(([k])=>/mag/i.test(k)))metricPairs.unshift(["Apparent magnitude",Number(mag).toFixed(2)]);
+  if(Number.isFinite(ra))metricPairs.push(["Right ascension",`${formatRa(ra)} · ${ra.toFixed(2)}°`]);
+  if(Number.isFinite(dec))metricPairs.push(["Declination",`${dec>=0?"+":""}${dec.toFixed(2)}°`]);
+  if(card?.constAbbr)metricPairs.push(["IAU Abbreviation",card.constAbbr]);
+  const statsMarkup=metricPairs.map(([k,v])=>`<div class="detail-stat"><span>${esc(k.replace(/([A-Z])/g," $1").trim())}</span><b>${esc(String(v))}</b></div>`).join("");
+  const factsMarkup=Array.isArray(card?.keyFacts)&&card.keyFacts.length
+    ?`<div class="detail-section"><h3>KEY FACTS</h3>${card.keyFacts.map(f=>`<div class="fact-row"><span>${esc(typeof f==="string"?f:f.label||"Fact")}</span>${typeof f==="object"&&f.value?`<span class="fact-value">${esc(f.value)}</span>`:""}</div>`).join("")}</div>`
+    :"";
+  const starsList=(card?.memberStars||v2SkyCatalog?.constellationStars?.[card?.constAbbr]||[]).slice(0,14);
+  const memberStarsMarkup=starsList.length
+    ?`<div class="detail-section"><h3>CONSTELLATION STARS (${starsList.length})</h3><div class="detail-chip-row">${starsList.map(st=>`<button type="button" class="detail-chip" data-jump-star-id="${esc(String(st.id))}" data-jump-card="${esc(st.cardId||card?.id||"")}" data-ra="${esc(String(st.ra))}" data-dec="${esc(String(st.dec))}" data-mag="${esc(String(st.mag??""))}" data-name="${esc(st.name)}" data-abbr="${esc(card?.constAbbr||st.constAbbr||"")}">${esc(st.name)}<small>${Number(st.mag??0).toFixed(1)}</small></button>`).join("")}</div></div>`
+    :"";
+  const relCards=(card?.relatedIds||[]).map(rid=>v2CardsById.get(rid)).filter(Boolean).slice(0,10);
+  const relatedMarkup=relCards.length
+    ?`<div class="detail-section"><h3>RELATED CARDS</h3><div class="detail-chip-row">${relCards.map(rc=>`<button type="button" class="detail-chip" data-jump-card="${esc(rc.id)}">${esc(rc.name)}<small>${esc(rc.category.replace(/_/g," "))}</small></button>`).join("")}</div></div>`
+    :"";
+  const sourcesMarkup=Array.isArray(card?.factSources)&&card.factSources.length
+    ?`<div class="detail-section"><h3>FACT SOURCES</h3><div class="vector-box">${card.factSources.map(s=>esc(String(s))).join(" · ")}</div></div>`
+    :"";
+  $("#detailContent").innerHTML=`<div class="detail-world"><span class="detail-orb detail-cosmos" style="--planet-color:#a8c8ff">${isSvg?"★":"✦"}</span><div><h2>${esc(title)}</h2><span class="detail-type">${esc(categoryLabel)}</span><small class="catalog-id">${esc(subtitle)}</small></div></div>
+    ${starBanner}
+    <p class="detail-description">${esc(card?.about||`${title} in the J2000 bright-star catalog.`)}</p>
+    <div class="detail-hero${isSvg?" is-svg":""}"><img src="${esc(heroUrl)}" alt="${esc(title)} visual" loading="lazy"><span class="detail-hero-shade"></span><span class="detail-hero-tag">${esc(heroTag)}</span></div>
+    <div class="detail-media-credit"><span>${esc(creditText)}</span><span class="detail-license-pill">${esc(licText)}</span></div>
+    ${card?.funFact?`<div class="detail-funfact"><b>DID YOU KNOW</b>${esc(card.funFact)}</div>`:""}
+    ${card?.fieldNote?`<div class="detail-funfact"><b>FIELD NOTE</b>${esc(card.fieldNote)}</div>`:""}
+    ${statsMarkup?`<div class="detail-section"><h3>PROFILE &amp; COORDINATES</h3><div class="detail-stats">${statsMarkup}</div></div>`:""}
+    ${factsMarkup}
+    ${Number.isFinite(ra)&&Number.isFinite(dec)?`<div class="detail-section"><h3>RISE · SET · TRANSIT <span>${esc(observerLabel())}</span></h3><div id="pointRiseSet"><p class="detail-note">Computing local rise, transit, and set from J2000 coordinates…</p></div></div>`:""}
+    ${memberStarsMarkup}
+    ${relatedMarkup}
+    ${sourcesMarkup}`;
+  $("#detailContent").querySelectorAll("[data-jump-star-id]").forEach(btn=>btn.addEventListener("click",()=>{
+    const st={id:Number(btn.dataset.jumpStarId),name:btn.dataset.name,ra:Number(btn.dataset.ra),dec:Number(btn.dataset.dec),mag:Number(btn.dataset.mag),constAbbr:btn.dataset.abbr,cardId:btn.dataset.jumpCard||null};
+    selectCardById(st.cardId,st);
+  }));
+  $("#detailContent").querySelectorAll("[data-jump-card]:not([data-jump-star-id])").forEach(btn=>btn.addEventListener("click",()=>selectCardById(btn.dataset.jumpCard)));
+  if(Number.isFinite(ra)&&Number.isFinite(dec))loadPointRiseSet(ra,dec);
+}
+
+function selectCardById(cardId,extraStar=null){
+  const mappedSolar=cardId?(v2CardToSolarBody[cardId]||v2CardsById.get(cardId)?.solarBodyId):null;
+  if(mappedSolar&&currentMode==="solar"&&atlasObjects.some(o=>o.id===mappedSolar)){
+    selectedCardId=cardId;
+    selectObject(mappedSolar);
+    return;
+  }
+  const card=cardId?(v2CardsById.get(cardId)||null):null;
+  if(!card&&!extraStar)return;
+  selectedCardId=card?.id||null;
+  selectedId=null;
+  sceneView?.setSelection(null);
+  const ra=Number.isFinite(extraStar?.ra)?extraStar.ra:card?.sky?.ra;
+  const dec=Number.isFinite(extraStar?.dec)?extraStar.dec:card?.sky?.dec;
+  if(Number.isFinite(ra)&&Number.isFinite(dec)&&sceneView?.skyDirectionForRaDec){
+    const dir=sceneView.skyDirectionForRaDec(ra,dec);
+    sceneView.focusSkyDirection(dir,extraStar?.name||card?.name||"Object");
+  }
+  renderCardDetails(card,extraStar);
+  drawObjects();
+  detailPanel.classList.add("open");detailPanel.setAttribute("aria-hidden","false");
+  openOrbWindow("inspector");
 }
 
 function selectObject(id){
   const body=atlasObjects.find(item=>item.id===id);if(!body)return;
-  selectedId=id;sceneView?.setSelection(id);sceneView?.focus(id);renderDetails(body);drawObjects();
+  selectedId=id;selectedCardId=v2CardForSolarId(id)?.id||null;sceneView?.setSelection(id);sceneView?.focus(id);renderDetails(body);drawObjects();
   if(layerPreferences.trajectory)loadSelectedTrajectory(id);
   updateTextureDetailNote();
   detailPanel.classList.add("open");detailPanel.setAttribute("aria-hidden","false");
   openOrbWindow("inspector");
 }
-function closeDetails(){selectedSatOrbitGeneration++;detailPanel.classList.remove("open");detailPanel.setAttribute("aria-hidden","true");selectedId=null;sceneView?.setSelection(null);sceneView?.setTrajectory(null);sceneView?.setSelectedSatelliteOrbit(null,null);closeOrbWindow("inspector");drawObjects();}
+function closeDetails(){selectedSatOrbitGeneration++;detailPanel.classList.remove("open");detailPanel.setAttribute("aria-hidden","true");selectedId=null;selectedCardId=null;sceneView?.setSelection(null);sceneView?.setTrajectory(null);sceneView?.setSelectedSatelliteOrbit(null,null);closeOrbWindow("inspector");drawObjects();}
 
 async function loadOrbitPaths(epoch=$("#epochInput").value){
   const generation=++orbitRequestGeneration;if(!layerPreferences.orbits||!epoch)return;
@@ -582,6 +787,7 @@ function layerChoices(mode){
       ["starfield","3D starfield"],
       ["constellations","Constellation overlay"],
       ["constellationLabels","Constellation names"],
+      ["constellationStars","Constellation star names"],
       ["meteor","Meteor radiant"],
     ],
     universe:[
@@ -591,6 +797,7 @@ function layerChoices(mode){
       ["starfield","3D starfield"],
       ["constellations","Constellation overlay"],
       ["constellationLabels","Constellation names"],
+      ["constellationStars","Constellation star names"],
       ["meteor","Meteor radiant"],
     ],
     satellites:[
@@ -603,6 +810,7 @@ function layerChoices(mode){
       ["starfield","3D starfield"],
       ["constellations","Constellation overlay"],
       ["constellationLabels","Constellation names"],
+      ["constellationStars","Constellation star names"],
       ["meteor","Meteor radiant"],
     ],
     models:[["modelGrid","Inspection stage"]],
@@ -663,6 +871,7 @@ function setAtlasMode(mode,travel=false){
   if(satellites)loadSatellites("",!travel);
   if(models)loadModelGallery();
   if(solar)loadPositions();
+  drawV2ScopeBar();
   syncSpaceDock();
 }
 
@@ -906,6 +1115,26 @@ function readObserverInputs(){
 }
 
 
+async function loadV2Encyclopedia(){
+  try{
+    const [cardsRes,starsRes]=await Promise.all([fetch("/api/v2/cards"),fetch("/api/v2/sky-stars")]);
+    if(cardsRes.ok){
+      const payload=await cardsRes.json();
+      v2Cards=payload.cards||[];
+      v2CardsById=new Map(v2Cards.map(c=>[c.id,c]));
+      v2CardToSolarBody=payload.cardToSolarBody||{};
+      v2ShowerSlugMap=payload.showerSlugMap||{};
+      drawV2ScopeBar();
+      if(currentV2Scope!=="solar"||searchText.trim())drawObjects();
+      if(selectedId){const b=atlasObjects.find(o=>o.id===selectedId);if(b)renderDetails(b);}
+    }
+    if(starsRes.ok){
+      v2SkyCatalog=await starsRes.json();
+      sceneView?.setSkyStars(v2SkyCatalog);
+    }
+  }catch(error){console.warn("V2 encyclopedia unavailable:",error?.message||error);}
+}
+
 async function init(){
   $("#experience").dataset.mode=currentMode;
   setLoadStage(22,"MOUNTING WEBGL2 OBSERVATORY");
@@ -913,6 +1142,7 @@ async function init(){
   setupScene();
   layerChoices(currentMode);updateTextureDetailNote();syncAppearanceControls();syncRenderControls();syncSpaceDock();
   if(layerPreferences.constellations)loadConstellations();
+  loadV2Encyclopedia();
   try{
     setLoadStage(48,"LOADING SOLAR SYSTEM & UNIVERSE INDEX");
     const response=await fetch("/api/catalog");if(!response.ok)throw new Error("Could not load object catalogue.");

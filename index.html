@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#070914">
   <meta name="description" content="Antariksha — an offline 3D OpenSpace observatory covering planets, dwarf planets, moons, cosmic belts, zodiac ecliptic, constellations, stars, galaxies, quasars, and real SGP4 Earth satellites.">
-  <title>Antariksha — Deep Space &amp; Cosmic Observatory</title>
+  <title>Antariksha v1.2 — Deep Space &amp; Cosmic Observatory</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/brand-icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/brand-icon-192.png">
@@ -394,6 +394,7 @@
               </div>
             </div>
             <div id="objectRail" class="object-rail-body">
+              <div class="v2-scope-bar" id="v2ScopeBar" role="tablist" aria-label="Encyclopedia categories"></div>
               <div class="object-list" id="objectGrid"></div>
               <button type="button" id="railCollapse" class="sr-only" aria-expanded="true" tabindex="-1">⌄</button>
             </div>
@@ -510,10 +511,13 @@
                     <option value="quadrantids">Quadrantids · Jan</option>
                     <option value="lyrids">Lyrids · Apr</option>
                     <option value="eta-aquariids">Eta Aquariids · May</option>
+                    <option value="delta-aquariids">Delta Aquariids · Jul</option>
                     <option value="perseids">Perseids · Aug</option>
                     <option value="orionids">Orionids · Oct</option>
                     <option value="leonids">Leonids · Nov</option>
+                    <option value="puppid-velids">Puppid-Velids · Dec</option>
                     <option value="geminids">Geminids · Dec</option>
+                    <option value="ursids">Ursids · Dec</option>
                   </select>
                 </label>
 
@@ -710,7 +714,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <dialog id="dataLibrary" class="data-library"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><div class="section-kicker">LOCAL OPENSPACE DATA · 0.22.1</div><h2>Data library</h2><p id="dataLibrarySummary">Loading local datasets…</p><input id="dataLibrarySearch" type="search" placeholder="Search datasets and asset definitions" aria-label="Search the local data library"><div id="dataLibraryGroups" class="data-library-groups"></div><small class="data-license-note">Source data is stored locally. Catalog and imagery licenses vary; see the bundled OpenSpace attribution files before redistributing.</small></dialog>
 
-    <dialog id="aboutDialog" class="about-dialog"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><img src="/brand-icon-192.png" alt="" class="dialog-emblem" width="44" height="44"><div class="section-kicker">A NOTE FROM ANTARIKSHA</div><h2>Deep-space observatory, offline.</h2><p>Antariksha unifies local OpenSpace 0.22.1 assets, AMNH Digital Universe catalogs, SPICE DE430 planetary kernels, SGP4 satellite telemetry, and GLB/FBX spacecraft geometry in a single WebGL2 observatory.</p><p>By default, worlds, stars, and models render in 95% optical Glass mode with high-detail 1× maps, Jupiter Trojans, Constellations, and the Oort Cloud active, while real OpenSpace spacecraft models in Satellites mode render completely opaque.</p><a class="dialog-link" href="https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/spk.html" target="_blank" rel="noopener noreferrer">NAIF SPK documentation ↗</a></dialog>
+    <dialog id="aboutDialog" class="about-dialog"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><img src="/brand-icon-192.png" alt="" class="dialog-emblem" width="44" height="44"><div class="section-kicker">A NOTE FROM ANTARIKSHA · v1.2</div><h2>Deep-space observatory, offline.</h2><p>Antariksha v1.2 unifies local OpenSpace 0.22.1 assets, AMNH Digital Universe catalogs, SPICE DE430 planetary kernels, SGP4 satellite telemetry, GLB/FBX spacecraft geometry, and 354 public-domain NASA &amp; IAU encyclopedia cards with 3,188 J2000 bright stars in a single WebGL2 observatory.</p><p>By default, worlds, stars, and models render in 95% optical Glass mode with high-detail 1× maps, Jupiter Trojans, Constellations, and the Oort Cloud active, while real OpenSpace spacecraft models in Satellites mode render completely opaque.</p><a class="dialog-link" href="https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/spk.html" target="_blank" rel="noopener noreferrer">NAIF SPK documentation ↗</a></dialog>
   </main>
   <script type="module" src="app.js"></script>
 </body>

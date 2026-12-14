@@ -1,9 +1,9 @@
-"""Package Antariksha v1.0 as a self-contained standalone distribution.
+"""Package Antariksha v1.2 as a self-contained standalone distribution.
 
-Creates ``final/v1.0`` (by default) containing only the runtime code, web assets,
-bundled JS/Python dependencies, documentation, cloud configs, launch helpers, and
-curated OpenSpace data actually required by Antariksha (~1.25 GB instead of the
-14+ GB raw OpenSpace mirror).
+Creates ``final/v1.2`` (by default) containing the runtime code, web assets,
+v2 354-card NASA/IAU encyclopedia (`data/v2_cards/`), bundled JS/Python dependencies,
+documentation, cloud configs, launch helpers, and curated OpenSpace data actually
+required by Antariksha (~1.3 GB instead of the 14+ GB raw OpenSpace mirror).
 """
 
 from __future__ import annotations
@@ -147,7 +147,7 @@ def build_bundle(dest: Path, profile: str = "full", clean: bool = True) -> dict:
             copied += 1
             total_bytes += src.stat().st_size
 
-    for subdir in ("tests", "vendor/three", "vendor/python", "data/kernels"):
+    for subdir in ("tests", "vendor/three", "vendor/python", "data/kernels", "data/v2_cards"):
         c, b = _copy_tree(ROOT / subdir, dest / subdir)
         copied += c
         total_bytes += b
@@ -173,7 +173,7 @@ def build_bundle(dest: Path, profile: str = "full", clean: bool = True) -> dict:
 
     manifest = {
         "name": "Antariksha",
-        "version": "1.0.0",
+        "version": "1.2.0",
         "profile": profile,
         "filesCopied": copied,
         "totalBytes": total_bytes,
@@ -194,8 +194,8 @@ def build_bundle(dest: Path, profile: str = "full", clean: bool = True) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build standalone Antariksha v1.0 bundle")
-    parser.add_argument("--dest", default="final/v1.0", help="Destination folder (relative to repo root or absolute)")
+    parser = argparse.ArgumentParser(description="Build standalone Antariksha v1.2 bundle")
+    parser.add_argument("--dest", default="final/v1.2", help="Destination folder (relative to repo root or absolute)")
     parser.add_argument("--profile", choices=("full", "lite"), default="full", help="full (~1.25 GB curated standalone) or lite (<100 MB)")
     parser.add_argument("--no-clean", action="store_true", help="Do not clear destination directory before copying")
     args = parser.parse_args()

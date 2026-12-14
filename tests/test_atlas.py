@@ -71,6 +71,9 @@ class CoreAstronomyTests(unittest.TestCase):
             "/site.webmanifest",
             "/vendor/three/build/three.module.js",
             "/data/openspace-0.22.1/sync/http/earth_textures/",
+            "/data/v2_cards/cards.json",
+            "/data/v2_cards/sky_catalog.json",
+            "/data/v2_cards/media/constellations/orion.svg",
         ]
         blocked = [
             "/.git/HEAD",
@@ -168,6 +171,30 @@ class HttpServerIntegrationTests(unittest.TestCase):
     def test_core_endpoints(self) -> None:
         health = self.get_json("/health")
         self.assertEqual(health["status"], "ok")
+        self.assertEqual(health.get("version"), "1.2.0")
+        self.assertTrue(health.get("v2Cards"))
+        self.assertTrue(health.get("v2SkyCatalog"))
+
+        v2_cards = self.get_json("/api/v2/cards")
+        self.assertEqual(v2_cards["totalCards"], 354)
+        self.assertEqual(len(v2_cards["cards"]), 354)
+        self.assertEqual(v2_cards.get("language"), "en")
+        sample_nasa = next(c for c in v2_cards["cards"] if c.get("imageUrl", "").endswith(".jpg"))
+        sample_svg = next(c for c in v2_cards["cards"] if c.get("imageUrl", "").endswith(".svg"))
+        for asset_url in (sample_nasa["imageUrl"], sample_svg["imageUrl"]):
+            with self.opener.open(f"http://127.0.0.1:{self.port}{asset_url}", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertGreater(len(resp.read()), 100)
+
+        sky_stars = self.get_json("/api/v2/sky-stars")
+        self.assertGreaterEqual(sky_stars["starCount"], 3000)
+        self.assertGreaterEqual(sky_stars["namedStarCount"], 300)
+        self.assertEqual(len(sky_stars["constellationStars"]), 89)
+        sirius = next(s for s in sky_stars["stars"] if s.get("name") == "Sirius")
+        self.assertAlmostEqual(sirius["ra"], 101.29, delta=0.2)
+        self.assertAlmostEqual(sirius["dec"], -16.71, delta=0.2)
+        betelgeuse = next(s for s in sky_stars["stars"] if s.get("name") == "Betelgeuse")
+        self.assertEqual(betelgeuse["constAbbr"], "ORI")
 
         catalog = self.get_json("/api/catalog")
         self.assertGreaterEqual(len(catalog["objects"]), 21)
