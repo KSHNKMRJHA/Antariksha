@@ -1,0 +1,10 @@
+plugins {
+    id 'com.android.asset-pack'
+}
+
+assetPack {
+    packName = "pack_universe_catalogs"
+    dynamicDelivery {
+        deliveryType = "install-time"
+    }
+}

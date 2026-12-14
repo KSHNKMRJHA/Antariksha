@@ -22,3 +22,24 @@ dist/
 sample/
 v2_cards_staging/
 vendor/python/**/__pycache__/
+
+# Mobile build dependencies, compiled bundles, binaries, local docs/logs, and keystores
+node_modules/
+**/node_modules/
+mobile/dist/
+mobile/releases/
+mobile/docs/
+mobile/public/data/v2_cards/QA_AUDIT_REPORT.md
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/**/build/
+mobile/android/app/src/main/assets/
+mobile/android/pack_openspace_media/src/
+mobile/android/pack_universe_catalogs/src/
+*.apk
+*.aab
+*.apks
+*.jks
+*.keystore
+keystore.properties
+*.log

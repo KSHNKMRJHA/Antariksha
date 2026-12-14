@@ -1,0 +1,6 @@
+-keep class com.antariksha.observatory.** { *; }
+-keepclassmembers class com.antariksha.observatory.** { *; }
+-keep class com.getcapacitor.** { *; }
+-keep class * extends com.getcapacitor.Plugin { *; }
+-dontwarn org.json.**
+-keepattributes SourceFile,LineNumberTable
