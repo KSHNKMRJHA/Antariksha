@@ -1,0 +1,345 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Antariksha Studio — interaction & depth layer (claude edition, 2026-12-19)
+   Loaded by ui/ux.js after studio.css. Pure additions and overrides; the v1.2
+   stylesheet is untouched.
+
+   Tokens  OKLCH tints of the theme accent, alpha borders (tints of the ink colour,
+           so they read on any surface and in Daylight), concentric radii,
+           elevation by lightness (dark-mode depth), motion curves.
+   Parts   squash switches, gliding pills, hold-to-confirm, button-to-progress,
+           blurred icon swaps, origin-aware pop-ins, skeleton hand-off, masked
+           scroll edges, search expand, pulse confirm, spatial tilt, tab bar that
+           shrinks and grows into a menu, push-over drawers, the Space HUD.
+   Every motion here collapses under Reduce motion (studio.css forces ~0 ms).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@property --ux-p { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --ux-fade-a { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --ux-fade-b { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+:root {
+  /* timing: slow in / slow out for moves, slow out for entrances, quick in for exits */
+  --ux-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ux-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ux-ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  /* a spring with a small overshoot (exaggeration, kept honest) */
+  --ux-spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 15.5%, 0.938 20.7%, 1.017 24.3%, 1.061 27.9%, 1.074 31.6%, 1.064 35.6%, 1.007 47.3%, 0.993 53.2%, 0.999 72.4%, 1);
+  --ux-t1: 120ms;
+  --ux-t2: 200ms;
+  --ux-t3: 320ms;
+  --ux-t4: 480ms;
+  /* alpha borders */
+  --ux-hairline: color-mix(in oklab, var(--ink, #fff) 9%, transparent);
+  --ux-border: color-mix(in oklab, var(--ink, #fff) 15%, transparent);
+  --ux-border-strong: color-mix(in oklab, var(--ink, #fff) 30%, transparent);
+  /* OKLCH accent scale, derived from whatever the theme accent is */
+  --ux-accent: var(--studio-accent, #c9b8ff);
+  --ux-accent-soft: color-mix(in oklch, var(--ux-accent) 18%, transparent);
+  --ux-accent-mid: color-mix(in oklch, var(--ux-accent) 34%, transparent);
+  --ux-accent-glow: color-mix(in oklch, var(--ux-accent) 48%, transparent);
+  --ux-ok: oklch(0.86 0.15 160);
+  --ux-warn: oklch(0.85 0.14 80);
+  --ux-danger: oklch(0.72 0.17 25);
+  /* dark-mode depth: each layer up is a little lighter, not only more shadowed */
+  --ux-elev-2: color-mix(in oklab, var(--glass-elevated) 93%, white 7%);
+  --ux-elev-3: color-mix(in oklab, var(--glass-elevated) 88%, white 12%);
+  --ux-shadow-2: 0 12px 32px -14px rgb(0 0 0 / 0.65), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+  --ux-shadow-3: 0 24px 56px -20px rgb(0 0 0 / 0.8), 0 4px 12px -4px rgb(0 0 0 / 0.45);
+  /* icons: stroke weight matched to 12–13 px medium text */
+  --ux-icon-stroke: 1.65;
+}
+
+/* [hidden] must win over the display values below (as for the studio-* classes) */
+[class^="ux-"][hidden], [class*=" ux-"][hidden] { display: none !important; }
+
+/* ── Icons ─────────────────────────────────────────────────────────────── */
+.ux-icon {
+  flex: none;
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  stroke-width: var(--ux-icon-stroke);
+  vertical-align: -0.2em;
+}
+.studio-btn .ux-icon, .studio-chip .ux-icon { inline-size: 15px; block-size: 15px; }
+.studio-icon-btn .ux-icon { inline-size: 15px; block-size: 15px; }
+/* semibold labels get a slightly heavier stroke so glyph and word weigh the same */
+.studio-chip .ux-icon, .mode-tab .ux-icon, .ux-tab .ux-icon { --ux-icon-stroke: 1.85; }
+
+/* Blurred icon swap: stacked layers, the outgoing one blurs and shrinks away */
+.ux-swap { display: inline-grid; place-items: center; }
+.ux-swap > * {
+  grid-area: 1 / 1;
+  transition: opacity var(--ux-t2) var(--ux-ease-out), filter var(--ux-t2) var(--ux-ease-out), transform var(--ux-t3) var(--ux-spring);
+}
+.ux-swap > [data-k]:not(.is-on) { opacity: 0; filter: blur(4px); transform: scale(0.55); }
+
+/* ── Press feedback within the Doherty threshold (instant, tiny squash) ── */
+.studio-btn, .studio-chip, .studio-icon-btn, .studio-close, .studio-seg button, .ux-tab, .studio-cosmos-eras button {
+  transition-property: background, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--ux-t2), var(--ux-t2), var(--ux-t2), var(--ux-t2), var(--ux-t3), var(--ux-t2);
+  transition-timing-function: var(--ux-ease-out), var(--ux-ease-out), var(--ux-ease-out), var(--ux-ease-out), var(--ux-spring), var(--ux-ease-out);
+}
+.studio-btn:active:not(:disabled), .studio-chip:active:not(:disabled), .studio-icon-btn:active, .studio-close:active, .ux-tab:active {
+  transform: scale(0.96);
+  transition-duration: 60ms;
+}
+
+/* Fitts: small icon buttons get a larger invisible hit area */
+.studio-close, .studio-icon-btn, .studio-screen-btns button { position: relative; }
+.studio-close::after, .studio-icon-btn::after, .studio-screen-btns button::after { content: ""; position: absolute; inset: -6px; }
+
+/* ── Toggle squash: the thumb stretches while pressed, springs on release;
+      the track colour follows a beat later (secondary action) ─────────── */
+.studio-switch { transition: background var(--ux-t3) var(--ux-ease-out) 60ms, border-color var(--ux-t2) var(--ux-ease-out) 60ms; }
+.studio-switch::after { transition: transform 420ms var(--ux-spring), inline-size var(--ux-t2) var(--ux-ease-out), background var(--ux-t2) linear; }
+.studio-switch:active::after { inline-size: 21px; }
+.studio-switch[aria-checked="true"]:active::after { transform: translateX(11px); }
+.studio-switch:dir(rtl)[aria-checked="true"]::after { transform: translateX(-16px); }
+.studio-switch:dir(rtl)[aria-checked="true"]:active::after { transform: translateX(-11px); }
+
+/* ── Gliding pill for segmented controls and tab bars ─────────────────── */
+.ux-glide-host { position: relative; isolation: isolate; }
+.ux-glide {
+  position: absolute; z-index: -1; inset-block-start: 0; left: 0; inline-size: 0; block-size: 0;
+  border-radius: 7px; background: var(--surface-hover); box-shadow: inset 0 0 0 1px var(--line-strong), 0 1px 3px rgb(0 0 0 / 0.35);
+  pointer-events: none; opacity: 0;
+  transition: left var(--ux-glide-t, 260ms) var(--ux-ease-inout), top var(--ux-glide-t, 260ms) var(--ux-ease-inout),
+    width var(--ux-glide-t, 260ms) var(--ux-ease-inout), height var(--ux-glide-t, 260ms) var(--ux-ease-inout), opacity var(--ux-t2);
+}
+.ux-glides > [aria-pressed="true"], .ux-glides > [aria-selected="true"], .ux-glides > .is-active { background: transparent !important; box-shadow: none !important; }
+.studio-seg.ux-glide-host { --ux-r: 10px; }
+.studio-seg.ux-glide-host > .ux-glide { border-radius: calc(var(--ux-r) - 3px); }   /* concentric: outer radius − padding */
+.mode-tabs > .ux-glide {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--violet) 32%, transparent), color-mix(in srgb, var(--mint) 14%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--violet) 45%, transparent);
+}
+.mode-tabs.ux-glides > .is-active { color: #fff; }
+body[data-theme="day"] .mode-tabs > .ux-glide { background: linear-gradient(135deg, var(--violet-deep), color-mix(in srgb, var(--violet-deep) 78%, black)); box-shadow: none; }
+
+/* ── Hold to confirm ──────────────────────────────────────────────────── */
+[data-ux-hold] { position: relative; overflow: hidden; isolation: isolate; }
+[data-ux-hold]::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: color-mix(in oklch, var(--ux-danger) 42%, transparent);
+  transform-origin: 0 50%; transform: scaleX(var(--ux-p));
+}
+[data-ux-hold]:dir(rtl)::before { transform-origin: 100% 50%; }
+[data-ux-hold].is-holding { border-color: color-mix(in oklch, var(--ux-danger) 70%, transparent); }
+[data-ux-hold][data-ux-hint]::after {
+  content: attr(data-ux-hint); position: absolute; inset: auto 0 0; padding: 1px 4px; overflow: hidden;
+  background: color-mix(in oklch, var(--ux-danger) 30%, var(--surface-control)); color: var(--ink);
+  font: 600 9.5px/1.4 var(--mono); text-align: center; white-space: nowrap; text-overflow: ellipsis;
+  animation: ux-hint-in var(--ux-t2) var(--ux-ease-out);
+}
+@keyframes ux-hint-in { from { transform: translateY(100%); } }
+
+/* ── Button → progress ────────────────────────────────────────────────── */
+.ux-progress { position: relative; overflow: hidden; isolation: isolate; }
+.ux-progress::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--ux-accent-mid); transform-origin: 0 50%; transform: scaleX(var(--ux-p)); opacity: 0;
+  transition: transform var(--ux-t3) var(--ux-ease-out), opacity var(--ux-t2);
+}
+.ux-progress.is-busy::before { opacity: 1; }
+.ux-progress.is-indeterminate::before { transform: none; animation: ux-indeterminate 1.1s var(--ux-ease-inout) infinite; }
+@keyframes ux-indeterminate { 0% { clip-path: inset(0 100% 0 0); } 50% { clip-path: inset(0 25% 0 25%); } 100% { clip-path: inset(0 0 0 100%); } }
+.ux-progress.is-done { border-color: color-mix(in oklch, var(--ux-ok) 70%, transparent); }
+.ux-progress.is-done::before { opacity: 1; transform: none; background: color-mix(in oklch, var(--ux-ok) 26%, transparent); }
+/* a thin progress line under a button that keeps working while it shows (the documentary play button) */
+.ux-progress-line { position: relative; }
+.ux-progress-line::after {
+  content: ""; position: absolute; inset: auto 8px 2px; block-size: 2px; border-radius: 2px; pointer-events: none;
+  background: linear-gradient(90deg, var(--ux-accent) calc(var(--ux-p) * 100%), color-mix(in oklab, var(--ink) 14%, transparent) 0);
+  opacity: 0.9;
+}
+
+/* ── Pulse to confirm (and its exaggeration: a short scale bump) ──────── */
+.ux-pulse { animation: ux-pulse 620ms var(--ux-ease-out); }
+.ux-pulse.is-ok { --ux-pulse-c: color-mix(in oklch, var(--ux-ok) 60%, transparent); }
+.ux-pulse.is-danger { --ux-pulse-c: color-mix(in oklch, var(--ux-danger) 60%, transparent); }
+@keyframes ux-pulse {
+  0% { box-shadow: 0 0 0 0 var(--ux-pulse-c, var(--ux-accent-glow)); transform: scale(1); }
+  28% { transform: scale(1.045); }
+  100% { box-shadow: 0 0 0 16px transparent; transform: scale(1); }
+}
+
+/* ── Pop-in from the trigger (origin set by ux.js) ────────────────────── */
+.studio-menu, .studio-cosmos-pop, .studio-model-pop, [data-ux-pop] { will-change: auto; }
+
+/* ── Skeleton → content hand-off ──────────────────────────────────────── */
+.ux-skel { display: grid; gap: 8px; padding-block: 4px; }
+.ux-skel i {
+  display: block; block-size: 30px; border-radius: 10px;
+  background: linear-gradient(100deg, var(--ux-hairline) 30%, color-mix(in oklab, var(--ink) 16%, transparent) 50%, var(--ux-hairline) 70%) 0 0 / 300% 100%;
+  animation: ux-shimmer 1.3s linear infinite;
+}
+.ux-skel i.is-line { block-size: 11px; border-radius: 6px; inline-size: 72%; }
+.ux-skel i.is-line:nth-child(2n) { inline-size: 54%; }
+@keyframes ux-shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+.ux-handoff { animation: ux-handoff var(--ux-t3) var(--ux-ease-out) both; }
+@keyframes ux-handoff { from { opacity: 0; transform: translateY(4px); filter: blur(2px); } }
+
+/* ── Staggered entrances ──────────────────────────────────────────────── */
+.ux-stagger-in { animation: ux-stagger-in 360ms var(--ux-ease-out) both; }
+@keyframes ux-stagger-in { from { opacity: 0; transform: translateY(6px); } }
+.ux-stagger-x { animation: ux-stagger-x 360ms var(--ux-ease-out) both; }
+@keyframes ux-stagger-x { from { opacity: 0; transform: translateX(10px); } }
+
+/* ── Reveal with a mask (titles wipe in along the reading direction) ──── */
+.ux-reveal {
+  -webkit-mask-image: linear-gradient(90deg, #000 45%, transparent 55%);
+  mask-image: linear-gradient(90deg, #000 45%, transparent 55%);
+  -webkit-mask-size: 260% 100%; mask-size: 260% 100%;
+  animation: ux-reveal 640ms var(--ux-ease-out) both;
+}
+.ux-reveal:dir(rtl) { -webkit-mask-image: linear-gradient(270deg, #000 45%, transparent 55%); mask-image: linear-gradient(270deg, #000 45%, transparent 55%); animation-name: ux-reveal-rtl; }
+@keyframes ux-reveal { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+@keyframes ux-reveal-rtl { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: 100% 0; mask-position: 100% 0; } }
+
+/* ── Masked scroll edges: fade only where there is more to scroll ─────── */
+@supports (animation-timeline: scroll()) {
+  .ux-fade-edges, .studio-sheet-body, .studio-media-body, .studio-cosmos-eras, .studio-palette-list, .studio-model-list, .studio-media-lib {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ux-fade-a), #000 calc(100% - var(--ux-fade-b)), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ux-fade-a), #000 calc(100% - var(--ux-fade-b)), transparent 100%);
+    animation: ux-fade-edges linear both;
+    animation-timeline: scroll(self);
+  }
+  .ux-fade-edges-x {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--ux-fade-a), #000 calc(100% - var(--ux-fade-b)), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--ux-fade-a), #000 calc(100% - var(--ux-fade-b)), transparent 100%);
+    animation: ux-fade-edges linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@keyframes ux-fade-edges {
+  0% { --ux-fade-a: 0px; --ux-fade-b: 22px; }
+  6% { --ux-fade-a: 22px; }
+  94% { --ux-fade-b: 22px; }
+  100% { --ux-fade-a: 22px; --ux-fade-b: 0px; }
+}
+
+/* ── Search that expands from an icon ─────────────────────────────────── */
+.ux-search {
+  display: inline-flex; align-items: center; gap: 2px; inline-size: 34px; block-size: 32px; max-inline-size: 100%;
+  overflow: hidden; border: 1px solid var(--ux-border); border-radius: 999px; background: var(--surface-input, var(--surface-control));
+  color: var(--muted); cursor: text; transition: inline-size var(--ux-t3) var(--ux-ease-out), border-color var(--ux-t2);
+}
+.ux-search:focus-within, .ux-search.is-filled, .ux-search.is-open { inline-size: min(100%, var(--ux-search-w, 280px)); border-color: var(--ux-border-strong); color: var(--ink); }
+.ux-search .ux-icon { margin-inline: 9px 3px; }
+.ux-search input { flex: 1; min-inline-size: 0; block-size: 100%; padding: 0 10px 0 2px; border: 0; outline: 0; background: transparent; color: var(--ink); font: 500 12.5px/1 var(--sans); }
+.ux-search input::-webkit-search-cancel-button { filter: grayscale(1) opacity(0.6); }
+.ux-search:focus-within { box-shadow: 0 0 0 3px var(--ux-accent-soft); }
+
+/* ── Spatial: pointer tilt with a specular glint; velocity tilt while dragging ── */
+.ux-tilt { transform: perspective(820px) rotateX(var(--ux-rx, 0deg)) rotateY(var(--ux-ry, 0deg)); transition: transform 500ms var(--ux-spring); transform-style: preserve-3d; }
+.ux-tilt.is-tilting { transition: transform 90ms linear; }
+.ux-tilt { background-image: radial-gradient(circle at var(--ux-mx, 50%) var(--ux-my, 0%), rgb(255 255 255 / var(--ux-glint, 0)), transparent 55%); }
+.ux-magnetic { transition: translate 520ms var(--ux-spring); }
+.ux-magnetic.is-near { transition: translate 90ms linear; }
+.studio-screen.is-settling { transition: left 420ms var(--ux-spring), top 420ms var(--ux-spring), transform 520ms var(--ux-spring); }
+.studio-screen.is-dragging { transition: transform 90ms linear; }
+
+/* ── Elevation by lightness (dark-mode depth) ─────────────────────────── */
+.studio-surface { border-color: var(--ux-border); }
+.studio-menu, .studio-cosmos-pop, .studio-model-pop, .studio-cosmos-sheet, .ux-transport-hud {
+  background: var(--ux-elev-3); box-shadow: var(--ux-shadow-3), inset 0 1px 0 rgb(255 255 255 / 0.07);
+}
+.studio-menu { border-radius: 14px; }
+.studio-menu button { border-radius: 8px; }  /* concentric: 14 − 6 padding */
+
+/* ── Stage the focus: the scene behind an overlay softens ─────────────── */
+.studio-backdrop.is-open { backdrop-filter: blur(2px) saturate(0.9); }
+
+/* ── Push-over drawer: the HUD and the 3D view step back as a side drawer opens ── */
+.hud-shell { transition: opacity 0.6s var(--studio-ease), transform 420ms var(--ux-ease-out), filter 420ms var(--ux-ease-out); }
+#sceneWrap { transition: transform 420ms var(--ux-ease-out); }
+body.ux-drawer-open .hud-shell { transform: translateX(-26px) scale(0.988); filter: brightness(0.82) saturate(0.9); }
+body.ux-drawer-open #sceneWrap { transform: translateX(-12px); }
+
+/* ── Multiply blending on light skies (screen blending suits dark ones) ── */
+body[data-theme="day"] .studio-sky-video { mix-blend-mode: multiply; }
+
+/* ── Tab bar: sticky, shrinks on scroll, grows into a menu ────────────── */
+.ux-tabbar {
+  position: sticky; inset-block-start: 0; z-index: 5; margin: 0 -18px 4px; padding: 8px 12px 6px;
+  background: linear-gradient(var(--glass-elevated) 70%, transparent);
+  transition: padding var(--ux-t3) var(--ux-ease-out);
+}
+.ux-tabbar-row { position: relative; display: flex; align-items: center; gap: 4px; }
+.ux-tabs { position: relative; display: flex; flex: 1; gap: 2px; min-inline-size: 0; padding: 3px; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--ux-hairline); border-radius: 12px; background: rgb(var(--studio-glass-rgb) / 0.4); }
+.ux-tabs::-webkit-scrollbar { display: none; }
+.ux-tab {
+  display: inline-flex; flex: none; align-items: center; gap: 6px; padding: 6px 9px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--muted); font: 600 11.5px/1.1 var(--sans); white-space: nowrap; cursor: pointer;
+}
+.ux-tab:hover { color: var(--ink); }
+.ux-tab[aria-selected="true"] { color: var(--ink); }
+.ux-tab[aria-selected="true"] .ux-icon { color: var(--ux-accent); }
+.ux-tabs > .ux-glide { border-radius: 9px; background: var(--surface-hover); }   /* 12 − 3 */
+.ux-tab span { display: inline-block; max-inline-size: 120px; overflow: hidden; transition: max-inline-size var(--ux-t3) var(--ux-ease-out), opacity var(--ux-t2); }
+.ux-tabbar.is-compact { padding-block: 4px 2px; }
+.ux-tabbar.is-compact .ux-tab span { max-inline-size: 0; opacity: 0; }
+.ux-tabbar.is-compact .ux-tab { gap: 0; padding: 6px 8px; }
+.ux-tab-more { flex: none; }
+.ux-tab .ux-icon.is-bump { animation: ux-icon-bump 520ms var(--ux-spring); }
+@keyframes ux-icon-bump { 0% { transform: scale(1); } 35% { transform: scale(1.32) rotate(-10deg); } 100% { transform: scale(1) rotate(0); } }
+.ux-tabmenu {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-block-size: 0; overflow: hidden; opacity: 0;
+  transition: max-block-size var(--ux-t4) var(--ux-ease-out), opacity var(--ux-t2), margin var(--ux-t3);
+}
+.ux-tabbar.is-menu .ux-tabmenu { max-block-size: 420px; opacity: 1; margin-block-start: 8px; }
+.ux-tabmenu button {
+  display: flex; align-items: center; gap: 9px; padding: 10px; border: 1px solid var(--ux-hairline); border-radius: 10px;
+  background: var(--surface-control); color: var(--ink); font: 600 12px/1.2 var(--sans); text-align: start; cursor: pointer;
+}
+.ux-tabmenu button small { display: block; color: var(--soft); font: 400 10.5px/1.3 var(--sans); }
+.ux-tabmenu button:hover { border-color: var(--ux-border-strong); background: var(--surface-hover); }
+.ux-tabmenu button .ux-icon { inline-size: 18px; block-size: 18px; color: var(--ux-accent); }
+
+/* ── The Space HUD (time · 3D motion) and the frozen pill ─────────────── */
+.ux-transport-hud {
+  position: fixed; inset-block-end: 132px; inset-inline-start: 50%; z-index: 130; translate: -50% 0;
+  display: flex; align-items: center; gap: 12px; padding: 8px 14px; border: 1px solid var(--ux-border); border-radius: 16px;
+  color: var(--ink); font: 600 12px/1.2 var(--sans); backdrop-filter: blur(16px) saturate(1.2);
+  opacity: 0; transform: translateY(8px) scale(0.98); pointer-events: none;
+  transition: opacity var(--ux-t2) var(--ux-ease-out), transform var(--ux-t3) var(--ux-spring);
+}
+.ux-transport-hud.is-on { opacity: 1; transform: none; }
+.ux-transport-hud > small { color: var(--soft); font: 600 10px/1 var(--mono); letter-spacing: 0.4px; }
+.ux-th-item { display: inline-flex; align-items: center; gap: 8px; padding: 3px 8px 3px 4px; border-radius: 10px; }
+.ux-th-item .ux-swap { display: grid; place-items: center; inline-size: 26px; block-size: 26px; border-radius: 8px; background: rgb(255 255 255 / 0.06); }
+.ux-th-item .ux-icon { inline-size: 16px; block-size: 16px; }
+.ux-th-item b { font-weight: 600; }
+.ux-th-item em { color: var(--soft); font: 500 11px/1 var(--sans); font-style: normal; }
+.ux-th-item.is-off .ux-swap { background: color-mix(in oklch, var(--ux-accent) 16%, transparent); color: var(--ux-accent); }
+.ux-th-item.is-changed { animation: ux-pulse 620ms var(--ux-ease-out); }
+.ux-th-sep { inline-size: 1px; block-size: 22px; background: var(--ux-hairline); }
+.ux-frozen-pill {
+  position: fixed; inset-block-end: 92px; inset-inline-start: 50%; z-index: 129; translate: -50% 0;
+  display: inline-flex; align-items: center; gap: 8px; min-block-size: 36px; padding: 6px 14px 6px 10px;
+  border: 1px solid color-mix(in oklch, var(--ux-accent) 45%, transparent); border-radius: 999px;
+  background: color-mix(in oklab, var(--ux-elev-3) 88%, var(--ux-accent) 12%); color: var(--ink);
+  font: 600 12px/1 var(--sans); cursor: pointer; box-shadow: var(--ux-shadow-2);
+  animation: ux-stagger-in var(--ux-t3) var(--ux-ease-out);
+}
+.ux-frozen-pill .ux-icon { color: var(--ux-accent); animation: ux-spin-in 700ms var(--ux-spring); }
+.ux-frozen-pill kbd { margin-inline-start: 2px; }
+.ux-frozen-pill[hidden] { display: none; }
+@keyframes ux-spin-in { from { transform: rotate(-90deg) scale(0.6); opacity: 0; } }
+
+/* ── Arc flight (a saved bookmark travels to its tab) ─────────────────── */
+.ux-fly {
+  position: fixed; inset: 0 auto auto 0; z-index: 140; display: grid; place-items: center; inline-size: 30px; block-size: 30px;
+  border-radius: 50%; background: var(--ux-accent); color: #0b0f1f; box-shadow: 0 0 18px var(--ux-accent-glow);
+  offset-rotate: 0deg; pointer-events: none;
+}
+.ux-fly .ux-icon { inline-size: 16px; block-size: 16px; }
+
+/* ── Reduce motion: keep feedback, drop movement ──────────────────────── */
+html[data-reduce-motion="on"] .ux-tilt, html[data-reduce-motion="on"] .ux-magnetic { transform: none !important; translate: none !important; }
+html[data-reduce-motion="on"] .ux-reveal { -webkit-mask-image: none; mask-image: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ux-tilt, .ux-magnetic { transform: none !important; translate: none !important; }
+  .ux-skel i, .ux-progress.is-indeterminate::before { animation-duration: 3s; }
+  body.ux-drawer-open .hud-shell, body.ux-drawer-open #sceneWrap { transform: none; }
+}

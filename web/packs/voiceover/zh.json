@@ -1,0 +1,186 @@
+{
+ "schema": "antariksha.voiceover/1",
+ "lang": "zh",
+ "name": "中文（简体）",
+ "updated": "2026-12-20",
+ "notes": "Screen text and templates are complete. Entries not listed here are read from English in an English voice. Add entries with the same keys as en.json; `python tools/voiceover_pack.py check --lang zh`.",
+ "audioBase": "/media/voiceover/zh/",
+ "tts": {
+  "lang": "zh-CN",
+  "rate": 1.0,
+  "pitch": 1.0,
+  "prefer": []
+ },
+ "elevenlabs": {
+  "voiceId": null,
+  "modelId": null,
+  "format": "mp3_44100_128"
+ },
+ "ui": {
+  "voiceover": "语音解说",
+  "voice": "语音",
+  "on": "语音已开启",
+  "off": "语音已关闭",
+  "pillTitle": "语音解说：收听所选天体的介绍",
+  "play": "播放",
+  "pause": "暂停",
+  "replay": "重播",
+  "close": "关闭",
+  "settings": "语音设置",
+  "dragHint": "拖动可移动 · 双击复位",
+  "recorded": "录制语音",
+  "noVoice": "此设备没有语音，请阅读文字。",
+  "fallback": "尚未翻译：使用英语",
+  "hint": "选择任意行星、卫星、恒星或天体，即可听到介绍。",
+  "setOn": "为所选天体朗读介绍",
+  "setOnHint": "语音按钮或 A 键",
+  "autoplay": "卡片打开后立即朗读",
+  "language": "解说语言",
+  "languageHint": "脚本语言；% 为翻译完成度",
+  "defaultVoice": "默认语音",
+  "voiceHint": "此浏览器中已安装的语音",
+  "noVoiceLang": "此处没有该语言的语音，将使用英语",
+  "tone": "音色",
+  "tone_deep": "低沉",
+  "tone_natural": "自然",
+  "tone_bright": "明亮",
+  "speed": "语速",
+  "preview": "试听语音",
+  "resetPos": "重置卡片位置",
+  "footnote": "语音来自您的系统或浏览器，之后将由 ElevenLabs 录制的语音替换。",
+  "sample": "你好！你选择的每一颗行星、卫星和恒星，我都会为你介绍。"
+ },
+ "templates": {
+  "moon": [
+   {
+    "text": "{name}，{planet}的一颗卫星。"
+   },
+   {
+    "needs": [
+     "radiusKm"
+    ],
+    "text": "它的直径约为{diameterKm}千米。"
+   },
+   {
+    "needs": [
+     "aKm"
+    ],
+    "text": "它在距{planet}约{aKm}千米处运行。"
+   },
+   {
+    "needs": [
+     "periodDays"
+    ],
+    "text": "绕行一周需要{periodDays}天。"
+   },
+   {
+    "needs": [
+     "retrograde"
+    ],
+    "text": "它的运行方向与行星自转相反，可能是很久以前被俘获的。"
+   },
+   {
+    "needs": [
+     "irregular"
+    ],
+    "text": "它遥远而倾斜的轨道表明它是一颗不规则卫星，可能是被俘获的小行星或彗星碎片。"
+   }
+  ],
+  "satellite": [
+   {
+    "text": "{name}，一颗环绕地球运行的卫星。"
+   },
+   {
+    "needs": [
+     "group"
+    ],
+    "text": "它属于{group}组。"
+   },
+   {
+    "needs": [
+     "altitudeKm"
+    ],
+    "text": "目前它距地面约{altitudeKm}千米。"
+   },
+   {
+    "needs": [
+     "speedKmS"
+    ],
+    "text": "它的速度为每秒{speedKmS}千米。"
+   },
+   {
+    "needs": [
+     "periodMinutes"
+    ],
+    "text": "它每{periodMinutes}分钟绕地球一圈。"
+   }
+  ],
+  "star": [
+   {
+    "text": "{name}，Antariksha 星表中的一颗恒星。"
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": "它的光大约需要{distanceLy}年才能到达我们这里。"
+   },
+   {
+    "needs": [
+     "luminosity"
+    ],
+    "text": "它的亮度约为太阳的{luminosity}倍。"
+   },
+   {
+    "needs": [
+     "apparentMagnitude"
+    ],
+    "text": "从地球看，它的视星等为{apparentMagnitude}；数字越小，星越亮。"
+   },
+   {
+    "needs": [
+     "planetCount"
+    ],
+    "text": "天文学家已在它周围发现了{planetCount}颗行星。"
+   }
+  ],
+  "galaxy": [
+   {
+    "text": "{name}，一个远在银河系之外的星系。"
+   },
+   {
+    "needs": [
+     "distanceMly"
+    ],
+    "text": "它距离我们约{distanceMly}百万光年，所以我们看到的是它{distanceMly}百万年前的样子。"
+   },
+   {
+    "needs": [
+     "diamKly"
+    ],
+    "text": "它的直径约为{diamKly}千光年。"
+   }
+  ],
+  "catalog": [
+   {
+    "text": "{name}，OpenSpace 数字宇宙星表中的一个天体。"
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": "它距离我们约{distanceLy}光年。"
+   }
+  ]
+ },
+ "planets": {
+  "Earth": "地球",
+  "Mars": "火星",
+  "Jupiter": "木星",
+  "Saturn": "土星",
+  "Uranus": "天王星",
+  "Neptune": "海王星",
+  "Pluto": "冥王星"
+ },
+ "entries": {}
+}

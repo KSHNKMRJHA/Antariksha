@@ -1,0 +1,824 @@
+"""Antariksha Studio — desktop edition server (claude workspace).
+
+Runs the unchanged v1.2 astrometry engine (``engine/atlas_core.py``: DE430
+SPICE, Kepler, SGP4, OpenSpace catalogs, v2 cards) and layers Studio features
+on top:
+
+* serves the Studio web UI from ``web/`` while mapping ``/data`` and ``/vendor``
+  to the shared workspace folders (the 14 GB OpenSpace pack is never copied);
+* ``/api/moons``            true moon ephemerides, 423 moons incl. irregular swarms
+  (``set=all``, ``elements=1`` for osculating elements and classification);
+* ``/api/events/eclipses``  solar/lunar eclipse finder with local circumstances;
+* ``/api/events/galilean``  transits, shadows, occultations, eclipses of Jupiter's moons;
+* ``/api/milkyway/volume``  Milky Way RGBA volume (``level=low|medium|full``);
+* ``/api/studio/info``      edition, version, engine and data health;
+* ``/api/studio/prefs``     GET/POST persistent UI preferences (``user/prefs.json``);
+* ``/api/studio/bookmarks`` GET/POST saved views (``user/bookmarks.json``);
+* ``/api/studio/capture``   POST a PNG/JPEG data URL -> ``user/captures/``;
+* ``/api/studio/open-captures`` reveals the captures folder (localhost only);
+* ``/api/studio/shutdown``      Safe exit: stops this server after the page has saved (localhost only);
+* ``/api/studio/filecheck``     GET state/report, POST {"deep": bool} starts tools/file_check.py (read-only, localhost only);
+* ``/api/studio/updates``       GET sources, last check, history, running job; POST {"action": "check"|"apply"|"rollback"|
+  "settings", ...} runs tools/update.py in the background (localhost only);
+* ``/media/...``            video, audio and captions from ``media/`` (or ``ANTARIKSHA_MEDIA_DIR``),
+  with HTTP Range so players can seek;
+* ``/api/studio/media``     lists the media files under ``?dir=`` (e.g. ``cosmos``, ``library``).
+
+Usage::
+
+    python studio_server.py              # opens a desktop app window
+    python studio_server.py --no-window  # server only
+    python studio_server.py --port 8030 --browser
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import json
+import os
+import posixpath
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+import webbrowser
+from datetime import datetime, timezone
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
+
+STUDIO_ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(STUDIO_ROOT / "engine"))
+
+import atlas_core as core
+import events
+import galaxy
+import moons
+
+import missions
+
+STUDIO_VERSION = "2.0.0-dev"
+STUDIO_EDITION = "Antariksha Studio"
+WEB_ROOT = STUDIO_ROOT / "web"
+USER_ROOT = Path(os.getenv("ANTARIKSHA_USER_DIR") or STUDIO_ROOT / "user").resolve()
+CAPTURE_DIR = USER_ROOT / "captures"
+PREFS_FILE = USER_ROOT / "prefs.json"
+BOOKMARKS_FILE = USER_ROOT / "bookmarks.json"
+MAX_JSON_BODY = 256 * 1024
+MAX_CAPTURE_BODY = 40 * 1024 * 1024
+CACHE_DIR = USER_ROOT / "cache"
+STARTED_AT = time.time()
+
+
+def _code_build() -> str:
+    """Fingerprint of the server code: a relaunch can tell a current instance from a stale one."""
+    digest = hashlib.sha1()
+    for f in [Path(__file__).resolve(), *sorted((STUDIO_ROOT / "engine").glob("*.py"))]:
+        try:
+            digest.update(f.read_bytes())
+        except OSError:
+            pass
+    return digest.hexdigest()[:12]
+
+
+BUILD_ID = _code_build()
+_WRITE_LOCK = threading.Lock()
+
+# Media packs (documentary video, narration, music) and the user's own library. Large files
+# stay outside the app; point ANTARIKSHA_MEDIA_DIR at a shared folder to avoid copying them.
+MEDIA_ROOT = Path(os.getenv("ANTARIKSHA_MEDIA_DIR") or STUDIO_ROOT / "media").resolve()
+MEDIA_TYPES = {
+    ".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime",
+    ".mkv": "video/x-matroska", ".ogv": "video/ogg",
+    ".m4a": "audio/mp4", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".oga": "audio/ogg", ".opus": "audio/ogg",
+    ".wav": "audio/wav", ".flac": "audio/flac", ".aac": "audio/aac", ".weba": "audio/webm",
+    ".vtt": "text/vtt; charset=utf-8", ".srt": "text/plain; charset=utf-8", ".json": "application/json; charset=utf-8",
+    ".md": "text/markdown; charset=utf-8", ".csv": "text/csv; charset=utf-8",
+    ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
+    ".gif": "image/gif",   # APOD gallery: about 300 archive pictures are GIFs
+}
+MEDIA_LIST_LIMIT = 5000
+
+STUDIO_STATIC_FILES = {
+    "/studio.css", "/studio.js", "/instruments.js", "/explorer.js", "/wow.js", "/sonify.js",
+    "/cosmos.js", "/missions.js", "/spotlight.js", "/scrubber.js", "/brand/wordmark.svg",
+    "/transport.js", "/media.js", "/mediahub.js",
+}
+core.ALLOWED_STATIC_FILES = set(core.ALLOWED_STATIC_FILES) | STUDIO_STATIC_FILES
+# /ui/ holds the shared interface kit (web/ui: interaction kit, languages). New files there are
+# served without another allowlist change, so later UI modules need only a reload, not a restart.
+STUDIO_STATIC_PREFIXES = ("/missions/models/", "/packs/", "/ui/", "/data/constellation_art/")
+core.ALLOWED_STATIC_PREFIXES = tuple(core.ALLOWED_STATIC_PREFIXES) + STUDIO_STATIC_PREFIXES
+
+# 3D Models gallery: OpenSpace sync models + downloaded mission spacecraft models.
+_base_models = core.openspace_model_inventory
+
+
+def _all_models() -> dict:
+    base = _base_models()
+    extra = missions.model_inventory()
+    pretty = {"iss": "ISS · International Space Station", "tiangong": "Tiangong space station"}
+    for m in base.get("models", []):
+        m.setdefault("group", "Moons & stations" if re.search(r"deimos|phobos", m["name"], re.IGNORECASE) else "Space stations")
+        m["name"] = pretty.get(m["name"].lower(), re.sub(r"\s+\d+\s+\d+$", "", m["name"]))
+    models = base.get("models", []) + extra
+    return {**base, "models": models, "count": len(models)}
+
+
+core.openspace_model_inventory = _all_models
+
+# ── 1850–2150 event catalogue (built once in the background, cached on disk) ──
+EVENTS_CACHE = CACHE_DIR / f"events_1850_2150_v{events.CATALOG_VERSION}.json"
+_events_state = {"catalog": None, "building": False, "year": None, "error": None}
+_events_lock = threading.Lock()
+
+
+def _events_catalog():
+    with _events_lock:
+        if _events_state["catalog"] is not None or _events_state["building"]:
+            return _events_state["catalog"]
+        cached = _read_json(EVENTS_CACHE, None)
+        if cached and cached.get("version") == events.CATALOG_VERSION:
+            _events_state["catalog"] = cached
+            return cached
+        _events_state["building"] = True
+
+    def work():
+        try:
+            cat = events.build_catalog(lambda y: _events_state.__setitem__("year", y))
+            _write_json_atomic(EVENTS_CACHE, cat)
+            _events_state["catalog"] = cat
+        except Exception as exc:  # noqa: BLE001 - reported to the client, never fatal
+            _events_state["error"] = str(exc)
+        finally:
+            _events_state["building"] = False
+
+    threading.Thread(target=work, name="events-catalog", daemon=True).start()
+    return None
+
+
+# File check engine (tools/file_check.py): one read-only run at a time, in a background thread.
+FILECHECK = {"state": "idle", "label": "", "progress": 0.0, "report": None, "error": None}
+FILECHECK_LOCK = threading.Lock()
+
+
+def _filecheck_start(deep: bool) -> dict:
+    with FILECHECK_LOCK:
+        if FILECHECK["state"] == "running":
+            return dict(FILECHECK, report=None)
+        FILECHECK.update(state="running", label="Starting", progress=0.0, error=None, deep=deep)
+
+    def work():
+        try:
+            sys.path.insert(0, str(STUDIO_ROOT / "tools"))
+            import file_check
+            report = file_check.run(deep, lambda label, frac: FILECHECK.update(label=label, progress=round(frac, 3)))
+            FILECHECK.update(state="done", report=report, progress=1.0, label="Done")
+        except Exception as exc:  # report the failure to the page instead of dying silently
+            FILECHECK.update(state="failed", error=f"{type(exc).__name__}: {exc}")
+
+    threading.Thread(target=work, name="file-check", daemon=True).start()
+    return dict(FILECHECK, report=None)
+
+
+# Update engine (tools/update.py): one job at a time, run as a child process so a slow upstream never
+# blocks the server. The CLI and this panel share user/updates/ (state, history, progress, lock).
+UPDATES = {"state": "idle", "action": None, "sources": [], "result": None, "error": None, "started": None}
+UPDATES_LOCK = threading.Lock()
+UPDATES_DIR = STUDIO_ROOT / "user" / "updates"
+UPDATES_SETTINGS = UPDATES_DIR / "settings.json"
+
+
+def _updates_start(action: str, sources: list[str], run: str | None = None, auto: bool = False) -> dict:
+    cmd = [sys.executable, str(STUDIO_ROOT / "tools" / "update.py")]
+    if action == "check":
+        cmd += ["check", *sources, "--json"]
+    elif action == "apply":
+        # pressing Update is the go-ahead, so preview sources and big downloads get --yes
+        cmd += ["apply", *sources, "--json"] + (["--auto"] if auto else ["--yes"])
+    elif action == "rollback" and run and re.fullmatch(r"[0-9]{8}-[0-9]{6}-[a-z0-9_-]+", run):
+        cmd += ["rollback", run, "--json"]
+    else:
+        return {"error": "Unknown update action."}
+    with UPDATES_LOCK:
+        if UPDATES["state"] == "running":
+            return dict(UPDATES)
+        UPDATES.update(state="running", action=action, sources=sources, result=None, error=None,
+                       started=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+
+    def work():
+        try:
+            proc = subprocess.run(cmd, cwd=str(STUDIO_ROOT), capture_output=True, text=True, encoding="utf-8",
+                                  errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"), timeout=6 * 3600)
+            try:
+                result = json.loads(proc.stdout) if proc.stdout.strip() else None
+            except ValueError:
+                result = None
+            err = None
+            if result is None:
+                err = (proc.stderr or proc.stdout or f"update.py exited with {proc.returncode}").strip()[-600:]
+            UPDATES.update(state="done" if err is None else "failed", result=result, error=err)
+        except Exception as exc:
+            UPDATES.update(state="failed", error=f"{type(exc).__name__}: {exc}")
+
+    threading.Thread(target=work, name="update-engine", daemon=True).start()
+    return dict(UPDATES)
+
+
+def _updates_status() -> dict:
+    try:
+        sources = json.loads((STUDIO_ROOT / "tools" / "update_sources.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        sources = {}
+    history = _read_json(UPDATES_DIR / "history.json", [])
+    return {
+        "job": dict(UPDATES),
+        "sources": {k: {"label": v.get("label", k), "mode": v.get("mode", "preview")}
+                    for k, v in sources.items() if not k.startswith("_")},
+        "state": _read_json(UPDATES_DIR / "state.json", {}),
+        "progress": _read_json(UPDATES_DIR / "progress.json", None) if UPDATES["state"] == "running" else None,
+        "history": [{k: r.get(k) for k in ("run", "source", "label", "status", "started", "finished", "rolledBack",
+                                             "summary", "errors")} | {"files": len(r.get("files") or [])}
+                    for r in history[-12:]][::-1],
+        "settings": _read_json(UPDATES_SETTINGS, {"auto": False}),
+    }
+
+
+def _updates_auto_loop() -> None:
+    """Opt-in only ("Keep satellites and APOD updated"): apply the auto sources at most once a day."""
+    time.sleep(90)                                   # let the Studio finish starting first
+    while True:
+        settings = _read_json(UPDATES_SETTINGS, {})
+        if settings.get("auto"):
+            last = settings.get("lastAuto")
+            due = True
+            if last:
+                try:
+                    due = (datetime.now(timezone.utc) - datetime.fromisoformat(last)).total_seconds() > 20 * 3600
+                except ValueError:
+                    pass
+            if due and UPDATES["state"] != "running":
+                settings["lastAuto"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                _write_json_atomic(UPDATES_SETTINGS, settings)
+                _updates_start("apply", [], auto=True)
+        time.sleep(3600)
+
+
+def _read_json(path: Path, fallback):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return fallback
+
+
+def _write_json_atomic(path: Path, payload) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with _WRITE_LOCK:
+        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, path)
+
+
+def _media_path(rel: str) -> Path | None:
+    """Resolve a path under MEDIA_ROOT; None for dot-files, '..' or anything that escapes it."""
+    parts = [p for p in rel.replace("\\", "/").split("/") if p]
+    if any(p in (".", "..") or p.startswith(".") for p in parts):
+        return None
+    target = MEDIA_ROOT.joinpath(*parts) if parts else MEDIA_ROOT
+    try:
+        target.resolve().relative_to(MEDIA_ROOT)
+    except (ValueError, OSError):
+        return None
+    return target
+
+
+def _parse_range(header: str, size: int) -> tuple[int, int] | None:
+    """One 'bytes=a-b' range -> (start, end) inclusive; None if unsatisfiable or malformed."""
+    m = re.fullmatch(r"bytes=(\d*)-(\d*)", header.strip())
+    if not m or not (m.group(1) or m.group(2)):
+        return None
+    if m.group(1):
+        start = int(m.group(1))
+        end = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
+    else:
+        start, end = max(0, size - int(m.group(2))), size - 1
+    return (start, end) if start <= end and start < size else None
+
+
+def _is_loopback(address: str) -> bool:
+    return address in ("127.0.0.1", "::1", "localhost") or address.startswith("127.")
+
+
+class StudioHandler(core.AtlasHandler):
+    """AtlasHandler + Studio static mapping and APIs."""
+
+    server_version = "AntarikshaStudio/" + STUDIO_VERSION
+
+    def translate_path(self, path: str) -> str:
+        raw = posixpath.normpath(unquote(urlparse(path).path))
+        parts = [p for p in raw.split("/") if p and p not in (".", "..")]
+        if len(parts) > 1 and parts[0] == "missions" and parts[1] == "models":
+            base, rest = missions.MISSIONS_ROOT, parts[1:]
+        elif parts and parts[0] == "data":
+            base, rest = core.DATA_ROOT, parts[1:]
+        elif parts and parts[0] == "vendor":
+            base, rest = core.VENDOR_ROOT, parts[1:]
+        else:
+            base, rest = WEB_ROOT, parts
+        target = base.joinpath(*rest) if rest else base
+        return str(target)
+
+    def end_headers(self):
+        # Studio UI files change often during development; never cache them.
+        path = urlparse(self.path).path
+        if path in ("/", "/index.html", "/app.js", "/scene.js", "/styles.css") or path in STUDIO_STATIC_FILES or path.startswith(("/packs/", "/ui/")):
+            self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
+    # ── HEAD ──────────────────────────────────────────────────────────────
+    def do_HEAD(self):
+        if urlparse(self.path).path.startswith("/media/"):
+            return self._serve_media(head_only=True)
+        return super().do_HEAD()
+
+    # ── GET ───────────────────────────────────────────────────────────────
+    def do_GET(self):
+        path = urlparse(self.path).path
+        if path.startswith("/media/"):
+            return self._serve_media()
+        if path == "/api/studio/media":
+            return self._media_list(parse_qs(urlparse(self.path).query))
+        if path == "/api/studio/info":
+            return self.send_json(self._studio_info())
+        if path == "/api/studio/prefs":
+            return self.send_json({"prefs": _read_json(PREFS_FILE, {})})
+        if path == "/api/studio/bookmarks":
+            return self.send_json({"bookmarks": _read_json(BOOKMARKS_FILE, [])})
+        if path == "/api/studio/filecheck":
+            if not _is_loopback(self.client_address[0]):
+                return self.send_json({"error": "File check is local-only."}, 403)
+            return self.send_json(dict(FILECHECK))
+        if path == "/api/studio/updates":
+            if not _is_loopback(self.client_address[0]):
+                return self.send_json({"error": "Updates are local-only."}, 403)
+            return self.send_json(_updates_status())
+        if path == "/api/moons":
+            query = parse_qs(urlparse(self.path).query)
+            epoch = query.get("epoch", [""])[0] or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+            systems = [s for s in query.get("systems", [""])[0].split(",") if s] or None
+            everything = query.get("set", ["major"])[0] == "all"
+            with_elements = query.get("elements", ["0"])[0] in ("1", "true")
+            try:
+                return self.send_json(moons.moon_states(epoch, systems, everything=everything, elements=with_elements))
+            except (ValueError, OverflowError) as exc:
+                return self.send_json({"error": str(exc)}, 400)
+        if path == "/api/missions":
+            return self.send_json({"missions": missions.available()})
+        if path == "/api/missions/trajectory":
+            query = parse_qs(urlparse(self.path).query)
+            mid = query.get("id", [""])[0]
+            if mid not in missions.MISSIONS:
+                return self.send_json({"error": "Unknown mission."}, 404)
+            if core.spice is None:
+                return self.send_json({"error": "Trajectories need the SPICE runtime (spiceypy)."}, 503)
+            return self.send_json(missions.trajectory(mid))
+        if path == "/api/events/catalog":
+            return self._events_catalog_page(parse_qs(urlparse(self.path).query))
+        if path.startswith("/api/events/"):
+            return self._events(path, parse_qs(urlparse(self.path).query))
+        if path == "/api/milkyway/volume":
+            return self._milkyway(parse_qs(urlparse(self.path).query))
+        if path == "/api/studio/captures":
+            return self.send_json({"captures": self._list_captures(), "folder": str(CAPTURE_DIR)})
+        return super().do_GET()
+
+    def _events(self, path: str, query: dict):
+        if core.spice is None:
+            return self.send_json({"error": "Event finders need the SPICE runtime (spiceypy)."}, 503)
+        try:
+            start = events.parse_start(query.get("from", [""])[0])
+            if path == "/api/events/eclipses":
+                years = max(0.1, min(float(query.get("years", ["5"])[0]), 20.0))
+                site = None
+                if query.get("lat") and query.get("lon"):
+                    site = {"lat": float(query["lat"][0]), "lon": float(query["lon"][0]),
+                            "altKm": float(query.get("alt", ["0"])[0]) / 1000.0}
+                return self.send_json(events.eclipses(start, years, site))
+            if path == "/api/events/galilean":
+                return self.send_json(events.galilean_events(start, int(query.get("days", ["3"])[0])))
+        except (ValueError, OverflowError) as exc:
+            return self.send_json({"error": str(exc)}, 400)
+        except core.spice.utils.exceptions.SpiceyError as exc:
+            return self.send_json({"error": "Outside ephemeris coverage: " + str(exc).splitlines()[0][:160]}, 400)
+        return self.send_json({"error": "Unknown event finder."}, 404)
+
+    def _events_catalog_page(self, query: dict):
+        if core.spice is None:
+            return self.send_json({"error": "Event finders need the SPICE runtime (spiceypy)."}, 503)
+        cat = _events_catalog()
+        if cat is None:
+            return self.send_json({"building": True, "year": _events_state["year"], "error": _events_state["error"],
+                                   "from": 1850, "to": 2150})
+        try:
+            y0 = int(query.get("fromYear", ["1850"])[0])
+            y1 = int(query.get("toYear", ["2150"])[0])
+            limit = max(1, min(int(query.get("limit", ["200"])[0]), 1000))
+            offset = max(0, int(query.get("offset", ["0"])[0]))
+        except ValueError:
+            return self.send_json({"error": "Bad range."}, 400)
+        types = {t for t in query.get("types", [""])[0].split(",") if t}
+        kinds = {k for k in query.get("kinds", [""])[0].split(",") if k}
+        rows = [e for e in cat["events"]
+                if y0 <= int(e["maximum"][:4]) <= y1
+                and (not types or e["type"] in types)
+                and (not kinds or e.get("kind") in kinds)]
+        page = [dict(e) for e in rows[offset:offset + limit]]
+        if query.get("lat") and query.get("lon"):
+            site = {"lat": float(query["lat"][0]), "lon": float(query["lon"][0]),
+                    "altKm": float(query.get("alt", ["0"])[0]) / 1000.0}
+            for e in page:
+                try:
+                    e["local"] = events.local_circumstances(e, site)
+                except core.spice.utils.exceptions.SpiceyError:
+                    e["local"] = None
+        return self.send_json({"total": len(rows), "offset": offset, "events": page, "counts": cat["counts"],
+                               "from": cat["from"], "to": cat["to"], "model": cat["model"]})
+
+    def _milkyway(self, query: dict):
+        level = query.get("level", ["low"])[0]
+        try:
+            file = galaxy.level_path(level, CACHE_DIR)
+        except ValueError as exc:
+            return self.send_json({"error": str(exc)}, 400)
+        except (FileNotFoundError, ImportError) as exc:
+            return self.send_json({"error": str(exc)}, 404)
+        nx, ny, nz = galaxy.dims(level)
+        size = file.stat().st_size
+        self.send_response(200)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Length", str(size))
+        self.send_header("X-Volume-Dims", f"{nx},{ny},{nz}")
+        self.send_header("Access-Control-Expose-Headers", "X-Volume-Dims")
+        self.send_header("Cache-Control", "max-age=86400")
+        self.end_headers()
+        with file.open("rb") as fh:
+            shutil.copyfileobj(fh, self.wfile, 4 * 1024 * 1024)
+        return None
+
+    # ── POST ──────────────────────────────────────────────────────────────
+    def do_POST(self):
+        path = urlparse(self.path).path
+        if not _is_loopback(self.client_address[0]):
+            return self.send_json({"error": "Studio write APIs are local-only."}, 403)
+        if path == "/api/studio/prefs":
+            body = self._read_body_json()
+            if not isinstance(body, dict):
+                return self.send_json({"error": "Preferences must be a JSON object."}, 400)
+            _write_json_atomic(PREFS_FILE, body)
+            return self.send_json({"ok": True})
+        if path == "/api/studio/bookmarks":
+            body = self._read_body_json()
+            if not isinstance(body, list) or len(body) > 200:
+                return self.send_json({"error": "Bookmarks must be a JSON list (max 200)."}, 400)
+            _write_json_atomic(BOOKMARKS_FILE, body)
+            return self.send_json({"ok": True, "count": len(body)})
+        if path == "/api/studio/filecheck":
+            body = self._read_body_json()
+            return self.send_json(_filecheck_start(bool(isinstance(body, dict) and body.get("deep"))))
+        if path == "/api/studio/updates":
+            body = self._read_body_json()
+            if not isinstance(body, dict):
+                return self.send_json({"error": "Expected a JSON object."}, 400)
+            action = str(body.get("action") or "")
+            if action == "settings":
+                settings = _read_json(UPDATES_SETTINGS, {})
+                settings["auto"] = bool(body.get("auto"))
+                _write_json_atomic(UPDATES_SETTINGS, settings)
+                return self.send_json({"ok": True, "settings": settings})
+            known = set(_updates_status()["sources"])
+            sources = [x for x in (body.get("sources") or []) if isinstance(x, str) and x in known]
+            return self.send_json(_updates_start(action, sources, run=body.get("run")))
+        if path == "/api/studio/capture":
+            return self._save_capture()
+        if path == "/api/studio/shutdown":
+            # Safe exit: the page has already saved everything; answer, then stop serving. A JSON body is
+            # required and a foreign Origin refused, so another web page cannot stop the app (browsers
+            # must preflight a JSON POST, and this server grants no cross-origin access).
+            origin = self.headers.get("Origin")
+            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if ctype != "application/json" or (origin and urlparse(origin).netloc != self.headers.get("Host")):
+                return self.send_json({"error": "Shutdown is only accepted from the app itself."}, 403)
+            body = self._read_body_json()
+            if not isinstance(body, dict) or body.get("confirm") is not True:
+                return self.send_json({"error": "Send {\"confirm\": true}."}, 400)
+            self.send_json({"ok": True})
+            print("\nSafe exit requested from the app: settings saved, stopping.", flush=True)
+            threading.Thread(target=self.server.shutdown, name="safe-exit", daemon=True).start()
+            return None
+        if path == "/api/studio/open-captures":
+            CAPTURE_DIR.mkdir(parents=True, exist_ok=True)
+            _reveal_folder(CAPTURE_DIR)
+            return self.send_json({"ok": True, "folder": str(CAPTURE_DIR)})
+        return self.send_json({"error": "Not found."}, 404)
+
+    # ── media ─────────────────────────────────────────────────────────────
+    def _serve_media(self, head_only: bool = False):
+        """Stream a file from MEDIA_ROOT with single-range support (video seeking needs 206)."""
+        target = _media_path(unquote(urlparse(self.path).path)[len("/media/"):])
+        ctype = MEDIA_TYPES.get(target.suffix.lower()) if target is not None else None
+        if target is None or ctype is None or not target.is_file():
+            return self.send_json({"error": "Not found."}, 404)
+        st = target.stat()
+        start, end, status = 0, st.st_size - 1, 200
+        header = self.headers.get("Range")
+        if header:
+            span = _parse_range(header, st.st_size)
+            if span is None:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{st.st_size}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return None
+            (start, end), status = span, 206
+        length = max(0, end - start + 1)
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(length))
+        if status == 206:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{st.st_size}")
+        self.send_header("Last-Modified", self.date_time_string(int(st.st_mtime)))
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        if head_only or length == 0:
+            return None
+        try:
+            with target.open("rb") as fh:
+                fh.seek(start)
+                remaining = length
+                while remaining > 0:
+                    chunk = fh.read(min(1 << 20, remaining))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass  # players abort range requests whenever they seek
+        return None
+
+    def _media_list(self, query: dict):
+        sub = query.get("dir", [""])[0].strip("/")
+        base = _media_path(sub)
+        if base is None:
+            return self.send_json({"error": "Bad folder."}, 400)
+        files = []
+        if base.is_dir():
+            for p in sorted(base.rglob("*")):
+                if len(files) >= MEDIA_LIST_LIMIT:
+                    break
+                rel = p.relative_to(base)
+                if p.is_file() and p.suffix.lower() in MEDIA_TYPES and not any(part.startswith(".") for part in rel.parts):
+                    files.append({"path": rel.as_posix(), "bytes": p.stat().st_size})
+        return self.send_json({"root": str(MEDIA_ROOT), "dir": sub, "exists": base.is_dir(), "files": files})
+
+    # ── helpers ───────────────────────────────────────────────────────────
+    def _read_body(self, limit: int) -> bytes:
+        length = int(self.headers.get("Content-Length") or 0)
+        if length <= 0 or length > limit:
+            raise ValueError("Request body is empty or too large.")
+        return self.rfile.read(length)
+
+    def _read_body_json(self):
+        try:
+            return json.loads(self._read_body(MAX_JSON_BODY).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return None
+
+    def _save_capture(self):
+        try:
+            body = json.loads(self._read_body(MAX_CAPTURE_BODY).decode("utf-8"))
+            data_url = body.get("image", "")
+            match = re.match(r"^data:image/(png|jpeg);base64,(.+)$", data_url, re.DOTALL)
+            if not match:
+                raise ValueError("Expected a PNG or JPEG data URL.")
+            ext = "jpg" if match.group(1) == "jpeg" else "png"
+            raw = base64.b64decode(match.group(2), validate=True)
+        except (ValueError, UnicodeDecodeError, AttributeError) as exc:
+            return self.send_json({"error": str(exc)}, 400)
+        label = re.sub(r"[^A-Za-z0-9_-]+", "-", str(body.get("label") or "view")).strip("-")[:40] or "view"
+        stamp = datetime.now().astimezone().strftime("%Y%m%d-%H%M%S")
+        CAPTURE_DIR.mkdir(parents=True, exist_ok=True)
+        target = CAPTURE_DIR / f"antariksha-{label}-{stamp}.{ext}"
+        n = 1
+        while target.exists():
+            target = CAPTURE_DIR / f"antariksha-{label}-{stamp}-{n}.{ext}"
+            n += 1
+        target.write_bytes(raw)
+        return self.send_json({"ok": True, "file": target.name, "folder": str(CAPTURE_DIR), "bytes": len(raw)})
+
+    @staticmethod
+    def _list_captures():
+        if not CAPTURE_DIR.is_dir():
+            return []
+        files = sorted(CAPTURE_DIR.glob("antariksha-*.*"), key=lambda p: p.stat().st_mtime, reverse=True)
+        return [{"file": p.name, "bytes": p.stat().st_size} for p in files[:50]]
+
+    @staticmethod
+    def _studio_info():
+        return {
+            "edition": STUDIO_EDITION,
+            "version": STUDIO_VERSION,
+            "build": BUILD_ID,
+            "root": str(STUDIO_ROOT),
+            "engine": "Antariksha v1.2 atlas core",
+            "python": sys.version.split()[0],
+            "uptimeSeconds": round(time.time() - STARTED_AT, 1),
+            "paths": {
+                "data": str(core.DATA_ROOT),
+                "vendor": str(core.VENDOR_ROOT),
+                "user": str(USER_ROOT),
+                "media": str(MEDIA_ROOT),
+            },
+            "capabilities": {
+                "openSpaceData": core.OPENSPACE_ROOT.is_dir(),
+                "de430": all(k.is_file() for k in core.SPICE_KERNELS),
+                "spice": core.spice is not None,
+                "sgp4": core.Satrec is not None,
+                "v2Cards": (core.V2_CARDS_DIR / "cards.json").is_file(),
+                "skyCatalog": (core.V2_CARDS_DIR / "sky_catalog.json").is_file(),
+                "moonSystems": moons.available_systems(),
+                "milkyWayVolume": galaxy.available(),
+                "eventFinders": core.spice is not None,
+                "almanac": _events_state["catalog"] is not None or EVENTS_CACHE.is_file(),
+                "missions": len(missions.available()),
+                "missionModels": len(missions.model_inventory()),
+                "mediaFolder": MEDIA_ROOT.is_dir(),
+            },
+        }
+
+
+def _reveal_folder(folder: Path) -> None:
+    try:
+        if sys.platform == "win32":
+            os.startfile(str(folder))
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", str(folder)])
+        else:
+            subprocess.Popen(["xdg-open", str(folder)])
+    except OSError:
+        pass
+
+
+def _port_free(host: str, port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            sock.bind((host, port))
+            return True
+        except OSError:
+            return False
+
+
+def _port_listening(host: str, port: int) -> bool:
+    """True when something already accepts connections on the port. A bind test alone is not
+    enough on Windows, where SO_REUSEADDR lets a second server bind a port that another is
+    listening on (both then answer at random)."""
+    try:
+        with socket.create_connection((host, port), timeout=0.5):
+            return True
+    except OSError:
+        return False
+
+
+def _running_studio(host: str, port: int) -> dict | None:
+    """The /api/studio/info of an Antariksha Studio already serving on the port, if any."""
+    try:
+        with urllib.request.urlopen(f"http://{host}:{port}/api/studio/info", timeout=2) as reply:
+            info = json.loads(reply.read().decode("utf-8"))
+    except (OSError, ValueError):
+        return None
+    return info if isinstance(info, dict) and info.get("edition") == STUDIO_EDITION else None
+
+
+def _find_app_browser() -> str | None:
+    """Chromium-family browser that supports --app (frameless desktop window)."""
+    candidates = []
+    if sys.platform == "win32":
+        for env in ("PROGRAMFILES(X86)", "PROGRAMFILES", "LOCALAPPDATA"):
+            base = os.environ.get(env)
+            if not base:
+                continue
+            candidates += [
+                Path(base) / "Microsoft/Edge/Application/msedge.exe",
+                Path(base) / "Google/Chrome/Application/chrome.exe",
+                Path(base) / "BraveSoftware/Brave-Browser/Application/brave.exe",
+            ]
+    elif sys.platform == "darwin":
+        candidates += [
+            Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+            Path("/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"),
+        ]
+    for c in candidates:
+        if c.is_file():
+            return str(c)
+    for name in ("chromium", "chromium-browser", "google-chrome", "microsoft-edge"):
+        found = shutil.which(name)
+        if found:
+            return found
+    return None
+
+
+def _open_window(url: str, prefer_app: bool) -> None:
+    exe = _find_app_browser() if prefer_app else None
+    if exe:
+        profile = USER_ROOT / "app-window-profile"
+        profile.mkdir(parents=True, exist_ok=True)
+        subprocess.Popen(
+            [
+                exe,
+                f"--app={url}",
+                f"--user-data-dir={profile}",
+                "--window-size=1600,960",
+                "--no-first-run",
+                "--no-default-browser-check",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    else:
+        webbrowser.open(url)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Antariksha Studio desktop server")
+    parser.add_argument("--host", default=os.getenv("ATLAS_HOST", "127.0.0.1"))
+    parser.add_argument("--port", type=int, default=int(os.getenv("ATLAS_PORT", "8020")))
+    parser.add_argument("--no-window", action="store_true", help="do not open any window")
+    parser.add_argument("--browser", action="store_true", help="open a normal browser tab instead of an app window")
+    args = parser.parse_args(argv)
+
+    url_host = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
+    port = args.port
+    if _port_listening(url_host, port):
+        running = _running_studio(url_host, port)
+        if running and running.get("build") == BUILD_ID and running.get("root") == str(STUDIO_ROOT):
+            # Single instance: this copy is already running with the same code, so just show it.
+            url = f"http://{url_host}:{port}/"
+            print(f"{STUDIO_EDITION} is already running at {url}" + ("" if args.no_window else " - opening a window."))
+            if not args.no_window:
+                _open_window(url, not args.browser)
+            return
+        if running:
+            print(f"Note: an older or different {STUDIO_EDITION} is still running on port {port}.")
+            print("      Close its console window to stop it; this one starts on the next free port.")
+    while (_port_listening(url_host, port) or not _port_free(args.host, port)) and port < args.port + 20:
+        port += 1
+    url = f"http://{url_host}:{port}/"
+
+    # A longer accept backlog than socketserver's 5: the APOD gallery grid and the app ask for
+    # dozens of small files at once, and on Windows a full backlog refuses the connection.
+    ThreadingHTTPServer.request_queue_size = 128
+    server = ThreadingHTTPServer((args.host, port), StudioHandler)
+    print(f"{STUDIO_EDITION} {STUDIO_VERSION}")
+    print(f"  UI      {url}")
+    print(f"  data    {core.DATA_ROOT}")
+    print(f"  vendor  {core.VENDOR_ROOT}")
+    print(f"  user    {USER_ROOT}")
+    print(f"  media   {MEDIA_ROOT}")
+    print(f"  engine  SPICE={'yes' if core.spice else 'no'}  SGP4={'yes' if core.Satrec else 'no'}")
+    print("  Ctrl+C to stop.")
+    # Warm the SPICE kernels (DE430 + moon kernels) off the request path so the
+    # first view after launch is instant even on a cold disk.
+    def _prewarm() -> None:
+        try:
+            now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+            core.spice_positions_for(now[:16])
+            moons.moon_states(now, everything=True)
+            if galaxy.available():
+                galaxy.level_path("low", CACHE_DIR)
+                galaxy.level_path("medium", CACHE_DIR)
+            _events_catalog()
+        except (ValueError, OSError):
+            pass
+
+    threading.Thread(target=_prewarm, name="spice-prewarm", daemon=True).start()
+    threading.Thread(target=_updates_auto_loop, name="update-auto", daemon=True).start()
+    if not args.no_window:
+        threading.Timer(0.6, _open_window, args=(url, not args.browser)).start()
+    try:
+        server.serve_forever()
+        print("Antariksha Studio stopped (safe exit).")
+    except KeyboardInterrupt:
+        print("\nStopping Antariksha Studio.")
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

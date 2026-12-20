@@ -1,0 +1,600 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Antariksha Studio — Spatial Glass (claude edition, 2026-12-19)
+
+   The material layer. Loaded by ui/spatial.js after styles.css, studio.css and
+   ui/ux.css, so it only re-skins: no module markup changes, no layout changes.
+
+   Model   Three depth planes in front of the 3D sky:
+             z1  anchored HUD (top bar, edge orbs, edge windows)
+             z2  floating studio surfaces (sheets, palette, media, explorers)
+             z3  transient layers (menus, pops, dialogs, toasts)
+           Each plane up is lighter, blurrier behind, casts a longer shadow and
+           sits a little nearer in the pointer parallax (dark-mode depth).
+   Light   One key light follows the pointer (--sg-lx/--sg-ly, set per surface
+           by spatial.js). It draws a specular sheen on the face and a lit rim
+           on the edge facing it; the far edge falls to a hairline.
+   Colour  Every theme is a hue + chroma pair; all surfaces, borders and glows
+           are OKLCH derived from it, so the five themes stay one system.
+   Shape   Concentric radii: inner radius = outer radius − the padding between.
+   All motion collapses under Reduce motion (studio setting or the OS).
+   Full conventions: docs/DESIGN-SYSTEM.md.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@property --sg-lx { syntax: "<percentage>"; inherits: false; initial-value: 30%; }
+@property --sg-ly { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+/* inherits: true so the ::after rim sees the values set on its host */
+@property --sg-la { syntax: "<angle>"; inherits: true; initial-value: 135deg; }
+@property --sg-lit { syntax: "<number>"; inherits: true; initial-value: 0; }
+/* not inherited: writing them must not restyle a window's whole subtree */
+@property --sg-ox { syntax: "<number>"; inherits: false; initial-value: 0.5; }
+@property --sg-oy { syntax: "<number>"; inherits: false; initial-value: 1; }
+
+/* ── 1. Tokens ─────────────────────────────────────────────────────────── */
+:root {
+  /* theme seed (deep space violet) */
+  --sg-h: 288;
+  --sg-c: 0.11;
+  --sg-tint: calc(var(--sg-c) * 0.32);           /* chroma carried into glass */
+
+  /* glass faces by plane: lightness rises with elevation */
+  --sg-a: var(--glass-alpha, 0.62);
+  --sg-face-1: oklch(0.205 var(--sg-tint) var(--sg-h) / calc(var(--sg-a) * 0.92 + 0.04));
+  --sg-face-2: oklch(0.235 var(--sg-tint) var(--sg-h) / calc(var(--sg-a) * 0.9 + 0.08));
+  --sg-face-3: oklch(0.27 var(--sg-tint) var(--sg-h) / calc(var(--sg-a) * 0.75 + 0.22));
+  --sg-control: oklch(0.29 calc(var(--sg-tint) * 1.2) var(--sg-h) / 0.55);
+  --sg-control-hover: oklch(0.34 calc(var(--sg-tint) * 1.6) var(--sg-h) / 0.7);
+  --sg-well: oklch(0.14 var(--sg-tint) var(--sg-h) / 0.62);    /* inputs sit below the face */
+
+  /* accent ramp */
+  --sg-accent: oklch(0.82 var(--sg-c) var(--sg-h));
+  --sg-accent-strong: oklch(0.7 calc(var(--sg-c) * 1.45) var(--sg-h));
+  --sg-accent-ink: oklch(0.18 calc(var(--sg-c) * 0.6) var(--sg-h));
+  --sg-accent-soft: oklch(0.82 var(--sg-c) var(--sg-h) / 0.16);
+  --sg-accent-glow: oklch(0.78 calc(var(--sg-c) * 1.3) var(--sg-h) / 0.45);
+
+  /* light */
+  --sg-spec: oklch(1 0 0 / 0.075);                /* sheen on the face */
+  --sg-rim-hi: oklch(1 0 0 / 0.42);                /* edge facing the light */
+  --sg-rim-lo: oklch(1 0 0 / 0.06);                /* edge facing away */
+  --sg-inner-glow: inset 0 1px 0 oklch(1 0 0 / 0.1), inset 0 0 0 1px oklch(1 0 0 / 0.025);
+
+  /* alpha borders (tints of ink, so they work on any face) */
+  --sg-hairline: color-mix(in oklab, var(--ink, #fff) 10%, transparent);
+  --sg-border: color-mix(in oklab, var(--ink, #fff) 16%, transparent);
+
+  /* shadows: umbra + penumbra, longer per plane */
+  --sg-shadow-1: 0 1px 1px oklch(0 0 0 / 0.25), 0 10px 24px -10px oklch(0.05 0.02 var(--sg-h) / 0.7);
+  --sg-shadow-2: 0 2px 4px oklch(0 0 0 / 0.25), 0 22px 48px -18px oklch(0.04 0.03 var(--sg-h) / 0.8);
+  --sg-shadow-3: 0 3px 8px oklch(0 0 0 / 0.3), 0 36px 80px -24px oklch(0.03 0.03 var(--sg-h) / 0.88);
+
+  /* backdrop */
+  --sg-blur-1: blur(20px) saturate(1.5) brightness(0.92);
+  --sg-blur-2: blur(28px) saturate(1.6) brightness(0.9);
+  --sg-blur-3: blur(34px) saturate(1.7) brightness(0.88);
+
+  /* concentric radii: --sg-r is the outer radius of a surface, --sg-pad its inset */
+  --sg-r-1: 22px;
+  --sg-r-2: 26px;
+  --sg-r-3: 18px;
+  --sg-pad: 12px;
+
+  /* motion */
+  --sg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sg-ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --sg-spring: var(--ux-spring, cubic-bezier(0.34, 1.45, 0.64, 1));
+
+}
+/* The older tokens point at the spatial ones, so v1.2 rules follow along. Declared on
+   html[data-studio-theme] too, because studio.css themes set them at that specificity. */
+:root, html[data-studio-theme] {
+  --studio-accent: var(--sg-accent);
+  --studio-radius: var(--sg-r-2);
+  --ux-accent: var(--sg-accent);
+  --ux-elev-2: var(--sg-face-2);
+  --ux-elev-3: var(--sg-face-3);
+  --ux-shadow-2: var(--sg-shadow-2);
+  --ux-shadow-3: var(--sg-shadow-3);
+  --ux-hairline: var(--sg-hairline);
+  --ux-border: var(--sg-border);
+  --surface-control: var(--sg-control);
+  --surface-hover: var(--sg-control-hover);
+  --surface-input: var(--sg-well);
+  --line: var(--sg-hairline);
+  --line-strong: color-mix(in oklch, var(--sg-accent) 48%, transparent);
+}
+
+/* Theme seeds: one hue and one chroma each. Ink colours stay the theme's own. */
+html[data-studio-theme="saffron"] { --sg-h: 62; --sg-c: 0.13; }
+html[data-studio-theme="aurora"] { --sg-h: 172; --sg-c: 0.11; }
+html[data-studio-theme="graphite"] { --sg-h: 262; --sg-c: 0.012; --sg-accent: oklch(0.93 0.008 262); }
+html[data-studio-theme="nightvision"] { --sg-h: 25; --sg-c: 0.14; }
+
+/* Daylight: light glass. The face gets lighter as it rises, shadows multiply. */
+body[data-theme="day"] {
+  --sg-face-1: oklch(0.975 calc(var(--sg-tint) * 0.4) var(--sg-h) / 0.7);
+  --sg-face-2: oklch(0.985 calc(var(--sg-tint) * 0.3) var(--sg-h) / 0.78);
+  --sg-face-3: oklch(0.995 calc(var(--sg-tint) * 0.2) var(--sg-h) / 0.9);
+  --sg-control: oklch(0.93 calc(var(--sg-tint) * 0.8) var(--sg-h) / 0.7);
+  --sg-control-hover: oklch(0.9 calc(var(--sg-tint) * 1.4) var(--sg-h) / 0.85);
+  --sg-well: oklch(0.96 calc(var(--sg-tint) * 0.5) var(--sg-h) / 0.85);
+  --sg-accent: oklch(0.5 calc(var(--sg-c) * 1.5) var(--sg-h));
+  --sg-accent-strong: oklch(0.44 calc(var(--sg-c) * 1.6) var(--sg-h));
+  --sg-accent-ink: oklch(0.99 0 0);
+  --sg-spec: oklch(1 0 0 / 0.5);
+  --sg-rim-hi: oklch(1 0 0 / 0.95);
+  --sg-rim-lo: oklch(0.4 0.02 var(--sg-h) / 0.12);
+  --sg-inner-glow: inset 0 1px 0 oklch(1 0 0 / 0.85);
+  --sg-shadow-1: 0 1px 2px oklch(0.35 0.04 var(--sg-h) / 0.14), 0 10px 22px -12px oklch(0.35 0.05 var(--sg-h) / 0.3);
+  --sg-shadow-2: 0 2px 4px oklch(0.35 0.04 var(--sg-h) / 0.12), 0 22px 44px -20px oklch(0.35 0.06 var(--sg-h) / 0.38);
+  --sg-shadow-3: 0 3px 6px oklch(0.35 0.04 var(--sg-h) / 0.14), 0 32px 70px -26px oklch(0.3 0.06 var(--sg-h) / 0.45);
+  --sg-blur-1: blur(20px) saturate(1.8) brightness(1.06);
+  --sg-blur-2: blur(28px) saturate(1.9) brightness(1.08);
+  --sg-blur-3: blur(34px) saturate(2) brightness(1.1);
+  /* ink changes on <body> in Daylight, so everything built from it is re-derived here */
+  --sg-hairline: color-mix(in oklab, var(--ink) 13%, transparent);
+  --sg-border: color-mix(in oklab, var(--ink) 22%, transparent);
+  --ux-hairline: var(--sg-hairline);
+  --ux-border: var(--sg-border);
+  --ux-accent: var(--sg-accent);
+  --studio-accent: var(--sg-accent);
+  --ux-elev-2: var(--sg-face-2);
+  --ux-elev-3: var(--sg-face-3);
+  --line: var(--sg-hairline);
+  --line-strong: color-mix(in oklch, var(--sg-accent) 55%, transparent);
+  --surface-control: var(--sg-control);
+  --surface-hover: var(--sg-control-hover);
+  --surface-input: var(--sg-well);
+  --glass: var(--sg-face-1);
+  --glass-elevated: var(--sg-face-2);
+}
+
+/* ── 2. The material ───────────────────────────────────────────────────── */
+/* Plane 1: anchored HUD */
+.hud-top,
+.hud-window,
+.edge-orb,
+.top-pill,
+.glass-icon,
+.timeline,
+/* Plane 2: floating surfaces */
+.studio-surface:not(.studio-cosmos):not(.studio-cosmos-pop):not(.studio-model-pop):not(.studio-cosmos-sheet),
+.studio-sheet,
+.studio-palette,
+.studio-shortcuts,
+/* Plane 3: transient */
+.studio-menu,
+.studio-cosmos-pop,
+.studio-model-pop,
+.studio-exit-pop,
+.about-dialog,
+.data-library,
+.toast,
+.ux-transport-hud {
+  --sg-r: var(--sg-r-1);
+  isolation: isolate;
+  border: 1px solid var(--sg-hairline) !important;
+  border-radius: var(--sg-r);
+  background-color: var(--sg-face-1) !important;
+  /* key-light sheen: a soft lit spot where the pointer is, plus a faint top falloff */
+  background-image:
+    radial-gradient(120% 90% at var(--sg-lx) var(--sg-ly), var(--sg-spec), transparent 60%),
+    linear-gradient(180deg, oklch(1 0 0 / calc(0.04 + var(--sg-lit) * 0.03)), transparent 38%) !important;
+  box-shadow: var(--sg-shadow-1), var(--sg-inner-glow) !important;
+  -webkit-backdrop-filter: var(--sg-blur-1);
+  backdrop-filter: var(--sg-blur-1);
+}
+/* Plane 1 owns its transitions; floating and transient surfaces keep their modules' own. */
+.hud-top, .hud-window, .timeline {
+  transition-property: border-color, box-shadow, background-color, transform, opacity, filter, visibility;
+  transition-duration: 200ms, 260ms, 200ms, 320ms, 240ms, 320ms, 240ms;
+  transition-timing-function: var(--sg-ease);
+}
+
+/* The lit rim: a 1px gradient border, brightest on the edge facing the light. */
+.hud-top::after,
+.hud-window::after,
+.edge-orb::after,
+.top-pill::after,
+.glass-icon::after,
+.timeline::after,
+.studio-surface:not(.studio-cosmos)::after,
+.studio-sheet::after,
+.studio-palette::after,
+.studio-shortcuts::after,
+.studio-menu::after,
+.studio-exit-pop::after,
+.about-dialog::after,
+.data-library::after,
+.toast::after,
+.ux-transport-hud::after {
+  content: "";
+  position: absolute;
+  inset: 0;                 /* inside the box: many hosts clip overflow at the padding edge */
+  z-index: 3;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(var(--sg-la), var(--sg-rim-hi), var(--sg-rim-lo) 34%, var(--sg-rim-lo) 66%, color-mix(in oklab, var(--sg-rim-hi) 40%, transparent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: calc(0.55 + var(--sg-lit) * 0.45);
+  transition: opacity 300ms var(--sg-ease);
+}
+/* Edge windows scroll, and a pseudo-element would scroll with their content, so their
+   rim is drawn with inset shadows (painted with the box, not the content): the edge
+   facing the light gets the bright 1px line, offset by the light vector from spatial.js. */
+.hud-window::after { content: none; }
+.hud-window {
+  box-shadow:
+    inset calc(var(--sg-ox, 0.5) * 1px) calc(var(--sg-oy, 1) * 1px) 0 0 var(--sg-rim-hi),
+    var(--sg-shadow-1), var(--sg-inner-glow) !important;
+}
+
+/* Plane 2 */
+.studio-surface:not(.studio-cosmos):not(.studio-cosmos-pop):not(.studio-model-pop):not(.studio-cosmos-sheet),
+.studio-sheet,
+.studio-palette,
+.studio-shortcuts {
+  --sg-r: var(--sg-r-2);
+  background-color: var(--sg-face-2) !important;
+  box-shadow: var(--sg-shadow-2), var(--sg-inner-glow) !important;
+  -webkit-backdrop-filter: var(--sg-blur-2);
+  backdrop-filter: var(--sg-blur-2);
+}
+/* Plane 3 */
+.studio-menu,
+.studio-cosmos-pop,
+.studio-model-pop,
+.studio-exit-pop,
+.about-dialog,
+.data-library,
+.toast,
+.ux-transport-hud {
+  --sg-r: var(--sg-r-3);
+  background-color: var(--sg-face-3) !important;
+  box-shadow: var(--sg-shadow-3), var(--sg-inner-glow) !important;
+  -webkit-backdrop-filter: var(--sg-blur-3);
+  backdrop-filter: var(--sg-blur-3);
+}
+.studio-menu { --sg-pad: 6px; }
+
+/* the static surfaces need a containing block for the rim; positioned ones already are one */
+:where(.hud-top, .top-pill, .glass-icon, .timeline, .hud-window) { position: relative; }
+
+/* pills and orbs are fully round; their children follow */
+.edge-orb, .top-pill, .toast { --sg-r: 999px; }
+.glass-icon { --sg-r: 12px; }
+.hud-top, .hud-top.glass-pill-bar { --sg-r: var(--sg-r-1); margin: 8px 10px 0; }
+
+/* lit state: the surface under the pointer brightens its rim (spatial.js sets --sg-lit) */
+.sg-lit { --sg-lit: 1; }
+
+/* ── 3. Concentric radii inside surfaces ───────────────────────────────── */
+/* declared on the surfaces themselves so their own --sg-r / --sg-pad are used */
+:is(.hud-window, .studio-menu, .studio-surface, .studio-sheet, .studio-palette, .timeline) {
+  --sg-r-inner: max(6px, calc(var(--sg-r, var(--sg-r-1)) - var(--sg-pad)));
+}
+.hud-window { --sg-pad: clamp(10px, 1.4cqi, 15px); }
+.hud-window .glass-sub,
+.hud-window .hud-search,
+.hud-window .option-section,
+.hud-window .space-dock-row,
+.hud-window .world-card,
+.hud-window .universe-card,
+.hud-window .satellite-card,
+.hud-window .detail-hero,
+.hud-window .filter-dock { border-radius: var(--sg-r-inner); }
+.hud-window .segmented-control,
+.hud-window .segmented-mini,
+.hud-window select,
+.hud-window input[type="search"],
+.hud-window input[type="text"],
+.hud-window input[type="number"],
+.hud-window .btn-accent,
+.hud-window .btn-subtle { border-radius: max(6px, calc(var(--sg-r-inner) - 4px)); }
+.segmented-control, .segmented-mini { --sg-seg-pad: 3px; padding: var(--sg-seg-pad); }
+/* v1.2 bug: .segmented-control (later in styles.css) reset the 3-column grid, so the third choice wrapped */
+.segmented-control.segmented-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.segmented-control > .seg-btn, .segmented-mini > .space-option,
+.segmented-control > .ux-glide, .segmented-mini > .ux-glide { border-radius: max(4px, calc(var(--sg-r-inner) - 4px - var(--sg-seg-pad))); }
+.edge-orb .orb-sphere { border-radius: 999px; }
+.studio-menu button { border-radius: calc(var(--sg-r-3) - 6px); }
+
+/* inputs are wells: below the face, lit from above (inner shadow), no rim */
+.hud-window select,
+.hud-window input[type="search"],
+.hud-window input[type="text"],
+.hud-window input[type="number"],
+.hud-window input[type="date"],
+.hud-window input[type="time"],
+.studio-input,
+.studio-palette-input {
+  background-color: var(--sg-well) !important;
+  border-color: var(--sg-hairline) !important;
+  box-shadow: inset 0 1px 2px oklch(0 0 0 / 0.28), inset 0 0 0 1px transparent;
+  transition: border-color 160ms var(--sg-ease), box-shadow 200ms var(--sg-ease), background-color 200ms;
+}
+.hud-window select:hover { border-color: var(--sg-border) !important; }
+.hud-window select:focus-visible,
+.hud-window input:focus-visible,
+.studio-input:focus-visible {
+  outline: none;
+  border-color: color-mix(in oklch, var(--sg-accent) 70%, transparent) !important;
+  box-shadow: inset 0 1px 2px oklch(0 0 0 / 0.28), 0 0 0 3px var(--sg-accent-soft);
+}
+
+/* ── 4. Controls ───────────────────────────────────────────────────────── */
+/* Edge orbs: the sphere is a lit glass bead (light from the same key light) */
+.edge-orb .orb-sphere {
+  background:
+    radial-gradient(70% 70% at 32% 26%, oklch(1 0 0 / 0.38), transparent 60%),
+    radial-gradient(100% 100% at 50% 100%, var(--sg-accent-soft), transparent 70%),
+    oklch(0.36 calc(var(--sg-c) * 0.9) var(--sg-h) / 0.85) !important;
+  box-shadow: inset 0 -2px 4px oklch(0 0 0 / 0.35), inset 0 1px 1px oklch(1 0 0 / 0.4), 0 2px 6px oklch(0 0 0 / 0.35) !important;
+  color: oklch(0.97 0.02 var(--sg-h));
+  transition: transform 420ms var(--sg-spring), box-shadow 240ms var(--sg-ease);
+}
+body[data-theme="day"] .edge-orb .orb-sphere { background: radial-gradient(70% 70% at 32% 26%, #fff, transparent 60%), var(--sg-accent) !important; color: var(--sg-accent-ink); }
+.edge-orb:hover { border-color: var(--sg-border) !important; }
+/* anticipation: the bead dips before the window comes out of it */
+.edge-orb:active .orb-sphere { transform: scale(0.86); transition-duration: 90ms; }
+/* secondary action: the icon turns a little as the label lifts */
+.edge-orb:hover .orb-sphere .ui-icon { transform: rotate(-12deg) scale(1.06); }
+.edge-orb .orb-sphere .ui-icon { transition: transform 520ms var(--sg-spring); }
+.edge-orb .orb-label { transition: letter-spacing 300ms var(--sg-ease), color 200ms; }
+.edge-orb:hover .orb-label { letter-spacing: 0.02em; }
+/* an orb whose window is open is lit and pressed into the rail */
+.edge-orb[aria-expanded="true"] {
+  border-color: color-mix(in oklch, var(--sg-accent) 46%, transparent) !important;
+  box-shadow: var(--sg-shadow-1), var(--sg-inner-glow), 0 0 22px -6px var(--sg-accent-glow) !important;
+}
+.edge-orb[aria-expanded="true"] .orb-sphere { background: radial-gradient(70% 70% at 32% 26%, oklch(1 0 0 / 0.5), transparent 60%), var(--sg-accent-strong) !important; }
+.orb-badge { background: var(--sg-accent-strong) !important; color: var(--sg-accent-ink) !important; box-shadow: 0 0 0 2px var(--sg-face-1), 0 2px 6px oklch(0 0 0 / 0.4) !important; }
+
+/* Press feedback within 100 ms on every HUD control (Doherty) */
+.top-pill, .glass-icon, .seg-btn, .space-option, .tool-button, .btn-accent, .btn-subtle, .rail-all, .orb-minimize, .date-step, .now-button, .recalculate, .search-filter, .v2-scope-pill, .mode-tab {
+  transition: transform 320ms var(--sg-spring), background-color 180ms var(--sg-ease), border-color 180ms var(--sg-ease), color 180ms var(--sg-ease), box-shadow 220ms var(--sg-ease), translate 520ms var(--sg-spring);
+}
+:is(.top-pill, .glass-icon, .seg-btn, .space-option, .tool-button, .btn-accent, .btn-subtle, .rail-all, .orb-minimize, .date-step, .now-button, .recalculate, .search-filter, .v2-scope-pill, .mode-tab):active:not(:disabled) {
+  transform: scale(0.95);
+  transition-duration: 70ms;
+}
+/* Fitts: small chrome buttons get a bigger invisible target */
+.orb-minimize, .date-step, .dialog-close, .glass-icon, .close-panel, #closeFilters, .now-button, .search-filter { position: relative; }
+.orb-minimize::before, .dialog-close::before, .close-panel::before, #closeFilters::before { content: ""; position: absolute; inset: -7px; }
+.date-step::after, .now-button::after, .search-filter::after { content: ""; position: absolute; inset: -5px; }
+#closeFilters { min-inline-size: 28px; min-block-size: 28px; border-radius: 8px; }
+
+/* the magnetic kit sets a translate-only transition; keep the orb's own ones too */
+.edge-orb.ux-magnetic { transition: transform 200ms var(--sg-ease), border-color 200ms, box-shadow 200ms, background 200ms, translate 520ms var(--sg-spring); }
+.edge-orb.ux-magnetic.is-near { transition-duration: 200ms, 200ms, 200ms, 200ms, 90ms; }
+
+/* Window minimize: a small lit bead, same family as the orbs it folds into */
+.orb-minimize {
+  border: 1px solid var(--sg-border) !important;
+  background: radial-gradient(70% 70% at 35% 28%, oklch(1 0 0 / 0.22), transparent 60%), var(--sg-control) !important;
+  color: var(--sg-accent) !important;
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.14), 0 1px 3px oklch(0 0 0 / 0.3);
+}
+.orb-minimize:hover { background: radial-gradient(70% 70% at 35% 28%, oklch(1 0 0 / 0.3), transparent 60%), var(--sg-control-hover) !important; border-color: color-mix(in oklch, var(--sg-accent) 55%, transparent) !important; }
+
+/* Accent buttons: lit glass with the accent inside */
+.btn-accent {
+  border: 1px solid color-mix(in oklch, var(--sg-accent) 50%, transparent) !important;
+  background: linear-gradient(180deg, oklch(1 0 0 / 0.14), transparent 60%), color-mix(in oklch, var(--sg-accent-strong) 70%, transparent) !important;
+  color: oklch(0.99 0.01 var(--sg-h)) !important;
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.3), 0 6px 16px -8px var(--sg-accent-glow) !important;
+}
+.btn-accent:hover { background: linear-gradient(180deg, oklch(1 0 0 / 0.2), transparent 60%), var(--sg-accent-strong) !important; }
+
+/* Toggle squash for the v1.2 checkbox rows: the native box becomes a switch */
+.layer-option { position: relative; }
+.layer-option input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  inline-size: 30px;
+  block-size: 18px;
+  margin: 0;
+  border: 1px solid var(--sg-border);
+  border-radius: 999px;
+  background: var(--sg-well);
+  box-shadow: inset 0 1px 2px oklch(0 0 0 / 0.35);
+  cursor: pointer;
+  position: relative;
+  transition: background-color 260ms var(--sg-ease) 60ms, border-color 200ms var(--sg-ease) 60ms;
+}
+.layer-option input[type="checkbox"]::before { content: none; }   /* v1.2 drew its own knob here */
+.layer-option input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 999px;
+  background: radial-gradient(70% 70% at 35% 30%, #fff, oklch(0.88 0.01 var(--sg-h)));
+  box-shadow: 0 1px 3px oklch(0 0 0 / 0.45);
+  transition: transform 420ms var(--sg-spring), inline-size 200ms var(--sg-ease);
+}
+.layer-option input[type="checkbox"]:checked { background: var(--sg-accent-strong); border-color: color-mix(in oklch, var(--sg-accent) 60%, transparent); }
+.layer-option input[type="checkbox"]:checked::after { transform: translateX(12px); }
+.layer-option input[type="checkbox"]:active::after { inline-size: 16px; }                      /* squash */
+.layer-option input[type="checkbox"]:checked:active::after { transform: translateX(8px); }
+.layer-option input[type="checkbox"]:dir(rtl):checked::after { transform: translateX(-12px); }
+.layer-option input[type="checkbox"]:dir(rtl):checked:active::after { transform: translateX(-8px); }
+.layer-option input[type="checkbox"]:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 2px; }
+
+/* Range sliders: a glass thumb on a well track, filled to the value (spatial.js sets --sg-fill) */
+.hud-window input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  block-size: 18px;
+  background: transparent;
+}
+.hud-window input[type="range"]::-webkit-slider-runnable-track {
+  block-size: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--sg-accent-strong) var(--sg-fill, 50%), var(--sg-well) 0);
+  box-shadow: inset 0 1px 2px oklch(0 0 0 / 0.35);
+}
+.hud-window input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  inline-size: 16px;
+  block-size: 16px;
+  margin-block-start: -6px;
+  border-radius: 50%;
+  background: radial-gradient(70% 70% at 35% 30%, #fff, oklch(0.86 0.02 var(--sg-h)));
+  box-shadow: 0 1px 4px oklch(0 0 0 / 0.5), 0 0 0 4px transparent;
+  transition: box-shadow 200ms var(--sg-ease), transform 320ms var(--sg-spring);
+}
+.hud-window input[type="range"]:hover::-webkit-slider-thumb { box-shadow: 0 1px 4px oklch(0 0 0 / 0.5), 0 0 0 5px var(--sg-accent-soft); }
+.hud-window input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.18); }
+.hud-window input[type="range"]::-moz-range-track { block-size: 4px; border-radius: 999px; background: var(--sg-well); }
+.hud-window input[type="range"]::-moz-range-progress { block-size: 4px; border-radius: 999px; background: var(--sg-accent-strong); }
+.hud-window input[type="range"]::-moz-range-thumb { inline-size: 16px; block-size: 16px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px oklch(0 0 0 / 0.5); }
+
+/* Gliding pills inside the v1.2 segmented controls */
+.segmented-control.ux-glide-host > .ux-glide,
+.segmented-mini.ux-glide-host > .ux-glide,
+  background: linear-gradient(180deg, oklch(1 0 0 / 0.16), transparent 70%), color-mix(in oklch, var(--sg-accent-strong) 42%, var(--sg-control));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.22), inset 0 0 0 1px color-mix(in oklch, var(--sg-accent) 38%, transparent), 0 2px 8px -2px oklch(0 0 0 / 0.5);
+}
+.segmented-control.ux-glides > .is-active,
+.segmented-mini.ux-glides > .is-active { color: oklch(0.99 0.01 var(--sg-h)) !important; }
+
+/* the Explore field is the well; its input stays clear inside it */
+.hud-search input[type="search"] { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+
+body[data-theme="day"] :is(.segmented-control, .segmented-mini).ux-glide-host > .ux-glide { background: var(--sg-accent-strong); box-shadow: 0 1px 4px oklch(0.3 0.05 var(--sg-h) / 0.3); }
+body[data-theme="day"] .btn-accent { background: var(--sg-accent-strong) !important; }
+
+/* Search expand: the Explore search field grows and lifts when used */
+.hud-search {
+  transition: box-shadow 260ms var(--sg-ease), background-color 200ms, transform 320ms var(--sg-spring);
+  background-color: var(--sg-well) !important;
+}
+.hud-search:focus-within {
+  box-shadow: inset 0 1px 2px oklch(0 0 0 / 0.3), 0 0 0 3px var(--sg-accent-soft), 0 10px 26px -12px var(--sg-accent-glow);
+  transform: scale(1.015);
+}
+.hud-search input { transition: padding 260ms var(--sg-ease); }
+.hud-search kbd { transition: opacity 160ms, translate 260ms var(--sg-ease); }
+.hud-search:focus-within kbd { opacity: 0; translate: 6px 0; }
+.hud-search .search-mark .ui-icon { transition: transform 420ms var(--sg-spring), color 200ms; }
+.hud-search:focus-within .search-mark .ui-icon { transform: scale(1.12) rotate(-8deg); color: var(--sg-accent); }
+
+/* Skeletons where v1.2 lists start empty while the catalog loads */
+.object-list:empty,
+#dataLibraryGroups:empty,
+.layer-options#layerOptions:empty {
+  min-block-size: 96px;
+  border-radius: var(--sg-r-inner);
+  background: linear-gradient(100deg, var(--sg-hairline) 30%, color-mix(in oklab, var(--ink) 15%, transparent) 50%, var(--sg-hairline) 70%) 0 0 / 300% 100%;
+  -webkit-mask: repeating-linear-gradient(#000 0 30px, transparent 30px 38px);
+  mask: repeating-linear-gradient(#000 0 30px, transparent 30px 38px);
+  animation: ux-shimmer 1.3s linear infinite;
+}
+
+/* Masked scroll edges for the v1.2 scrollers */
+@supports (animation-timeline: scroll()) {
+  .layer-panel-scroll, .object-list, .object-rail-body, .data-library-groups, #filters {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ux-fade-a), #000 calc(100% - var(--ux-fade-b)), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ux-fade-a), #000 calc(100% - var(--ux-fade-b)), transparent 100%);
+    animation: ux-fade-edges linear both;
+    animation-timeline: scroll(self);
+  }
+  .v2-scope-bar {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--ux-fade-a), #000 calc(100% - var(--ux-fade-b)), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--ux-fade-a), #000 calc(100% - var(--ux-fade-b)), transparent 100%);
+    animation: ux-fade-edges linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+/* ── 5. Depth: parallax planes and staged focus ────────────────────────── */
+/* Parallax: spatial.js moves the HUD planes a few px with the pointer (the HUD floats
+   ~4 px in front of the sky, the palette ~7 px), using `translate` on those elements only. */
+.hud-shell > .hud-top, .hud-shell > .edge-rail, .hud-shell > .hud-body, .scene-stars { transition: translate 900ms var(--sg-ease); }
+
+/* Stage the focus: the window you are working in comes forward, the others recede */
+.hud-body:has(.hud-window:not(.is-collapsed):hover) .hud-window:not(.is-collapsed):not(:hover):not(:focus-within),
+.hud-body:has(.hud-window:not(.is-collapsed):focus-within) .hud-window:not(.is-collapsed):not(:focus-within):not(:hover) {
+  opacity: 0.8;
+  filter: saturate(0.85) brightness(0.92);
+  transform: scale(0.992);
+}
+.hud-window:not(.is-collapsed):is(:hover, :focus-within) {
+  background-color: var(--sg-face-2) !important;
+  box-shadow:
+    inset calc(var(--sg-ox, 0.5) * 1px) calc(var(--sg-oy, 1) * 1px) 0 0 var(--sg-rim-hi),
+    var(--sg-shadow-2), var(--sg-inner-glow) !important;
+}
+
+/* Expand-from-orb: spatial.js animates the morph; the window keeps rendering while it closes */
+.hud-window.is-collapsed.sg-closing { display: flex !important; pointer-events: none; }
+.hud-window.sg-morph > * { animation: sg-content-in 360ms var(--sg-ease) both; animation-delay: calc(var(--sg-i, 0) * 24ms + 90ms); }
+@keyframes sg-content-in { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } }
+
+/* Dialogs: rise from the trigger and dim the sky behind (staged focus) */
+.about-dialog::backdrop, .data-library::backdrop {
+  background: oklch(0.08 0.03 var(--sg-h) / 0.42) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(0.8);
+  backdrop-filter: blur(6px) saturate(0.8);
+}
+.about-dialog[open], .data-library[open] { animation: sg-dialog-in 420ms var(--sg-spring); }
+/* independent translate/scale, so the dialogs' own transform (centering) is kept */
+@keyframes sg-dialog-in { from { opacity: 0; translate: 0 14px; scale: 0.965; filter: blur(4px); } }
+
+/* Toasts arrive on an arc and leave quickly (slow in, quick out) */
+.toast { color: var(--ink) !important; transition: opacity 200ms var(--ux-ease-in, ease-in), transform 420ms var(--sg-spring), visibility 200ms; }
+
+/* ── 6. Brand and type ────────────────────────────────────────────────── */
+.brand-emblem img { filter: drop-shadow(0 4px 10px var(--sg-accent-glow)); }
+.window-title { color: var(--sg-accent) !important; }
+.window-title > i { background: var(--sg-accent) !important; box-shadow: 0 0 10px var(--sg-accent-glow) !important; }
+.mode-tabs { background: var(--sg-well) !important; border: 1px solid var(--sg-hairline) !important; box-shadow: inset 0 1px 2px oklch(0 0 0 / 0.3) !important; }
+
+/* matched icon weight: v1.2 inline SVGs read at the same weight as 12–13 px medium text */
+.ui-icon { stroke-width: 1.7; }
+.mode-tab .ui-icon, .top-pill .ui-icon, .btn-accent .ui-icon { stroke-width: 1.9; }
+
+/* ── 7. Dynamic viewport and safe areas ───────────────────────────────── */
+#experience:fullscreen, #experience:-webkit-full-screen { inline-size: 100dvw; block-size: 100dvh; width: 100dvw; height: 100dvh; }
+.hud-shell { padding-inline: max(0px, env(safe-area-inset-left)) max(0px, env(safe-area-inset-right)); padding-block-end: env(safe-area-inset-bottom); }
+
+/* the data library used vh, which jumps with mobile browser chrome */
+.data-library { max-block-size: 88dvh !important; }
+
+/* ── 8. Daylight: multiply shadows onto the bright sky ─────────────────── */
+body[data-theme="day"] .scene-vignette { mix-blend-mode: multiply; }
+body[data-theme="day"] .edge-orb::after,
+body[data-theme="day"] .hud-top::after { opacity: 0.9; }
+
+/* ── 9. Performance and preferences ───────────────────────────────────── */
+/* "Battery" quality: drop backdrop blur (the main GPU cost) and keep the tint */
+html[data-sg-lite="on"] :is(.hud-top, .hud-window, .edge-orb, .top-pill, .glass-icon, .studio-surface:not(.studio-cosmos), .studio-sheet, .studio-palette, .studio-menu, .toast) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: color-mix(in oklab, var(--sg-face-2) 70%, oklch(0.16 0.02 var(--sg-h))) !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --sg-a: 0.95; }
+}
+@media (prefers-contrast: more) {
+  :root { --sg-hairline: color-mix(in oklab, var(--ink, #fff) 32%, transparent); --sg-rim-lo: oklch(1 0 0 / 0.3); }
+}
+html[data-reduce-motion="on"] .hud-window.sg-morph > * { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .hud-window.sg-morph > *, .about-dialog[open], .data-library[open] { animation: none; }
+}
+
+/* Data library search: a well like every other input (it was a fixed dark field in Daylight) */
+.data-library input[type="search"] {
+  background: var(--sg-well) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--sg-hairline) !important;
+  box-shadow: inset 0 1px 2px oklch(0 0 0 / 0.2);
+}
+.data-library input[type="search"]:focus-visible { outline: none; border-color: color-mix(in oklch, var(--sg-accent) 70%, transparent) !important; box-shadow: 0 0 0 3px var(--sg-accent-soft); }

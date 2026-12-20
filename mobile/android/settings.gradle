@@ -1,3 +1,0 @@
-include ':app', ':pack_openspace_media', ':pack_universe_catalogs'
-
-apply from: 'capacitor.settings.gradle'

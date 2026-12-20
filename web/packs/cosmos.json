@@ -1,0 +1,442 @@
+{
+ "schema": 1,
+ "id": "cosmos",
+ "version": "1.0.0",
+ "title": {"en": "From the Big Bang to the far future", "hi": "महाविस्फोट से सुदूर भविष्य तक"},
+ "about": "Documentary pack for Cosmic History (cosmos.js). One chapter per era, in the same order as ERAS. Durations are seconds of the narrated timeline; the app stretches a chapter when its recorded narration is longer. Media files are optional and live in media/cosmos/ (see SCRIPT.md there).",
+ "media": {
+  "root": "cosmos",
+  "video": {"dir": "video", "formats": ["webm", "mp4", "m4v", "mov", "mkv"], "loop": false, "crossfade": 0.8},
+  "voice": {"dir": "voice", "formats": ["m4a", "mp3", "ogg", "opus", "wav", "flac", "aac", "weba"], "lead": 0.6, "tail": 1.4},
+  "music": {"dir": "music", "formats": ["m4a", "mp3", "ogg", "opus", "wav", "flac"], "duck": 0.35, "crossfade": 3},
+  "sfx": {"dir": "sfx", "formats": ["m4a", "mp3", "ogg", "opus", "wav"]}
+ },
+ "defaults": {"videoOpacity": 0.8, "starOpacity": 1, "plasma": 1, "ease": "linear"},
+ "production": {
+  "style": "Cinematic scientific visualization, photoreal volumetric light, deep black space, slow graceful motion, high dynamic range, subtle film grain, no text.",
+  "negative": "text, letters, numbers, subtitles, captions, watermark, logo, UI, borders, people, faces, hands, animals with faces, spacecraft, cartoon, anime, low detail, colour banding, flicker, strobing, sudden cuts, camera shake",
+  "composition": "16:9. The video plays UNDER the app's star animation and on-screen titles: keep the top 15% and the bottom 25% of the frame darker and calm, put the centre of interest slightly left of centre, and avoid bright detail in the right 15% (the era list).",
+  "video_spec": "3840×2160 (or 2560×1440), 24 or 30 fps, H.264 High or AV1, 20–40 Mbit/s, no audio track, Rec.709 SDR. One file per chapter, trimmed to the chapter length; make the last second loop-friendly (match the first frame or end in a slow fade).",
+  "voice_spec": "48 kHz mono WAV master, −16 LUFS integrated, −1 dBTP, about 0.2 s of silence at the start and no long tail. Deliver .m4a (AAC 128 kbit/s), .mp3 (160 kbit/s) or .ogg/.opus.",
+  "music_spec": "48 kHz stereo WAV master, about −20 LUFS integrated (the app ducks music under the voice). Deliver .m4a (256 kbit/s) or .ogg; seamless loop or a long natural fade.",
+  "voices": {
+   "en": "Warm, calm documentary narrator, unhurried (about 140 words a minute), Indian-English or neutral accent. Synthetic options: Azure en-IN-PrabhatNeural or en-IN-NeerjaNeural; ElevenLabs Multilingual v2.",
+   "hi": "शांत, गरिमापूर्ण और स्पष्ट हिंदी वाचक, लगभग 130–140 शब्द प्रति मिनट, वैज्ञानिक शब्दों का साफ़ उच्चारण। Synthetic options: Azure hi-IN-MadhurNeural or hi-IN-SwaraNeural; ElevenLabs Multilingual v2."
+  },
+  "pronunciation": "Planck = 'plaank' (प्लैंक) · quasar = 'KWAY-zar' (क्वेसार) · Milkomeda = 'milk-o-MEE-da' (मिल्कोमेडा) · googol = 'GOO-gol' (गूगोल) · Andromeda = an-DROM-eh-da (एंड्रोमेडा / देवयानी)"
+ },
+ "acts": [
+  {"id": "act1", "music": "act1", "from": "planck", "to": "neutrinos",
+   "title": {"en": "Act I — The first second", "hi": "अंक 1 — पहला सेकंड"},
+   "brief": "Deep sub-bass drone rising out of silence, granular shimmering textures, glassy high harmonics, no melody and no drums, tension building toward a bright swell. Free time (about 60 BPM), D minor; optional tanpura drone on D (Sa–Pa).",
+   "prompt": "ambient cinematic score, deep sub bass drone, granular shimmer, glassy harmonics, slow build, no drums, no melody, D minor, 60 bpm, vast cosmic tension, seamless"},
+  {"id": "act2", "music": "act2", "from": "nucleosynthesis", "to": "dark-ages",
+   "title": {"en": "Act II — The fire cools", "hi": "अंक 2 — आग ठंडी होती है"},
+   "brief": "Warm orchestral pads and slow strings; a luminous swell at First Light (CMB), then sparse, cold piano notes over a low drone for the Dark Ages. 60–70 BPM; D minor lifting to F major at the CMB.",
+   "prompt": "cinematic orchestral ambient, warm string pads, luminous swell, then sparse cold piano and low drone, slow, 65 bpm, D minor to F major, wonder then stillness"},
+  {"id": "act3", "music": "act3", "from": "cosmic-dawn", "to": "milky-way-disc",
+   "title": {"en": "Act III — Starlight", "hi": "अंक 3 — तारों का प्रकाश"},
+   "brief": "Ignition: gently pulsing arpeggiated synths, soft choir pads, a feeling of growth and wonder, energy building through Cosmic Noon. 80–90 BPM, D major; optional santoor arpeggios.",
+   "prompt": "uplifting ambient electronic, pulsing arpeggios, soft choir pads, santoor arpeggio accents, wonder, growth, 85 bpm, D major, cinematic, no vocals"},
+  {"id": "act4", "music": "act4", "from": "dark-energy", "to": "today",
+   "title": {"en": "Act IV — Our corner of time", "hi": "अंक 4 — समय का हमारा कोना"},
+   "brief": "Intimate and warm: a bansuri (bamboo flute) melody over a tanpura drone and soft strings, hopeful and human, resolving gently at Today. About 70 BPM; Raag Yaman-like (Lydian) mood.",
+   "prompt": "intimate cinematic Indian fusion, bansuri flute melody, tanpura drone, soft strings, hopeful, warm, raag yaman mood, 70 bpm, gentle resolution"},
+  {"id": "act5", "music": "act5", "from": "milkomeda", "to": "heat-death",
+   "title": {"en": "Act V — The long future", "hi": "अंक 5 — लंबा भविष्य"},
+   "brief": "Expansive, slowing, thinning ambience: long reverb tails, distant choir, low drones dissolving toward near-silence; ends on one soft, warm note for the final line. Free time (about 50 BPM).",
+   "prompt": "dark ambient cinematic, long reverb tails, distant choir, low drones slowly dissolving into silence, vast emptiness, ends on a single warm note, 50 bpm"}
+ ],
+ "sfx": [
+  {"id": "bang", "chapter": "inflation", "at": 0.3, "gain": 0.9, "brief": "Deep sub-bass boom with a rising airy whoosh as space inflates (2–3 s)."},
+  {"id": "release", "chapter": "cmb", "at": 0.5, "gain": 0.7, "brief": "Airy shimmer as the fog lifts and light runs free (3 s)."},
+  {"id": "ignite", "chapter": "cosmic-dawn", "at": 1.0, "gain": 0.7, "brief": "Bright, soft ignition shimmer for the first star (2 s)."},
+  {"id": "last-light", "chapter": "heat-death", "at": -7, "gain": 0.6, "brief": "One soft warm bell under 'That moment is now'."}
+ ],
+ "chapters": [
+  {
+   "id": "planck", "duration": 28, "ease": "linear",
+   "look": {"videoOpacity": 1, "starOpacity": 0.6, "plasma": 0.35},
+   "palette": ["#000000", "#98BAFF", "#6B5BFF", "#FFFFFF"],
+   "title": {"en": "Planck epoch", "hi": "प्लैंक युग"},
+   "summary": {"hi": "पहले 10⁻⁴³ सेकंड। गुरुत्वाकर्षण और क्वांटम भौतिकी एक हो जाते हैं; हमारी ज्ञात भौतिकी यहीं रुक जाती है।"},
+   "narration": {
+    "en": "Every atom in your body has a story, and every story begins at the same instant. Rewind 13.8 billion years, to a moment so brief that writing it needs forty-two zeros after the decimal point. This is the Planck epoch. Gravity and quantum physics merge, and the laws we know fall silent.",
+    "hi": "आपके शरीर के हर परमाणु की एक कहानी है, और हर कहानी एक ही पल से शुरू होती है। 13.8 अरब साल पीछे चलिए — उस पल तक, जिसे लिखने के लिए दशमलव के बाद बयालीस शून्य लगाने पड़ें। यह है प्लैंक युग। यहाँ गुरुत्वाकर्षण और क्वांटम भौतिकी एक हो जाते हैं, और हमारे जाने-पहचाने नियम मौन हो जाते हैं।"
+   },
+   "shots": [
+    {"camera": "very slow push-in", "prompt": "Absolute darkness with a faint trembling field of quantum foam: microscopic bubbles of light flickering in and out of existence, iridescent violet and white, extreme macro, shallow depth of field."},
+    {"camera": "slow push-in with a slight roll", "prompt": "The quantum foam brightens and boils; points of white-hot light begin to swirl toward a single centre, filaments of energy like lightning made of pure light, blue-white."},
+    {"camera": "locked-off; the light blooms toward camera", "prompt": "A soundless, blinding flash of blue-white light expands from the centre to fill the frame, then softens into a hazy luminous fog (this last frame hands off to Inflation)."}
+   ]
+  },
+  {
+   "id": "inflation", "duration": 28, "ease": "linear",
+   "look": {"videoOpacity": 1, "starOpacity": 0.6, "plasma": 0.35},
+   "palette": ["#98BAFF", "#FFFFFF", "#B9A8FF"],
+   "title": {"en": "Inflation", "hi": "स्फीति (इन्फ्लेशन)"},
+   "summary": {"hi": "लगभग 10⁻³² सेकंड में अंतरिक्ष ~10²⁶ गुना फैलता है, ब्रह्मांड को समतल बनाता है और क्वांटम लहरों को आकाशगंगाओं के बीज में बदल देता है। (सिद्धांत, जिसे CMB का मज़बूत समर्थन है।)"},
+   "narration": {
+    "en": "Then space itself inflates. In about a hundred-millionth of a trillionth of a trillionth of a second, it stretches at least a hundred trillion trillion times. Quantum ripples are blown up to cosmic size — the seeds of every future galaxy. It is a theory, but the oldest light in the sky supports it strongly.",
+    "hi": "फिर अंतरिक्ष स्वयं फूल उठता है। एक सेकंड के अकल्पनीय रूप से छोटे हिस्से में यह कम से कम दस की घात छब्बीस गुना फैल जाता है। क्वांटम की नन्ही लहरें खिंचकर ब्रह्मांड जितनी बड़ी हो जाती हैं — यही हर भावी आकाशगंगा के बीज हैं। यह एक सिद्धांत है, पर आकाश का सबसे पुराना प्रकाश इसका मज़बूत समर्थन करता है।"
+   },
+   "shots": [
+    {"camera": "rapid pull-back that keeps accelerating", "prompt": "From a blinding point, space itself stretches outward in every direction: faint luminous ripples racing outward and accelerating, streaks of light elongating radially, blue-white palette."},
+    {"camera": "slow lateral drift", "prompt": "The rush settles into an enormous smooth sheet of glowing haze with faint mottled patches slightly brighter and darker than the rest, the seeds of structure, calm after the storm."},
+    {"camera": "slow push-in, seamless loop", "prompt": "Macro view of tiny density ripples on a smooth luminous medium, like heat shimmer over a vast ocean of light, gently undulating, blue-white fading to pale lavender."}
+   ]
+  },
+  {
+   "id": "quark-gluon-plasma", "duration": 27, "ease": "linear",
+   "look": {"videoOpacity": 1, "starOpacity": 0.6, "plasma": 0.35},
+   "palette": ["#98BAFF", "#FFFFFF", "#FF5A5A", "#5AFF8C", "#5A8CFF"],
+   "title": {"en": "Quark–gluon plasma", "hi": "क्वार्क–ग्लूऑन प्लाज़्मा"},
+   "summary": {"hi": "क्वार्क और ग्लूऑन का दस खरब डिग्री से भी गर्म सूप। हिग्स क्षेत्र कणों को द्रव्यमान दे चुका है।"},
+   "narration": {
+    "en": "The newborn universe is a soup hotter than a trillion degrees: quarks and gluons, too energetic to stay together. Around this time the Higgs field gives particles their mass. Today, giant particle colliders recreate tiny drops of this soup for a fleeting instant.",
+    "hi": "नवजात ब्रह्मांड एक खौलता हुआ सूप है, जिसका तापमान दस खरब डिग्री से भी ज़्यादा है — क्वार्क और ग्लूऑन, जो इतने ऊर्जावान हैं कि आपस में जुड़ ही नहीं पाते। लगभग इसी समय हिग्स क्षेत्र कणों को द्रव्यमान देता है। आज विशाल कण-त्वरक इस सूप की नन्ही बूँदें पल भर के लिए फिर से बनाते हैं।"
+   },
+   "shots": [
+    {"camera": "slow orbit inside the fluid", "prompt": "An incandescent, dense, swirling fluid of blue-white energy, turbulent like boiling liquid metal made of light; countless tiny sparks zip and collide, briefly joined by stretching threads of light tinted red, green and blue."},
+    {"camera": "steady macro float", "prompt": "Close view: tiny glowing particles bound by elastic strings of light that snap and re-form, a bubbling plasma soup with heat haze, extreme energy, blue-white with subtle red-green-blue highlights."},
+    {"camera": "slow push-in", "prompt": "A golden wave sweeps through the plasma; the particles it touches slow slightly and leave short trails of light, as if gaining weight; the medium shimmers with a warm pulse."}
+   ]
+  },
+  {
+   "id": "hadrons", "duration": 29, "ease": "linear",
+   "look": {"videoOpacity": 1, "starOpacity": 0.6, "plasma": 0.35},
+   "palette": ["#BFD4FF", "#FFF4E0", "#FFFFFF"],
+   "title": {"en": "Protons & neutrons", "hi": "प्रोटॉन और न्यूट्रॉन"},
+   "summary": {"hi": "क्वार्क मिलकर हैड्रॉन बनाते हैं। पदार्थ, प्रतिपदार्थ पर लगभग अरब में एक के अंतर से जीतता है — इसी कारण कुछ भी अस्तित्व में है।"},
+   "narration": {
+    "en": "At a millionth of a second, the soup cools enough for quarks to bind in threes: protons and neutrons are born. Matter and antimatter annihilate in a blaze of light, but matter wins by about one part in a billion. That tiny surplus is everything that exists today — including you.",
+    "hi": "एक सेकंड के दस-लाखवें हिस्से तक सूप इतना ठंडा हो जाता है कि क्वार्क तीन-तीन के समूहों में बँध जाते हैं — प्रोटॉन और न्यूट्रॉन जन्म लेते हैं। पदार्थ और प्रतिपदार्थ प्रकाश की चमक में एक-दूसरे को मिटा देते हैं, पर अरब में लगभग एक कण के अंतर से पदार्थ जीत जाता है। वही ज़रा-सी बढ़त आज मौजूद हर चीज़ है — आप भी।"
+   },
+   "shots": [
+    {"camera": "slow pull-back", "prompt": "The glowing soup cools: sparks pull together into tight triplets wrapped in soft halos, protons and neutrons forming everywhere like droplets condensing from mist; the palette warms from blue-white to soft white."},
+    {"camera": "wide, nearly locked-off, gentle drift", "prompt": "Pairs of particles and antiparticles meet and vanish in tiny bursts of pure light, thousands of flashes across a dark field; the flashes grow rarer until only a sparse scatter of glowing particles remains."},
+    {"camera": "slow dolly forward, loopable", "prompt": "A sparse field of softly glowing particles drifting in a warm haze, calm and gentle, a feeling of quiet survival."}
+   ]
+  },
+  {
+   "id": "neutrinos", "duration": 25, "ease": "linear",
+   "look": {"videoOpacity": 1, "starOpacity": 0.6, "plasma": 0.35},
+   "palette": ["#CFE3FF", "#9ED0FF", "#FFFFFF"],
+   "title": {"en": "Neutrinos decouple", "hi": "न्यूट्रिनो अलग होते हैं"},
+   "summary": {"hi": "एक सेकंड पर ब्रह्मांड न्यूट्रिनो के लिए पारदर्शी हो जाता है और पीछे कॉस्मिक न्यूट्रिनो पृष्ठभूमि छोड़ जाता है।"},
+   "narration": {
+    "en": "One second in. The universe becomes transparent to neutrinos — ghostly particles that barely touch anything. They stream away, and still fill space today as the cosmic neutrino background: hundreds in every cubic centimetre, passing through you right now.",
+    "hi": "पहला सेकंड पूरा होता है। अब ब्रह्मांड न्यूट्रिनो के लिए पारदर्शी हो जाता है — ऐसे भुतहा कण, जो लगभग किसी चीज़ से टकराते ही नहीं। वे निकल पड़ते हैं, और आज भी कॉस्मिक न्यूट्रिनो पृष्ठभूमि बनकर हर घन सेंटीमीटर में सैकड़ों की संख्या में मौजूद हैं — इसी क्षण आपके आर-पार गुज़रते हुए।"
+   },
+   "shots": [
+    {"camera": "camera travels with the streaks", "prompt": "A dense luminous fog suddenly lets countless faint, ghost-like particles streak straight through it in all directions: thin translucent pale-blue lines of light, elegant and silent."},
+    {"camera": "slow lateral track with parallax", "prompt": "Ghostly particles stream outward through the glowing haze without slowing, the fog still bright behind them, layers of depth and parallax."},
+    {"camera": "slow orbit", "prompt": "Faint translucent particles pass silently through a transparent glass-like sphere without any deflection, pale blue streaks, ethereal and calm."}
+   ]
+  },
+  {
+   "id": "nucleosynthesis", "duration": 24, "ease": "linear",
+   "look": {"videoOpacity": 1, "starOpacity": 0.6, "plasma": 0.35},
+   "palette": ["#FFF1D6", "#FFC27A", "#FF9A4D"],
+   "title": {"en": "First nuclei", "hi": "पहले नाभिक"},
+   "summary": {"hi": "बिग बैंग न्यूक्लियोसिंथेसिस (10 सेकंड – 20 मिनट): लगभग 75% हाइड्रोजन, 25% हीलियम और थोड़ा लिथियम — ठीक वही जो हम आज मापते हैं।"},
+   "narration": {
+    "en": "From ten seconds to twenty minutes, the whole universe is a nuclear furnace. Protons and neutrons fuse into the first nuclei: about three-quarters hydrogen, one-quarter helium, and a trace of lithium. Measure the oldest gas in the sky today, and that is exactly the recipe we find.",
+    "hi": "दस सेकंड से बीस मिनट तक पूरा ब्रह्मांड एक परमाणु भट्टी बना रहता है। प्रोटॉन और न्यूट्रॉन जुड़कर पहले नाभिक बनाते हैं — लगभग तीन-चौथाई हाइड्रोजन, एक-चौथाई हीलियम, और ज़रा-सा लिथियम। आज आकाश की सबसे पुरानी गैस को मापें, तो ठीक यही नुस्ख़ा मिलता है।"
+   },
+   "shots": [
+    {"camera": "slow push through the plasma", "prompt": "The whole frame is a nuclear furnace: dense glowing orange-white plasma where pairs of small bright particles collide and fuse into larger glowing clusters with soft flashes."},
+    {"camera": "orbiting macro", "prompt": "Clusters of fused particles tumble through the hot plasma, with rarer three-particle sparks; the colour temperature cools from white toward warm amber."},
+    {"camera": "slow pull-back, loopable", "prompt": "The furnace settles into a calm sea of glowing nuclei in amber light, gently drifting as the temperature falls."}
+   ]
+  },
+  {
+   "id": "matter-era", "duration": 24, "ease": "linear",
+   "look": {"videoOpacity": 0.95, "starOpacity": 0.7, "plasma": 0.4},
+   "palette": ["#FFB16E", "#FF8C42", "#2A1E4A"],
+   "title": {"en": "Matter takes over", "hi": "पदार्थ का दौर"},
+   "summary": {"hi": "लगभग 47,000 वर्ष: पदार्थ का घनत्व विकिरण से आगे निकलता है और गुरुत्वाकर्षण डार्क मैटर को इकट्ठा करना शुरू करता है।"},
+   "narration": {
+    "en": "For tens of thousands of years, light rules the universe. Then, at about forty-seven thousand years, matter's density overtakes radiation. Gravity gets a grip, and invisible dark matter begins to gather into clumps — the scaffolding on which galaxies will one day grow.",
+    "hi": "हज़ारों वर्षों तक ब्रह्मांड पर प्रकाश का राज रहता है। फिर लगभग सैंतालीस हज़ार वर्ष पर पदार्थ का घनत्व विकिरण से आगे निकल जाता है। गुरुत्वाकर्षण की पकड़ मज़बूत होती है, और अदृश्य डार्क मैटर गुच्छों में जमा होने लगता है — वही ढाँचा, जिस पर एक दिन आकाशगंगाएँ उगेंगी।"
+   },
+   "shots": [
+    {"camera": "very slow push-in", "prompt": "A vast, uniform glowing orange fog fills space; faint darker filaments begin to appear inside it as invisible dark matter gathers, shown as subtle dark-violet shadows."},
+    {"camera": "slow orbit", "prompt": "Ghostly translucent dark-violet clumps slowly pull together inside the glowing fog, which brightens slightly around them, tracing a faint web-like pattern."},
+    {"camera": "slow push-in", "prompt": "The orange fog thins and begins to fade toward transparency, and the faint web pattern behind it grows more visible."}
+   ]
+  },
+  {
+   "id": "cmb", "duration": 28, "ease": "in",
+   "look": {"videoOpacity": 0.45, "starOpacity": 0.85, "plasma": 1},
+   "palette": ["#FFB16E", "#3B6BD6", "#F28C38", "#0B0F1F"],
+   "title": {"en": "First light: the CMB", "hi": "पहला प्रकाश: CMB"},
+   "summary": {"hi": "3,80,000 वर्ष और 3,000 K पर इलेक्ट्रॉन नाभिकों से जुड़ते हैं और प्रकाश आज़ाद होता है। 1,100 गुना खिंचा वही प्रकाश आज की कॉस्मिक माइक्रोवेव पृष्ठभूमि है — यहाँ असली प्लैंक नक्शे के रूप में।"},
+   "narration": {
+    "en": "Three hundred and eighty thousand years. The fog finally lifts. At about three thousand degrees, electrons settle onto nuclei, and light runs free for the first time. That same light, stretched eleven hundred times, still reaches us as the cosmic microwave background. What you see now is the real map, measured by the Planck satellite.",
+    "hi": "तीन लाख अस्सी हज़ार वर्ष। आख़िरकार कोहरा छँटता है। लगभग तीन हज़ार डिग्री पर इलेक्ट्रॉन नाभिकों से जुड़ जाते हैं, और प्रकाश पहली बार आज़ाद होकर बहता है। वही प्रकाश, ग्यारह सौ गुना खिंचकर, आज भी कॉस्मिक माइक्रोवेव पृष्ठभूमि के रूप में हम तक पहुँचता है। जो आप अभी देख रहे हैं, वह प्लैंक उपग्रह का मापा हुआ असली नक्शा है।"
+   },
+   "shots": [
+    {"camera": "push forward through the clearing fog", "prompt": "A glowing orange fog clears within seconds like dawn mist burning off, revealing deep space; rays of light stream free in every direction."},
+    {"camera": "slow pull-back revealing the curvature", "prompt": "A vast curved wall of faintly mottled light in soft blue and orange speckles, the oldest light, receding and dimming as it stretches toward deep red."},
+    {"camera": "very slow rotation", "prompt": "A soft mottled blue-and-orange speckle pattern on a huge sphere seen from inside, gently glowing, minimal motion. Keep it low in detail: the app overlays the real Planck map here."}
+   ]
+  },
+  {
+   "id": "dark-ages", "duration": 23, "ease": "linear",
+   "look": {"videoOpacity": 0.9, "starOpacity": 0.8, "plasma": 1},
+   "palette": ["#0B0F1F", "#1C2440", "#3A2E5C"],
+   "title": {"en": "Dark ages", "hi": "अंधकार युग"},
+   "summary": {"hi": "अभी कोई तारा नहीं। उदासीन हाइड्रोजन अंतरिक्ष भरती है, जबकि गुरुत्वाकर्षण से डार्क मैटर के गुच्छे बढ़ते हैं।"},
+   "narration": {
+    "en": "Then, darkness. No stars, no galaxies — only cooling hydrogen gas and the slow pull of dark matter. For about a hundred million years the universe waits. Radio telescopes are now trying to hear this silent era in the faint twenty-one-centimetre glow of hydrogen.",
+    "hi": "फिर अंधकार। न तारे, न आकाशगंगाएँ — बस ठंडी होती हाइड्रोजन गैस और डार्क मैटर का धीमा खिंचाव। लगभग दस करोड़ वर्षों तक ब्रह्मांड प्रतीक्षा करता है। आज रेडियो दूरबीनें हाइड्रोजन की धुँधली इक्कीस-सेंटीमीटर चमक में इस मौन युग को सुनने की कोशिश कर रही हैं।"
+   },
+   "shots": [
+    {"camera": "slow drift forward", "prompt": "Near-total darkness; a barely visible deep blue-grey haze of neutral hydrogen, faint cold mist moving slowly, no stars at all."},
+    {"camera": "slow orbit", "prompt": "Inside the dark haze, faint ghostly filaments shown as very subtle violet-grey shadows slowly contract into clumps; a feeling of waiting."},
+    {"camera": "locked-off, loopable", "prompt": "A very faint pulse of deep red glow ripples slowly through the hydrogen haze, barely visible and mysterious."}
+   ]
+  },
+  {
+   "id": "cosmic-dawn", "duration": 26, "ease": "linear",
+   "look": {"videoOpacity": 0.9, "starOpacity": 0.85, "plasma": 1},
+   "palette": ["#9EBFFF", "#FFFFFF", "#2A3A6B", "#0B0F1F"],
+   "title": {"en": "Cosmic dawn", "hi": "ब्रह्मांडीय भोर"},
+   "summary": {"hi": "10–20 करोड़ वर्ष: सबसे घने हिस्सों में पहले तारे जलते हैं — विशाल, गर्म, अल्पायु, और केवल हाइड्रोजन व हीलियम से बने।"},
+   "narration": {
+    "en": "Cosmic dawn. In the densest knots of gas, gravity wins, and the first stars ignite. They are giants — up to hundreds of times the Sun's mass, blazing blue-white, made only of hydrogen and helium. They live fast, and die in explosions that forge the first carbon, oxygen and iron.",
+    "hi": "ब्रह्मांडीय भोर। गैस की सबसे घनी गाँठों में गुरुत्वाकर्षण जीतता है, और पहले तारे जल उठते हैं। ये दानव हैं — सूर्य से सैकड़ों गुना तक भारी, नीली-सफ़ेद चमक वाले, और केवल हाइड्रोजन व हीलियम से बने। ये तेज़ी से जीते हैं, और ऐसे विस्फोटों में मरते हैं जो पहला कार्बन, ऑक्सीजन और लोहा गढ़ते हैं।"
+   },
+   "shots": [
+    {"camera": "push toward the knot", "prompt": "In a dark cosmic cloud, a dense knot of gas collapses and suddenly ignites into a brilliant blue-white giant star, lighting the surrounding gas from within."},
+    {"camera": "wide, slow pull-back", "prompt": "More giant blue stars ignite one by one across a dark web of filaments, each lighting its own cocoon of gas, scattered like lanterns in the night."},
+    {"camera": "locked-off; slow expansion", "prompt": "A giant blue star explodes as a supernova, throwing out glowing shells of gas with the first hints of new colours, faint green and amber tints."}
+   ]
+  },
+  {
+   "id": "reionization", "duration": 26, "ease": "linear",
+   "look": {"videoOpacity": 0.9, "starOpacity": 0.85, "plasma": 1},
+   "palette": ["#C77DFF", "#7FB2FF", "#FF8FC8", "#0B0F1F"],
+   "title": {"en": "Reionization", "hi": "पुनः आयनीकरण"},
+   "summary": {"hi": "तारों और शुरुआती क्वेसारों का प्रकाश हाइड्रोजन को फिर से आयनित करता है; ब्रह्मांड पराबैंगनी के लिए पारदर्शी हो जाता है। JWST इसी समय की आकाशगंगाएँ देखता है।"},
+   "narration": {
+    "en": "Ultraviolet light from the first galaxies tears electrons from hydrogen once again. Bubbles of glowing, ionised gas grow, merge and fill space. By a billion years, the fog is gone for good. The James Webb Space Telescope now sees galaxies shining from this era.",
+    "hi": "पहली आकाशगंगाओं का पराबैंगनी प्रकाश हाइड्रोजन से इलेक्ट्रॉन फिर से छीन लेता है। चमकती, आयनित गैस के बुलबुले बढ़ते हैं, आपस में मिलते हैं और पूरे अंतरिक्ष में फैल जाते हैं। एक अरब वर्ष तक कोहरा हमेशा के लिए छँट जाता है। जेम्स वेब अंतरिक्ष दूरबीन आज इसी युग की चमकती आकाशगंगाएँ देख रही है।"
+   },
+   "shots": [
+    {"camera": "slow pull-back", "prompt": "Bubbles of glowing ionised gas with soft pink-violet and blue edges grow around clusters of young galaxies inside a dark hydrogen fog."},
+    {"camera": "wide, time-lapse feel", "prompt": "The bubbles expand, touch and merge like soap foam while the dark fog between them shrinks away."},
+    {"camera": "slow push-in, loopable", "prompt": "The fog has cleared: a transparent universe sprinkled with small, bright young galaxies glowing blue-white, crystal clear."}
+   ]
+  },
+  {
+   "id": "quasars", "duration": 27, "ease": "linear",
+   "look": {"videoOpacity": 0.75, "starOpacity": 1, "plasma": 1},
+   "palette": ["#9EBFFF", "#FFFFFF", "#FFD27A", "#8C59FF"],
+   "title": {"en": "Quasars & young galaxies", "hi": "क्वेसार और युवा आकाशगंगाएँ"},
+   "summary": {"hi": "अरबों सूर्यों जितने ब्लैक होल क्वेसारों को ऊर्जा देते हैं। ब्रह्मांडीय जाल के साथ आकाशगंगाएँ मिलती और बढ़ती हैं।"},
+   "narration": {
+    "en": "Galaxies collide and merge along the cosmic web. At their hearts, black holes of billions of suns swallow infalling gas and blaze as quasars — the brightest beacons in the universe, outshining entire galaxies. Their light, after billions of years in flight, still reaches our telescopes.",
+    "hi": "ब्रह्मांडीय जाल के धागों पर आकाशगंगाएँ टकराती और मिलती हैं। उनके केंद्र में अरबों सूर्यों जितने भारी ब्लैक होल गिरती गैस को निगलते हैं और क्वेसार बनकर धधकते हैं — ब्रह्मांड के सबसे चमकीले प्रकाश-स्तंभ, जो पूरी आकाशगंगाओं को भी फीका कर देते हैं। अरबों वर्षों की यात्रा के बाद उनका प्रकाश आज भी हमारी दूरबीनों तक पहुँचता है।"
+   },
+   "shots": [
+    {"camera": "slow orbit", "prompt": "Two young spiral galaxies collide and merge, long tidal tails of stars streaming away, knots of blue star formation glowing along them."},
+    {"camera": "slow push toward the core", "prompt": "At a galaxy's core, a supermassive black hole with a blazing accretion disc and twin narrow jets of light outshines the whole galaxy around it."},
+    {"camera": "slow drift", "prompt": "A wide view of the cosmic web: bright quasar beacons shining at the nodes of glowing filaments."}
+   ]
+  },
+  {
+   "id": "cosmic-noon", "duration": 23, "ease": "linear",
+   "look": {"videoOpacity": 0.75, "starOpacity": 1, "plasma": 1},
+   "palette": ["#7FB2FF", "#FF8FC8", "#FFFFFF", "#FFD27A"],
+   "title": {"en": "Cosmic noon", "hi": "ब्रह्मांडीय दोपहर"},
+   "summary": {"hi": "तारों का निर्माण चरम पर होता है (रेडशिफ्ट ~2)। आज के बहुत-से तारे इसी समय जन्मे।"},
+   "narration": {
+    "en": "Cosmic noon. About three and a half billion years after the Big Bang, the universe is making stars ten times faster than it does today. Galaxies glow with newborn blue suns, and much of the starlight around us was born in this busy age.",
+    "hi": "ब्रह्मांडीय दोपहर। बिग बैंग के लगभग साढ़े तीन अरब वर्ष बाद ब्रह्मांड आज की तुलना में दस गुना तेज़ी से तारे बना रहा है। आकाशगंगाएँ नवजात नीले सूर्यों से दमकती हैं, और हमारे आसपास का बहुत-सा तारों का प्रकाश इसी व्यस्त युग में जन्मा था।"
+   },
+   "shots": [
+    {"camera": "slow fly-through", "prompt": "Clumpy, gas-rich galaxies ablaze with countless blue star-forming regions and pink glowing nebulae."},
+    {"camera": "slow orbit", "prompt": "Clusters of new stars switch on across a galaxy disc in blue and pink knots, with a time-lapse feel."},
+    {"camera": "slow push-in, loopable", "prompt": "A crowded deep field of busy young galaxies in blue and gold, like a deep-sky survey image coming to life."}
+   ]
+  },
+  {
+   "id": "milky-way-disc", "duration": 20, "ease": "linear",
+   "look": {"videoOpacity": 0.95, "starOpacity": 0.8, "plasma": 1},
+   "palette": ["#FFDB9E", "#7FB2FF", "#FF8FC8", "#1A1430"],
+   "title": {"en": "The Milky Way's disc", "hi": "मिल्की वे की तश्तरी"},
+   "summary": {"hi": "हमारी आकाशगंगा की पतली सर्पिल तश्तरी स्थिर होती है; इसके सबसे पुराने तारे 13 अरब वर्ष से अधिक पुराने हैं।"},
+   "narration": {
+    "en": "Our own galaxy takes shape. Gas settles into a thin, spinning disc, and spiral arms begin to wind. The Milky Way's oldest stars are already more than thirteen billion years old — almost as old as the universe itself.",
+    "hi": "हमारी अपनी आकाशगंगा आकार लेती है। गैस एक पतली, घूमती तश्तरी में बैठ जाती है, और सर्पिल भुजाएँ लिपटने लगती हैं। मिल्की वे के सबसे पुराने तारे तेरह अरब वर्ष से भी ज़्यादा पुराने हैं — लगभग स्वयं ब्रह्मांड जितने।"
+   },
+   "shots": [
+    {"camera": "high oblique orbit", "prompt": "Gas settles into a thin, flattening, rotating disc; spiral arms wind outward in blue and gold around a warm glowing central bulge."},
+    {"camera": "slow descent", "prompt": "A spiral galaxy seen face-on, slowly rotating, dark dust lanes and pink star-forming regions along its arms."},
+    {"camera": "slow lateral track", "prompt": "An edge-on view of the galactic disc with a dark dust lane through a glowing bulge and old golden stars in the halo."}
+   ]
+  },
+  {
+   "id": "dark-energy", "duration": 28, "ease": "linear",
+   "look": {"videoOpacity": 0.75, "starOpacity": 1, "plasma": 1},
+   "palette": ["#1C2B5A", "#7FB2FF", "#FFDB9E", "#05070F"],
+   "title": {"en": "Dark energy wins", "hi": "डार्क एनर्जी की जीत"},
+   "summary": {"hi": "फैलाव धीमा होना बंद होकर तेज़ होने लगता है — डार्क एनर्जी के कारण (खोज 1998, नोबेल 2011)।"},
+   "narration": {
+    "en": "Then something strange happens. For billions of years, gravity has been slowing the expansion. Now the expansion starts to speed up, pushed by a mysterious dark energy that makes up most of the cosmos. Astronomers discovered it in 1998 and won the Nobel Prize in 2011 — and we still do not know what it is.",
+    "hi": "फिर कुछ अजीब होता है। अरबों वर्षों से गुरुत्वाकर्षण फैलाव को धीमा कर रहा था। अब फैलाव तेज़ होने लगता है — एक रहस्यमय डार्क एनर्जी के धक्के से, जो ब्रह्मांड का अधिकांश हिस्सा है। खगोलविदों ने इसे 1998 में खोजा और 2011 में नोबेल पुरस्कार पाया — पर हम आज भी नहीं जानते कि यह है क्या।"
+   },
+   "shots": [
+    {"camera": "locked-off, then a subtle accelerating pull-back", "prompt": "The cosmic web of galaxies, glowing filaments, slowly expanding; then the expansion visibly speeds up as the filaments stretch apart faster."},
+    {"camera": "slow pull-back", "prompt": "Abstract: a faint transparent grid of space stretching outward with galaxies riding on it, gathering speed, cool blue palette."},
+    {"camera": "slow drift, loopable", "prompt": "Clusters of galaxies drift apart into darker space, a sense of mystery, cold deep blue."}
+   ]
+  },
+  {
+   "id": "sun-earth", "duration": 23, "ease": "linear",
+   "look": {"videoOpacity": 0.95, "starOpacity": 0.75, "plasma": 1},
+   "palette": ["#FFD27A", "#FF8C42", "#5A3A2A", "#0B0F1F"],
+   "title": {"en": "Sun and Earth form", "hi": "सूर्य और पृथ्वी का जन्म"},
+   "summary": {"hi": "4.57 अरब वर्ष पहले गैस का एक बादल सिकुड़कर सूर्य और उसके ग्रह बनाता है।"},
+   "narration": {
+    "en": "Four and a half billion years ago, in a quiet arm of the Milky Way, a cloud of gas and dust collapses. At its centre a new star ignites — our Sun. The leftover disc gathers into planets, and the third rock out becomes Earth.",
+    "hi": "साढ़े चार अरब वर्ष पहले, मिल्की वे की एक शांत भुजा में, गैस और धूल का एक बादल सिकुड़ता है। उसके केंद्र में एक नया तारा जल उठता है — हमारा सूर्य। बची हुई तश्तरी ग्रहों में बदलती है, और सूर्य से तीसरी चट्टान बनती है — पृथ्वी।"
+   },
+   "shots": [
+    {"camera": "push into the cloud", "prompt": "Inside a galaxy's spiral arm, a dark, dusty molecular cloud collapses and begins to glow at its centre. (Planets are allowed in this chapter.)"},
+    {"camera": "slow oblique orbit", "prompt": "A young Sun ignites at the centre of a swirling protoplanetary disc of gas and dust with dark gaps and bright rings."},
+    {"camera": "slow push toward the young Earth", "prompt": "Small rocky worlds coalesce in the disc; a young molten Earth glows red-orange in close-up from space, the young Sun beyond."}
+   ]
+  },
+  {
+   "id": "life", "duration": 22, "ease": "linear",
+   "look": {"videoOpacity": 1, "starOpacity": 0.45, "plasma": 1},
+   "palette": ["#2E8BC0", "#F2A65A", "#3DBE8B", "#0B0F1F"],
+   "title": {"en": "Life on Earth", "hi": "पृथ्वी पर जीवन"},
+   "summary": {"hi": "कुछ दसियों करोड़ वर्षों में सूक्ष्म जीवन प्रकट होता है; जटिल जीवन केवल पिछले 60 करोड़ वर्षों में।"},
+   "narration": {
+    "en": "Within a few hundred million years, the young Earth is alive. For most of its history, life is microscopic — single cells in ancient seas. Complex animals appear only in the last six hundred million years, and humans in the last three hundred thousand.",
+    "hi": "कुछ दसियों करोड़ वर्षों के भीतर ही युवा पृथ्वी पर जीवन पनप उठता है। अपने अधिकांश इतिहास में जीवन सूक्ष्म ही रहा — प्राचीन महासागरों में एककोशिकीय जीव। जटिल प्राणी केवल पिछले साठ करोड़ वर्षों में आए, और मनुष्य पिछले तीन लाख वर्षों में।"
+   },
+   "shots": [
+    {"camera": "slow aerial glide", "prompt": "An ancient ocean on the early Earth under a hazy orange sky, volcanic islands and gentle waves, no animals."},
+    {"camera": "macro float", "prompt": "Microscopic single-celled life: translucent cells and layered microbial mats glowing softly underwater in shafts of sunlight."},
+    {"camera": "slow orbit around Earth", "prompt": "Earth from space today: blue oceans, white clouds and green continents, faint city lights on the night side. No people."}
+   ]
+  },
+  {
+   "id": "today", "duration": 25, "ease": "hold",
+   "look": {"videoOpacity": 0.9, "starOpacity": 0.7, "plasma": 1},
+   "palette": ["#FFDB9E", "#7FB2FF", "#FFFFFF", "#05070F"],
+   "title": {"en": "Today", "hi": "आज"},
+   "summary": {"hi": "बिग बैंग के 13.787 अरब वर्ष बाद। ब्रह्मांडीय जाल से आता प्रकाश इस इतिहास के अधिकांश हिस्से को समेटे हुए है।"},
+   "narration": {
+    "en": "And here we are, 13.8 billion years after the Big Bang. Light from the most distant galaxies has crossed almost all of that history to reach us. Every point of light in this web is a galaxy — and the universe has finally found a way to look back at itself.",
+    "hi": "और यहाँ हैं हम — बिग बैंग के 13.8 अरब वर्ष बाद। सबसे दूर की आकाशगंगाओं का प्रकाश लगभग इस पूरे इतिहास को पार करके हम तक पहुँचा है। इस जाल में दिखता हर प्रकाश-बिंदु एक आकाशगंगा है — और ब्रह्मांड ने आख़िरकार ख़ुद को निहारने का एक तरीका ढूँढ लिया है।"
+   },
+   "shots": [
+    {"camera": "slow fly-through", "prompt": "The cosmic web today: a vast three-dimensional network of filaments made of countless galaxies, glowing gold and blue."},
+    {"camera": "slow push-in with gentle parallax", "prompt": "A deep-field view of thousands of galaxies of every shape and colour, like a space-telescope deep field."},
+    {"camera": "long pull-back", "prompt": "A slow pull-back from a spiral galaxy to its small group of neighbours and on out to the cosmic web."}
+   ]
+  },
+  {
+   "id": "milkomeda", "duration": 23, "ease": "linear",
+   "look": {"videoOpacity": 0.95, "starOpacity": 0.8, "plasma": 1},
+   "palette": ["#FFDB9E", "#7FB2FF", "#FF8FC8", "#0B0F1F"],
+   "title": {"en": "Milky Way meets Andromeda", "hi": "मिल्की वे और एंड्रोमेडा का मिलन"},
+   "summary": {"hi": "लगभग 4 से 10 अरब वर्षों में दोनों आकाशगंगाएँ मिलकर 'मिल्कोमेडा' बन सकती हैं (हाल के अध्ययनों के अनुसार 10 अरब वर्षों में इसकी संभावना लगभग आधी है)।"},
+   "narration": {
+    "en": "Now, into the future. Our neighbour, the Andromeda galaxy, is falling toward us. In several billion years the two may collide and merge into one giant elliptical galaxy — Milkomeda. The stars are so far apart that they will almost never hit each other.",
+    "hi": "अब भविष्य की ओर। हमारी पड़ोसी एंड्रोमेडा आकाशगंगा, जिसे देवयानी भी कहते हैं, हमारी ओर खिंची चली आ रही है। कुछ अरब वर्षों में दोनों टकराकर एक विशाल दीर्घवृत्ताकार आकाशगंगा बन सकती हैं — 'मिल्कोमेडा'। तारों के बीच इतनी दूरी है कि वे शायद ही कभी आपस में टकराएँगे।"
+   },
+   "shots": [
+    {"camera": "locked-off; the galaxy slowly grows", "prompt": "A large spiral galaxy approaching, seen across a starry night sky from inside another galaxy, growing larger."},
+    {"camera": "slow orbit", "prompt": "Two spiral galaxies merging, swirling tidal arms and bursts of new star formation."},
+    {"camera": "slow push-in, loopable", "prompt": "A single giant elliptical galaxy glowing warm gold, smooth and calm."}
+   ]
+  },
+  {
+   "id": "red-giant", "duration": 25, "ease": "linear",
+   "look": {"videoOpacity": 1, "starOpacity": 0.45, "plasma": 1},
+   "palette": ["#FF7352", "#FF9A4D", "#3FB8AF", "#0B0F1F"],
+   "title": {"en": "The Sun becomes a red giant", "hi": "सूर्य बनेगा लाल दानव"},
+   "summary": {"hi": "सूर्य फूलकर शायद बुध और शुक्र को निगल लेगा, फिर लगभग 7.6 अरब वर्ष बाद सिकुड़कर श्वेत वामन बन जाएगा।"},
+   "narration": {
+    "en": "About five billion years from now, the Sun runs low on hydrogen in its core and swells into a red giant, probably swallowing Mercury and Venus. Then it puffs away its outer layers and shrinks into a white dwarf — a glowing ember the size of Earth.",
+    "hi": "आज से लगभग पाँच अरब वर्ष बाद सूर्य के केंद्र में हाइड्रोजन कम पड़ने लगेगी, और वह फूलकर एक लाल दानव तारा बन जाएगा — शायद बुध और शुक्र को निगलते हुए। फिर वह अपनी बाहरी परतें उड़ा देगा और सिकुड़कर एक श्वेत वामन बन जाएगा — पृथ्वी के आकार का एक दहकता अंगारा।"
+   },
+   "shots": [
+    {"camera": "slow pull-back as it grows", "prompt": "A star swelling into an enormous red giant, its surface boiling with huge convection cells in orange and red."},
+    {"camera": "slow push", "prompt": "Seen from the orbit of a scorched rocky planet, the bloated red star fills the sky."},
+    {"camera": "slow orbit, loopable", "prompt": "A planetary nebula: glowing shells of gas in teal and red puffing outward around a tiny white dwarf at the centre."}
+   ]
+  },
+  {
+   "id": "alone", "duration": 25, "ease": "linear",
+   "look": {"videoOpacity": 0.8, "starOpacity": 0.9, "plasma": 1},
+   "palette": ["#FFB08A", "#3A2E5C", "#05070F"],
+   "title": {"en": "Alone in the dark", "hi": "अंधेरे में अकेले"},
+   "summary": {"hi": "त्वरित फैलाव स्थानीय समूह से परे हर आकाशगंगा को दृष्टि से ओझल कर देता है। तब के खगोलविद ब्रह्मांडीय जाल कभी नहीं देख पाएँगे।"},
+   "narration": {
+    "en": "Dark energy keeps pushing. In about a hundred and fifty billion years, every galaxy beyond our Local Group will have slipped past the horizon. Astronomers of that far future would see a single island of stars in an empty sky — and never know the cosmic web existed.",
+    "hi": "डार्क एनर्जी धक्का देती रहती है। लगभग एक सौ पचास अरब वर्षों में हमारे स्थानीय समूह से बाहर की हर आकाशगंगा क्षितिज के पार खिसक चुकी होगी। उस सुदूर भविष्य के खगोलविदों को ख़ाली आकाश में तारों का बस एक द्वीप दिखेगा — और उन्हें कभी पता नहीं चलेगा कि ब्रह्मांडीय जाल भी था।"
+   },
+   "shots": [
+    {"camera": "locked-off", "prompt": "Distant galaxies slowly redden and fade, receding into blackness and disappearing one by one."},
+    {"camera": "slow orbit", "prompt": "A single isolated giant elliptical galaxy floating in an otherwise empty black universe."},
+    {"camera": "slow drift", "prompt": "An empty night sky holding only the nearby stars of one galaxy, dim and reddish, a sense of solitude."}
+   ]
+  },
+  {
+   "id": "last-stars", "duration": 23, "ease": "linear",
+   "look": {"videoOpacity": 0.85, "starOpacity": 0.85, "plasma": 1},
+   "palette": ["#FF7352", "#5A2A2A", "#05070F"],
+   "title": {"en": "The last stars", "hi": "आख़िरी तारे"},
+   "summary": {"hi": "लगभग सौ ट्रिलियन वर्षों में गैस ख़त्म हो जाती है और आख़िरी लाल वामन तारे बुझ जाते हैं। अपक्षयी युग शुरू होता है: श्वेत वामन, न्यूट्रॉन तारे, ब्लैक होल।"},
+   "narration": {
+    "en": "The gas runs out. About a hundred trillion years from now, the last small red stars flicker and fade. The age of starlight is over. What remains is the degenerate era: white dwarfs cooling to black, neutron stars and black holes, drifting in the dark.",
+    "hi": "गैस ख़त्म हो जाती है। आज से लगभग सौ ट्रिलियन वर्ष बाद आख़िरी छोटे लाल तारे टिमटिमाकर बुझ जाते हैं। तारों के प्रकाश का युग समाप्त होता है। बचता है अपक्षयी युग — काले पड़ते श्वेत वामन, न्यूट्रॉन तारे और ब्लैक होल, अंधेरे में भटकते हुए।"
+   },
+   "shots": [
+    {"camera": "slow drift", "prompt": "A few small red dwarf stars flicker dimly in a dark galaxy and slowly fade; one goes out."},
+    {"camera": "slow orbit", "prompt": "Cooling white dwarfs fading to dark grey and faintly glowing neutron stars scattered through darkness."},
+    {"camera": "locked-off, loopable", "prompt": "Almost complete darkness with rare faint embers, cold and quiet."}
+   ]
+  },
+  {
+   "id": "black-hole-era", "duration": 23, "ease": "linear",
+   "look": {"videoOpacity": 1, "starOpacity": 0.6, "plasma": 1},
+   "palette": ["#8C59FF", "#2A1E4A", "#000000"],
+   "title": {"en": "Black-hole era", "hi": "ब्लैक होल युग"},
+   "summary": {"hi": "यदि प्रोटॉन का क्षय होता है (अप्रमाणित, >10³⁴ वर्ष), तो केवल ब्लैक होल बचेंगे, जो हॉकिंग विकिरण से धीरे-धीरे वाष्पित होंगे।"},
+   "narration": {
+    "en": "If protons decay — something we have never seen, and it would take longer than ten to the power thirty-four years — even the dead stars dissolve. Only black holes remain, rulers of an empty universe, slowly evaporating through Hawking radiation.",
+    "hi": "अगर प्रोटॉन का क्षय होता है — जो हमने कभी नहीं देखा, और जिसमें दस की घात चौंतीस वर्षों से भी ज़्यादा लगेंगे — तो मरे हुए तारे भी घुल जाएँगे। बचेंगे केवल ब्लैक होल, एक ख़ाली ब्रह्मांड के शासक, जो हॉकिंग विकिरण से धीरे-धीरे भाप बनकर उड़ते रहेंगे।"
+   },
+   "shots": [
+    {"camera": "slow orbit", "prompt": "A lone black hole silhouetted against nothing, a faint violet photon ring glowing around it."},
+    {"camera": "slow push-in", "prompt": "Extremely faint shimmering sparkles at the black hole's edge as it slowly evaporates."},
+    {"camera": "slow pull-back, loopable", "prompt": "Several distant black holes as faint violet rings drifting apart through emptiness."}
+   ]
+  },
+  {
+   "id": "heat-death", "duration": 32, "ease": "linear",
+   "look": {"videoOpacity": 1, "starOpacity": 0.6, "plasma": 1},
+   "palette": ["#000000", "#1A1A22", "#FFD9A0"],
+   "title": {"en": "Heat death", "hi": "ऊष्मीय मृत्यु"},
+   "summary": {"hi": "लगभग 10¹⁰⁰ वर्षों तक महाविशाल ब्लैक होल भी वाष्पित हो जाते हैं। एक ठंडा, विरल, लगभग विशेषताहीन ब्रह्मांड — जहाँ तक भौतिकी देख सकती है।"},
+   "narration": {
+    "en": "Even the greatest black holes evaporate, after about a googol years — a one followed by a hundred zeros. The universe becomes cold, dark and almost perfectly still, as far as physics can see. And yet, in one brief, warm moment between the first light and the last, the universe made stars, worlds, and minds that could tell its story. That moment is now.",
+    "hi": "आख़िरकार सबसे विशाल ब्लैक होल भी उड़ जाते हैं — लगभग एक गूगोल वर्ष बाद, यानी एक के पीछे सौ शून्य। ब्रह्मांड ठंडा, अँधेरा और लगभग पूरी तरह स्थिर हो जाता है — जहाँ तक भौतिकी देख पाती है। फिर भी, पहले और आख़िरी प्रकाश के बीच के एक छोटे, गर्म पल में ब्रह्मांड ने तारे, संसार, और ऐसे मन रचे जो उसकी कहानी कह सकें। वह पल अभी है।"
+   },
+   "shots": [
+    {"camera": "locked-off", "prompt": "The last black hole evaporates in a final tiny flash, leaving near-total darkness."},
+    {"camera": "very slow drift", "prompt": "Nearly featureless darkness with an extremely faint, uniform, cold grey haze and imperceptible motion."},
+    {"camera": "slow push toward the point", "prompt": "Out of the darkness a single faint point of warm light appears and gently brightens, then fades to black."}
+   ]
+  }
+ ]
+}

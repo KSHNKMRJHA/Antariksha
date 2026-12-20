@@ -1,0 +1,186 @@
+{
+ "schema": "antariksha.voiceover/1",
+ "lang": "de",
+ "name": "Deutsch",
+ "updated": "2026-12-20",
+ "notes": "Screen text and templates are complete. Entries not listed here are read from English in an English voice. Add entries with the same keys as en.json; `python tools/voiceover_pack.py check --lang de`.",
+ "audioBase": "/media/voiceover/de/",
+ "tts": {
+  "lang": "de-DE",
+  "rate": 1.0,
+  "pitch": 1.0,
+  "prefer": []
+ },
+ "elevenlabs": {
+  "voiceId": null,
+  "modelId": null,
+  "format": "mp3_44100_128"
+ },
+ "ui": {
+  "voiceover": "Sprecher",
+  "voice": "Stimme",
+  "on": "Stimme an",
+  "off": "Stimme aus",
+  "pillTitle": "Sprecher: Hören Sie etwas über das gewählte Objekt",
+  "play": "Abspielen",
+  "pause": "Pause",
+  "replay": "Wiederholen",
+  "close": "Schließen",
+  "settings": "Stimmeinstellungen",
+  "dragHint": "Ziehen zum Verschieben · Doppelklick zum Zurücksetzen",
+  "recorded": "Aufgenommene Stimme",
+  "noVoice": "Keine Stimme auf diesem Gerät. Bitte mitlesen.",
+  "fallback": "Noch nicht übersetzt: auf Englisch",
+  "hint": "Wählen Sie einen Planeten, Mond, Stern oder ein Objekt, um mehr zu hören.",
+  "setOn": "Über gewählte Objekte sprechen",
+  "setOnHint": "Stimme-Knopf oder Taste A",
+  "autoplay": "Beim Öffnen der Karte sofort sprechen",
+  "language": "Sprache der Stimme",
+  "languageHint": "Sprache des Textes; % = übersetzter Anteil",
+  "defaultVoice": "Standardstimme",
+  "voiceHint": "In diesem Browser installierte Stimmen",
+  "noVoiceLang": "Keine Stimme für diese Sprache; Englisch wird verwendet",
+  "tone": "Klangfarbe",
+  "tone_deep": "Tief",
+  "tone_natural": "Natürlich",
+  "tone_bright": "Hell",
+  "speed": "Tempo",
+  "preview": "Stimme anhören",
+  "resetPos": "Kartenposition zurücksetzen",
+  "footnote": "Die Stimmen kommen von Ihrem System oder Browser. Später ersetzen sie Aufnahmen von ElevenLabs.",
+  "sample": "Hallo! Ich erzähle Ihnen von jedem Planeten, Mond und Stern, den Sie wählen."
+ },
+ "templates": {
+  "moon": [
+   {
+    "text": "{name}, ein Mond des {planet}."
+   },
+   {
+    "needs": [
+     "radiusKm"
+    ],
+    "text": " Er ist etwa {diameterKm} Kilometer groß."
+   },
+   {
+    "needs": [
+     "aKm"
+    ],
+    "text": " Er kreist in etwa {aKm} Kilometern Abstand um {planet}."
+   },
+   {
+    "needs": [
+     "periodDays"
+    ],
+    "text": " Ein Umlauf dauert {periodDays} Tage."
+   },
+   {
+    "needs": [
+     "retrograde"
+    ],
+    "text": " Er läuft gegen die Drehung seines Planeten, wurde also wohl vor langer Zeit eingefangen."
+   },
+   {
+    "needs": [
+     "irregular"
+    ],
+    "text": " Seine ferne, geneigte Bahn macht ihn zu einem irregulären Mond, wohl einem eingefangenen Asteroiden oder Kometenbruchstück."
+   }
+  ],
+  "satellite": [
+   {
+    "text": "{name}, ein Satellit im Erdorbit."
+   },
+   {
+    "needs": [
+     "group"
+    ],
+    "text": " Er gehört zur Gruppe {group}."
+   },
+   {
+    "needs": [
+     "altitudeKm"
+    ],
+    "text": " Gerade ist er etwa {altitudeKm} Kilometer über dem Boden."
+   },
+   {
+    "needs": [
+     "speedKmS"
+    ],
+    "text": " Er fliegt mit {speedKmS} Kilometern pro Sekunde."
+   },
+   {
+    "needs": [
+     "periodMinutes"
+    ],
+    "text": " Er umrundet die Erde alle {periodMinutes} Minuten."
+   }
+  ],
+  "star": [
+   {
+    "text": "{name}, ein Stern aus dem Antariksha-Katalog."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " Sein Licht braucht etwa {distanceLy} Jahre bis zu uns."
+   },
+   {
+    "needs": [
+     "luminosity"
+    ],
+    "text": " Er leuchtet etwa {luminosity}-mal so hell wie unsere Sonne."
+   },
+   {
+    "needs": [
+     "apparentMagnitude"
+    ],
+    "text": " Von der Erde aus hat er die Helligkeit {apparentMagnitude}; kleinere Zahlen bedeuten hellere Sterne."
+   },
+   {
+    "needs": [
+     "planetCount"
+    ],
+    "text": " Astronomen haben {planetCount} Planeten um ihn gefunden."
+   }
+  ],
+  "galaxy": [
+   {
+    "text": "{name}, eine Galaxie weit jenseits unserer Milchstraße."
+   },
+   {
+    "needs": [
+     "distanceMly"
+    ],
+    "text": " Sie ist etwa {distanceMly} Millionen Lichtjahre entfernt, wir sehen sie also, wie sie vor {distanceMly} Millionen Jahren war."
+   },
+   {
+    "needs": [
+     "diamKly"
+    ],
+    "text": " Sie misst etwa {diamKly} tausend Lichtjahre."
+   }
+  ],
+  "catalog": [
+   {
+    "text": "{name}, ein Objekt aus dem Digital-Universe-Katalog von OpenSpace."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " Es ist etwa {distanceLy} Lichtjahre entfernt."
+   }
+  ]
+ },
+ "planets": {
+  "Earth": "Erde",
+  "Mars": "Mars",
+  "Jupiter": "Jupiter",
+  "Saturn": "Saturn",
+  "Uranus": "Uranus",
+  "Neptune": "Neptun",
+  "Pluto": "Pluto"
+ },
+ "entries": {}
+}

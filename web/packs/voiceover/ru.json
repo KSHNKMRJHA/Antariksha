@@ -1,0 +1,186 @@
+{
+ "schema": "antariksha.voiceover/1",
+ "lang": "ru",
+ "name": "Русский",
+ "updated": "2026-12-20",
+ "notes": "Screen text and templates are complete. Entries not listed here are read from English in an English voice. Add entries with the same keys as en.json; `python tools/voiceover_pack.py check --lang ru`.",
+ "audioBase": "/media/voiceover/ru/",
+ "tts": {
+  "lang": "ru-RU",
+  "rate": 1.0,
+  "pitch": 1.0,
+  "prefer": []
+ },
+ "elevenlabs": {
+  "voiceId": null,
+  "modelId": null,
+  "format": "mp3_44100_128"
+ },
+ "ui": {
+  "voiceover": "Озвучка",
+  "voice": "Голос",
+  "on": "Голос включён",
+  "off": "Голос выключен",
+  "pillTitle": "Озвучка: слушайте о выбранном объекте",
+  "play": "Играть",
+  "pause": "Пауза",
+  "replay": "Повтор",
+  "close": "Закрыть",
+  "settings": "Настройки голоса",
+  "dragHint": "Перетащите, чтобы переместить · двойной щелчок — сброс",
+  "recorded": "Записанный голос",
+  "noVoice": "На этом устройстве нет голоса. Читайте текст.",
+  "fallback": "Ещё не переведено: на английском",
+  "hint": "Выберите любую планету, луну, звезду или объект, чтобы услышать о нём.",
+  "setOn": "Рассказывать о выбранных объектах",
+  "setOnHint": "Кнопка «Голос» или клавиша A",
+  "autoplay": "Начинать говорить при открытии карточки",
+  "language": "Язык голоса",
+  "languageHint": "Язык текста; % — доля перевода",
+  "defaultVoice": "Голос по умолчанию",
+  "voiceHint": "Голоса, установленные в браузере",
+  "noVoiceLang": "Нет голоса для этого языка; будет английский",
+  "tone": "Тембр",
+  "tone_deep": "Низкий",
+  "tone_natural": "Естественный",
+  "tone_bright": "Высокий",
+  "speed": "Скорость",
+  "preview": "Прослушать голос",
+  "resetPos": "Сбросить положение карточки",
+  "footnote": "Голоса берутся из системы или браузера. Позже их заменят записи ElevenLabs.",
+  "sample": "Здравствуйте! Я расскажу о каждой планете, луне и звезде, которую вы выберете."
+ },
+ "templates": {
+  "moon": [
+   {
+    "text": "{name} — спутник планеты {planet}."
+   },
+   {
+    "needs": [
+     "radiusKm"
+    ],
+    "text": " Его диаметр около {diameterKm} километров."
+   },
+   {
+    "needs": [
+     "aKm"
+    ],
+    "text": " Он обращается примерно в {aKm} километрах от планеты {planet}."
+   },
+   {
+    "needs": [
+     "periodDays"
+    ],
+    "text": " Один оборот занимает {periodDays} суток."
+   },
+   {
+    "needs": [
+     "retrograde"
+    ],
+    "text": " Он движется против вращения своей планеты, поэтому, вероятно, был захвачен давным-давно."
+   },
+   {
+    "needs": [
+     "irregular"
+    ],
+    "text": " Его далёкая наклонная орбита выдаёт нерегулярный спутник — скорее всего, захваченный астероид или обломок кометы."
+   }
+  ],
+  "satellite": [
+   {
+    "text": "{name} — спутник на орбите Земли."
+   },
+   {
+    "needs": [
+     "group"
+    ],
+    "text": " Он входит в группу {group}."
+   },
+   {
+    "needs": [
+     "altitudeKm"
+    ],
+    "text": " Сейчас он примерно в {altitudeKm} километрах над землёй."
+   },
+   {
+    "needs": [
+     "speedKmS"
+    ],
+    "text": " Его скорость — {speedKmS} километра в секунду."
+   },
+   {
+    "needs": [
+     "periodMinutes"
+    ],
+    "text": " Он облетает планету каждые {periodMinutes} минут."
+   }
+  ],
+  "star": [
+   {
+    "text": "{name} — звезда из каталога Antariksha."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " Её свет идёт до нас около {distanceLy} лет."
+   },
+   {
+    "needs": [
+     "luminosity"
+    ],
+    "text": " Она светит примерно в {luminosity} раза ярче Солнца."
+   },
+   {
+    "needs": [
+     "apparentMagnitude"
+    ],
+    "text": " С Земли её звёздная величина — {apparentMagnitude}; чем меньше число, тем ярче звезда."
+   },
+   {
+    "needs": [
+     "planetCount"
+    ],
+    "text": " Астрономы нашли у неё {planetCount} планет."
+   }
+  ],
+  "galaxy": [
+   {
+    "text": "{name} — галактика далеко за пределами Млечного Пути."
+   },
+   {
+    "needs": [
+     "distanceMly"
+    ],
+    "text": " До неё около {distanceMly} миллионов световых лет, поэтому мы видим её такой, какой она была {distanceMly} миллионов лет назад."
+   },
+   {
+    "needs": [
+     "diamKly"
+    ],
+    "text": " Её поперечник около {diamKly} тысяч световых лет."
+   }
+  ],
+  "catalog": [
+   {
+    "text": "{name} — объект из каталога Digital Universe проекта OpenSpace."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " До него около {distanceLy} световых лет."
+   }
+  ]
+ },
+ "planets": {
+  "Earth": "Земля",
+  "Mars": "Марс",
+  "Jupiter": "Юпитер",
+  "Saturn": "Сатурн",
+  "Uranus": "Уран",
+  "Neptune": "Нептун",
+  "Pluto": "Плутон"
+ },
+ "entries": {}
+}

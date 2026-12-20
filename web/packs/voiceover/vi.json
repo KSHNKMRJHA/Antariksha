@@ -1,0 +1,186 @@
+{
+ "schema": "antariksha.voiceover/1",
+ "lang": "vi",
+ "name": "Tiếng Việt",
+ "updated": "2026-12-20",
+ "notes": "Screen text and templates are complete. Entries not listed here are read from English in an English voice. Add entries with the same keys as en.json; `python tools/voiceover_pack.py check --lang vi`.",
+ "audioBase": "/media/voiceover/vi/",
+ "tts": {
+  "lang": "vi-VN",
+  "rate": 1.0,
+  "pitch": 1.0,
+  "prefer": []
+ },
+ "elevenlabs": {
+  "voiceId": null,
+  "modelId": null,
+  "format": "mp3_44100_128"
+ },
+ "ui": {
+  "voiceover": "Thuyết minh",
+  "voice": "Giọng nói",
+  "on": "Bật giọng nói",
+  "off": "Tắt giọng nói",
+  "pillTitle": "Thuyết minh: nghe về thiên thể bạn chọn",
+  "play": "Phát",
+  "pause": "Tạm dừng",
+  "replay": "Phát lại",
+  "close": "Đóng",
+  "settings": "Cài đặt giọng nói",
+  "dragHint": "Kéo để di chuyển · nhấp đúp để đặt lại",
+  "recorded": "Giọng đã ghi âm",
+  "noVoice": "Thiết bị này không có giọng nói. Hãy đọc chữ.",
+  "fallback": "Chưa dịch: đọc bằng tiếng Anh",
+  "hint": "Chọn bất kỳ hành tinh, mặt trăng, ngôi sao hay thiên thể nào để nghe giới thiệu.",
+  "setOn": "Đọc về thiên thể được chọn",
+  "setOnHint": "Nút Giọng nói hoặc phím A",
+  "autoplay": "Đọc ngay khi thẻ mở",
+  "language": "Ngôn ngữ giọng nói",
+  "languageHint": "Ngôn ngữ kịch bản; % = phần đã dịch",
+  "defaultVoice": "Giọng mặc định",
+  "voiceHint": "Giọng có trong trình duyệt này",
+  "noVoiceLang": "Không có giọng cho ngôn ngữ này; sẽ dùng tiếng Anh",
+  "tone": "Âm sắc",
+  "tone_deep": "Trầm",
+  "tone_natural": "Tự nhiên",
+  "tone_bright": "Sáng",
+  "speed": "Tốc độ",
+  "preview": "Nghe thử",
+  "resetPos": "Đặt lại vị trí thẻ",
+  "footnote": "Giọng nói lấy từ hệ thống hoặc trình duyệt. Sau này giọng ghi âm ElevenLabs sẽ thay thế.",
+  "sample": "Xin chào! Tôi sẽ kể cho bạn về mỗi hành tinh, mặt trăng và ngôi sao bạn chọn."
+ },
+ "templates": {
+  "moon": [
+   {
+    "text": "{name}, một mặt trăng của {planet}."
+   },
+   {
+    "needs": [
+     "radiusKm"
+    ],
+    "text": " Đường kính khoảng {diameterKm} ki-lô-mét."
+   },
+   {
+    "needs": [
+     "aKm"
+    ],
+    "text": " Nó quay quanh {planet} ở khoảng cách chừng {aKm} ki-lô-mét."
+   },
+   {
+    "needs": [
+     "periodDays"
+    ],
+    "text": " Mỗi vòng mất {periodDays} ngày."
+   },
+   {
+    "needs": [
+     "retrograde"
+    ],
+    "text": " Nó đi ngược chiều quay của hành tinh, nên có lẽ đã bị bắt giữ từ rất lâu."
+   },
+   {
+    "needs": [
+     "irregular"
+    ],
+    "text": " Quỹ đạo xa và nghiêng cho thấy đây là mặt trăng không đều, có thể là tiểu hành tinh hay mảnh sao chổi bị bắt giữ."
+   }
+  ],
+  "satellite": [
+   {
+    "text": "{name}, một vệ tinh bay quanh Trái Đất."
+   },
+   {
+    "needs": [
+     "group"
+    ],
+    "text": " Nó thuộc nhóm {group}."
+   },
+   {
+    "needs": [
+     "altitudeKm"
+    ],
+    "text": " Lúc này nó ở độ cao khoảng {altitudeKm} ki-lô-mét."
+   },
+   {
+    "needs": [
+     "speedKmS"
+    ],
+    "text": " Nó bay với tốc độ {speedKmS} ki-lô-mét mỗi giây."
+   },
+   {
+    "needs": [
+     "periodMinutes"
+    ],
+    "text": " Cứ {periodMinutes} phút nó bay hết một vòng quanh Trái Đất."
+   }
+  ],
+  "star": [
+   {
+    "text": "{name}, một ngôi sao trong danh mục Antariksha."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " Ánh sáng của nó mất khoảng {distanceLy} năm để đến với chúng ta."
+   },
+   {
+    "needs": [
+     "luminosity"
+    ],
+    "text": " Nó sáng gấp khoảng {luminosity} lần Mặt Trời."
+   },
+   {
+    "needs": [
+     "apparentMagnitude"
+    ],
+    "text": " Nhìn từ Trái Đất, cấp sao của nó là {apparentMagnitude}; số càng nhỏ, sao càng sáng."
+   },
+   {
+    "needs": [
+     "planetCount"
+    ],
+    "text": " Các nhà thiên văn đã tìm thấy {planetCount} hành tinh quanh nó."
+   }
+  ],
+  "galaxy": [
+   {
+    "text": "{name}, một thiên hà nằm xa ngoài Dải Ngân Hà."
+   },
+   {
+    "needs": [
+     "distanceMly"
+    ],
+    "text": " Nó cách chúng ta khoảng {distanceMly} triệu năm ánh sáng, nên ta thấy nó như {distanceMly} triệu năm trước."
+   },
+   {
+    "needs": [
+     "diamKly"
+    ],
+    "text": " Nó rộng khoảng {diamKly} nghìn năm ánh sáng."
+   }
+  ],
+  "catalog": [
+   {
+    "text": "{name}, một thiên thể trong danh mục Digital Universe của OpenSpace."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " Nó cách chúng ta khoảng {distanceLy} năm ánh sáng."
+   }
+  ]
+ },
+ "planets": {
+  "Earth": "Trái Đất",
+  "Mars": "Sao Hỏa",
+  "Jupiter": "Sao Mộc",
+  "Saturn": "Sao Thổ",
+  "Uranus": "Sao Thiên Vương",
+  "Neptune": "Sao Hải Vương",
+  "Pluto": "Sao Diêm Vương"
+ },
+ "entries": {}
+}

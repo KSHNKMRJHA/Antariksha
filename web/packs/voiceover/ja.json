@@ -1,0 +1,186 @@
+{
+ "schema": "antariksha.voiceover/1",
+ "lang": "ja",
+ "name": "日本語",
+ "updated": "2026-12-20",
+ "notes": "Screen text and templates are complete. Entries not listed here are read from English in an English voice. Add entries with the same keys as en.json; `python tools/voiceover_pack.py check --lang ja`.",
+ "audioBase": "/media/voiceover/ja/",
+ "tts": {
+  "lang": "ja-JP",
+  "rate": 1.0,
+  "pitch": 1.0,
+  "prefer": []
+ },
+ "elevenlabs": {
+  "voiceId": null,
+  "modelId": null,
+  "format": "mp3_44100_128"
+ },
+ "ui": {
+  "voiceover": "音声解説",
+  "voice": "音声",
+  "on": "音声オン",
+  "off": "音声オフ",
+  "pillTitle": "音声解説：選んだ天体の説明を聞く",
+  "play": "再生",
+  "pause": "一時停止",
+  "replay": "もう一度",
+  "close": "閉じる",
+  "settings": "音声の設定",
+  "dragHint": "ドラッグで移動・ダブルクリックで元の位置",
+  "recorded": "録音された音声",
+  "noVoice": "この端末には音声がありません。文字をお読みください。",
+  "fallback": "未翻訳：英語で再生",
+  "hint": "惑星・衛星・恒星などを選ぶと、その説明が聞けます。",
+  "setOn": "選んだ天体を読み上げる",
+  "setOnHint": "音声ボタンまたは A キー",
+  "autoplay": "カードが開いたらすぐ読み上げる",
+  "language": "音声の言語",
+  "languageHint": "台本の言語（% は翻訳済みの割合）",
+  "defaultVoice": "既定の音声",
+  "voiceHint": "このブラウザーにある音声",
+  "noVoiceLang": "この言語の音声がないため英語を使います",
+  "tone": "声の高さ",
+  "tone_deep": "低め",
+  "tone_natural": "自然",
+  "tone_bright": "高め",
+  "speed": "速さ",
+  "preview": "音声を試す",
+  "resetPos": "カードの位置をリセット",
+  "footnote": "音声はシステムやブラウザーのものです。後で ElevenLabs の録音に置き換わります。",
+  "sample": "こんにちは。あなたが選ぶ惑星、衛星、恒星について、ひとつずつご案内します。"
+ },
+ "templates": {
+  "moon": [
+   {
+    "text": "{name}は、{planet}の衛星です。"
+   },
+   {
+    "needs": [
+     "radiusKm"
+    ],
+    "text": "直径はおよそ{diameterKm}キロメートルです。"
+   },
+   {
+    "needs": [
+     "aKm"
+    ],
+    "text": "{planet}からおよそ{aKm}キロメートル離れて回っています。"
+   },
+   {
+    "needs": [
+     "periodDays"
+    ],
+    "text": "一周するのに{periodDays}日かかります。"
+   },
+   {
+    "needs": [
+     "retrograde"
+    ],
+    "text": "惑星の自転とは逆向きに回っており、はるか昔に捕らえられたと考えられます。"
+   },
+   {
+    "needs": [
+     "irregular"
+    ],
+    "text": "遠く傾いた軌道は不規則衛星のしるしで、捕らえられた小惑星か彗星のかけらかもしれません。"
+   }
+  ],
+  "satellite": [
+   {
+    "text": "{name}は、地球を回る人工衛星です。"
+   },
+   {
+    "needs": [
+     "group"
+    ],
+    "text": "{group}グループに属しています。"
+   },
+   {
+    "needs": [
+     "altitudeKm"
+    ],
+    "text": "いま地上からおよそ{altitudeKm}キロメートルの高さにあります。"
+   },
+   {
+    "needs": [
+     "speedKmS"
+    ],
+    "text": "秒速{speedKmS}キロメートルで進んでいます。"
+   },
+   {
+    "needs": [
+     "periodMinutes"
+    ],
+    "text": "{periodMinutes}分ごとに地球を一周します。"
+   }
+  ],
+  "star": [
+   {
+    "text": "{name}は、アンタリクシャの星表にある恒星です。"
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": "その光が私たちに届くまでおよそ{distanceLy}年かかります。"
+   },
+   {
+    "needs": [
+     "luminosity"
+    ],
+    "text": "太陽のおよそ{luminosity}倍の明るさで輝いています。"
+   },
+   {
+    "needs": [
+     "apparentMagnitude"
+    ],
+    "text": "地球から見た等級は{apparentMagnitude}です。数字が小さいほど明るい星です。"
+   },
+   {
+    "needs": [
+     "planetCount"
+    ],
+    "text": "天文学者はその周りに{planetCount}個の惑星を見つけています。"
+   }
+  ],
+  "galaxy": [
+   {
+    "text": "{name}は、天の川銀河のはるか彼方にある銀河です。"
+   },
+   {
+    "needs": [
+     "distanceMly"
+    ],
+    "text": "およそ{distanceMly}百万光年の距離にあり、私たちは{distanceMly}百万年前の姿を見ています。"
+   },
+   {
+    "needs": [
+     "diamKly"
+    ],
+    "text": "差し渡しはおよそ{diamKly}千光年です。"
+   }
+  ],
+  "catalog": [
+   {
+    "text": "{name}は、OpenSpace デジタルユニバース星表の天体です。"
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": "およそ{distanceLy}光年の距離にあります。"
+   }
+  ]
+ },
+ "planets": {
+  "Earth": "地球",
+  "Mars": "火星",
+  "Jupiter": "木星",
+  "Saturn": "土星",
+  "Uranus": "天王星",
+  "Neptune": "海王星",
+  "Pluto": "冥王星"
+ },
+ "entries": {}
+}

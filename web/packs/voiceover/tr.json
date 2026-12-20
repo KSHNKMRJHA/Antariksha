@@ -1,0 +1,186 @@
+{
+ "schema": "antariksha.voiceover/1",
+ "lang": "tr",
+ "name": "Türkçe",
+ "updated": "2026-12-20",
+ "notes": "Screen text and templates are complete. Entries not listed here are read from English in an English voice. Add entries with the same keys as en.json; `python tools/voiceover_pack.py check --lang tr`.",
+ "audioBase": "/media/voiceover/tr/",
+ "tts": {
+  "lang": "tr-TR",
+  "rate": 1.0,
+  "pitch": 1.0,
+  "prefer": []
+ },
+ "elevenlabs": {
+  "voiceId": null,
+  "modelId": null,
+  "format": "mp3_44100_128"
+ },
+ "ui": {
+  "voiceover": "Sesli anlatım",
+  "voice": "Ses",
+  "on": "Ses açık",
+  "off": "Ses kapalı",
+  "pillTitle": "Sesli anlatım: seçtiğiniz gök cismini dinleyin",
+  "play": "Oynat",
+  "pause": "Duraklat",
+  "replay": "Tekrar",
+  "close": "Kapat",
+  "settings": "Ses ayarları",
+  "dragHint": "Taşımak için sürükleyin · sıfırlamak için çift tıklayın",
+  "recorded": "Kayıtlı ses",
+  "noVoice": "Bu cihazda ses yok. Metni okuyun.",
+  "fallback": "Henüz çevrilmedi: İngilizce",
+  "hint": "Dinlemek için herhangi bir gezegen, uydu, yıldız ya da cisim seçin.",
+  "setOn": "Seçilen cisimleri anlat",
+  "setOnHint": "Ses düğmesi veya A tuşu",
+  "autoplay": "Kart açılınca hemen konuş",
+  "language": "Ses dili",
+  "languageHint": "Metin dili; % = çevrilen kısım",
+  "defaultVoice": "Varsayılan ses",
+  "voiceHint": "Bu tarayıcıdaki sesler",
+  "noVoiceLang": "Bu dil için ses yok; İngilizce kullanılacak",
+  "tone": "Ses tonu",
+  "tone_deep": "Kalın",
+  "tone_natural": "Doğal",
+  "tone_bright": "Parlak",
+  "speed": "Hız",
+  "preview": "Sesi dinle",
+  "resetPos": "Kart konumunu sıfırla",
+  "footnote": "Sesler sisteminizden veya tarayıcınızdan gelir. Daha sonra ElevenLabs kayıtları bunların yerini alacak.",
+  "sample": "Merhaba! Seçtiğiniz her gezegeni, uyduyu ve yıldızı size anlatacağım."
+ },
+ "templates": {
+  "moon": [
+   {
+    "text": "{name}, {planet} gezegeninin bir uydusu."
+   },
+   {
+    "needs": [
+     "radiusKm"
+    ],
+    "text": " Çapı yaklaşık {diameterKm} kilometre."
+   },
+   {
+    "needs": [
+     "aKm"
+    ],
+    "text": " {planet} gezegenine yaklaşık {aKm} kilometre uzaklıkta dolanıyor."
+   },
+   {
+    "needs": [
+     "periodDays"
+    ],
+    "text": " Bir turu {periodDays} gün sürüyor."
+   },
+   {
+    "needs": [
+     "retrograde"
+    ],
+    "text": " Gezegeninin dönüşünün tersine hareket ediyor; muhtemelen çok uzun zaman önce yakalandı."
+   },
+   {
+    "needs": [
+     "irregular"
+    ],
+    "text": " Uzak ve eğik yörüngesi onu düzensiz bir uydu yapıyor; büyük olasılıkla yakalanmış bir asteroit ya da kuyruklu yıldız parçası."
+   }
+  ],
+  "satellite": [
+   {
+    "text": "{name}, Dünya çevresinde dolanan bir uydu."
+   },
+   {
+    "needs": [
+     "group"
+    ],
+    "text": " {group} grubuna ait."
+   },
+   {
+    "needs": [
+     "altitudeKm"
+    ],
+    "text": " Şu anda yerden yaklaşık {altitudeKm} kilometre yüksekte."
+   },
+   {
+    "needs": [
+     "speedKmS"
+    ],
+    "text": " Saniyede {speedKmS} kilometre hızla ilerliyor."
+   },
+   {
+    "needs": [
+     "periodMinutes"
+    ],
+    "text": " Dünya'nın çevresini her {periodMinutes} dakikada bir dolanıyor."
+   }
+  ],
+  "star": [
+   {
+    "text": "{name}, Antariksha kataloğundaki bir yıldız."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " Işığının bize ulaşması yaklaşık {distanceLy} yıl sürüyor."
+   },
+   {
+    "needs": [
+     "luminosity"
+    ],
+    "text": " Güneşimizden yaklaşık {luminosity} kat daha parlak."
+   },
+   {
+    "needs": [
+     "apparentMagnitude"
+    ],
+    "text": " Dünya'dan kadir değeri {apparentMagnitude}; küçük sayı daha parlak demek."
+   },
+   {
+    "needs": [
+     "planetCount"
+    ],
+    "text": " Gökbilimciler çevresinde {planetCount} gezegen buldu."
+   }
+  ],
+  "galaxy": [
+   {
+    "text": "{name}, Samanyolu'nun çok ötesindeki bir gökada."
+   },
+   {
+    "needs": [
+     "distanceMly"
+    ],
+    "text": " Yaklaşık {distanceMly} milyon ışık yılı uzakta; onu {distanceMly} milyon yıl önceki hâliyle görüyoruz."
+   },
+   {
+    "needs": [
+     "diamKly"
+    ],
+    "text": " Genişliği yaklaşık {diamKly} bin ışık yılı."
+   }
+  ],
+  "catalog": [
+   {
+    "text": "{name}, OpenSpace Digital Universe kataloğundan bir cisim."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " Yaklaşık {distanceLy} ışık yılı uzakta."
+   }
+  ]
+ },
+ "planets": {
+  "Earth": "Dünya",
+  "Mars": "Mars",
+  "Jupiter": "Jüpiter",
+  "Saturn": "Satürn",
+  "Uranus": "Uranüs",
+  "Neptune": "Neptün",
+  "Pluto": "Plüton"
+ },
+ "entries": {}
+}

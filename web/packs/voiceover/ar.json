@@ -1,0 +1,186 @@
+{
+ "schema": "antariksha.voiceover/1",
+ "lang": "ar",
+ "name": "العربية",
+ "updated": "2026-12-20",
+ "notes": "Screen text and templates are complete. Entries not listed here are read from English in an English voice. Add entries with the same keys as en.json; `python tools/voiceover_pack.py check --lang ar`.",
+ "audioBase": "/media/voiceover/ar/",
+ "tts": {
+  "lang": "ar-SA",
+  "rate": 1.0,
+  "pitch": 1.0,
+  "prefer": []
+ },
+ "elevenlabs": {
+  "voiceId": null,
+  "modelId": null,
+  "format": "mp3_44100_128"
+ },
+ "ui": {
+  "voiceover": "التعليق الصوتي",
+  "voice": "الصوت",
+  "on": "الصوت مفعّل",
+  "off": "الصوت متوقف",
+  "pillTitle": "التعليق الصوتي: استمع إلى معلومات عن الجرم المختار",
+  "play": "تشغيل",
+  "pause": "إيقاف مؤقت",
+  "replay": "إعادة",
+  "close": "إغلاق",
+  "settings": "إعدادات الصوت",
+  "dragHint": "اسحب للتحريك · انقر مرتين لإعادة الضبط",
+  "recorded": "صوت مسجّل",
+  "noVoice": "لا يوجد صوت على هذا الجهاز. اقرأ النص.",
+  "fallback": "لم يُترجم بعد: بالإنجليزية",
+  "hint": "اختر أي كوكب أو قمر أو نجم أو جرم لتستمع إلى معلومات عنه.",
+  "setOn": "التحدث عن الأجرام المختارة",
+  "setOnHint": "زر الصوت أو المفتاح A",
+  "autoplay": "ابدأ الكلام فور فتح البطاقة",
+  "language": "لغة الصوت",
+  "languageHint": "لغة النص؛ % = نسبة الترجمة",
+  "defaultVoice": "الصوت الافتراضي",
+  "voiceHint": "الأصوات المثبتة في هذا المتصفح",
+  "noVoiceLang": "لا يوجد صوت لهذه اللغة هنا؛ ستُستخدم الإنجليزية",
+  "tone": "نبرة الصوت",
+  "tone_deep": "عميقة",
+  "tone_natural": "طبيعية",
+  "tone_bright": "مشرقة",
+  "speed": "السرعة",
+  "preview": "تجربة الصوت",
+  "resetPos": "إعادة موضع البطاقة",
+  "footnote": "تأتي الأصوات من نظامك أو متصفحك، وستحل محلها لاحقًا أصوات مسجلة من ElevenLabs.",
+  "sample": "مرحبًا! سأحدثك عن كل كوكب وقمر ونجم تختاره."
+ },
+ "templates": {
+  "moon": [
+   {
+    "text": "{name}، قمر يدور حول {planet}."
+   },
+   {
+    "needs": [
+     "radiusKm"
+    ],
+    "text": " يبلغ قطره نحو {diameterKm} كيلومتر."
+   },
+   {
+    "needs": [
+     "aKm"
+    ],
+    "text": " يدور على بعد نحو {aKm} كيلومتر من {planet}."
+   },
+   {
+    "needs": [
+     "periodDays"
+    ],
+    "text": " تستغرق الدورة الواحدة {periodDays} يومًا."
+   },
+   {
+    "needs": [
+     "retrograde"
+    ],
+    "text": " يسير عكس اتجاه دوران كوكبه، لذا ربما أُسر منذ زمن بعيد."
+   },
+   {
+    "needs": [
+     "irregular"
+    ],
+    "text": " يدل مداره البعيد المائل على أنه قمر غير منتظم، ربما كويكب أو شظية مذنب مأسورة."
+   }
+  ],
+  "satellite": [
+   {
+    "text": "{name}، قمر صناعي يدور حول الأرض."
+   },
+   {
+    "needs": [
+     "group"
+    ],
+    "text": " ينتمي إلى مجموعة {group}."
+   },
+   {
+    "needs": [
+     "altitudeKm"
+    ],
+    "text": " يوجد الآن على ارتفاع نحو {altitudeKm} كيلومتر فوق سطح الأرض."
+   },
+   {
+    "needs": [
+     "speedKmS"
+    ],
+    "text": " يتحرك بسرعة {speedKmS} كيلومتر في الثانية."
+   },
+   {
+    "needs": [
+     "periodMinutes"
+    ],
+    "text": " يدور حول الأرض مرة كل {periodMinutes} دقيقة."
+   }
+  ],
+  "star": [
+   {
+    "text": "{name}، نجم في فهرس أنتاريكشا."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " يستغرق ضوؤه نحو {distanceLy} سنة ليصل إلينا."
+   },
+   {
+    "needs": [
+     "luminosity"
+    ],
+    "text": " يسطع بنحو {luminosity} ضعف سطوع شمسنا."
+   },
+   {
+    "needs": [
+     "apparentMagnitude"
+    ],
+    "text": " يظهر من الأرض بقدر {apparentMagnitude}؛ والرقم الأصغر يعني نجمًا أسطع."
+   },
+   {
+    "needs": [
+     "planetCount"
+    ],
+    "text": " اكتشف الفلكيون {planetCount} كواكب حوله."
+   }
+  ],
+  "galaxy": [
+   {
+    "text": "{name}، مجرة تقع بعيدًا خلف درب التبانة."
+   },
+   {
+    "needs": [
+     "distanceMly"
+    ],
+    "text": " تبعد نحو {distanceMly} مليون سنة ضوئية، لذلك نراها كما كانت قبل {distanceMly} مليون سنة."
+   },
+   {
+    "needs": [
+     "diamKly"
+    ],
+    "text": " يبلغ امتدادها نحو {diamKly} ألف سنة ضوئية."
+   }
+  ],
+  "catalog": [
+   {
+    "text": "{name}، جرم في فهرس الكون الرقمي من OpenSpace."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " يبعد نحو {distanceLy} سنة ضوئية."
+   }
+  ]
+ },
+ "planets": {
+  "Earth": "الأرض",
+  "Mars": "المريخ",
+  "Jupiter": "المشتري",
+  "Saturn": "زحل",
+  "Uranus": "أورانوس",
+  "Neptune": "نبتون",
+  "Pluto": "بلوتو"
+ },
+ "entries": {}
+}
