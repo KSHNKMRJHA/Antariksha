@@ -1,0 +1,186 @@
+{
+ "schema": "antariksha.voiceover/1",
+ "lang": "sw",
+ "name": "Kiswahili",
+ "updated": "2026-12-20",
+ "notes": "Screen text and templates are complete. Entries not listed here are read from English in an English voice. Add entries with the same keys as en.json; `python tools/voiceover_pack.py check --lang sw`.",
+ "audioBase": "/media/voiceover/sw/",
+ "tts": {
+  "lang": "sw-KE",
+  "rate": 1.0,
+  "pitch": 1.0,
+  "prefer": []
+ },
+ "elevenlabs": {
+  "voiceId": null,
+  "modelId": null,
+  "format": "mp3_44100_128"
+ },
+ "ui": {
+  "voiceover": "Maelezo ya sauti",
+  "voice": "Sauti",
+  "on": "Sauti imewashwa",
+  "off": "Sauti imezimwa",
+  "pillTitle": "Maelezo ya sauti: sikiliza kuhusu kitu ulichochagua",
+  "play": "Cheza",
+  "pause": "Sitisha",
+  "replay": "Rudia",
+  "close": "Funga",
+  "settings": "Mipangilio ya sauti",
+  "dragHint": "Buruta kusogeza · bofya mara mbili kurejesha",
+  "recorded": "Sauti iliyorekodiwa",
+  "noVoice": "Kifaa hiki hakina sauti. Soma maandishi.",
+  "fallback": "Bado haijatafsiriwa: kwa Kiingereza",
+  "hint": "Chagua sayari, mwezi, nyota au kitu chochote kusikia habari zake.",
+  "setOn": "Eleza vitu vilivyochaguliwa",
+  "setOnHint": "Kitufe cha Sauti au kitufe A",
+  "autoplay": "Anza kuongea kadi ikifunguka",
+  "language": "Lugha ya sauti",
+  "languageHint": "Lugha ya hati; % = kiasi kilichotafsiriwa",
+  "defaultVoice": "Sauti chaguo-msingi",
+  "voiceHint": "Sauti zilizopo kwenye kivinjari hiki",
+  "noVoiceLang": "Hakuna sauti ya lugha hii; Kiingereza kitatumika",
+  "tone": "Toni ya sauti",
+  "tone_deep": "Nzito",
+  "tone_natural": "Asilia",
+  "tone_bright": "Angavu",
+  "speed": "Kasi",
+  "preview": "Jaribu sauti",
+  "resetPos": "Rejesha mahali pa kadi",
+  "footnote": "Sauti zinatoka kwenye mfumo au kivinjari chako. Baadaye sauti zilizorekodiwa za ElevenLabs zitachukua nafasi yake.",
+  "sample": "Habari! Nitakueleza kuhusu kila sayari, mwezi na nyota utakayochagua."
+ },
+ "templates": {
+  "moon": [
+   {
+    "text": "{name}, mwezi wa {planet}."
+   },
+   {
+    "needs": [
+     "radiusKm"
+    ],
+    "text": " Kipenyo chake ni takriban kilomita {diameterKm}."
+   },
+   {
+    "needs": [
+     "aKm"
+    ],
+    "text": " Unazunguka umbali wa takriban kilomita {aKm} kutoka {planet}."
+   },
+   {
+    "needs": [
+     "periodDays"
+    ],
+    "text": " Mzunguko mmoja huchukua siku {periodDays}."
+   },
+   {
+    "needs": [
+     "retrograde"
+    ],
+    "text": " Unasafiri kinyume na mzunguko wa sayari yake, hivyo huenda ulinaswa zamani sana."
+   },
+   {
+    "needs": [
+     "irregular"
+    ],
+    "text": " Obiti yake ya mbali na iliyoinama inaonyesha ni mwezi usio wa kawaida, labda asteroidi au kipande cha nyotamkia kilichonaswa."
+   }
+  ],
+  "satellite": [
+   {
+    "text": "{name}, setilaiti inayozunguka Dunia."
+   },
+   {
+    "needs": [
+     "group"
+    ],
+    "text": " Ni sehemu ya kundi la {group}."
+   },
+   {
+    "needs": [
+     "altitudeKm"
+    ],
+    "text": " Sasa iko takriban kilomita {altitudeKm} juu ya ardhi."
+   },
+   {
+    "needs": [
+     "speedKmS"
+    ],
+    "text": " Inasafiri kwa kilomita {speedKmS} kwa sekunde."
+   },
+   {
+    "needs": [
+     "periodMinutes"
+    ],
+    "text": " Inazunguka Dunia mara moja kila dakika {periodMinutes}."
+   }
+  ],
+  "star": [
+   {
+    "text": "{name}, nyota katika orodha ya Antariksha."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " Mwanga wake huchukua takriban miaka {distanceLy} kutufikia."
+   },
+   {
+    "needs": [
+     "luminosity"
+    ],
+    "text": " Inang'aa takriban mara {luminosity} kuliko Jua letu."
+   },
+   {
+    "needs": [
+     "apparentMagnitude"
+    ],
+    "text": " Kutoka Duniani, ukubwa wake wa mwangaza ni {apparentMagnitude}; namba ndogo inamaanisha nyota angavu zaidi."
+   },
+   {
+    "needs": [
+     "planetCount"
+    ],
+    "text": " Wanaastronomia wamegundua sayari {planetCount} zinazoizunguka."
+   }
+  ],
+  "galaxy": [
+   {
+    "text": "{name}, galaksi iliyo mbali sana nje ya Njia Nyeupe."
+   },
+   {
+    "needs": [
+     "distanceMly"
+    ],
+    "text": " Iko takriban miaka ya mwanga milioni {distanceMly} mbali, hivyo tunaiona kama ilivyokuwa miaka milioni {distanceMly} iliyopita."
+   },
+   {
+    "needs": [
+     "diamKly"
+    ],
+    "text": " Upana wake ni takriban miaka ya mwanga elfu {diamKly}."
+   }
+  ],
+  "catalog": [
+   {
+    "text": "{name}, kitu kutoka orodha ya Digital Universe ya OpenSpace."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " Kiko takriban miaka ya mwanga {distanceLy} mbali."
+   }
+  ]
+ },
+ "planets": {
+  "Earth": "Dunia",
+  "Mars": "Mirihi",
+  "Jupiter": "Mshtarii",
+  "Saturn": "Zohali",
+  "Uranus": "Uranus",
+  "Neptune": "Neptune",
+  "Pluto": "Pluto"
+ },
+ "entries": {}
+}

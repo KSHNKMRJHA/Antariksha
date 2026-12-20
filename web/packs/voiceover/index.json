@@ -1,0 +1,151 @@
+{
+ "schema": "antariksha.voiceover-index/1",
+ "updated": "2026-12-20",
+ "total": 354,
+ "languages": [
+  {
+   "code": "en",
+   "name": "English",
+   "entries": 354,
+   "total": 354
+  },
+  {
+   "code": "hi",
+   "name": "हिन्दी",
+   "entries": 354,
+   "total": 354
+  },
+  {
+   "code": "bn",
+   "name": "বাংলা",
+   "entries": 354,
+   "total": 354
+  },
+  {
+   "code": "mr",
+   "name": "मराठी",
+   "entries": 354,
+   "total": 354
+  },
+  {
+   "code": "te",
+   "name": "తెలుగు",
+   "entries": 354,
+   "total": 354
+  },
+  {
+   "code": "ta",
+   "name": "தமிழ்",
+   "entries": 354,
+   "total": 354
+  },
+  {
+   "code": "gu",
+   "name": "ગુજરાતી",
+   "entries": 354,
+   "total": 354
+  },
+  {
+   "code": "kn",
+   "name": "ಕನ್ನಡ",
+   "entries": 354,
+   "total": 354
+  },
+  {
+   "code": "ml",
+   "name": "മലയാളം",
+   "entries": 354,
+   "total": 354
+  },
+  {
+   "code": "pa",
+   "name": "ਪੰਜਾਬੀ",
+   "entries": 0,
+   "total": 354
+  },
+  {
+   "code": "ur",
+   "name": "اردو",
+   "entries": 0,
+   "total": 354
+  },
+  {
+   "code": "zh",
+   "name": "中文（简体）",
+   "entries": 0,
+   "total": 354
+  },
+  {
+   "code": "es",
+   "name": "Español",
+   "entries": 0,
+   "total": 354
+  },
+  {
+   "code": "ar",
+   "name": "العربية",
+   "entries": 0,
+   "total": 354
+  },
+  {
+   "code": "fr",
+   "name": "Français",
+   "entries": 0,
+   "total": 354
+  },
+  {
+   "code": "pt",
+   "name": "Português",
+   "entries": 0,
+   "total": 354
+  },
+  {
+   "code": "ru",
+   "name": "Русский",
+   "entries": 0,
+   "total": 354
+  },
+  {
+   "code": "id",
+   "name": "Bahasa Indonesia",
+   "entries": 0,
+   "total": 354
+  },
+  {
+   "code": "de",
+   "name": "Deutsch",
+   "entries": 0,
+   "total": 354
+  },
+  {
+   "code": "ja",
+   "name": "日本語",
+   "entries": 0,
+   "total": 354
+  },
+  {
+   "code": "ko",
+   "name": "한국어",
+   "entries": 0,
+   "total": 354
+  },
+  {
+   "code": "tr",
+   "name": "Türkçe",
+   "entries": 0,
+   "total": 354
+  },
+  {
+   "code": "vi",
+   "name": "Tiếng Việt",
+   "entries": 0,
+   "total": 354
+  },
+  {
+   "code": "sw",
+   "name": "Kiswahili",
+   "entries": 0,
+   "total": 354
+  }
+ ]
+}

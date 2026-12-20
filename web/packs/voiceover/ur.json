@@ -1,0 +1,186 @@
+{
+ "schema": "antariksha.voiceover/1",
+ "lang": "ur",
+ "name": "اردو",
+ "updated": "2026-12-20",
+ "notes": "Screen text and templates are complete. Entries not listed here are read from English in an English voice. Add entries with the same keys as en.json; `python tools/voiceover_pack.py check --lang ur`.",
+ "audioBase": "/media/voiceover/ur/",
+ "tts": {
+  "lang": "ur-PK",
+  "rate": 1.0,
+  "pitch": 1.0,
+  "prefer": []
+ },
+ "elevenlabs": {
+  "voiceId": null,
+  "modelId": null,
+  "format": "mp3_44100_128"
+ },
+ "ui": {
+  "voiceover": "وائس اوور",
+  "voice": "آواز",
+  "on": "آواز آن",
+  "off": "آواز بند",
+  "pillTitle": "وائس اوور: منتخب شے کے بارے میں سنیں",
+  "play": "چلائیں",
+  "pause": "روکیں",
+  "replay": "دوبارہ",
+  "close": "بند کریں",
+  "settings": "آواز کی ترتیبات",
+  "dragHint": "ہٹانے کے لیے کھینچیں · ری سیٹ کے لیے ڈبل کلک",
+  "recorded": "ریکارڈ شدہ آواز",
+  "noVoice": "اس آلے پر کوئی آواز نہیں۔ ساتھ پڑھیں۔",
+  "fallback": "ابھی ترجمہ نہیں ہوا: انگریزی میں",
+  "hint": "کوئی بھی سیارہ، چاند، ستارہ یا شے منتخب کریں اور اس کے بارے میں سنیں۔",
+  "setOn": "منتخب اشیاء کے بارے میں بولیں",
+  "setOnHint": "آواز بٹن یا A کلید",
+  "autoplay": "کارڈ کھلتے ہی بولنا شروع",
+  "language": "آواز کی زبان",
+  "languageHint": "اسکرپٹ کی زبان؛ % = کتنا ترجمہ ہوا",
+  "defaultVoice": "طے شدہ آواز",
+  "voiceHint": "اس براؤزر میں موجود آوازیں",
+  "noVoiceLang": "اس زبان کی آواز نہیں؛ انگریزی استعمال ہوگی",
+  "tone": "آواز کا لہجہ",
+  "tone_deep": "گہرا",
+  "tone_natural": "قدرتی",
+  "tone_bright": "روشن",
+  "speed": "رفتار",
+  "preview": "آواز سنیں",
+  "resetPos": "کارڈ کی جگہ ری سیٹ کریں",
+  "footnote": "آوازیں آپ کے سسٹم یا براؤزر سے آتی ہیں۔ بعد میں ElevenLabs کی ریکارڈ شدہ آوازیں ان کی جگہ لیں گی۔",
+  "sample": "السلام علیکم! آپ جو بھی سیارہ، چاند یا ستارہ چنیں گے، میں اس کے بارے میں بتاؤں گا۔"
+ },
+ "templates": {
+  "moon": [
+   {
+    "text": "{name}، {planet} کا ایک چاند ہے۔"
+   },
+   {
+    "needs": [
+     "radiusKm"
+    ],
+    "text": " اس کا قطر تقریباً {diameterKm} کلومیٹر ہے۔"
+   },
+   {
+    "needs": [
+     "aKm"
+    ],
+    "text": " یہ {planet} سے تقریباً {aKm} کلومیٹر کے فاصلے پر گردش کرتا ہے۔"
+   },
+   {
+    "needs": [
+     "periodDays"
+    ],
+    "text": " ایک چکر میں {periodDays} دن لگتے ہیں۔"
+   },
+   {
+    "needs": [
+     "retrograde"
+    ],
+    "text": " یہ اپنے سیارے کی گردش کی الٹی سمت میں چلتا ہے، اس لیے شاید اسے بہت پہلے پکڑا گیا تھا۔"
+   },
+   {
+    "needs": [
+     "irregular"
+    ],
+    "text": " اس کا دور اور جھکا ہوا مدار بتاتا ہے کہ یہ ایک بے قاعدہ چاند ہے، شاید پکڑا گیا سیارچہ یا دمدار ستارے کا ٹکڑا۔"
+   }
+  ],
+  "satellite": [
+   {
+    "text": "{name}، زمین کے گرد گھومنے والا ایک سیٹلائٹ ہے۔"
+   },
+   {
+    "needs": [
+     "group"
+    ],
+    "text": " یہ {group} گروپ کا حصہ ہے۔"
+   },
+   {
+    "needs": [
+     "altitudeKm"
+    ],
+    "text": " اس وقت یہ زمین سے تقریباً {altitudeKm} کلومیٹر اوپر ہے۔"
+   },
+   {
+    "needs": [
+     "speedKmS"
+    ],
+    "text": " اس کی رفتار {speedKmS} کلومیٹر فی سیکنڈ ہے۔"
+   },
+   {
+    "needs": [
+     "periodMinutes"
+    ],
+    "text": " یہ ہر {periodMinutes} منٹ میں زمین کا ایک چکر لگاتا ہے۔"
+   }
+  ],
+  "star": [
+   {
+    "text": "{name}، انترکش فہرست کا ایک ستارہ ہے۔"
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " اس کی روشنی کو ہم تک پہنچنے میں تقریباً {distanceLy} سال لگتے ہیں۔"
+   },
+   {
+    "needs": [
+     "luminosity"
+    ],
+    "text": " یہ ہمارے سورج سے تقریباً {luminosity} گنا زیادہ روشن ہے۔"
+   },
+   {
+    "needs": [
+     "apparentMagnitude"
+    ],
+    "text": " زمین سے اس کی ظاہری چمک {apparentMagnitude} ہے؛ چھوٹا عدد یعنی زیادہ روشن۔"
+   },
+   {
+    "needs": [
+     "planetCount"
+    ],
+    "text": " ماہرین فلکیات نے اس کے گرد {planetCount} سیارے دریافت کیے ہیں۔"
+   }
+  ],
+  "galaxy": [
+   {
+    "text": "{name}، ہماری کہکشاں سے بہت دور ایک کہکشاں ہے۔"
+   },
+   {
+    "needs": [
+     "distanceMly"
+    ],
+    "text": " یہ تقریباً {distanceMly} ملین نوری سال دور ہے، اس لیے ہم اسے ویسا دیکھتے ہیں جیسی یہ {distanceMly} ملین سال پہلے تھی۔"
+   },
+   {
+    "needs": [
+     "diamKly"
+    ],
+    "text": " اس کا پھیلاؤ تقریباً {diamKly} ہزار نوری سال ہے۔"
+   }
+  ],
+  "catalog": [
+   {
+    "text": "{name}، OpenSpace ڈیجیٹل یونیورس فہرست کی ایک شے ہے۔"
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " یہ تقریباً {distanceLy} نوری سال دور ہے۔"
+   }
+  ]
+ },
+ "planets": {
+  "Earth": "زمین",
+  "Mars": "مریخ",
+  "Jupiter": "مشتری",
+  "Saturn": "زحل",
+  "Uranus": "یورینس",
+  "Neptune": "نیپچون",
+  "Pluto": "پلوٹو"
+ },
+ "entries": {}
+}

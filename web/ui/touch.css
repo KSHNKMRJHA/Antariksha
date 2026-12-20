@@ -1,0 +1,203 @@
+/* Antariksha Studio — touch layout (phones, tablets, the Android/iOS apps).
+ *
+ * Load order: after spatial.css (see docs/DESIGN-SYSTEM.md §1, step 5). spatial.css only
+ * re-skins; this file is the one place that changes LAYOUT for small and touch screens.
+ * It uses the --sg-* tokens only and adds no colours of its own.
+ *
+ *   §1 any touch screen    (pointer: coarse)       no HUD parallax, 44px targets, no hover-only UI
+ *   §2 phone portrait      (max-width: 640px)      bottom dock, bottom sheets, compact top bar
+ *   §3 short landscape     (max-height: 500px)     compact top bar, shorter windows
+ *
+ * Desktop (fine pointer, wide window) never matches any rule here.
+ */
+
+/* ── §1 any touch screen ────────────────────────────────────────────────── */
+@media (pointer: coarse) {
+  /* A tap is not a hover: the HUD must not drift towards each touch (parallax is for a mouse).
+     translate on these planes would also make fixed children (the sheets) relative to them. */
+  .hud-shell > .hud-top,
+  .hud-shell > .edge-rail,
+  .hud-shell > .hud-body { translate: none !important; }
+
+  /* Fitts on glass: 44px is the platform touch minimum (Apple HIG, Material 48dp). */
+  .top-pill, .glass-icon, .orb-minimize, .studio-scrub-controls button, .studio-scrub-zoom button,
+  .mode-tab, .studio-seg button, .studio-tabs button { min-block-size: 40px; }
+  .studio-scrub-controls button, .studio-scrub-zoom button { min-inline-size: 36px; }
+  .studio-scrub-track { block-size: 40px; }
+  .hud-window input[type="range"] { min-block-size: 32px; }
+  .hud-window .studio-switch, .hud-window label { min-block-size: 36px; }
+
+  /* keyboard hints mean nothing on a phone */
+  .studio-kbd-hint, .hud-search kbd, .studio-menu kbd { display: none !important; }
+
+  /* inertial scrolling stays inside a panel instead of bouncing the page */
+  .hud-window, .studio-surface { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  html, body { overscroll-behavior: none; }
+  /* no grey flash on tap; the kit's press squash is the feedback */
+  button, a, [role="tab"], .edge-orb { -webkit-tap-highlight-color: transparent; }
+}
+
+/* ── §2 phone portrait ──────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  :root {
+    --tl-safe-b: env(safe-area-inset-bottom, 0px);
+    --tl-safe-t: env(safe-area-inset-top, 0px);
+    --tl-dock-h: 58px;                                    /* orb dock */
+    --tl-scrub-h: 96px;                                   /* time scrubber, two rows */
+    --tl-gap: 8px;
+    --tl-dock-b: calc(var(--tl-safe-b) + var(--tl-gap) + var(--tl-scrub-h) + var(--tl-gap));
+  }
+
+  /* The studio's Interface scale (default 0.8) is for desktop monitors; a phone needs the full
+     size for 44px targets, and the layout below is measured in viewport units. */
+  .hud-shell { zoom: 1 !important; }
+
+  /* Top bar: brand mark + icon pills on row 1, workspace tabs on row 2 (scrolls sideways). */
+  .hud-top { padding-block-start: calc(var(--tl-safe-t) + 6px) !important; column-gap: 6px; }
+  .hud-top { grid-template-columns: auto minmax(0, 1fr) !important; }
+  .brand-copy { display: none !important; }          /* the emblem is the brand on a phone */
+  .top-right {
+    /* stay inside grid column 2: never slide under the emblem, scroll sideways instead */
+    grid-column: 2; justify-self: stretch; inline-size: auto; max-inline-size: 100%;
+    min-inline-size: 0; overflow-x: auto; scrollbar-width: none;
+    justify-content: safe flex-end; gap: 2px;
+    /* the Voice button (and later additions) stay reachable: the row scrolls, the end is shown first */
+    mask-image: linear-gradient(to right, transparent, #000 14px);
+  }
+  .top-right::-webkit-scrollbar, .top-center::-webkit-scrollbar { display: none; }
+  .top-right .top-pill > span, .top-right .studio-top-btn > span { display: none; }
+  .top-right .top-pill { padding-inline: 8px; min-inline-size: 38px; justify-content: center; }
+  /* the Android/iOS apps are always full screen */
+  html.is-mobile-app .top-right #fullscreenButton { display: none; }
+  /* About lives in Studio settings; Panels (fold all) is moot with one sheet at a time */
+  .top-right #aboutButton, .top-right #hudCollapseAll { display: none; }
+  .top-center { scrollbar-width: none; scroll-snap-type: x proximity; }
+  .mode-tab { scroll-snap-align: start; white-space: nowrap; }
+
+  /* Orb dock: the three rails become one tab-bar row above the scrubber, 3 | 1 | 3. */
+  .edge-rail-left, .edge-rail-right, .edge-rail-bottom {
+    position: fixed !important; top: auto !important; transform: none !important;
+    inset-block-end: var(--tl-dock-b) !important; block-size: var(--tl-dock-h);
+    display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
+    justify-content: space-around !important; align-items: center; gap: 0 !important;
+  }
+  .edge-rail-left   { inset-inline: var(--tl-gap) auto !important; inline-size: calc((100vw - 2 * var(--tl-gap)) * 3 / 7) !important; }
+  .edge-rail-bottom { inset-inline: calc(var(--tl-gap) + (100vw - 2 * var(--tl-gap)) * 3 / 7) auto !important; inline-size: calc((100vw - 2 * var(--tl-gap)) / 7) !important; }
+  .edge-rail-right  { inset-inline: auto var(--tl-gap) !important; inline-size: calc((100vw - 2 * var(--tl-gap)) * 3 / 7) !important; }
+  /* one shared glass strip behind the row */
+  .edge-rail-left::before {
+    content: ""; position: absolute; z-index: -1; inset-block: 0; inset-inline-start: 0;
+    inline-size: calc(100vw - 2 * var(--tl-gap)); border-radius: var(--sg-r-1, 22px);
+    /* near-opaque: star labels must not read through the orb labels */
+    background: var(--sg-face-2); background: oklch(from var(--sg-face-2) l c h / 0.96); border: 1px solid var(--sg-hairline);
+    box-shadow: var(--sg-shadow-1); backdrop-filter: blur(var(--sg-blur-1, 18px)) saturate(1.4);
+    pointer-events: none;
+  }
+  .edge-rail .edge-orb, .edge-rail-right .edge-orb, .edge-rail .edge-orb-wide {
+    flex: 1 1 0; min-inline-size: 0; flex-direction: column !important; gap: 2px !important;
+    padding: 4px 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
+    backdrop-filter: none !important; translate: none !important;
+  }
+  .edge-rail .orb-sphere { inline-size: 32px !important; block-size: 32px !important; }
+  .edge-rail .orb-label {
+    display: block !important; inline-size: 100%; text-align: center; font-size: 10px !important; line-height: 12px !important; block-size: auto !important;
+    max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; opacity: 0.86; transform: none !important; position: static !important;
+  }
+  /* the time orb's label is the live date: the scrubber already shows it */
+  .edge-rail-bottom .orb-label { display: none !important; }
+  .edge-rail .orb-badge { inset-inline-start: calc(50% + 6px) !important; inset-block-start: 0 !important; }
+
+  /* Time scrubber: full width at the bottom, controls on top and the track under them. */
+  .studio-scrubber {
+    inset-inline: var(--tl-gap) !important; inset-block-end: calc(var(--tl-safe-b) + var(--tl-gap)) !important;
+    translate: none !important; inline-size: auto !important; block-size: var(--tl-scrub-h);
+    grid-template-columns: 1fr auto !important; grid-template-areas: "ctl zoom" "track track";
+    row-gap: 2px !important; padding: 6px 10px !important; border-radius: var(--sg-r-1, 22px) !important;
+  }
+  .studio-scrubber > .studio-scrub-controls { grid-area: ctl; }
+  .studio-scrubber > .studio-scrub-zoom { grid-area: zoom; }
+  .studio-scrubber > .studio-scrub-track { grid-area: track; }
+  .studio-scrub-zoom span { min-inline-size: 52px; white-space: nowrap; }
+  .studio-scrub-date b, .studio-scrub-date small { white-space: nowrap; }
+  /* year jumps: dragging the track or zooming covers them on a phone */
+  .studio-scrub-controls [data-step="-y"], .studio-scrub-controls [data-step="+y"] { display: none !important; }
+  .studio-scrubber > * { min-inline-size: 0; }
+  .studio-scrub-controls button, .studio-scrub-zoom button { min-inline-size: 32px !important; padding-inline: 4px !important; }
+  body.studio-has-scrubber .hud-bottom { padding-block-end: 0; }
+  /* without a scrubber (cinematic, or before it mounts) the dock sits on the bottom edge */
+  body:not(.studio-has-scrubber) .edge-rail, body.studio-cinematic .edge-rail {
+    inset-block-end: calc(var(--tl-safe-b) + var(--tl-gap)) !important;
+  }
+
+  /* Windows open as bottom sheets over the dock; one at a time (touch.js). */
+  .hud-body { padding: 0 !important; }
+  .hud-window:not(.is-collapsed) {
+    position: fixed !important; z-index: 70;
+    inset-inline: 0 !important; inset-block: auto 0 !important;
+    inline-size: auto !important; min-inline-size: 0 !important; max-inline-size: none !important;
+    max-block-size: min(68dvh, calc(100dvh - 120px)) !important;
+    overflow-x: hidden !important; overflow-y: auto !important;
+    padding: 6px 14px calc(14px + var(--tl-safe-b)) !important;
+    border-radius: var(--sg-r-2, 26px) var(--sg-r-2, 26px) 0 0 !important;
+    background: var(--sg-face-2) !important; box-shadow: var(--sg-shadow-2) !important;
+    transform-origin: center bottom !important;
+  }
+  /* while a sheet is up, the dock and the scrubber step aside (touch.js sets the class) */
+  html.tl-sheet-open .edge-rail, html.tl-sheet-open .studio-scrubber {
+    opacity: 0 !important; visibility: hidden; pointer-events: none !important;
+    transition: opacity 120ms var(--ux-ease-in, ease-in), visibility 0s 120ms;
+  }
+  /* a grab handle says "this slides down"; touch.js lets it */
+  .hud-window:not(.is-collapsed) > .window-chrome {
+    position: sticky; inset-block-start: -6px; z-index: 2; padding-block-start: 16px;
+    background: var(--sg-face-2); touch-action: none;
+  }
+  .hud-window:not(.is-collapsed) > .window-chrome::before {
+    content: ""; position: absolute; inset-block-start: 6px; inset-inline-start: 50%; translate: -50% 0;
+    inline-size: 38px; block-size: 4px; border-radius: 2px; background: var(--sg-border);
+  }
+  /* content never wider than the phone */
+  .hud-window:not(.is-collapsed) * { min-inline-size: 0; max-inline-size: 100%; }
+  .hud-window:not(.is-collapsed) :is(p, small, span, label, td, th) { overflow-wrap: anywhere; }
+  .hud-window:not(.is-collapsed) :is(.segmented-control, .segmented-mini, .studio-seg) { flex-wrap: wrap; }
+  .hud-window:not(.is-collapsed) table { display: block; overflow-x: auto; }
+  .detail-riseset { grid-template-columns: 1fr 1fr !important; }
+
+  /* studio surfaces (settings, media, instruments, palette) fill the width */
+  .studio-sheet.studio-surface, .studio-media.studio-surface, .studio-instruments.studio-surface {
+    inline-size: calc(100vw - 2 * var(--tl-gap)) !important;
+    inset-block: calc(var(--tl-safe-t) + var(--tl-gap)) calc(var(--tl-safe-b) + var(--tl-gap)) !important;
+  }
+  .studio-palette { inline-size: calc(100vw - 2 * var(--tl-gap)) !important; inset-block-start: calc(var(--tl-safe-t) + 60px) !important; }
+  .studio-model-picker {
+    inline-size: calc(100vw - 2 * var(--tl-gap)) !important; flex-wrap: wrap;
+    inset-block-start: calc(var(--tl-safe-t) + 104px) !important;
+  }
+  .studio-model-meta { display: none; }
+  .studio-menu { inset-inline: var(--tl-gap) !important; inline-size: auto !important; }
+  .studio-tour.studio-surface { inset-inline: var(--tl-gap) !important; inline-size: auto !important; }
+  dialog.data-library, dialog.about-dialog { inline-size: calc(100vw - 16px); max-inline-size: none; }
+}
+
+/* ── §3 short landscape (phones on their side) ──────────────────────────── */
+@media (max-height: 500px) and (min-width: 641px) {
+  .hud-top { min-block-size: 0 !important; padding-block: 4px !important; }
+  .brand-copy { display: none; }
+  .top-right .top-pill > span, .top-right .studio-top-btn > span { display: none; }
+  .top-right .top-pill { padding-inline: 10px; }
+  .top-right { min-inline-size: 0; overflow-x: auto; scrollbar-width: none; }
+  .top-right::-webkit-scrollbar { display: none; }
+  .hud-window:not(.is-collapsed) { max-block-size: calc(100dvh - 150px) !important; overflow-y: auto; }
+  .edge-rail-left, .edge-rail-right { gap: 4px !important; }
+  .edge-rail .orb-sphere { inline-size: 32px; block-size: 32px; }
+  .studio-scrubber {
+    inset-block-end: max(6px, env(safe-area-inset-bottom, 0px)) !important;
+    inline-size: calc(100vw - 280px) !important;          /* between the side orb rails */
+  }
+  .studio-scrub-controls [data-step="-y"], .studio-scrub-controls [data-step="+y"] { display: none !important; }
+}
+
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  .hud-window:not(.is-collapsed) { transition: none !important; }
+}

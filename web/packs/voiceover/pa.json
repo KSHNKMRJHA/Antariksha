@@ -1,0 +1,186 @@
+{
+ "schema": "antariksha.voiceover/1",
+ "lang": "pa",
+ "name": "ਪੰਜਾਬੀ",
+ "updated": "2026-12-20",
+ "notes": "Screen text and templates are complete. Entries not listed here are read from English in an English voice. Add entries with the same keys as en.json; `python tools/voiceover_pack.py check --lang pa`.",
+ "audioBase": "/media/voiceover/pa/",
+ "tts": {
+  "lang": "pa-IN",
+  "rate": 1.0,
+  "pitch": 1.0,
+  "prefer": []
+ },
+ "elevenlabs": {
+  "voiceId": null,
+  "modelId": null,
+  "format": "mp3_44100_128"
+ },
+ "ui": {
+  "voiceover": "ਵੌਇਸਓਵਰ",
+  "voice": "ਆਵਾਜ਼",
+  "on": "ਆਵਾਜ਼ ਚਾਲੂ",
+  "off": "ਆਵਾਜ਼ ਬੰਦ",
+  "pillTitle": "ਵੌਇਸਓਵਰ: ਚੁਣੀ ਵਸਤੂ ਬਾਰੇ ਸੁਣੋ",
+  "play": "ਚਲਾਓ",
+  "pause": "ਰੋਕੋ",
+  "replay": "ਦੁਬਾਰਾ",
+  "close": "ਬੰਦ ਕਰੋ",
+  "settings": "ਆਵਾਜ਼ ਸੈਟਿੰਗਾਂ",
+  "dragHint": "ਹਿਲਾਉਣ ਲਈ ਖਿੱਚੋ · ਰੀਸੈੱਟ ਲਈ ਡਬਲ-ਕਲਿੱਕ",
+  "recorded": "ਰਿਕਾਰਡ ਕੀਤੀ ਆਵਾਜ਼",
+  "noVoice": "ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਆਵਾਜ਼ ਨਹੀਂ। ਨਾਲ ਪੜ੍ਹੋ।",
+  "fallback": "ਅਜੇ ਅਨੁਵਾਦ ਨਹੀਂ: ਅੰਗਰੇਜ਼ੀ ਵਿੱਚ",
+  "hint": "ਕੋਈ ਵੀ ਗ੍ਰਹਿ, ਚੰਦਰਮਾ, ਤਾਰਾ ਜਾਂ ਵਸਤੂ ਚੁਣੋ ਅਤੇ ਉਸ ਬਾਰੇ ਸੁਣੋ।",
+  "setOn": "ਚੁਣੀਆਂ ਵਸਤੂਆਂ ਬਾਰੇ ਬੋਲੋ",
+  "setOnHint": "ਆਵਾਜ਼ ਬਟਨ ਜਾਂ A ਕੁੰਜੀ",
+  "autoplay": "ਕਾਰਡ ਖੁੱਲ੍ਹਦੇ ਹੀ ਬੋਲਣਾ ਸ਼ੁਰੂ",
+  "language": "ਆਵਾਜ਼ ਦੀ ਭਾਸ਼ਾ",
+  "languageHint": "ਸਕ੍ਰਿਪਟ ਦੀ ਭਾਸ਼ਾ; % = ਕਿੰਨਾ ਅਨੁਵਾਦ ਹੋਇਆ",
+  "defaultVoice": "ਡਿਫਾਲਟ ਆਵਾਜ਼",
+  "voiceHint": "ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਦੀਆਂ ਆਵਾਜ਼ਾਂ",
+  "noVoiceLang": "ਇਸ ਭਾਸ਼ਾ ਦੀ ਆਵਾਜ਼ ਨਹੀਂ; ਅੰਗਰੇਜ਼ੀ ਵਰਤੀ ਜਾਵੇਗੀ",
+  "tone": "ਆਵਾਜ਼ ਦਾ ਸੁਰ",
+  "tone_deep": "ਡੂੰਘਾ",
+  "tone_natural": "ਕੁਦਰਤੀ",
+  "tone_bright": "ਚਮਕਦਾਰ",
+  "speed": "ਗਤੀ",
+  "preview": "ਆਵਾਜ਼ ਸੁਣੋ",
+  "resetPos": "ਕਾਰਡ ਦੀ ਥਾਂ ਰੀਸੈੱਟ ਕਰੋ",
+  "footnote": "ਆਵਾਜ਼ਾਂ ਤੁਹਾਡੇ ਸਿਸਟਮ ਜਾਂ ਬ੍ਰਾਊਜ਼ਰ ਤੋਂ ਆਉਂਦੀਆਂ ਹਨ। ਬਾਅਦ ਵਿੱਚ ElevenLabs ਦੀਆਂ ਰਿਕਾਰਡਿੰਗਾਂ ਇਹਨਾਂ ਦੀ ਥਾਂ ਲੈਣਗੀਆਂ।",
+  "sample": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਤੁਸੀਂ ਜੋ ਵੀ ਗ੍ਰਹਿ, ਚੰਦਰਮਾ ਜਾਂ ਤਾਰਾ ਚੁਣੋਗੇ, ਮੈਂ ਉਸ ਬਾਰੇ ਦੱਸਾਂਗਾ।"
+ },
+ "templates": {
+  "moon": [
+   {
+    "text": "{name}, {planet} ਦਾ ਇੱਕ ਚੰਦਰਮਾ ਹੈ।"
+   },
+   {
+    "needs": [
+     "radiusKm"
+    ],
+    "text": " ਇਸਦਾ ਵਿਆਸ ਲਗਭਗ {diameterKm} ਕਿਲੋਮੀਟਰ ਹੈ।"
+   },
+   {
+    "needs": [
+     "aKm"
+    ],
+    "text": " ਇਹ {planet} ਤੋਂ ਲਗਭਗ {aKm} ਕਿਲੋਮੀਟਰ ਦੂਰ ਚੱਕਰ ਲਾਉਂਦਾ ਹੈ।"
+   },
+   {
+    "needs": [
+     "periodDays"
+    ],
+    "text": " ਇੱਕ ਚੱਕਰ ਵਿੱਚ {periodDays} ਦਿਨ ਲੱਗਦੇ ਹਨ।"
+   },
+   {
+    "needs": [
+     "retrograde"
+    ],
+    "text": " ਇਹ ਗ੍ਰਹਿ ਦੇ ਘੁੰਮਣ ਦੀ ਉਲਟ ਦਿਸ਼ਾ ਵਿੱਚ ਚੱਲਦਾ ਹੈ, ਇਸ ਲਈ ਸ਼ਾਇਦ ਇਸਨੂੰ ਬਹੁਤ ਪਹਿਲਾਂ ਫੜਿਆ ਗਿਆ ਸੀ।"
+   },
+   {
+    "needs": [
+     "irregular"
+    ],
+    "text": " ਇਸਦੀ ਦੂਰ ਅਤੇ ਝੁਕੀ ਹੋਈ ਕਲਾ ਦੱਸਦੀ ਹੈ ਕਿ ਇਹ ਅਨਿਯਮਿਤ ਚੰਦਰਮਾ ਹੈ, ਸ਼ਾਇਦ ਫੜਿਆ ਗਿਆ ਛੋਟਾ ਗ੍ਰਹਿ ਜਾਂ ਪੂਛਲ ਤਾਰੇ ਦਾ ਟੁਕੜਾ।"
+   }
+  ],
+  "satellite": [
+   {
+    "text": "{name}, ਧਰਤੀ ਦੁਆਲੇ ਘੁੰਮਣ ਵਾਲਾ ਉਪਗ੍ਰਹਿ ਹੈ।"
+   },
+   {
+    "needs": [
+     "group"
+    ],
+    "text": " ਇਹ {group} ਸਮੂਹ ਦਾ ਹਿੱਸਾ ਹੈ।"
+   },
+   {
+    "needs": [
+     "altitudeKm"
+    ],
+    "text": " ਇਸ ਵੇਲੇ ਇਹ ਜ਼ਮੀਨ ਤੋਂ ਲਗਭਗ {altitudeKm} ਕਿਲੋਮੀਟਰ ਉੱਪਰ ਹੈ।"
+   },
+   {
+    "needs": [
+     "speedKmS"
+    ],
+    "text": " ਇਸਦੀ ਗਤੀ {speedKmS} ਕਿਲੋਮੀਟਰ ਪ੍ਰਤੀ ਸਕਿੰਟ ਹੈ।"
+   },
+   {
+    "needs": [
+     "periodMinutes"
+    ],
+    "text": " ਇਹ ਹਰ {periodMinutes} ਮਿੰਟ ਵਿੱਚ ਧਰਤੀ ਦਾ ਇੱਕ ਚੱਕਰ ਲਾਉਂਦਾ ਹੈ।"
+   }
+  ],
+  "star": [
+   {
+    "text": "{name}, ਅੰਤਰਿਕਸ਼ ਸੂਚੀ ਦਾ ਇੱਕ ਤਾਰਾ ਹੈ।"
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " ਇਸਦੀ ਰੌਸ਼ਨੀ ਨੂੰ ਸਾਡੇ ਤੱਕ ਪਹੁੰਚਣ ਵਿੱਚ ਲਗਭਗ {distanceLy} ਸਾਲ ਲੱਗਦੇ ਹਨ।"
+   },
+   {
+    "needs": [
+     "luminosity"
+    ],
+    "text": " ਇਹ ਸਾਡੇ ਸੂਰਜ ਨਾਲੋਂ ਲਗਭਗ {luminosity} ਗੁਣਾ ਵੱਧ ਚਮਕਦਾ ਹੈ।"
+   },
+   {
+    "needs": [
+     "apparentMagnitude"
+    ],
+    "text": " ਧਰਤੀ ਤੋਂ ਇਸਦੀ ਚਮਕ ਦਾ ਮਾਪ {apparentMagnitude} ਹੈ; ਛੋਟੀ ਸੰਖਿਆ ਦਾ ਮਤਲਬ ਵੱਧ ਚਮਕ।"
+   },
+   {
+    "needs": [
+     "planetCount"
+    ],
+    "text": " ਖਗੋਲ ਵਿਗਿਆਨੀਆਂ ਨੇ ਇਸਦੇ ਦੁਆਲੇ {planetCount} ਗ੍ਰਹਿ ਲੱਭੇ ਹਨ।"
+   }
+  ],
+  "galaxy": [
+   {
+    "text": "{name}, ਸਾਡੀ ਆਕਾਸ਼ਗੰਗਾ ਤੋਂ ਬਹੁਤ ਦੂਰ ਇੱਕ ਗਲੈਕਸੀ ਹੈ।"
+   },
+   {
+    "needs": [
+     "distanceMly"
+    ],
+    "text": " ਇਹ ਲਗਭਗ {distanceMly} ਮਿਲੀਅਨ ਪ੍ਰਕਾਸ਼-ਸਾਲ ਦੂਰ ਹੈ, ਇਸ ਲਈ ਅਸੀਂ ਇਸਨੂੰ {distanceMly} ਮਿਲੀਅਨ ਸਾਲ ਪਹਿਲਾਂ ਵਾਲੇ ਰੂਪ ਵਿੱਚ ਵੇਖਦੇ ਹਾਂ।"
+   },
+   {
+    "needs": [
+     "diamKly"
+    ],
+    "text": " ਇਸਦਾ ਫੈਲਾਅ ਲਗਭਗ {diamKly} ਹਜ਼ਾਰ ਪ੍ਰਕਾਸ਼-ਸਾਲ ਹੈ।"
+   }
+  ],
+  "catalog": [
+   {
+    "text": "{name}, OpenSpace ਡਿਜੀਟਲ ਯੂਨੀਵਰਸ ਸੂਚੀ ਦੀ ਇੱਕ ਵਸਤੂ ਹੈ।"
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " ਇਹ ਲਗਭਗ {distanceLy} ਪ੍ਰਕਾਸ਼-ਸਾਲ ਦੂਰ ਹੈ।"
+   }
+  ]
+ },
+ "planets": {
+  "Earth": "ਧਰਤੀ",
+  "Mars": "ਮੰਗਲ",
+  "Jupiter": "ਬ੍ਰਹਿਸਪਤੀ",
+  "Saturn": "ਸ਼ਨੀ",
+  "Uranus": "ਯੂਰੇਨਸ",
+  "Neptune": "ਨੈਪਚਿਊਨ",
+  "Pluto": "ਪਲੂਟੋ"
+ },
+ "entries": {}
+}

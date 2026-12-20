@@ -1,0 +1,186 @@
+{
+ "schema": "antariksha.voiceover/1",
+ "lang": "id",
+ "name": "Bahasa Indonesia",
+ "updated": "2026-12-20",
+ "notes": "Screen text and templates are complete. Entries not listed here are read from English in an English voice. Add entries with the same keys as en.json; `python tools/voiceover_pack.py check --lang id`.",
+ "audioBase": "/media/voiceover/id/",
+ "tts": {
+  "lang": "id-ID",
+  "rate": 1.0,
+  "pitch": 1.0,
+  "prefer": []
+ },
+ "elevenlabs": {
+  "voiceId": null,
+  "modelId": null,
+  "format": "mp3_44100_128"
+ },
+ "ui": {
+  "voiceover": "Narasi suara",
+  "voice": "Suara",
+  "on": "Suara aktif",
+  "off": "Suara mati",
+  "pillTitle": "Narasi suara: dengarkan tentang objek yang dipilih",
+  "play": "Putar",
+  "pause": "Jeda",
+  "replay": "Ulangi",
+  "close": "Tutup",
+  "settings": "Pengaturan suara",
+  "dragHint": "Seret untuk memindahkan · klik dua kali untuk mengatur ulang",
+  "recorded": "Suara rekaman",
+  "noVoice": "Perangkat ini tidak punya suara. Baca teksnya.",
+  "fallback": "Belum diterjemahkan: dalam bahasa Inggris",
+  "hint": "Pilih planet, bulan, bintang, atau objek apa pun untuk mendengar tentangnya.",
+  "setOn": "Bicarakan objek yang dipilih",
+  "setOnHint": "Tombol Suara atau tombol A",
+  "autoplay": "Mulai bicara saat kartu terbuka",
+  "language": "Bahasa suara",
+  "languageHint": "Bahasa naskah; % = seberapa banyak diterjemahkan",
+  "defaultVoice": "Suara bawaan",
+  "voiceHint": "Suara yang terpasang di peramban ini",
+  "noVoiceLang": "Tidak ada suara untuk bahasa ini; bahasa Inggris dipakai",
+  "tone": "Nada suara",
+  "tone_deep": "Dalam",
+  "tone_natural": "Alami",
+  "tone_bright": "Cerah",
+  "speed": "Kecepatan",
+  "preview": "Coba suara",
+  "resetPos": "Atur ulang posisi kartu",
+  "footnote": "Suara berasal dari sistem atau peramban Anda. Nanti suara rekaman ElevenLabs akan menggantikannya.",
+  "sample": "Halo! Saya akan bercerita tentang setiap planet, bulan, dan bintang yang Anda pilih."
+ },
+ "templates": {
+  "moon": [
+   {
+    "text": "{name}, salah satu bulan milik {planet}."
+   },
+   {
+    "needs": [
+     "radiusKm"
+    ],
+    "text": " Diameternya sekitar {diameterKm} kilometer."
+   },
+   {
+    "needs": [
+     "aKm"
+    ],
+    "text": " Ia mengorbit sekitar {aKm} kilometer dari {planet}."
+   },
+   {
+    "needs": [
+     "periodDays"
+    ],
+    "text": " Satu putaran memakan waktu {periodDays} hari."
+   },
+   {
+    "needs": [
+     "retrograde"
+    ],
+    "text": " Ia bergerak berlawanan dengan putaran planetnya, jadi mungkin tertangkap sejak lama."
+   },
+   {
+    "needs": [
+     "irregular"
+    ],
+    "text": " Orbitnya yang jauh dan miring menandakan bulan tak beraturan, mungkin asteroid atau pecahan komet yang tertangkap."
+   }
+  ],
+  "satellite": [
+   {
+    "text": "{name}, satelit yang mengorbit Bumi."
+   },
+   {
+    "needs": [
+     "group"
+    ],
+    "text": " Ia termasuk kelompok {group}."
+   },
+   {
+    "needs": [
+     "altitudeKm"
+    ],
+    "text": " Saat ini ia berada sekitar {altitudeKm} kilometer di atas permukaan."
+   },
+   {
+    "needs": [
+     "speedKmS"
+    ],
+    "text": " Kecepatannya {speedKmS} kilometer per detik."
+   },
+   {
+    "needs": [
+     "periodMinutes"
+    ],
+    "text": " Ia mengelilingi Bumi setiap {periodMinutes} menit."
+   }
+  ],
+  "star": [
+   {
+    "text": "{name}, bintang dalam katalog Antariksha."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " Cahayanya butuh sekitar {distanceLy} tahun untuk sampai ke kita."
+   },
+   {
+    "needs": [
+     "luminosity"
+    ],
+    "text": " Ia bersinar sekitar {luminosity} kali lebih terang dari Matahari."
+   },
+   {
+    "needs": [
+     "apparentMagnitude"
+    ],
+    "text": " Dari Bumi magnitudonya {apparentMagnitude}; angka lebih kecil berarti lebih terang."
+   },
+   {
+    "needs": [
+     "planetCount"
+    ],
+    "text": " Para astronom telah menemukan {planetCount} planet di sekitarnya."
+   }
+  ],
+  "galaxy": [
+   {
+    "text": "{name}, galaksi yang jauh di luar Bima Sakti."
+   },
+   {
+    "needs": [
+     "distanceMly"
+    ],
+    "text": " Jaraknya sekitar {distanceMly} juta tahun cahaya, jadi kita melihatnya seperti {distanceMly} juta tahun lalu."
+   },
+   {
+    "needs": [
+     "diamKly"
+    ],
+    "text": " Lebarnya sekitar {diamKly} ribu tahun cahaya."
+   }
+  ],
+  "catalog": [
+   {
+    "text": "{name}, objek dari katalog Digital Universe OpenSpace."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " Jaraknya sekitar {distanceLy} tahun cahaya."
+   }
+  ]
+ },
+ "planets": {
+  "Earth": "Bumi",
+  "Mars": "Mars",
+  "Jupiter": "Yupiter",
+  "Saturn": "Saturnus",
+  "Uranus": "Uranus",
+  "Neptune": "Neptunus",
+  "Pluto": "Pluto"
+ },
+ "entries": {}
+}

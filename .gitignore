@@ -1,46 +1,25 @@
-# Local configuration and Python build output
-.env
-__pycache__/
-*.py[cod]
-# Vendored Windows extension modules are runtime dependencies, not build output
-!final/v1.2/vendor/python/**/*.pyd
-
-# Local OpenSpace bundle is intentionally kept out of Git history (about 15 GB).
+# Data ships on the GitHub release (see DOWNLOAD_V2.md), not in git
+user/
 data/openspace-0.22.1/
-
-# Browser diagnostics, release staging, archives, and temporary render captures
-.chrome-diagnostic*/
-.chrome-render-*/
-.chrome-screenshot/
-diagnostic*.png
-chrome-diagnostic*.txt
-final/*
-!final/v1.2/
-final/v1.2/data/openspace-0.22.1/
-hf-space/
-/dist/
-*.zip
-.ruff_cache/
-
-# Downloaded sample reference, staging packs, and local package caches
-sample/
-v2_cards_staging/
-vendor/python/**/__pycache__/
-
-# Mobile build dependencies, release binaries, local logs, and keystores
-node_modules/
-**/node_modules/
-mobile/releases/
-mobile/public/data/v2_cards/QA_AUDIT_REPORT.md
-mobile/android/.gradle/
-mobile/android/local.properties
-mobile/android/**/build/
-mobile/android/pack_openspace_media/src/
-mobile/android/pack_universe_catalogs/src/
-*.apk
-*.aab
-*.apks
+media/apod/
+media/cosmos/video/
+media/cosmos/voice/
+media/cosmos/music/*
+!media/cosmos/music/README.txt
+media/cosmos/sfx/*
+!media/cosmos/sfx/README.txt
+media/library/
+missions/*/
+vendor/python/
+legacy/
+tools/render4k/
+tools/_apod/
+docs/bug-screenshots/
+__pycache__/
+*.pyc
+*.log
 *.jks
 *.keystore
-keystore.properties
-*.log
+*keystore*.properties
+.env
+.env.*

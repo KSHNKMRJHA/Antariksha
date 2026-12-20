@@ -1,0 +1,299 @@
+{
+ "_about": "Source registry for tools/update.py. One entry per upstream. 'mode': auto = may update without a preview (update.py apply --auto), preview = shows the plan and needs an explicit apply. Versions here are the baseline; once a newer version is applied, MANIFEST.json 'sources' records it.",
+ "satellites": {
+  "label": "Satellites (TLE orbits)",
+  "adapter": "celestrak",
+  "mode": "auto",
+  "root": "data/openspace-0.22.1/sync/url",
+  "stale_hours": 24,
+  "min_interval_hours": 2,
+  "urls": [
+   "https://celestrak.org/NORAD/elements/gp.php?{query}&FORMAT=csv",
+   "https://liu-se.relay.openspaceproject.com/celestrak?{query}&FORMAT=csv"
+  ],
+  "feeds": [
+   {
+    "id": "iss",
+    "query": "CATNR=25544",
+    "file": "satellite_csv_data_iss(1422539175240588927)/files/ISS.txt"
+   },
+   {
+    "id": "tiangong",
+    "query": "CATNR=48274",
+    "file": "satellite_csv_data_tiangong(10882534229838897244)/files/Tiangong.txt"
+   },
+   {
+    "id": "stations",
+    "query": "GROUP=stations",
+    "file": "satellite_csv_data_stations(8089358108886193617)/files/stations.txt"
+   },
+   {
+    "id": "visual",
+    "query": "GROUP=visual",
+    "file": "satellite_csv_data_visual(14860697665364177022)/files/visual.txt"
+   },
+   {
+    "id": "gps-ops",
+    "query": "GROUP=gps-ops",
+    "file": "satellite_csv_data_gps-ops(4584885560482357445)/files/gps-ops.txt"
+   },
+   {
+    "id": "geo",
+    "query": "GROUP=geo",
+    "file": "satellite_csv_data_geo(16058965990266638861)/files/geo.txt"
+   },
+   {
+    "id": "tle-new",
+    "query": "GROUP=last-30-days",
+    "file": "satellite_csv_data_tle-new(17296602295330536450)/files/tle-new.txt"
+   },
+   {
+    "id": "starlink",
+    "query": "GROUP=starlink",
+    "file": "satellite_csv_data_starlink(15120895087744267922)/files/starlink.txt"
+   }
+  ]
+ },
+ "apod": {
+  "label": "Astronomy Picture of the Day",
+  "adapter": "apod",
+  "mode": "auto",
+  "api": "https://science.nasa.gov/wp-json/wp/v2/image-article"
+ },
+ "missions": {
+  "label": "Mission trajectories (SPICE + Horizons)",
+  "adapter": "openspace_sync",
+  "mode": "preview",
+  "root": "missions",
+  "manifest": "missions/MANIFEST.json",
+  "keep": [
+   "bsp",
+   "bpc",
+   "tf",
+   "tpc",
+   "tls",
+   "hrz"
+  ],
+  "max_file_mb": 0,
+  "repo": "https://liu-se.bigbang.openspaceproject.com/request?identifier={id}&file_version={version}&application_version=1",
+  "sets": [
+   [
+    "voyager1_spice",
+    2
+   ],
+   [
+    "voyager2_spice",
+    2
+   ],
+   [
+    "voyager_horizons",
+    1
+   ],
+   [
+    "pioneer_10_spice",
+    1
+   ],
+   [
+    "pioneer_11_spice",
+    1
+   ],
+   [
+    "pioneer_horizons",
+    1
+   ],
+   [
+    "newhorizons_kernels",
+    1
+   ],
+   [
+    "newhorizons_horizons",
+    1
+   ],
+   [
+    "juno_kernels",
+    3
+   ],
+   [
+    "dawn_kernels",
+    3
+   ],
+   [
+    "vesta_kernels",
+    1
+   ],
+   [
+    "rosetta_kernels",
+    2
+   ],
+   [
+    "messenger_spice",
+    2
+   ],
+   [
+    "osirisrex_kernels",
+    4
+   ],
+   [
+    "juice_kernels",
+    2
+   ],
+   [
+    "bepicolombo_kernels",
+    1
+   ],
+   [
+    "insight_kernels",
+    1
+   ],
+   [
+    "perseverance_kernels",
+    2
+   ],
+   [
+    "solarorbiter_kernels",
+    1
+   ],
+   [
+    "soho_kernels",
+    1
+   ],
+   [
+    "sdo_kernels",
+    1
+   ],
+   [
+    "stereo_a_kernels",
+    1
+   ],
+   [
+    "apollo_spice",
+    2
+   ],
+   [
+    "apollo_11_spice",
+    1
+   ],
+   [
+    "artemis_1_kernels",
+    1
+   ],
+   [
+    "artemis_2_kernels",
+    1
+   ],
+   [
+    "oumuamua_horizons",
+    3
+   ],
+   [
+    "borisov_horizons",
+    3
+   ],
+   [
+    "atlas_horizons",
+    1
+   ]
+  ],
+  "skip_unshipped": true
+ },
+ "models": {
+  "label": "Spacecraft 3D models",
+  "adapter": "openspace_sync",
+  "mode": "preview",
+  "root": "missions/models",
+  "manifest": "missions/models/MANIFEST.json",
+  "keep": [
+   "glb",
+   "gltf",
+   "bin",
+   "fbx",
+   "obj",
+   "mtl",
+   "png",
+   "jpg",
+   "jpeg"
+  ],
+  "max_file_mb": 96,
+  "repo": "https://liu-se.bigbang.openspaceproject.com/request?identifier={id}&file_version={version}&application_version=1",
+  "sets": [
+   [
+    "voyager_model",
+    2
+   ],
+   [
+    "newhorizons_model",
+    2
+   ],
+   [
+    "juno_model",
+    2
+   ],
+   [
+    "dawn_model",
+    2
+   ],
+   [
+    "rosetta_model",
+    5
+   ],
+   [
+    "messenger_model",
+    2
+   ],
+   [
+    "osirisrex_models",
+    3
+   ],
+   [
+    "juice_models",
+    1
+   ],
+   [
+    "bepicolombo_models",
+    1
+   ],
+   [
+    "insight_models",
+    2
+   ],
+   [
+    "perseverance_models",
+    2
+   ],
+   [
+    "solarorbiter_models",
+    1
+   ],
+   [
+    "soho_models",
+    1
+   ],
+   [
+    "sdo_models",
+    1
+   ],
+   [
+    "stereo_a_models",
+    1
+   ],
+   [
+    "pioneer_10_11_model",
+    3
+   ],
+   [
+    "artemis_1_models",
+    1
+   ],
+   [
+    "artemis_2_models",
+    2
+   ],
+   [
+    "bennu_models",
+    2
+   ]
+  ],
+  "exclude": "^Labels\\.obj$",
+  "_exclude_why": "New Horizons Labels.obj (72 MB) only holds instrument label text; skipped on purpose (2026-12-20)."
+ }
+}

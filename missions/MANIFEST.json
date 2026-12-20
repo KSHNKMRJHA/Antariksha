@@ -1,0 +1,2046 @@
+{
+ "voyager1_spice/2/vg1_v02.tf": {
+  "set": "voyager1_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/voyager1/spice/1/vg1_v02.tf",
+  "bytes": 11752,
+  "sha256": "fbca0c6f48ed373fe3106c972afb013969cade915a53f5fe22d403414fcd5e97"
+ },
+ "voyager1_spice/2/vgr1_jup230.bsp": {
+  "set": "voyager1_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/voyager1/spice/1/vgr1_jup230.bsp",
+  "bytes": 325632,
+  "sha256": "e1ea3f72f19b15508bc45979771a36a97d02f33056b76867d444304cb82205c9"
+ },
+ "voyager1_spice/2/vgr1_sat337.bsp": {
+  "set": "voyager1_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/voyager1/spice/1/vgr1_sat337.bsp",
+  "bytes": 749568,
+  "sha256": "f451f9f095bc4ad175cde701367cbf1ccc061dd706ad0008cda75fd939d94efa"
+ },
+ "voyager2_spice/2/vg2_v02.tf": {
+  "set": "voyager2_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/voyager2/spice/1/vg2_v02.tf",
+  "bytes": 12008,
+  "sha256": "aa529b2dbf43b7f925b3e81e86a3d7e74a4d99c392113197e5f6d5bf13c37fcb"
+ },
+ "voyager2_spice/2/vgr2_jup230.bsp": {
+  "set": "voyager2_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/voyager2/spice/1/vgr2_jup230.bsp",
+  "bytes": 330752,
+  "sha256": "9c00be3c83915f6c1fd8448d9266420e3c462e9d78e4c32b17145dac81529d5a"
+ },
+ "voyager2_spice/2/vgr2_sat337.bsp": {
+  "set": "voyager2_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/voyager2/spice/1/vgr2_sat337.bsp",
+  "bytes": 494592,
+  "sha256": "1d15debf7bdc6c6ba4c0462b5f4f6af85ddf9948735f434792a1c41418bb39a8"
+ },
+ "voyager1_spice/2/voyager_1.ST+1991_a54418u.merged.bsp": {
+  "set": "voyager1_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/voyager1/spice/1/voyager_1.ST+1991_a54418u.merged.bsp",
+  "bytes": 5268480,
+  "sha256": "35c471f379c27f2215504be6ed63fce839c6b2ad231110ea91c8355d36ef8a8c"
+ },
+ "voyager1_spice/2/Voyager_1.a54206u_V0.2_merged.bsp": {
+  "set": "voyager1_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/voyager1/spice/1/Voyager_1.a54206u_V0.2_merged.bsp",
+  "bytes": 6374400,
+  "sha256": "47c6f2be03668b50a1efb5f96978a2b68b2b501dae6f585841b1569baa3f4311"
+ },
+ "voyager2_spice/2/vgr2_nep081.bsp": {
+  "set": "voyager2_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/voyager2/spice/1/vgr2_nep081.bsp",
+  "bytes": 850944,
+  "sha256": "9d39fab0f3132d8f88c341ce7fc3106c465ca21f04650d8f3ae8940601d5e5e6"
+ },
+ "voyager2_spice/2/vgr2_ura083.bsp": {
+  "set": "voyager2_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/voyager2/spice/1/vgr2_ura083.bsp",
+  "bytes": 646144,
+  "sha256": "5651d862ed85e26fc72153622f341d606aa9484c5098925098cc886b63859dd5"
+ },
+ "voyager2_spice/2/Voyager_2.m05016u.merged.bsp": {
+  "set": "voyager2_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/voyager2/spice/1/Voyager_2.m05016u.merged.bsp",
+  "bytes": 6447104,
+  "sha256": "ce66cba12cf77bf3a1097f44142ef978f46656788ed08f9052238a102ed2e706"
+ },
+ "voyager_horizons/1/voyager_1.hrz": {
+  "set": "voyager_horizons",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/voyager/horizons/1/voyager_1.hrz",
+  "bytes": 2469874,
+  "sha256": "0f21516a4e1d9516f35bfa3ced2bee5ca8bf9ea261683bf5a7cc622e3bf179d8"
+ },
+ "pioneer_10_spice/1/p10-a.bsp": {
+  "set": "pioneer_10_spice",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/pioneer/kernels/1/p10-a.bsp",
+  "bytes": 1358848,
+  "sha256": "851ec1a9eddbd11cee25d981c7eea4031be8468cd13369ac7baec13f3afd03e5"
+ },
+ "voyager2_spice/2/voyager_2.ST+1992_m05208u.merged.bsp": {
+  "set": "voyager2_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/voyager2/spice/1/voyager_2.ST+1992_m05208u.merged.bsp",
+  "bytes": 5330944,
+  "sha256": "727e014fbdbfc398437fcdccd7324df88b1be70faafcce8d2567a12d6ade50cf"
+ },
+ "pioneer_11_spice/1/p11_sat336.bsp": {
+  "set": "pioneer_11_spice",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/pioneer/kernels/1/p11_sat336.bsp",
+  "bytes": 81920,
+  "sha256": "e7687cfd0bf04088cfd2e692cfe6330535e922555d6de9733cb1723ab55ed9d5"
+ },
+ "pioneer_11_spice/1/p11-a.bsp": {
+  "set": "pioneer_11_spice",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/pioneer/kernels/1/p11-a.bsp",
+  "bytes": 1403904,
+  "sha256": "babbb7c028fa968f6cd99575f1f050fb3b93298319cc591e031db233146a54a9"
+ },
+ "voyager1_spice/2/vgr1.x2100.bsp": {
+  "set": "voyager1_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/voyager1/spice/2/vgr1.x2100.bsp",
+  "bytes": 16286720,
+  "sha256": "aa8f37673b5ef60296d210566d01cc49f7b32711f37003393c3327616c9fc6d0"
+ },
+ "newhorizons_kernels/1/nh_soc_misc_v001.tf": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/fk/nh_soc_misc_v001.tf",
+  "bytes": 5865,
+  "sha256": "ee706b026c9b19002c8aef1db3ac6ba1cad083e1c2c81b136db0bf0a948ed2c2"
+ },
+ "pioneer_horizons/1/pioneer_10.hrz": {
+  "set": "pioneer_horizons",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/pioneer/horizons/1/pioneer_10.hrz",
+  "bytes": 2730895,
+  "sha256": "e2dafe9add5be002699e312ebb43192199d1fcc377b5657467ed07ac3524842b"
+ },
+ "newhorizons_kernels/1/nh_v220.tf": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/fk/nh_v220.tf",
+  "bytes": 128248,
+  "sha256": "a8f983879a1c859946687f1d43c0d543dbeed6578f6be37d46ad02b7e399f7df"
+ },
+ "newhorizons_kernels/1/naif0011.tls": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/lsk/naif0011.tls",
+  "bytes": 5086,
+  "sha256": "cdbb9adc1addca89b8d14347c2ad13e1e4ade1798aa731ad015c1ffa9bc40463"
+ },
+ "voyager_horizons/1/voyager_2.hrz": {
+  "set": "voyager_horizons",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/voyager/horizons/1/voyager_2.hrz",
+  "bytes": 2471941,
+  "sha256": "7a476e22fe4292d40bc4068f95d3e931d29f3bb04e2329f958521d5ede29cb41"
+ },
+ "pioneer_horizons/1/pioneer_11.hrz": {
+  "set": "pioneer_horizons",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/pioneer/horizons/1/pioneer_11.hrz",
+  "bytes": 2679425,
+  "sha256": "88c7a5e2ffc5fca59b06472107fdc26b6fca76c8c5d76e185427cda6c2b42bdb"
+ },
+ "newhorizons_kernels/1/naif0012.tls": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/lsk/naif0012.tls",
+  "bytes": 5257,
+  "sha256": "678e32bdb5a744117a467cd9601cd6b373f0e9bc9bbde1371d5eee39600a039b"
+ },
+ "newhorizons_kernels/1/nh_pcnh_002.tpc": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/pck/nh_pcnh_002.tpc",
+  "bytes": 789,
+  "sha256": "84db7736d6da425c037046baae320284efdbe4d42029986fd01d6a5281ad0a41"
+ },
+ "newhorizons_kernels/1/nh_pcnh_005.tpc": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/pck/nh_pcnh_005.tpc",
+  "bytes": 1986,
+  "sha256": "8b222ce70138c9d432ebd8d183c226583557409820193fb35a9db9cc629fc2cc"
+ },
+ "newhorizons_kernels/1/nh_pcnh_003.tpc": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/pck/nh_pcnh_003.tpc",
+  "bytes": 1146,
+  "sha256": "0883da4b82d61ede48ce3a31df6e1736546011a0caff0ba685b5aba065376ecb"
+ },
+ "newhorizons_kernels/1/pck00008.tpc": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/pck/pck00008.tpc",
+  "bytes": 111586,
+  "sha256": "ca07df56e9f1bca85a4c6748b618a46c0bf8e081f96f81e324896f2fdc54ea27"
+ },
+ "newhorizons_kernels/1/nh_targets_v001.tpc": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/pck/nh_targets_v001.tpc",
+  "bytes": 12555,
+  "sha256": "9d2e93c51f3fce8f500ba686c9d1910586ba31ac8a63eebc45acf6080b2b6f6e"
+ },
+ "newhorizons_kernels/1/pck00010.tpc": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/pck/pck00010.tpc",
+  "bytes": 126143,
+  "sha256": "59468328349aa730d18bf1f8d7e86efe6e40b75dfb921908f99321b3a7a701d2"
+ },
+ "newhorizons_kernels/1/pck00009.tpc": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/pck/pck00009.tpc",
+  "bytes": 114011,
+  "sha256": "70cadf93951040aa8593f8a052148f660ccf8972868355cffb95f2f8b8b0a973"
+ },
+ "newhorizons_kernels/1/CHA_MVIC_ALL_161009.bsp": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/smithed_pc_and_sp/CHA_MVIC_ALL_161009.bsp",
+  "bytes": 83968,
+  "sha256": "a88d59d293aacd64d23290d5a958ea77b12083da23560323796789365acf674f"
+ },
+ "newhorizons_kernels/1/neo_od117_10.02s.bsp": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/spk/neo_od117_10.02s.bsp",
+  "bytes": 32768,
+  "sha256": "264781d78953a354640085ee77cc82ac5e9acac951dc0ffaa2d5d97d19426492"
+ },
+ "voyager2_spice/2/vgr2.x2100.bsp": {
+  "set": "voyager2_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/voyager2/spice/2/vgr2.x2100.bsp",
+  "bytes": 15744000,
+  "sha256": "391f5361773322e2242fb1c81578aeb1fbf9134c3878b2f325e9b8b5f46ad7cb"
+ },
+ "newhorizons_kernels/1/PLU_MVIC_ALL_160926.bsp": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/smithed_pc_and_sp/PLU_MVIC_ALL_160926.bsp",
+  "bytes": 2200576,
+  "sha256": "ef89f6e44625530fc2dfb96cda3e5ae17741f0443508855d5e299a27b7ae5db2"
+ },
+ "newhorizons_kernels/1/NavPE_de433_crit37.bsp": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/spk/NavPE_de433_crit37.bsp",
+  "bytes": 3386368,
+  "sha256": "0de97f5e51cb407de13d02c8bd0fa7e3ba896d94d27da5a7a43a091661305a0f"
+ },
+ "newhorizons_kernels/1/NavPE_de433_od122.bsp": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/spk/NavPE_de433_od122.bsp",
+  "bytes": 3385344,
+  "sha256": "b0c2c1c6bda8abbe3b760ed94d9cbd1e4f1d449384e508ea0061412fc25c8c67"
+ },
+ "newhorizons_kernels/1/nh_pred_20120501_20160913_od093.bsp": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/spk/nh_pred_20120501_20160913_od093.bsp",
+  "bytes": 2519040,
+  "sha256": "edd11d21483467d2250c4c5bb02c0e03bff8534b740d243d2eb4139f30705486"
+ },
+ "newhorizons_kernels/1/NavSE_plu043_od093.bsp": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/spk/NavSE_plu043_od093.bsp",
+  "bytes": 1299456,
+  "sha256": "ed29c986a128b267ae6b6e248615eac0c179a3802a2dbd1999e4b041fdfbfa94"
+ },
+ "newhorizons_kernels/1/NavSE_plu047_crit37.bsp": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/spk/NavSE_plu047_crit37.bsp",
+  "bytes": 1304576,
+  "sha256": "14af62766bce5eead73116ddfcc4d691347f10216ce3205b3afbc9187b7fe5b9"
+ },
+ "newhorizons_kernels/1/nh_stars.bsp": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/spk/nh_stars.bsp",
+  "bytes": 19456,
+  "sha256": "1fd085e15bf44079ca03696708a1c4824cd78de2f4c3e604004dd9ae4a738738"
+ },
+ "newhorizons_kernels/1/nh_pred_20120501_20160913_crit37.bsp": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/spk/nh_pred_20120501_20160913_crit37.bsp",
+  "bytes": 2760704,
+  "sha256": "f08516fdc6cdf37bcb2e53bb32841cbf8ea361f1f33c9e0989fb49db62292bed"
+ },
+ "newhorizons_kernels/1/nh_pred_20141201_20190301_od122.bsp": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/spk/nh_pred_20141201_20190301_od122.bsp",
+  "bytes": 3804160,
+  "sha256": "f47e4453f9df5e18df4b8829dbc607086cb6a9125021265ba47e06d3d8b2773e"
+ },
+ "newhorizons_kernels/1/NavSE_plu047_od122.bsp": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/spk/NavSE_plu047_od122.bsp",
+  "bytes": 2156544,
+  "sha256": "de5233743b620398525a7c4794578aa4217efc4f886b810d5cbddc6f1612c891"
+ },
+ "newhorizons_kernels/1/NavPE_de433_od093.bsp": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/spk/NavPE_de433_od093.bsp",
+  "bytes": 3381248,
+  "sha256": "15d7a4b66f59cd347c27d7c561d6c0b89000857b37eed44469fd1264ea1e42ab"
+ },
+ "newhorizons_horizons/1/newhorizons.hrz": {
+  "set": "newhorizons_horizons",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/horizons/1/newhorizons.hrz",
+  "bytes": 1117919,
+  "sha256": "2b54205f35c7c045633a1df0cc8fd84b6424a56ad6cca40999a659a8ac1232c3"
+ },
+ "dawn_kernels/3/dawn_rec_070927_070930_081218_v1.bsp": {
+  "set": "dawn_kernels",
+  "version": 3,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/dawn/dawn_kernels/3/dawn_rec_070927_070930_081218_v1.bsp",
+  "bytes": 97280,
+  "sha256": "ac8d22bdd3256014062506afc03e278fe93459f75c49a17643fb1b87bca03d8b"
+ },
+ "juno_kernels/3/juno_v12.tf": {
+  "set": "juno_kernels",
+  "version": 3,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/juno/kernels/2/juno_v12.tf",
+  "bytes": 153074,
+  "sha256": "12a30da08609c1cd1b631b93910b4b6f4114380a761aafabbef077368860ef02"
+ },
+ "dawn_kernels/3/dawn_rec_110328_110419_110420_v1.bsp": {
+  "set": "dawn_kernels",
+  "version": 3,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/dawn/dawn_kernels/3/dawn_rec_110328_110419_110420_v1.bsp",
+  "bytes": 20389888,
+  "sha256": "002cddb6df58292c7adeb76649cc10a4f3692d719971aa0dfa1f6d16f138387e"
+ },
+ "dawn_kernels/3/dawn_rec_110802_110831_110922_v1.bsp": {
+  "set": "dawn_kernels",
+  "version": 3,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/dawn/dawn_kernels/3/dawn_rec_110802_110831_110922_v1.bsp",
+  "bytes": 1529856,
+  "sha256": "3d973e0f072397d6357cd15d8703ceda66ec8380c8ba3c57bf8d33005d3be8dc"
+ },
+ "juno_kernels/3/spk_merge_110805_171017_130515.bsp": {
+  "set": "juno_kernels",
+  "version": 3,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/juno/kernels/1/spk_merge_110805_171017_130515.bsp",
+  "bytes": 7779328,
+  "sha256": "f595b0abdfd7e8b723c1127a72d35fc6c8eb261e4f4e0fbc4aeea1abc82a407c"
+ },
+ "dawn_kernels/3/dawn_rec_110831_110928_111221_v1.bsp": {
+  "set": "dawn_kernels",
+  "version": 3,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/dawn/dawn_kernels/3/dawn_rec_110831_110928_111221_v1.bsp",
+  "bytes": 17764352,
+  "sha256": "b8473dc63a678608fd1f019b0c47ecdc53cf62655b1102300d6d1abf34668b06"
+ },
+ "juno_kernels/3/spk_ref_210111_251021_210111.bsp": {
+  "set": "juno_kernels",
+  "version": 3,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/juno/kernels/3/spk_ref_210111_251021_210111.bsp",
+  "bytes": 8612864,
+  "sha256": "cb7c817d3075ecf052e8aa70a8dade65eb7046515f850b2f40cb23b099010b81"
+ },
+ "dawn_kernels/3/dawn_rec_110928_111102_120615_v1.bsp": {
+  "set": "dawn_kernels",
+  "version": 3,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/dawn/dawn_kernels/3/dawn_rec_110928_111102_120615_v1.bsp",
+  "bytes": 4036608,
+  "sha256": "9ecedb948b67264974df5b1123aad21772c13e2346470b141980b4f2cfd8650b"
+ },
+ "dawn_kernels/3/dawn_rec_111102_111210_120618_v1.bsp": {
+  "set": "dawn_kernels",
+  "version": 3,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/dawn/dawn_kernels/3/dawn_rec_111102_111210_120618_v1.bsp",
+  "bytes": 25391104,
+  "sha256": "ab622d7c4c39c343f567c14f050b6e7c4d489adcb349b9b8db7d7ea1674016d7"
+ },
+ "dawn_kernels/3/dawn_ref_070926-150201_070829.bsp": {
+  "set": "dawn_kernels",
+  "version": 3,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/dawn/dawn_kernels/3/dawn_ref_070926-150201_070829.bsp",
+  "bytes": 1403904,
+  "sha256": "87d99998998d5cb5ea295ec873e8a98dfa2e362af232c46786d0f00716c093aa"
+ },
+ "dawn_kernels/3/dawn_v12.tf": {
+  "set": "dawn_kernels",
+  "version": 3,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/dawn/dawn_kernels/3/dawn_v12.tf",
+  "bytes": 87829,
+  "sha256": "0ff67273d59a88485602a651cd8bb6b32c9a45e005a0b7f70a4b1ca8477829bd"
+ },
+ "vesta_kernels/1/sb_vesta_071107.bsp": {
+  "set": "vesta_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/dawn/vesta/kernels/1/sb_vesta_071107.bsp",
+  "bytes": 31744,
+  "sha256": "715120850fc744b38ac62260363246364c94fdf550896f3757c939ec762d1dff"
+ },
+ "vesta_kernels/1/sb_vesta_nav_120628.bsp": {
+  "set": "vesta_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/dawn/vesta/kernels/1/sb_vesta_nav_120628.bsp",
+  "bytes": 25600,
+  "sha256": "317942aed7b77d4f2ecaebcc7875c8594299ef2116286fa73a26ba575b00dae4"
+ },
+ "vesta_kernels/1/vesta_v00.tf": {
+  "set": "vesta_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/dawn/vesta/kernels/1/vesta_v00.tf",
+  "bytes": 4612,
+  "sha256": "b1bcd2523252fda65d1113a18f1606dc16199e8d4197b7b5a558d1cf1d67bc36"
+ },
+ "rosetta_kernels/2/CORB_DV_257_03___T19_00345.BSP": {
+  "set": "rosetta_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/rosetta/kernels/2/CORB_DV_257_03___T19_00345.BSP",
+  "bytes": 348160,
+  "sha256": "245ef0d7142e7d9b8466e6ae37eb9a6dc5ba8521f4b9877ebf93deef4e1afda3"
+ },
+ "rosetta_kernels/2/LORB_C_G_FIXED_RBD_7_V2_0.BSP": {
+  "set": "rosetta_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/rosetta/kernels/2/LORB_C_G_FIXED_RBD_7_V2_0.BSP",
+  "bytes": 403456,
+  "sha256": "17e399207c8f3b1008e57e9de556ec277e131c2a5d288f84f049376a0cbbfcdc"
+ },
+ "newhorizons_kernels/1/ssd_jpl_nasa_gov_plu043.bsp": {
+  "set": "newhorizons_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/newhorizons/newhorizons_kernels/1/spk/ssd_jpl_nasa_gov_plu043.bsp",
+  "bytes": 70907904,
+  "sha256": "495a61bb0daafff34d099b1930750f17a152e0447d0172e696eecb6aa3ae56a0"
+ },
+ "rosetta_kernels/2/LORB_ROS_SC_PRESEP_V1_0.BSP": {
+  "set": "rosetta_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/rosetta/kernels/2/LORB_ROS_SC_PRESEP_V1_0.BSP",
+  "bytes": 9216,
+  "sha256": "8a2931133a8c409b91fb9359ddd353c17a6d41c22d0ba9039fb7d649e60ab4bf"
+ },
+ "rosetta_kernels/2/ROS_CG_RAD_V10.TPC": {
+  "set": "rosetta_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/rosetta/kernels/2/ROS_CG_RAD_V10.TPC",
+  "bytes": 1045,
+  "sha256": "8a813ca0ec4408c02e9f9a9459636a83d24dae788c75e5b4c7991521cff32d05"
+ },
+ "rosetta_kernels/2/ROS_STRUCT_V8.BSP": {
+  "set": "rosetta_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/rosetta/kernels/2/ROS_STRUCT_V8.BSP",
+  "bytes": 51200,
+  "sha256": "21b233bf6a879d8b435364ee59800b1430a93e40a9df8b483ad2ff26305d28d1"
+ },
+ "rosetta_kernels/2/ROS_V38.TF": {
+  "set": "rosetta_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/rosetta/kernels/2/ROS_V38.TF",
+  "bytes": 244584,
+  "sha256": "0ae0efe386e897e280c5947ca1d8a2f0248c6d70529d2a01d6d3f04fe426eaed"
+ },
+ "dawn_kernels/3/dawn_rec_111211_120501_120620_v1.bsp": {
+  "set": "dawn_kernels",
+  "version": 3,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/dawn/dawn_kernels/3/dawn_rec_111211_120501_120620_v1.bsp",
+  "bytes": 24722432,
+  "sha256": "a815f1894168e3fd3ab2080d961abd88dd8b27e7eeed4b6e8efee6a43c840b58"
+ },
+ "messenger_spice/2/pck00008.tpc": {
+  "set": "messenger_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/messenger/spice/1/pck/pck00008.tpc",
+  "bytes": 113002,
+  "sha256": "4674bb01347862eca73de120a5f8e70607fe1a90cca52b68741fffdfd718fa9d"
+ },
+ "messenger_spice/2/pck00008_msgr.tpc": {
+  "set": "messenger_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/messenger/spice/1/pck/pck00008_msgr.tpc",
+  "bytes": 3015,
+  "sha256": "f33bde078edae5f5ac4338542ef63f0a907a8bd71f057a00c6444f99416ae220"
+ },
+ "messenger_spice/2/pck00009_msgr_v10.tpc": {
+  "set": "messenger_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/messenger/spice/1/pck/pck00009_msgr_v10.tpc",
+  "bytes": 121692,
+  "sha256": "ee499a9827364541af3f0be10d015ce805531e77413aba0416dfcf21cc768f77"
+ },
+ "messenger_spice/2/pck00010.tpc": {
+  "set": "messenger_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/messenger/spice/1/pck/pck00010.tpc",
+  "bytes": 127551,
+  "sha256": "ebb67ed8f69c8659237abb71808ee918b14bc579603ce7ea83dd1a177692b48b"
+ },
+ "messenger_spice/2/pck00010_msgr_v10.tpc": {
+  "set": "messenger_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/messenger/spice/1/pck/pck00010_msgr_v10.tpc",
+  "bytes": 131152,
+  "sha256": "5d676a8bac9d81566d5a4492f2e19f0da39269b382b0880fab299f79052de133"
+ },
+ "messenger_spice/2/pck00010_msgr_v23.tpc": {
+  "set": "messenger_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/messenger/spice/1/pck/pck00010_msgr_v23.tpc",
+  "bytes": 141312,
+  "sha256": "22053addfd96409e927ec2d04b3682f271cc2f77f12cf6f2b74a8f09b3a914f6"
+ },
+ "messenger_spice/2/de405.bsp": {
+  "set": "messenger_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/messenger/spice/1/spk/de405.bsp",
+  "bytes": 10900480,
+  "sha256": "069ac7dd4df4e0d6a9f406e03d9dfb3ff0f46b26430e825320129cb7d20ff208"
+ },
+ "messenger_spice/2/msgr_antenna_v000.bsp": {
+  "set": "messenger_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/messenger/spice/1/spk/msgr_antenna_v000.bsp",
+  "bytes": 10240,
+  "sha256": "7bc0ce63e4ccd0c9a4db69b3b0404bf86c1a13721a3178d686f097deb3722bce"
+ },
+ "messenger_spice/2/msgr_de405_de423s.bsp": {
+  "set": "messenger_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/messenger/spice/1/spk/msgr_de405_de423s.bsp",
+  "bytes": 8081408,
+  "sha256": "23048f4b1ee837d71e35c35f3ff1c90e616900302a0ed808e0ec133457e9a3db"
+ },
+ "messenger_spice/2/msgr_v231.tf": {
+  "set": "messenger_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/messenger/spice/2/msgr_v231.tf",
+  "bytes": 107743,
+  "sha256": "8830a6b2b0a197e109e831ca43bc7ffb73ef5ac94a9a105a9a12282b9ba52c8f"
+ },
+ "osirisrex_kernels/4/orx_v04.tf": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_v04.tf",
+  "bytes": 73782,
+  "sha256": "9d71d0fc975f3d467f796b4e7d9c12ea61d5e486f520aa291b41bf5251aff29d"
+ },
+ "osirisrex_kernels/4/orx_v14.tf": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_v14.tf",
+  "bytes": 137124,
+  "sha256": "e0f4cde692701f1062c848bcac2920b3a6acde36b7be7af78e4ada17827b05b6"
+ },
+ "osirisrex_kernels/4/naif0011.tls": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/naif0011.tls",
+  "bytes": 5086,
+  "sha256": "cdbb9adc1addca89b8d14347c2ad13e1e4ade1798aa731ad015c1ffa9bc40463"
+ },
+ "osirisrex_kernels/4/bennu_SPH250m.tpc": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/bennu_SPH250m.tpc",
+  "bytes": 3529,
+  "sha256": "5cab000c4223ae209d0e3ccaf8bff605040ec2143ff2dde9e7c405447d099913"
+ },
+ "osirisrex_kernels/4/bennu_v10.tpc": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/bennu_v10.tpc",
+  "bytes": 3212,
+  "sha256": "89bb64a90806d85779449fedd7080a86834fdb300106ffcc6ad22d0542d1907f"
+ },
+ "osirisrex_kernels/4/bennu_v17.tpc": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/bennu_v17.tpc",
+  "bytes": 18460,
+  "sha256": "cdb4bc04f2869d32503db87bddd5a9ab8ea59b6ae91a39cd144e5d9e93339a0a"
+ },
+ "osirisrex_kernels/4/bennu_refdrmc_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/bennu_refdrmc_v1.bsp",
+  "bytes": 25600,
+  "sha256": "0d7696d9f6623d1aefb9f9fd1eef4a1151bb4c7e03f3e2181ed293a2895cedb2"
+ },
+ "osirisrex_kernels/4/de421.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/de421.bsp",
+  "bytes": 16790528,
+  "sha256": "08b20db2ae22488650641c5a9033e5bfda4b1c4b440cfeaf20f621cfa18ecdb3"
+ },
+ "osirisrex_kernels/4/de424.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/de424.bsp",
+  "bytes": 6547456,
+  "sha256": "18e09dacaf47b239b9dbdf238ce1399c1f1f49909bb8fece48fc53827c9e07ac"
+ },
+ "osirisrex_kernels/4/OREX_20160904_M45_complete.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/OREX_20160904_M45_complete.bsp",
+  "bytes": 39936,
+  "sha256": "4eac8d840559f05a24cb7fb293db613b3ecda6f651bdaf72a72299df5a55325c"
+ },
+ "osirisrex_kernels/4/OREX_20160908_M60_complete.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/OREX_20160908_M60_complete.bsp",
+  "bytes": 43008,
+  "sha256": "79bb10cf79e0e58deae86ed02ca964048671950d561df5af600dcfc2d623a63e"
+ },
+ "osirisrex_kernels/4/orx_160908_231024_pgaa2_day06m60.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_160908_231024_pgaa2_day06m60.bsp",
+  "bytes": 2633728,
+  "sha256": "6f367abde412153201e1fbd4454f8b1a135c0c28c4dfbd4a37f90e7277c289d3"
+ },
+ "osirisrex_kernels/4/orx_160908_231024_pgaa3_day06m60_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_160908_231024_pgaa3_day06m60_v1.bsp",
+  "bytes": 1982464,
+  "sha256": "974400d97648e10296a25ee46d148db2980059086fff2d391c0a3b94fb5d66f1"
+ },
+ "dawn_kernels/3/dawn_rec_120724_120913_121213_v1.bsp": {
+  "set": "dawn_kernels",
+  "version": 3,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/dawn/dawn_kernels/3/dawn_rec_120724_120913_121213_v1.bsp",
+  "bytes": 49479680,
+  "sha256": "4bfc355f881c7306ca863ab0608186ad309c87d7bc5e133a7b6ca94afd7c49cc"
+ },
+ "osirisrex_kernels/4/orx_160909_161228_160919_od005_tcm1_v2.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_160909_161228_160919_od005_tcm1_v2.bsp",
+  "bytes": 71680,
+  "sha256": "19caff66ffb3270284f54bd6a88fd7c4825c4d59a174ff22fdb3fe10361e88d5"
+ },
+ "osirisrex_kernels/4/orx_160909_161228_160930_od006_tcm1_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_160909_161228_160930_od006_tcm1_v1.bsp",
+  "bytes": 75776,
+  "sha256": "a1b60f77c341e0babfe6d45cee9e78d5fbafabca1426571a8ed1e9aeebcb4384"
+ },
+ "osirisrex_kernels/4/orx_160909_170101_160912_od004_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_160909_170101_160912_od004_v1.bsp",
+  "bytes": 61440,
+  "sha256": "64ec6653c2acc1943036193696a5ac1a7e361d35f5c8fecabc8d7767129ce583"
+ },
+ "osirisrex_kernels/4/orx_160909_170101_161010_od008_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_160909_170101_161010_od008_v1.bsp",
+  "bytes": 254976,
+  "sha256": "2ab8bd23acc2f92fe871c6165590c0c0fd518ef59eb7980450f776a3f6784a9c"
+ },
+ "osirisrex_kernels/4/orx_160914_231024_pgaa3_day12m60_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_160914_231024_pgaa3_day12m60_v1.bsp",
+  "bytes": 1974272,
+  "sha256": "9098b2c11ca4f033c91235f04917fa3fcf3729ba3eb1704c5c1403b659937da5"
+ },
+ "osirisrex_kernels/4/orx_160917_231024_pgaa3_day15m60_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_160917_231024_pgaa3_day15m60_v1.bsp",
+  "bytes": 1978368,
+  "sha256": "d67b94fa5987c5fc481a843abfb70b1e18e60010cfafba42e3246f567b83d2b5"
+ },
+ "osirisrex_kernels/4/orx_160909_231024_refod009_v2.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_160909_231024_refod009_v2.bsp",
+  "bytes": 1940480,
+  "sha256": "eda501df47f081fbaae249fff698b3fd3aa31ab3f184b732c023e0851b85caab"
+ },
+ "dawn_kernels/3/dawn_rec_110201_110328_110328_v1.bsp": {
+  "set": "dawn_kernels",
+  "version": 3,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/dawn/dawn_kernels/3/dawn_rec_110201_110328_110328_v1.bsp",
+  "bytes": 70965248,
+  "sha256": "01bfe59caca793e00527c9f96957d9ba54eecec12962d7306affcc3d2570ab5e"
+ },
+ "osirisrex_kernels/4/orx_171006_231024_171005_refod027_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_171006_231024_171005_refod027_v1.bsp",
+  "bytes": 13140992,
+  "sha256": "f900678841f7df2d9af43a2932dfe218cdb3ddd6eff5734825fb58f40caea3d7"
+ },
+ "osirisrex_kernels/4/orx_180301_181201_180921_od044_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_180301_181201_180921_od044_v1.bsp",
+  "bytes": 29378560,
+  "sha256": "924dc77df2fad1f304ae4f93c7490defa23594c34c3b4a3962d39ab9585e2540"
+ },
+ "dawn_kernels/3/dawn_rec_110416_110802_110913_v1.bsp": {
+  "set": "dawn_kernels",
+  "version": 3,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/dawn/dawn_kernels/3/dawn_rec_110416_110802_110913_v1.bsp",
+  "bytes": 109513728,
+  "sha256": "28a18c905b38df5b5ec2355ba102b8af0e659cda2f958a1669f8de5ba6a1b00c"
+ },
+ "osirisrex_kernels/4/orx_181203_190302_190104_od085_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_181203_190302_190104_od085_v1.bsp",
+  "bytes": 29669376,
+  "sha256": "35e67630c56f890792527edf968386e4fe9873a7531be6878b8c773125f21ec7"
+ },
+ "osirisrex_kernels/4/orx_181231_190305_190215_od099_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_181231_190305_190215_od099_v1.bsp",
+  "bytes": 40785920,
+  "sha256": "14cbb9b0d591e3b8c71203f8069e5b2e751d59cf03011da2418cd6139704439a"
+ },
+ "osirisrex_kernels/4/orx_190201_190327_190315_od110_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_190201_190327_190315_od110_v1.bsp",
+  "bytes": 34686976,
+  "sha256": "9dee340df08206484c2f9922bcbdf43a0cb590c6ace2a2b930fcebe171173308"
+ },
+ "osirisrex_kernels/4/orx_190301_190424_190412_od125_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_190301_190424_190412_od125_v1.bsp",
+  "bytes": 34612224,
+  "sha256": "74a81804c0493de0e5e202137de59020cac1b001bd45a197e03baa23849bb01e"
+ },
+ "osirisrex_kernels/4/orx_180801_190302_181218_od077_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_180801_190302_181218_od077_v1.bsp",
+  "bytes": 57189376,
+  "sha256": "5664607f13bce1df1a4711944a071ec2910333143f47eeae5580675bfe3729a5"
+ },
+ "osirisrex_kernels/4/orx_190511_190619_190603_od148_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_190511_190619_190603_od148_v1.bsp",
+  "bytes": 19007488,
+  "sha256": "b1438f04ee59ddf1f9a717b923bbd2e2c68d54a42bd7f6782982b4ccbd0a2e4b"
+ },
+ "osirisrex_kernels/4/orx_190601_190625_190614_od154_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_190601_190625_190614_od154_v1.bsp",
+  "bytes": 7709696,
+  "sha256": "63a5faee0d12d2dd8a186d49c7db96077976daa5c196637f0742b6e17ad79b54"
+ },
+ "osirisrex_kernels/4/orx_190712_190917_190814_od175_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_190712_190917_190814_od175_v1.bsp",
+  "bytes": 10025984,
+  "sha256": "53212c518b093f945e387d3ffda6f0d6bda96554725887f326357eda0f6dc14f"
+ },
+ "osirisrex_kernels/4/orx_190809_191008_190923_od182_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_190809_191008_190923_od182_v1.bsp",
+  "bytes": 13743104,
+  "sha256": "bb3e26586851d015087925c0122b3fb7b8dcfa0f4db095d6ec11e78c8d364814"
+ },
+ "osirisrex_kernels/4/orx_190426_190605_190522_od143_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_190426_190605_190522_od143_v1.bsp",
+  "bytes": 24005632,
+  "sha256": "6ccd74c739c9f49669614b5f9a9406e1e8e97e95a1e72747b9bbd121f5f98f06"
+ },
+ "osirisrex_kernels/4/orx_190401_190522_190508_od137_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_190401_190522_190508_od137_v1.bsp",
+  "bytes": 31126528,
+  "sha256": "69fa59cd6952c1a7c3fc214bc6eec6c759b9c5756b35e8d885ae96d231047879"
+ },
+ "osirisrex_kernels/4/orx_191001_191105_191021_od194_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_191001_191105_191021_od194_v1.bsp",
+  "bytes": 16774144,
+  "sha256": "a39dbedeee104aff4915a4ea9bdd15459f74e47dfc38117277e4fbc5b65c9d77"
+ },
+ "osirisrex_kernels/4/orx_191015_191112_191030_od198_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_191015_191112_191030_od198_v1.bsp",
+  "bytes": 15519744,
+  "sha256": "e7b203aa579cf87a2cb0ca4a823e43e5b5d1735ed89de974a2f0192424c1866a"
+ },
+ "osirisrex_kernels/4/orx_191027_200101_191104_od200_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_191027_200101_191104_od200_v1.bsp",
+  "bytes": 10925056,
+  "sha256": "487951df3518d5d81b4a1dab0370c6def709612c1025f8fa83ecdabd3526b32a"
+ },
+ "osirisrex_kernels/4/orx_190809_191015_191004_od187_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_190809_191015_191004_od187_v1.bsp",
+  "bytes": 18128896,
+  "sha256": "d0bdf90638e358ef4b04d44ccbbf5978205171f0e17ce10cfe462a806298bb5a"
+ },
+ "osirisrex_kernels/4/orx_190915_191029_191014_od191_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_190915_191029_191014_od191_v1.bsp",
+  "bytes": 19489792,
+  "sha256": "d8bd9fb46acc37b50bd27c0fd1cfe36e763af803bb345bdf92ce838e20c600f8"
+ },
+ "osirisrex_kernels/4/orx_190612_190917_190730_od170_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_190612_190917_190730_od170_v1.bsp",
+  "bytes": 39185408,
+  "sha256": "b3904222b4ea825aba25236766d99e7ab84656ae3c8aa662121cc0d70ba0bfb8"
+ },
+ "osirisrex_kernels/4/orx_200401_200418_200418_od242_v2.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_200401_200418_200418_od242_v2.bsp",
+  "bytes": 9092096,
+  "sha256": "82c0bc20c5b984f6eaf472c306229f5b7ecdacfc7e1743f5dbac96f4308ad292"
+ },
+ "osirisrex_kernels/4/orx_200414_200519_200504_od248_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_200414_200519_200504_od248_v1.bsp",
+  "bytes": 12242944,
+  "sha256": "a0535f9dca56478d9dd34e60744e1d5e1cc3818d15651bfdbcbd82e163b7122e"
+ },
+ "osirisrex_kernels/4/orx_200430_200714_200701_od263_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_200430_200714_200701_od263_v1.bsp",
+  "bytes": 31715328,
+  "sha256": "42f82f6c6e067145098da1d700d6c8a2e251c4d45bbcbfa0b55b79ac04c850ea"
+ },
+ "osirisrex_kernels/4/orx_200616_200811_200727_od269_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_200616_200811_200727_od269_v1.bsp",
+  "bytes": 22656000,
+  "sha256": "189513ff77606cbe18963d7d9aa198c9de9bc7b5213f862f93e3ef93528d52ef"
+ },
+ "osirisrex_kernels/4/orx_200305_200421_200410_od239_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_200305_200421_200410_od239_v1.bsp",
+  "bytes": 19805184,
+  "sha256": "d4a0d2e223c399b9676e0bbf461d900d53ebcccb43f292bac059e4313703a833"
+ },
+ "osirisrex_kernels/4/orx_191101_200225_200214_od223_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_191101_200225_200214_od223_v1.bsp",
+  "bytes": 41441280,
+  "sha256": "a18113e540757b357cdc9822fc970469f2fe720e93ebacf99d087da2f9a1a96c"
+ },
+ "osirisrex_kernels/4/orx_200127_200324_200311_od232_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_200127_200324_200311_od232_v1.bsp",
+  "bytes": 27633664,
+  "sha256": "feb806fbc0a284a0ef2b78cf6485343bbae09010ee21630dfb71da9f0fb90d5a"
+ },
+ "osirisrex_kernels/4/orx_201020_201020_201020_od294_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_201020_201020_201020_od294_v1.bsp",
+  "bytes": 32768,
+  "sha256": "0ea89feb9d370a1dbe187c376866775ea7a0fe18e99f0ff53501532a51d163e2"
+ },
+ "osirisrex_kernels/4/orx_200811_200908_200828_od280_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_200811_200908_200828_od280_v1.bsp",
+  "bytes": 8542208,
+  "sha256": "a91891c63f45528dfda1d9c4e8edf04e13bdb105aadad8f4ee8c53d33ccc00f1"
+ },
+ "osirisrex_kernels/4/orx_201020_201109_201020_od294_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_201020_201109_201020_od294_v1.bsp",
+  "bytes": 5005312,
+  "sha256": "5549419a9b9cd594e320652938a0dca9b0d6bcaba5c92a7bf79ae1afc12635c2"
+ },
+ "osirisrex_kernels/4/orx_200709_200814_200814_od276_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_200709_200814_200814_od276_v1.bsp",
+  "bytes": 13732864,
+  "sha256": "edc07dce866f48d9c20bac2686565ea5c08ec311068415fdda1460e9f04d781d"
+ },
+ "osirisrex_kernels/4/orx_201020_210524_210103_od297_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_201020_210524_210103_od297_v1.bsp",
+  "bytes": 18919424,
+  "sha256": "c87b0caf5a80cc65f8c4b566693eafe69e4a3faf214fafa7f933db97cc00b0e5"
+ },
+ "osirisrex_kernels/4/orx_200827_201020_201020_od294_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_200827_201020_201020_od294_v1.bsp",
+  "bytes": 20256768,
+  "sha256": "30814e9a24b641fd1d1f560b3e6f9d1c72f33ec437950e598c7dba6be023e21b"
+ },
+ "osirisrex_kernels/4/orx_210509_231025_210119_od298-R-ADM1-P-DB1_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_210509_231025_210119_od298-R-ADM1-P-DB1_v1.bsp",
+  "bytes": 202752,
+  "sha256": "3439399981bedfadc1409bd234701a44850edc8cad1948d60e4e91527d341bbd"
+ },
+ "osirisrex_kernels/4/orx_210408_210701_210503_od311-N-ADM-F_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_210408_210701_210503_od311-N-ADM-F_v1.bsp",
+  "bytes": 8911872,
+  "sha256": "3450529b422b630ac83133f0a5d1be49392641aa78df9f89cac2ec28c1181b08"
+ },
+ "osirisrex_kernels/4/orx_struct_v04.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_struct_v04.bsp",
+  "bytes": 21504,
+  "sha256": "513d3b5026c32f9e0a735a86d42d7b1e2f46afcb77a8c772cb8014aeda54946a"
+ },
+ "osirisrex_kernels/4/sb-101955-76.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/sb-101955-76.bsp",
+  "bytes": 25600,
+  "sha256": "379ebdfc11e723e19915f3ab5a05276bb71c072545922994d9f4acc32fc496e7"
+ },
+ "osirisrex_kernels/4/EARTHFIXEDIAU.TF": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/EARTHFIXEDIAU.TF",
+  "bytes": 1291,
+  "sha256": "071646a8e46da09a392f5eac601d5267c1fdb9b4f30e2e864c3b871b26b813e1"
+ },
+ "rosetta_kernels/2/RORB_DV_257_03___T19_00345.BSP": {
+  "set": "rosetta_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/rosetta/kernels/2/RORB_DV_257_03___T19_00345.BSP",
+  "bytes": 191123456,
+  "sha256": "db44973cd562eed33830092466c4c2b5bde785dfd12985ab2e34bc5803c77524"
+ },
+ "osirisrex_kernels/4/spk_orx_160908_231024_pgaa2_day06m60_v3.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/spk_orx_160908_231024_pgaa2_day06m60_v3.bsp",
+  "bytes": 1748992,
+  "sha256": "5cc38401596e34790c7b0cb813aa4d4baed46215cb0c51b55c76617a0f1b3e90"
+ },
+ "osirisrex_kernels/4/ORX_Recon_225mSortie_Case05.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/ORX_Recon_225mSortie_Case05.bsp",
+  "bytes": 817152,
+  "sha256": "4b92dcd19942dee4703502d44b86750a23abd50c5e8193a94816b58d8c095643"
+ },
+ "osirisrex_kernels/4/ORX_Recon_225mSortie_Case02.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/ORX_Recon_225mSortie_Case02.bsp",
+  "bytes": 738304,
+  "sha256": "f35dfc438ec5aee48ef526222d8c7dde8b6a54406d50152808b6c14d45ac16db"
+ },
+ "osirisrex_kernels/4/ORX_Recon_225mSortie_Case08.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/ORX_Recon_225mSortie_Case08.bsp",
+  "bytes": 935936,
+  "sha256": "2ed64e58e9efa3db20a25bfd7132b652a215a59a18f1a9e295fc261a55329c7f"
+ },
+ "osirisrex_kernels/4/ORX_Recon_225mSortie_Case11.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/ORX_Recon_225mSortie_Case11.bsp",
+  "bytes": 928768,
+  "sha256": "b65a8d63554b5b41e191052d2e7420117526d58f967f9209820da6e393b55547"
+ },
+ "osirisrex_kernels/4/ORX_Recon_525mSortie_Case02.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/ORX_Recon_525mSortie_Case02.bsp",
+  "bytes": 1646592,
+  "sha256": "2d16e273a1d3039e447df0a9b0be73d3f155a40fb869717e723234f219585d29"
+ },
+ "osirisrex_kernels/4/ORX_Recon_525mSortie_Case05.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/ORX_Recon_525mSortie_Case05.bsp",
+  "bytes": 1668096,
+  "sha256": "a06bd57aa37c7f13cfc3337fdba24b0866210ca52e38e4c718dea5877f44429d"
+ },
+ "osirisrex_kernels/4/orx_210115_210701_210426_od310-N-ADM-P_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_210115_210701_210426_od310-N-ADM-P_v1.bsp",
+  "bytes": 31275008,
+  "sha256": "b9601ac98b83772c08c78091e006e62f9bd652c886813026d468eade09ef721c"
+ },
+ "osirisrex_kernels/4/PrelimSurvey_600s_20181119T230000_20181204T010000.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/PrelimSurvey_600s_20181119T230000_20181204T010000.bsp",
+  "bytes": 167936,
+  "sha256": "8a35f7715339190d1acc3626e6f6c70fd722d98ac5238495374096e9c7eb87fd"
+ },
+ "osirisrex_kernels/4/OrbitalA_600s_20181203T230000_20190109T000000.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/OrbitalA_600s_20181203T230000_20190109T000000.bsp",
+  "bytes": 336896,
+  "sha256": "f82597868c91a158ab2c3e8d1238df4f0faa399b219b58a4956f20fe4ee696f4"
+ },
+ "osirisrex_kernels/4/Approach_600s_20180816T230000_20181119T010000.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/Approach_600s_20180816T230000_20181119T010000.bsp",
+  "bytes": 805888,
+  "sha256": "aa5e924c0ccc915fd40f3c4da30b1a7b73fb665f940ffe43781e33be042b7729"
+ },
+ "osirisrex_kernels/4/DetailedSurvey_600s_20190108T000000_20190317T000000.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/DetailedSurvey_600s_20190108T000000_20190317T000000.bsp",
+  "bytes": 594944,
+  "sha256": "44370a2e69fbd2930f0a991e5000867483e25e9a3970ec9868749aa879b521a7"
+ },
+ "juice_kernels/2/gphio.tf": {
+  "set": "juice_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/juice/kernels/1/fk/gphio.tf",
+  "bytes": 993,
+  "sha256": "377534903d3f34687dd110e2ef83d1902886e3d4308be605f9c6f5317845879c"
+ },
+ "juice_kernels/2/juice_jup010.tpc": {
+  "set": "juice_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/juice/kernels/2/juice_jup010.tpc",
+  "bytes": 69411,
+  "sha256": "7367a64bcd9714cf418e54e33c6ed52283e279a0456a39adc1ba4172cc8c7ab2"
+ },
+ "osirisrex_kernels/4/OrbitalB_600s_20190316T000000_20190521T000000.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/OrbitalB_600s_20190316T000000_20190521T000000.bsp",
+  "bytes": 578560,
+  "sha256": "69b577061c0b3f10b7a26a5d96a84581db01f3b5c93029cdd305b022bff321a4"
+ },
+ "juice_kernels/2/juice_roi_v01.tpc": {
+  "set": "juice_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/juice/kernels/2/juice_roi_v01.tpc",
+  "bytes": 26009,
+  "sha256": "85cf9a3c63bc9c8bc98fced6375c8adf90cf792111d078c3a862a0583fefc716"
+ },
+ "juice_kernels/2/juice_orbc_000031_230414_310721_v03.bsp": {
+  "set": "juice_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/juice/kernels/2/juice_orbc_000031_230414_310721_v03.bsp",
+  "bytes": 700416,
+  "sha256": "d2c1a702a12312c524613737cc4764d7de8c779b5aa2c21310201883273486ef"
+ },
+ "juice_kernels/2/juice_roi_v02.bsp": {
+  "set": "juice_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/juice/kernels/2/juice_roi_v02.bsp",
+  "bytes": 176128,
+  "sha256": "4cf7bbda8039b9034e0efd9812889fa3280cb5c9aa58bdb41363f9a3cfa55722"
+ },
+ "juice_kernels/2/juice_roi_v02.tf": {
+  "set": "juice_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/juice/kernels/2/juice_roi_v02.tf",
+  "bytes": 536358,
+  "sha256": "5a1c9f066795b96d3eb1828936a93a324f22c89bb1eacc1c1f82be5668cdbf25"
+ },
+ "juice_kernels/2/juice_struct_v17.bsp": {
+  "set": "juice_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/juice/kernels/2/juice_struct_v17.bsp",
+  "bytes": 93184,
+  "sha256": "b413895642cb7c1868b61bb49d51690d3bdb35d6a552349718ea9762347c27fc"
+ },
+ "juice_kernels/2/juice_v32.tf": {
+  "set": "juice_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/juice/kernels/2/juice_v32.tf",
+  "bytes": 280603,
+  "sha256": "9927997ee95f1dd70a550603231ccb4e8834b6b457359331f4d06005eae77a86"
+ },
+ "osirisrex_kernels/4/Recon_600s_20190519T000000_20190830T000000.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/Recon_600s_20190519T000000_20190830T000000.bsp",
+  "bytes": 878592,
+  "sha256": "301af47eabecf7d67b53fe9c08dce50bfce49cd7677eb2b731083af5e748da00"
+ },
+ "osirisrex_kernels/4/orx_210101_210330_210310_od302_v1.bsp": {
+  "set": "osirisrex_kernels",
+  "version": 4,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/osirisrex/kernels/3/orx_210101_210330_210310_od302_v1.bsp",
+  "bytes": 19137536,
+  "sha256": "b323134042a96bf5651434a9e4cdff7fe7d38621b7150a2807a9e31dacdcf352"
+ },
+ "juice_kernels/2/jup344-s2003_j24_19900101_20500101.bsp": {
+  "set": "juice_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/juice/kernels/2/jup344-s2003_j24_19900101_20500101.bsp",
+  "bytes": 8203264,
+  "sha256": "dd50d9f18b3432a0cd6c50e7016a8d55a659fb4c95b0ec4a7237a6e29e09e537"
+ },
+ "bepicolombo_kernels/1/bc_dsk_surfaces_v03.tf": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/bc_dsk_surfaces_v03.tf",
+  "bytes": 5666,
+  "sha256": "96fd50c4ecd33ea5f6bfcd3f897d0870d601be856f5e961d8919750a3d9ec174"
+ },
+ "bepicolombo_kernels/1/bc_mmo_scp_20181019_20251220_v02.bsp": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/bc_mmo_scp_20181019_20251220_v02.bsp",
+  "bytes": 7168,
+  "sha256": "656c9e7b691a90bce70c2d357eeb7cc07fbe86bb11412f5daf4da35b47acb15c"
+ },
+ "bepicolombo_kernels/1/bc_mmo_struct_v01.bsp": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/bc_mmo_struct_v01.bsp",
+  "bytes": 21504,
+  "sha256": "7a81490b492738d0cae40a69fa716c8f4787587b4f186ff08e9eb4b5d9572e02"
+ },
+ "juice_kernels/2/juice_crema_5_1_150lb_23_1_v01.bsp": {
+  "set": "juice_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/juice/kernels/2/juice_crema_5_1_150lb_23_1_v01.bsp",
+  "bytes": 9204736,
+  "sha256": "1f4ba4ff04a92e24f299f3a4ddea40b40ecb5cc0b8b303030d0db8a817cf5e87"
+ },
+ "bepicolombo_kernels/1/bc_mmo_v13.tf": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/bc_mmo_v13.tf",
+  "bytes": 83986,
+  "sha256": "a677291cdad479033f074efdc6badb2386ee5a9e95252191e82a9a3781065cb4"
+ },
+ "bepicolombo_kernels/1/bc_mpo_cog_00160_20181118_20240201_v01.bsp": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/bc_mpo_cog_00160_20181118_20240201_v01.bsp",
+  "bytes": 54272,
+  "sha256": "090d2488dca9800eb3c78116ee282ea277c09c6c187476ee3565d90c9d1666ba"
+ },
+ "bepicolombo_kernels/1/bc_mpo_cog_v03.bsp": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/bc_mpo_cog_v03.bsp",
+  "bytes": 51200,
+  "sha256": "19acdcbcdcc3f29339f0afeebe708630951f412aded77fa42fd9d0b4f7cec8c6"
+ },
+ "bepicolombo_kernels/1/bc_mpo_prelaunch_v01.bsp": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/bc_mpo_prelaunch_v01.bsp",
+  "bytes": 7168,
+  "sha256": "01307a250bd185e76db2ae784cebb22a595391b098e81cda435eacaf66df70a8"
+ },
+ "bepicolombo_kernels/1/bc_mpo_schulte_vector_v01.bsp": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/bc_mpo_schulte_vector_v01.bsp",
+  "bytes": 14336,
+  "sha256": "7aaf7008fe0788028adff26fc0db418ac205be9391541554043ede7c4752eea8"
+ },
+ "bepicolombo_kernels/1/bc_mpo_struct_v09.bsp": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/bc_mpo_struct_v09.bsp",
+  "bytes": 35840,
+  "sha256": "ecfbfad4b7586263d1e8ee4dd6f15cb134919007346f25df5bcbcb6a4774dd7d"
+ },
+ "bepicolombo_kernels/1/bc_mpo_v34.tf": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/bc_mpo_v34.tf",
+  "bytes": 320891,
+  "sha256": "3b445ec14dac7a2f29cf1543eadcbf86e310f4bb025c875c9c1ceb25f691a60e"
+ },
+ "juice_kernels/2/jup346_19900101_20500101.bsp": {
+  "set": "juice_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/juice/kernels/2/jup346_19900101_20500101.bsp",
+  "bytes": 15235072,
+  "sha256": "d4e55886a78aad1b6c9939693dda0becc01ce3361cb1a2a82a06399d1fa35bf5"
+ },
+ "bepicolombo_kernels/1/bc_mtm_scp_20181019_20251219_v03.bsp": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/bc_mtm_scp_20181019_20251219_v03.bsp",
+  "bytes": 7168,
+  "sha256": "2b5b2e6fc15117aa2864a7ee62c8c68fd4f603b0718c8ae7566ec56fd8c0763d"
+ },
+ "bepicolombo_kernels/1/bc_mtm_struct_v06.bsp": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/bc_mtm_struct_v06.bsp",
+  "bytes": 21504,
+  "sha256": "7f022eaf5a9c1fd5ae332cb22fbc5f6500431513170f9f586f60332f021f2770"
+ },
+ "bepicolombo_kernels/1/bc_mtm_v12.tf": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/bc_mtm_v12.tf",
+  "bytes": 47360,
+  "sha256": "6677fa6728c6771b3ac9ede596690cc6f523a1a7cbd594390b67453124a3c517"
+ },
+ "bepicolombo_kernels/1/bc_ops_v01.tf": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/bc_ops_v01.tf",
+  "bytes": 15820,
+  "sha256": "42223b99117379f8ab7b162bbac7fac56a35977f5040fee49289f5f54e85a183"
+ },
+ "bepicolombo_kernels/1/bc_sci_v02.bsp": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/bc_sci_v02.bsp",
+  "bytes": 6144,
+  "sha256": "d8970f85c4332daca825b9cd8e0e411ac6808bfd60f6c273c75683420fe5433a"
+ },
+ "bepicolombo_kernels/1/bc_sci_v12.tf": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/bc_sci_v12.tf",
+  "bytes": 45309,
+  "sha256": "785c39e1a4851ca78e5155d21abe072b7d3a54d31b98b71ee4735b4065ecf634"
+ },
+ "bepicolombo_kernels/1/de403_masses.tpc": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/de403_masses.tpc",
+  "bytes": 2187,
+  "sha256": "3920b2b3daa2b03100bb893aab2a85549106a3b6cc9406de27eb896d19ec3d3d"
+ },
+ "bepicolombo_kernels/1/earth_topo_201023.tf": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/earth_topo_201023.tf",
+  "bytes": 65592,
+  "sha256": "8c79da38f0f46fa4e9ca434bc994979bc705ae864f0960a0644655524d4d3559"
+ },
+ "bepicolombo_kernels/1/earthfixeditrf93.tf": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/earthfixeditrf93.tf",
+  "bytes": 1314,
+  "sha256": "2a40d753bcb1e8d55394a7fd41a94b5604f7bb95285c277e38796f914a733bda"
+ },
+ "bepicolombo_kernels/1/earthstns_itrf93_201023.bsp": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/earthstns_itrf93_201023.bsp",
+  "bytes": 25600,
+  "sha256": "31a8cd1bed985fd15bf1a1cdd00416d0104e365e33672d746e704ef1b6157270"
+ },
+ "bepicolombo_kernels/1/earthstns_jaxa_20230905.bsp": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/earthstns_jaxa_20230905.bsp",
+  "bytes": 7168,
+  "sha256": "e18ab06395a60f1babbe182e5ca625cb0c675fde2111d75f944fcb5af583045d"
+ },
+ "bepicolombo_kernels/1/earthstns_jaxa_20230905.tf": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/earthstns_jaxa_20230905.tf",
+  "bytes": 6677,
+  "sha256": "af979181b5166351365895b8209e07d6260711d5213ca4169951eaf80b2ee44d"
+ },
+ "bepicolombo_kernels/1/estrack_v04.bsp": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/estrack_v04.bsp",
+  "bytes": 14336,
+  "sha256": "3bc8db100a241231a1c5db8efefb9be199ae439092c6fe4cd7021b046b3c8497"
+ },
+ "bepicolombo_kernels/1/estrack_v04.tf": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/estrack_v04.tf",
+  "bytes": 19560,
+  "sha256": "398d42c10e6a7d83b7317cf549d5c3ba5f54d4d1ab650b22e110209c6b1fb828"
+ },
+ "bepicolombo_kernels/1/gm_de431.tpc": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/gm_de431.tpc",
+  "bytes": 6441,
+  "sha256": "e940b4e446931263877104f0817cd94aa64bfc2010019b1c7964f1d215e46c2e"
+ },
+ "bepicolombo_kernels/1/pck00011_bc_v00.tpc": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/pck00011_bc_v00.tpc",
+  "bytes": 138198,
+  "sha256": "5a7f1b65bf837bbd52044e399ae05af8e11f48575edfe6331f3784c6100865a4"
+ },
+ "bepicolombo_kernels/1/rssd0004.tf": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/rssd0004.tf",
+  "bytes": 56002,
+  "sha256": "2fd79cee62f1c17b2aec50f963c6b576b41bb827e3124db44f3ff7aea3f18e30"
+ },
+ "bepicolombo_kernels/1/de432s.bsp": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/de432s.bsp",
+  "bytes": 10895360,
+  "sha256": "363f32e14f5255359ac32c4d38080cf28ab55564a5e16696a75f63394b666e9b"
+ },
+ "insight_kernels/1/nsyt_spk_cruise_POST_approach2surface_SC_Lander.bsp": {
+  "set": "insight_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/insight/kernels/1/nsyt_spk_cruise_POST_approach2surface_SC_Lander.bsp",
+  "bytes": 610304,
+  "sha256": "1eea1fb5b0a44f827e8de4e9a19e06905a8432b5a5da0af5c9fd6f7798fddcd2"
+ },
+ "bepicolombo_kernels/1/bc_mpo_fcp_00160_20181020_20260328_v01.bsp": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/bc_mpo_fcp_00160_20181020_20260328_v01.bsp",
+  "bytes": 40100864,
+  "sha256": "eb0d8989f93e37738f4741d4ea4e760bf53d00c9f2c4380ff9ca3f9f647e6380"
+ },
+ "perseverance_kernels/2/m2020.tf": {
+  "set": "perseverance_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/perseverance/kernels/2/m2020.tf",
+  "bytes": 84688,
+  "sha256": "6e172412dd2aa69cf9a4b64dfd13266ffe16aceb8163658a364f6c1d7634abad"
+ },
+ "perseverance_kernels/2/m2020_cruise_od138_v1.bsp": {
+  "set": "perseverance_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/perseverance/kernels/2/m2020_cruise_od138_v1.bsp",
+  "bytes": 523264,
+  "sha256": "f425717d997524ad703e94ce7ccc3328a20c3bddf142b1fba989d1653f78ab88"
+ },
+ "perseverance_kernels/2/m2020_surf_rover_loc_0000_0089_v1.bsp": {
+  "set": "perseverance_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/perseverance/kernels/2/m2020_surf_rover_loc_0000_0089_v1.bsp",
+  "bytes": 58368,
+  "sha256": "846a4f6c75280ba831b156f88b7521ac3982ffce82a26bbb21bee739941fde34"
+ },
+ "perseverance_kernels/2/m2020_v04.tf": {
+  "set": "perseverance_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/perseverance/kernels/2/m2020_v04.tf",
+  "bytes": 142335,
+  "sha256": "b48a472f95e3e895ec96f287090f8d262734e63e38617bc76cb0f36fc9537936"
+ },
+ "solarorbiter_kernels/1/solo_ANC_soc-sc-fk_V09.tf": {
+  "set": "solarorbiter_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/solarorbiter/kernels/1/solo_ANC_soc-sc-fk_V09.tf",
+  "bytes": 185497,
+  "sha256": "382264a5aa5d7cebe2da14cb9978116bd77c35825be00c00a917b2f0c9bc78fd"
+ },
+ "juice_kernels/2/jup343_19900101_20500101.bsp": {
+  "set": "juice_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/juice/kernels/2/jup343_19900101_20500101.bsp",
+  "bytes": 54854656,
+  "sha256": "01600a09f3640f4820a9c22f33e27c57547ed601f3331f5b7e78e73adb1eba57"
+ },
+ "soho_kernels/1/soho_1995.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_1995.bsp",
+  "bytes": 246784,
+  "sha256": "9e4f5a7e29d574ffc91d3c17b737b64b4e397c25e075b2d771c12fe7cd5d76f4"
+ },
+ "soho_kernels/1/soho_1996.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_1996.bsp",
+  "bytes": 2965504,
+  "sha256": "af86a0f788fc4e78b99c7a479ddfb8ba40a40f0826cb2a13841fd95db8aca887"
+ },
+ "soho_kernels/1/soho_1997.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_1997.bsp",
+  "bytes": 2957312,
+  "sha256": "1aaad98cd05c3940e7f74ce3e1690a94f94fdb3957f9a23983b842450389543e"
+ },
+ "soho_kernels/1/soho_1998a.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_1998a.bsp",
+  "bytes": 1865728,
+  "sha256": "a083c7d119820c9bb45ea846bf90824376e28a865dc30508ed218f7cf0aaaff9"
+ },
+ "perseverance_kernels/2/m2020_edl_v01.bsp": {
+  "set": "perseverance_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/perseverance/kernels/2/m2020_edl_v01.bsp",
+  "bytes": 10821632,
+  "sha256": "4082f5d2fc2c2c9e71db08ce0882e0ece07895b0f99c8429537505f57517f013"
+ },
+ "soho_kernels/1/soho_1998b.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_1998b.bsp",
+  "bytes": 805888,
+  "sha256": "5f0bf072b39ee946e8360a8622301ea277b6287742eed1ee9774b779f7c24d46"
+ },
+ "solarorbiter_kernels/1/solo_ANC_soc-orbit_20200210-20301120_L024_V1_00508_V01.bsp": {
+  "set": "solarorbiter_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/solarorbiter/kernels/1/solo_ANC_soc-orbit_20200210-20301120_L024_V1_00508_V01.bsp",
+  "bytes": 15344640,
+  "sha256": "8018e416bb4f29dd844a65e947ab77264cb4a0ea4c8e41a0d6ca0aa67d6c3b12"
+ },
+ "soho_kernels/1/soho_1999.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_1999.bsp",
+  "bytes": 2957312,
+  "sha256": "8513684f1288a6581ea1a538eb2df5d124c6d5420f3ed0a71d53ed06a1c75c62"
+ },
+ "soho_kernels/1/soho_2000.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2000.bsp",
+  "bytes": 2965504,
+  "sha256": "b020ad2ef72008fb90a491843fa3807413a4b55cf253685e24d3beb88c930693"
+ },
+ "soho_kernels/1/soho_2003.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2003.bsp",
+  "bytes": 2957312,
+  "sha256": "76600fefe39fa22acbde05a23d877d4f877b5e51e865c257918b835b27b78b00"
+ },
+ "soho_kernels/1/soho_2004.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2004.bsp",
+  "bytes": 2965504,
+  "sha256": "3786e79efc991701ebd23a8fd4fc19b1099dc7c00973db6302349b86569043a5"
+ },
+ "soho_kernels/1/soho_2005.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2005.bsp",
+  "bytes": 2957312,
+  "sha256": "7590f23dda1ad0121458ab9c1289b21790b572d4e0a759a6e6a1f401ca2022bf"
+ },
+ "soho_kernels/1/soho_2002.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2002.bsp",
+  "bytes": 2957312,
+  "sha256": "d3916df77c95c109968596fa39793c452f729a6c5fe14210435ce3530c2795c0"
+ },
+ "soho_kernels/1/soho_2001.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2001.bsp",
+  "bytes": 2957312,
+  "sha256": "ab29e29761964f25f735b8ab60b256947c58d16cc4d8324027152a47351a80c2"
+ },
+ "soho_kernels/1/soho_2006.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2006.bsp",
+  "bytes": 2957312,
+  "sha256": "1ac60fb241dc84d6ff13ff17dedaf7d31e8886a75d22e37a0fd7593bc1b4a9b6"
+ },
+ "soho_kernels/1/soho_2008.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2008.bsp",
+  "bytes": 2965504,
+  "sha256": "36b1943e0de3966b725113fc42b73a1be3a9478ab75611e779e730511e7f4e5e"
+ },
+ "soho_kernels/1/soho_2009.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2009.bsp",
+  "bytes": 2957312,
+  "sha256": "a15a659a5b31a604113159776c0d067f8d8a0d3143182b9bf18bc518177bc974"
+ },
+ "soho_kernels/1/soho_2007.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2007.bsp",
+  "bytes": 2957312,
+  "sha256": "550aa4763bdad48b1e88947fcf94709ac5e7d4db53693ec30821d1608de96454"
+ },
+ "soho_kernels/1/soho_2010.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2010.bsp",
+  "bytes": 2957312,
+  "sha256": "3c39a9b4f109e7d7509010ac2fbb360dbb64723c248e3aa95ac84782055d233c"
+ },
+ "soho_kernels/1/soho_2011.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2011.bsp",
+  "bytes": 2957312,
+  "sha256": "2d52a7f9d85a680df63c8766352b648adcfca0a23e7af31772e6313be320eb7c"
+ },
+ "soho_kernels/1/soho_2013.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2013.bsp",
+  "bytes": 2957312,
+  "sha256": "7f495c18e072300d5f76fb891570150b28364ce8ef3e2d85a180824d9e088b3b"
+ },
+ "soho_kernels/1/soho_2014.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2014.bsp",
+  "bytes": 2957312,
+  "sha256": "97e41bbf8223ed56180d6271db7dec14002924b0ac45ed1cf812bc2831f93714"
+ },
+ "soho_kernels/1/soho_2015.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2015.bsp",
+  "bytes": 2957312,
+  "sha256": "b8e7f0e7677e6ec4c3299399e0968921f5e074f7795b79734f03a33b595663fc"
+ },
+ "soho_kernels/1/soho_2016.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2016.bsp",
+  "bytes": 3005440,
+  "sha256": "e34668a198ae5c8501c2b7eea8114ad907f256b00f3d81a3a7289fceef03994b"
+ },
+ "soho_kernels/1/soho_2017.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2017.bsp",
+  "bytes": 2997248,
+  "sha256": "4b2bb50d2314594b9378f99d5210f37dbfd568ea672c2d76fce8b9ff57e21b46"
+ },
+ "soho_kernels/1/soho_2018.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2018.bsp",
+  "bytes": 2997248,
+  "sha256": "0dec312a366b620e37f9c64039cfbf3d62250144d787e28fd17147e0cb251403"
+ },
+ "soho_kernels/1/soho_2020.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2020.bsp",
+  "bytes": 3005440,
+  "sha256": "4334aa806f428e8785bf6d169327af7acac1c28402b858e671b3bdcb0c41a1d3"
+ },
+ "soho_kernels/1/soho_2012.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2012.bsp",
+  "bytes": 2965504,
+  "sha256": "01eca9fbc9c894140e5e41178163d89c8827c7fd2dfa0b6b667ab4d0a0bbcb62"
+ },
+ "soho_kernels/1/soho_2019.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2019.bsp",
+  "bytes": 2997248,
+  "sha256": "d38368dd2122c6c6800ff1195078cdfe0e72833334d5b5cdd81d514bf19fd3c1"
+ },
+ "soho_kernels/1/soho_2021.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2021.bsp",
+  "bytes": 2997248,
+  "sha256": "98803cd7ad8ef7507c98e7227c0fc0cec2d03e473c5f7ce4daf3ae8ccbe6ebd5"
+ },
+ "soho_kernels/1/soho_2023.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2023.bsp",
+  "bytes": 2997248,
+  "sha256": "cf1ef15d57aaeb68c89efeb9b76fa199fe8c33a4134e3951575de6ba4bf89716"
+ },
+ "soho_kernels/1/soho_2022.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2022.bsp",
+  "bytes": 2997248,
+  "sha256": "16a4f0ff6a14aea113c9f871780a79b698e58ad95a1af7362a59e82167ec4362"
+ },
+ "soho_kernels/1/soho_2024.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2024.bsp",
+  "bytes": 3005440,
+  "sha256": "abf7288eebfe285a4df5bdf2d14fc3a2bc08d8b1448bdf6cdcd94ec6b9557ce9"
+ },
+ "soho_kernels/1/soho_2025.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2025.bsp",
+  "bytes": 2997248,
+  "sha256": "20d736f9d0499ed528ec53e5d4463698e8ff3080969d7009627becda2b8c953d"
+ },
+ "soho_kernels/1/soho_2026.bsp": {
+  "set": "soho_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/soho/kernels/1/soho_2026.bsp",
+  "bytes": 1119232,
+  "sha256": "41e1e81c81ee0f6aa03a241be4921ec1f9369d127d8de60ba2d8178af3797969"
+ },
+ "sdo_kernels/1/SDO_EPHEM_2024091_2024341_00.bsp": {
+  "set": "sdo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/sdo/kernels/1/SDO_EPHEM_2024091_2024341_00.bsp",
+  "bytes": 900096,
+  "sha256": "507fc91d8bc1b8577f9dba150fd4eb2bd0cd13756f532a5bca7c31f085fb26aa"
+ },
+ "sdo_kernels/1/SDO_EPHEM_2024182_2025066_00.bsp": {
+  "set": "sdo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/sdo/kernels/1/SDO_EPHEM_2024182_2025066_00.bsp",
+  "bytes": 1054696,
+  "sha256": "334663019da66ec2b21f9fb9d4ec8bf9a896953b59c7f6ff1c05506545a03f11"
+ },
+ "sdo_kernels/1/SDO_EPHEM_2024273_2025157_00.bsp": {
+  "set": "sdo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/sdo/kernels/1/SDO_EPHEM_2024273_2025157_00.bsp",
+  "bytes": 899072,
+  "sha256": "3c2ada43b611dee525d92f6a9e260a98e3b7da3b7eb5252be43b5c76b0769d4e"
+ },
+ "sdo_kernels/1/SDO_EPHEM_2025005_2025255_00.bsp": {
+  "set": "sdo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/sdo/kernels/1/SDO_EPHEM_2025005_2025255_00.bsp",
+  "bytes": 1054696,
+  "sha256": "336c6eee95d0d9814b9ced7b83efa96e010d51edda7464e319bbed0ca503fb77"
+ },
+ "sdo_kernels/1/SDO_EPHEM_2025089_2025339_00.bsp": {
+  "set": "sdo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/sdo/kernels/1/SDO_EPHEM_2025089_2025339_00.bsp",
+  "bytes": 967680,
+  "sha256": "934fe433d41b7029ecfbdf3b25f431df51146fabe35acd8c91908b12134fa1f5"
+ },
+ "sdo_kernels/1/SDO_EPHEM_2025278_2026163_00.bsp": {
+  "set": "sdo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/sdo/kernels/1/SDO_EPHEM_2025278_2026163_00.bsp",
+  "bytes": 1002496,
+  "sha256": "31681c686271103ab8fc20e194822c6d24a702c1cd20ae5c1e06c2fa5f22a5cd"
+ },
+ "sdo_kernels/1/sdo.bsp": {
+  "set": "sdo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/sdo/kernels/1/sdo.bsp",
+  "bytes": 2098176,
+  "sha256": "a975bd29118dba6182ddafc8f3105cde21477ab7cf8bedfb863ef4f99222b8a6"
+ },
+ "stereo_a_kernels/1/ahead_2006_350_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2006_350_01.depm.bsp",
+  "bytes": 417792,
+  "sha256": "694eedebab4b0fc4bee39e98d5969602ec275bdc0d8bcf4a62ff3822afaa70e9"
+ },
+ "stereo_a_kernels/1/ahead_2008_037_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2008_037_01.depm.bsp",
+  "bytes": 3389440,
+  "sha256": "78d22ea79ebf0f3d5642716b08459308673f49a127c26b9dc24d434862c13da7"
+ },
+ "stereo_a_kernels/1/ahead_2008_078_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2008_078_01.depm.bsp",
+  "bytes": 471040,
+  "sha256": "18711028f83da93babb288f7d66cf2cf52f1060448fce3aa2bde8ce485930249"
+ },
+ "sdo_kernels/1/SDO_EPHEM_2025180_2026065_00.bsp": {
+  "set": "sdo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/sdo/kernels/1/SDO_EPHEM_2025180_2026065_00.bsp",
+  "bytes": 1054696,
+  "sha256": "343efb836e4a282c60349fa04bbb0c6ac6a900e4ed4b27f3338832cb8ab82483"
+ },
+ "stereo_a_kernels/1/ahead_2013_130_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2013_130_01.depm.bsp",
+  "bytes": 3139584,
+  "sha256": "fb370fba7bfe8cbb0b191d5affe6313d9ff79f8a72be42cf6073c866a598b9b3"
+ },
+ "stereo_a_kernels/1/ahead_2012_138_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2012_138_01.depm.bsp",
+  "bytes": 5435392,
+  "sha256": "d25a62751e2fd92639139437320b6b07dd514dfa592e4cbe605cd85f8563bda8"
+ },
+ "stereo_a_kernels/1/ahead_2010_208_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2010_208_01.depm.bsp",
+  "bytes": 7432192,
+  "sha256": "93e4dc5b08c3362f68d723015c7c5bfc64aaa9500e77741b7c126e9428cb2f13"
+ },
+ "stereo_a_kernels/1/ahead_2015_076_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2015_076_01.depm.bsp",
+  "bytes": 5599232,
+  "sha256": "6881b98d4d393528a93a49aa2c6c333f97f6381a290faceb2613725cc1b68c1c"
+ },
+ "stereo_a_kernels/1/ahead_2020_224_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2020_224_01.depm.bsp",
+  "bytes": 7804928,
+  "sha256": "947a995d9b6d483822a827e2fde422ffff78a18f21590d53dd284b05895c1ad7"
+ },
+ "stereo_a_kernels/1/ahead_2023_040_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2023_040_01.depm.bsp",
+  "bytes": 7384064,
+  "sha256": "f5f8bb1eae22c192c32e55dc5a4b559d816106f1e278e06eb6b1d92830f4a443"
+ },
+ "stereo_a_kernels/1/ahead_2015_219_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2015_219_01.depm.bsp",
+  "bytes": 6753280,
+  "sha256": "7c67255a2a81b79d75b44c4e907d64c3e4eeee6586fd063293a290757c7041de"
+ },
+ "stereo_a_kernels/1/ahead_2018_019_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2018_019_01.depm.bsp",
+  "bytes": 7375872,
+  "sha256": "e739d8c7b2938b93880288778c33e90829d6120ddb07ab99a9525fe2cb3eb725"
+ },
+ "stereo_a_kernels/1/ahead_2025_121_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2025_121_01.depm.bsp",
+  "bytes": 6688768,
+  "sha256": "d4ef02bc2d15284f3b01b08f5643a70fa4f2c63576d6ee7b4aa5b5613289664a"
+ },
+ "stereo_a_kernels/1/ahead_2025_142_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2025_142_01.depm.bsp",
+  "bytes": 6858752,
+  "sha256": "89764a352fb8be61885c14405f4c40151caa73502abdd787f42f3ff340752bf1"
+ },
+ "stereo_a_kernels/1/ahead_2025_169_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2025_169_01.depm.bsp",
+  "bytes": 7074816,
+  "sha256": "8ae572ebc6d5323f23b3e756b0a38ae1af4cdc4f2757bb8bff8b480b8ed7e5f1"
+ },
+ "stereo_a_kernels/1/ahead_2025_219_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2025_219_01.depm.bsp",
+  "bytes": 7481344,
+  "sha256": "251bcc1e1d4ee807bbf7e4b8367516f4830dfa11a73a37f9166a296cec73fe04"
+ },
+ "stereo_a_kernels/1/ahead_2025_310_02.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2025_310_02.depm.bsp",
+  "bytes": 2954240,
+  "sha256": "82dbe386a98890ffa94c5b6a385b36c4dc092abb6f021dfdc96049c85ec12774"
+ },
+ "stereo_a_kernels/1/ahead_2025_156_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2025_156_01.depm.bsp",
+  "bytes": 6971392,
+  "sha256": "644dbb2344e150ed9fce8764c9bac194dc8a73598dac9b7fe7c0c365c490415b"
+ },
+ "stereo_a_kernels/1/ahead_2025_322_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2025_322_01.depm.bsp",
+  "bytes": 2954240,
+  "sha256": "5d7950856ba29fd3c6106e304e10956b61fcecec81879566d1d440cdf4ecba1d"
+ },
+ "stereo_a_kernels/1/ahead_2025_338_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2025_338_01.depm.bsp",
+  "bytes": 2954240,
+  "sha256": "4e35ce58abdc3896feb222252b50d6ade2348763aba093edabb286362882fd7e"
+ },
+ "stereo_a_kernels/1/ahead_2025_127_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2025_127_01.depm.bsp",
+  "bytes": 6733824,
+  "sha256": "8a6cbf09160253e8346e536d5149a57b5230ee1f5c66d075fcb79f5025178eeb"
+ },
+ "stereo_a_kernels/1/ahead_2025_352_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2025_352_01.depm.bsp",
+  "bytes": 2954240,
+  "sha256": "9e1de60e384d4ecd38f22249ce8a60d2d2ebb6b4036479b00bd1058c7c96f405"
+ },
+ "stereo_a_kernels/1/ahead_2026_015_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2026_015_01.depm.bsp",
+  "bytes": 2954240,
+  "sha256": "c360cd90a1775c7a1b875bcf21666608909c44dab5e63525f7bc51d5d658ba68"
+ },
+ "stereo_a_kernels/1/ahead_2025_364_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2025_364_01.depm.bsp",
+  "bytes": 2954240,
+  "sha256": "c48ab7fa510e52fb821b64eb43b3be057229589857a587bdf2141125698c21bc"
+ },
+ "apollo_spice/2/apollo_naif_ids.tf": {
+  "set": "apollo_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/apollo/spice/1/apollo_naif_ids.tf",
+  "bytes": 12422,
+  "sha256": "13726255a956cdf750048993c87e9804ecfd87e928b0651e9bc33cae186da992"
+ },
+ "apollo_spice/2/apollo15.0001.tf": {
+  "set": "apollo_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/apollo/spice/1/apollo15.0001.tf",
+  "bytes": 7891,
+  "sha256": "e11119d56d18775570c156ea1816da9cfc6adc8cf2888a1df680fd1c1ab35ad1"
+ },
+ "stereo_a_kernels/1/ahead_2026_042_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2026_042_01.depm.bsp",
+  "bytes": 2954240,
+  "sha256": "d17ad2aa2a495df1e3db47dc52b25f306c0f043c99cf6eac31ae59cd510dcb25"
+ },
+ "apollo_spice/2/apollo8.bsp": {
+  "set": "apollo_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/apollo/spice/1/apollo8.bsp",
+  "bytes": 470016,
+  "sha256": "8e7db0240f2527ca192817cc846a654768d063c998bfcbeecfd6eb892a57003a"
+ },
+ "apollo_spice/2/apollo15-1.bsp": {
+  "set": "apollo_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/apollo/spice/1/apollo15-1.bsp",
+  "bytes": 1667072,
+  "sha256": "0b3b35ecdeeba2ec9884ce95ed68f6ef95cfca689dc0c9ae6549936a4b8d7da5"
+ },
+ "apollo_spice/2/apollo8.tf": {
+  "set": "apollo_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/apollo/spice/1/apollo8.tf",
+  "bytes": 1111,
+  "sha256": "66006a4a6d7c0a87a7ad4e1e9917828c7bf5254e20b1f1eeece7deda6bc80bef"
+ },
+ "apollo_spice/2/moon_080317.tf": {
+  "set": "apollo_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/apollo/spice/1/moon_080317.tf",
+  "bytes": 21437,
+  "sha256": "78732477b96f9863e7b0d65bcee3c22b8707ca5ed0db56d1173319cb2e8c7993"
+ },
+ "apollo_spice/2/a15.tf": {
+  "set": "apollo_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/apollo/spice/2/a15.tf",
+  "bytes": 1004,
+  "sha256": "75b6ab65aa46c78196db35a3adddca7b6bf09e629dd539a8ad81efdd278fb39a"
+ },
+ "apollo_11_spice/1/apollo_naif_ids.tf": {
+  "set": "apollo_11_spice",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/apollo/11/spice/1/apollo_naif_ids.tf",
+  "bytes": 12422,
+  "sha256": "13726255a956cdf750048993c87e9804ecfd87e928b0651e9bc33cae186da992"
+ },
+ "apollo_11_spice/1/apollo11_orbits_full9km.bsp": {
+  "set": "apollo_11_spice",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/apollo/11/spice/1/apollo11_orbits_full9km.bsp",
+  "bytes": 238592,
+  "sha256": "7924d762970984a5fd9622e3a8b0a2c412ded4d13242d29a7ee4031723de879f"
+ },
+ "apollo_11_spice/1/apollo11_orbits_lm9km.bsp": {
+  "set": "apollo_11_spice",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/apollo/11/spice/1/apollo11_orbits_lm9km.bsp",
+  "bytes": 49152,
+  "sha256": "5374c4d43faf564b6a9eb915bcaee41814ab6eb5df9fea0dc5cd6bfd3364103a"
+ },
+ "stereo_a_kernels/1/ahead_2026_029_01.depm.bsp": {
+  "set": "stereo_a_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/stereo_a/kernels/1/ahead_2026_029_01.depm.bsp",
+  "bytes": 2954240,
+  "sha256": "00f5b0bcc6d0bb2f633d3daf3404913e1f3e0745122033a3679b79015f66ea15"
+ },
+ "apollo_11_spice/1/moon_080317.tf": {
+  "set": "apollo_11_spice",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/apollo/11/spice/1/moon_080317.tf",
+  "bytes": 21437,
+  "sha256": "78732477b96f9863e7b0d65bcee3c22b8707ca5ed0db56d1173319cb2e8c7993"
+ },
+ "artemis_1_kernels/1/artemis.bsp": {
+  "set": "artemis_1_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/artemis/artemis1/kernels/1/artemis.bsp",
+  "bytes": 221184,
+  "sha256": "7a1a1e790efb5193c414549a5e43d00405287f5e3a48c0c277dd09c5d0788736"
+ },
+ "borisov_horizons/3/horizons_c2019q4borisov.hrz": {
+  "set": "borisov_horizons",
+  "version": 3,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/interstellar/borisov/horizons/3/horizons_c2019q4borisov.hrz",
+  "bytes": 1630436,
+  "sha256": "e7cbec96b8fd4ce0833c751bab2547a0fb646d618101846c2aaf322eba13e696"
+ },
+ "oumuamua_horizons/3/horizons_oumuamua.hrz": {
+  "set": "oumuamua_horizons",
+  "version": 3,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/interstellar/oumuamua/horizons/3/horizons_oumuamua.hrz",
+  "bytes": 1677369,
+  "sha256": "df15d4c8791a5a337803867b67ed05a45dc8df411e04196fc1de1ab36de49673"
+ },
+ "atlas_horizons/1/i3_atlas.hrz": {
+  "set": "atlas_horizons",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/interstellar/atlas/horizons/1/i3_atlas.hrz",
+  "bytes": 478594,
+  "sha256": "d2a2a2ab268ad599eeae604c57a6d87c7e67411d0db151420afdf154f7e44c90"
+ },
+ "artemis_2_kernels/1/artemis2.bsp": {
+  "set": "artemis_2_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/artemis/artemis2/kernels/1/artemis2.bsp",
+  "bytes": 5102592,
+  "sha256": "ce5bfed453184238745d08908cc9a51c783b4fa18c09c2c778f93b0962c193a8"
+ },
+ "juice_kernels/2/jup365_19900101_20500101.bsp": {
+  "set": "juice_kernels",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/juice/kernels/2/jup365_19900101_20500101.bsp",
+  "bytes": 113735680,
+  "sha256": "b871790fab40efad579c67de8d0535ff4d512fe2b30296214cafde71213ecc09"
+ },
+ "insight_kernels/1/mar085s.bsp": {
+  "set": "insight_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/insight/kernels/1/mar085s.bsp",
+  "bytes": 89538560,
+  "sha256": "2d915aebd6f5b9db601e66422cdaf218af9c45d3a0880f5a51963df0880c4752"
+ },
+ "messenger_spice/2/msgr_040803_150430_150430_od431sc_2.bsp": {
+  "set": "messenger_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/messenger/spice/1/spk/msgr_040803_150430_150430_od431sc_2.bsp",
+  "bytes": 684620800,
+  "sha256": "2f0b08f3d45ec21f11ccc2286d538d714367c04710bdf391d5c48909d5f22125"
+ },
+ "apollo_spice/2/moon_pa_de421_1900-2050.bpc": {
+  "set": "apollo_spice",
+  "version": 2,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/apollo/spice/1/moon_pa_de421_1900-2050.bpc",
+  "bytes": 1770496,
+  "sha256": "656f90616403d75a75f0cd6c8830fc5b44f8cb4facb5ccb8915e752b397520cf"
+ },
+ "apollo_11_spice/1/moon_pa_de421_1900-2050.bpc": {
+  "set": "apollo_11_spice",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/apollo/11/spice/1/moon_pa_de421_1900-2050.bpc",
+  "bytes": 1770496,
+  "sha256": "656f90616403d75a75f0cd6c8830fc5b44f8cb4facb5ccb8915e752b397520cf"
+ },
+ "bepicolombo_kernels/1/earth_000101_240403_240109.bpc": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/earth_000101_240403_240109.bpc",
+  "bytes": 4621312,
+  "sha256": "b741edca68b5056955590ed81260f82cb61c0499439de9fdc4f043147acb9e86"
+ },
+ "bepicolombo_kernels/1/earth_070425_370426_predict.bpc": {
+  "set": "bepicolombo_kernels",
+  "version": 1,
+  "url": "http://liu-se.cdn.openspaceproject.com/files/solarsystem/missions/bepicolumbo/kernels/1/earth_070425_370426_predict.bpc",
+  "bytes": 5751808,
+  "sha256": "0e5b9108a86c1d23894578cfd31c952e16c3b6712960208d1d3aa01d090f5062"
+ }
+}

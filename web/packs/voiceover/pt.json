@@ -1,0 +1,186 @@
+{
+ "schema": "antariksha.voiceover/1",
+ "lang": "pt",
+ "name": "Português",
+ "updated": "2026-12-20",
+ "notes": "Screen text and templates are complete. Entries not listed here are read from English in an English voice. Add entries with the same keys as en.json; `python tools/voiceover_pack.py check --lang pt`.",
+ "audioBase": "/media/voiceover/pt/",
+ "tts": {
+  "lang": "pt-BR",
+  "rate": 1.0,
+  "pitch": 1.0,
+  "prefer": []
+ },
+ "elevenlabs": {
+  "voiceId": null,
+  "modelId": null,
+  "format": "mp3_44100_128"
+ },
+ "ui": {
+  "voiceover": "Narração",
+  "voice": "Voz",
+  "on": "Voz ligada",
+  "off": "Voz desligada",
+  "pillTitle": "Narração: ouça sobre o objeto selecionado",
+  "play": "Tocar",
+  "pause": "Pausar",
+  "replay": "Repetir",
+  "close": "Fechar",
+  "settings": "Configurações de voz",
+  "dragHint": "Arraste para mover · clique duplo para redefinir",
+  "recorded": "Voz gravada",
+  "noVoice": "Este aparelho não tem voz. Leia o texto.",
+  "fallback": "Ainda não traduzido: em inglês",
+  "hint": "Escolha qualquer planeta, lua, estrela ou objeto para ouvir sobre ele.",
+  "setOn": "Falar sobre objetos selecionados",
+  "setOnHint": "Botão Voz ou tecla A",
+  "autoplay": "Começar a falar ao abrir o cartão",
+  "language": "Idioma da voz",
+  "languageHint": "Idioma do roteiro; % = quanto está traduzido",
+  "defaultVoice": "Voz padrão",
+  "voiceHint": "Vozes instaladas neste navegador",
+  "noVoiceLang": "Sem voz para este idioma aqui; será usado inglês",
+  "tone": "Tom de voz",
+  "tone_deep": "Grave",
+  "tone_natural": "Natural",
+  "tone_bright": "Brilhante",
+  "speed": "Velocidade",
+  "preview": "Ouvir voz",
+  "resetPos": "Redefinir posição do cartão",
+  "footnote": "As vozes vêm do seu sistema ou navegador. Depois, vozes gravadas no ElevenLabs vão substituí-las.",
+  "sample": "Olá! Vou contar sobre cada planeta, lua e estrela que você escolher."
+ },
+ "templates": {
+  "moon": [
+   {
+    "text": "{name}, uma lua de {planet}."
+   },
+   {
+    "needs": [
+     "radiusKm"
+    ],
+    "text": " Tem cerca de {diameterKm} quilômetros de diâmetro."
+   },
+   {
+    "needs": [
+     "aKm"
+    ],
+    "text": " Orbita a cerca de {aKm} quilômetros de {planet}."
+   },
+   {
+    "needs": [
+     "periodDays"
+    ],
+    "text": " Cada volta leva {periodDays} dias."
+   },
+   {
+    "needs": [
+     "retrograde"
+    ],
+    "text": " Ela gira no sentido contrário ao do planeta, então provavelmente foi capturada há muito tempo."
+   },
+   {
+    "needs": [
+     "irregular"
+    ],
+    "text": " Sua órbita distante e inclinada indica uma lua irregular, talvez um asteroide ou fragmento de cometa capturado."
+   }
+  ],
+  "satellite": [
+   {
+    "text": "{name}, um satélite em órbita da Terra."
+   },
+   {
+    "needs": [
+     "group"
+    ],
+    "text": " Faz parte do grupo {group}."
+   },
+   {
+    "needs": [
+     "altitudeKm"
+    ],
+    "text": " Agora está a cerca de {altitudeKm} quilômetros acima do solo."
+   },
+   {
+    "needs": [
+     "speedKmS"
+    ],
+    "text": " Move-se a {speedKmS} quilômetros por segundo."
+   },
+   {
+    "needs": [
+     "periodMinutes"
+    ],
+    "text": " Dá uma volta no planeta a cada {periodMinutes} minutos."
+   }
+  ],
+  "star": [
+   {
+    "text": "{name}, uma estrela do catálogo Antariksha."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " Sua luz leva cerca de {distanceLy} anos para chegar até nós."
+   },
+   {
+    "needs": [
+     "luminosity"
+    ],
+    "text": " Ela brilha cerca de {luminosity} vezes mais que o nosso Sol."
+   },
+   {
+    "needs": [
+     "apparentMagnitude"
+    ],
+    "text": " Vista da Terra, tem magnitude {apparentMagnitude}; números menores significam estrelas mais brilhantes."
+   },
+   {
+    "needs": [
+     "planetCount"
+    ],
+    "text": " Os astrônomos encontraram {planetCount} planetas ao seu redor."
+   }
+  ],
+  "galaxy": [
+   {
+    "text": "{name}, uma galáxia muito além da nossa Via Láctea."
+   },
+   {
+    "needs": [
+     "distanceMly"
+    ],
+    "text": " Está a cerca de {distanceMly} milhões de anos-luz, então a vemos como era há {distanceMly} milhões de anos."
+   },
+   {
+    "needs": [
+     "diamKly"
+    ],
+    "text": " Ela se estende por cerca de {diamKly} mil anos-luz."
+   }
+  ],
+  "catalog": [
+   {
+    "text": "{name}, um objeto do catálogo Digital Universe do OpenSpace."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " Está a cerca de {distanceLy} anos-luz."
+   }
+  ]
+ },
+ "planets": {
+  "Earth": "a Terra",
+  "Mars": "Marte",
+  "Jupiter": "Júpiter",
+  "Saturn": "Saturno",
+  "Uranus": "Urano",
+  "Neptune": "Netuno",
+  "Pluto": "Plutão"
+ },
+ "entries": {}
+}

@@ -1,0 +1,359 @@
+"""Spacecraft missions for Antariksha Studio: trajectories and 3D models.
+
+Data comes from ``tools/fetch_missions.py`` (OpenSpace sync server, original
+bytes) into ``claude/missions/``:
+
+* SPK kernels (.bsp) are loaded into the same SPICE pool as DE430 (DE430 is
+  re-asserted last, so planets keep DE430 exactly). Each mission's trajectory is
+  sampled heliocentric in J2000-ecliptic AU across its full kernel coverage,
+  with adaptive density around planetary flybys.
+* JPL Horizons tables (.hrz) cover spans with no SPK (Voyager, Pioneer and
+  New Horizons beyond their kernels, plus the interstellar objects).
+* 3D models (GLB/FBX/OBJ+MTL) are added to the 3D Models gallery.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+import threading
+from functools import lru_cache
+from pathlib import Path
+
+import atlas_core as core
+import moons
+
+MISSIONS_ROOT = Path(__file__).resolve().parents[1] / "missions"
+KM_PER_AU = 149597870.7
+
+# id -> display, NAIF id, kernel sets, Horizons file stem, colour, one-line story
+MISSIONS: dict[str, dict] = {
+    "voyager1": {"name": "Voyager 1", "naif": -31, "sets": ["voyager1_spice"], "hrz": "voyager_1", "color": "#ffd27a",
+                 "blurb": "Launched 1977; Jupiter 1979, Saturn/Titan 1980; crossed the heliopause in 2012, now the farthest human-made object."},
+    "voyager2": {"name": "Voyager 2", "naif": -32, "sets": ["voyager2_spice"], "hrz": "voyager_2", "color": "#ffb45c",
+                 "blurb": "The Grand Tour: Jupiter 1979, Saturn 1981, Uranus 1986, Neptune 1989. The only probe to visit the ice giants."},
+    "pioneer10": {"name": "Pioneer 10", "naif": -23, "sets": ["pioneer_10_spice"], "hrz": "pioneer_10", "color": "#9fd8ff",
+                  "blurb": "First through the asteroid belt and first to Jupiter (1973). Carries the Pioneer plaque."},
+    "pioneer11": {"name": "Pioneer 11", "naif": -24, "sets": ["pioneer_11_spice"], "hrz": "pioneer_11", "color": "#7fc3ff",
+                  "blurb": "Jupiter 1974, then the first Saturn flyby in 1979."},
+    "newhorizons": {"name": "New Horizons", "naif": -98, "sets": ["newhorizons_kernels"], "hrz": "newhorizons", "color": "#c9b8ff",
+                    "blurb": "Fastest launch ever (2006); Pluto flyby July 2015, Arrokoth January 2019."},
+    "juno": {"name": "Juno", "naif": -61, "sets": ["juno_kernels"], "color": "#84e7c4",
+             "blurb": "Solar-powered Jupiter polar orbiter since 2016; studies the interior, magnetosphere and Galilean moons."},
+    "dawn": {"name": "Dawn", "naif": -203, "sets": ["dawn_kernels", "vesta_kernels"], "color": "#ff9fb0",
+             "blurb": "Ion-propelled; orbited Vesta (2011-12) and then Ceres (2015-18), the first to orbit two bodies."},
+    "rosetta": {"name": "Rosetta", "naif": -226, "sets": ["rosetta_kernels"], "color": "#ffcf78",
+                "blurb": "ESA comet chaser; orbited 67P/Churyumov-Gerasimenko and landed Philae in 2014."},
+    "messenger": {"name": "MESSENGER", "naif": -236, "sets": ["messenger_spice"], "color": "#ffa37a",
+                  "blurb": "First Mercury orbiter (2011-15) after six planetary flybys."},
+    "osirisrex": {"name": "OSIRIS-REx", "naif": -64, "sets": ["osirisrex_kernels"], "color": "#b3f0a0",
+                  "blurb": "Sampled asteroid Bennu in 2020 and returned the sample to Earth in 2023."},
+    "juice": {"name": "JUICE", "naif": -28, "sets": ["juice_kernels"], "color": "#8ad0ff",
+              "blurb": "ESA Jupiter Icy Moons Explorer, launched 2023; reaches Jupiter in 2031, then orbits Ganymede."},
+    "bepicolombo": {"name": "BepiColombo", "naif": -121, "sets": ["bepicolombo_kernels"], "color": "#e7c3ff",
+                    "blurb": "ESA/JAXA Mercury mission, launched 2018 with nine planetary flybys."},
+    "perseverance": {"name": "Perseverance", "naif": -168, "sets": ["perseverance_kernels"], "color": "#ff6f6f",
+                     "blurb": "Mars 2020 rover in Jezero crater, caching samples; flew the Ingenuity helicopter."},
+    "solarorbiter": {"name": "Solar Orbiter", "naif": -144, "sets": ["solarorbiter_kernels"], "color": "#ffe08a",
+                     "blurb": "ESA/NASA probe imaging the Sun's poles from inside Mercury's orbit."},
+    "soho": {"name": "SOHO", "naif": -21, "sets": ["soho_kernels"], "color": "#ffd0a0",
+             "blurb": "Solar observatory at the Sun-Earth L1 point since 1996; discovered 5,000+ comets."},
+    "stereoa": {"name": "STEREO-A", "naif": -234, "sets": ["stereo_a_kernels"], "color": "#ffc6e0",
+                "blurb": "Twin of STEREO-B; views the Sun from ahead of Earth for 3D views of solar storms."},
+    "apollo8": {"name": "Apollo 8", "naif": -908, "sets": ["apollo_spice"], "center": "EARTH", "color": "#f4f4f4",
+                "blurb": "December 1968: first humans to orbit the Moon; the 'Earthrise' photo."},
+    "apollo11": {"name": "Apollo 11", "naif": -911, "sets": ["apollo_11_spice"], "center": "EARTH", "color": "#ffffff",
+                 "blurb": "July 1969: Armstrong and Aldrin land on the Moon (lunar-orbit arc from the mission kernels)."},
+    "apollo15": {"name": "Apollo 15", "naif": -915, "sets": ["apollo_spice"], "center": "EARTH", "color": "#e8e8ff",
+                 "blurb": "July 1971: first lunar rover; lunar-orbit arc from the mission kernels."},
+    "artemis1": {"name": "Artemis I", "naif": -1023, "sets": ["artemis_1_kernels"], "center": "EARTH", "color": "#d8e6ff",
+                 "blurb": "Uncrewed Orion around the Moon, Nov-Dec 2022."},
+    "artemis2": {"name": "Artemis II", "naif": -1024, "sets": ["artemis_2_kernels"], "center": "EARTH", "color": "#aac8ff",
+                 "blurb": "First crewed Orion lunar flyby (planned trajectory)."},
+    "oumuamua": {"name": "1I/'Oumuamua", "naif": None, "sets": [], "hrz": "oumuamua", "color": "#ff7f50",
+                 "blurb": "First known interstellar object, discovered 2017 passing through the inner Solar System."},
+    "borisov": {"name": "2I/Borisov", "naif": None, "sets": [], "hrz": "borisov", "color": "#7fffd4",
+                "blurb": "First interstellar comet, discovered in 2019 by Gennady Borisov."},
+    "atlas3i": {"name": "3I/ATLAS", "naif": None, "sets": [], "hrz": "atlas", "color": "#ffa0ff",
+                "blurb": "Third interstellar object, discovered July 2025."},
+}
+
+MODEL_NAMES = {
+    "voyager_model": "Voyager", "newhorizons_model": "New Horizons", "juno_model": "Juno", "dawn_model": "Dawn",
+    "rosetta_model": "Rosetta", "messenger_model": "MESSENGER", "osirisrex_models": "OSIRIS-REx", "juice_models": "JUICE",
+    "bepicolombo_models": "BepiColombo", "insight_models": "InSight", "perseverance_models": "Perseverance",
+    "solarorbiter_models": "Solar Orbiter", "soho_models": "SOHO", "sdo_models": "SDO", "stereo_a_models": "STEREO",
+    "pioneer_10_11_model": "Pioneer 10/11", "artemis_1_models": "Artemis I", "artemis_2_models": "Orion (Artemis II)",
+    "bennu_models": "Bennu",
+}
+MODEL_EXT = {".glb": "glTF Binary", ".gltf": "glTF", ".fbx": "Autodesk FBX", ".obj": "Wavefront OBJ"}
+_LOCK = threading.Lock()
+_LOADED = False
+
+
+# ─── 3D models ──────────────────────────────────────────────────────────────
+# Which OBJ files make up each spacecraft (as OpenSpace's assets assemble them); a set with
+# several parts becomes one gallery entry whose parts load into one group.
+OBJ_PARTS = {
+    "messenger_model": r"^MessengerProbe_",
+    "insight_models": r"^insight_lander_(deck|legs_deploy|panels_deploy)",
+    "osirisrex_models": r"^orx_(base|polycam|rexis)_resized",
+    "newhorizons_model": r"^NewHorizonsCleanModel$",
+    "juno_model": r"^Juno$",
+    "perseverance_models": r"^Perseverance$",
+    "bennu_models": r"^Bennu_v20_200k_an$",
+}
+
+
+def _mtl_for(path: Path) -> str | None:
+    with path.open("r", encoding="utf-8", errors="ignore") as fh:
+        head = "".join(fh.readline() for _ in range(40))
+    m = re.search(r"^mtllib\s+(.+)$", head, re.MULTILINE)
+    mtl = path.parent / m.group(1).strip() if m else path.with_suffix(".mtl")
+    return "/missions/" + mtl.relative_to(MISSIONS_ROOT).as_posix() if mtl.is_file() else None
+
+
+def model_inventory() -> list[dict]:
+    root = MISSIONS_ROOT / "models"
+    out = []
+    if not root.is_dir():
+        return out
+    by_set: dict[str, list[Path]] = {}
+    for path in sorted(root.rglob("*")):
+        if path.is_file() and path.suffix.lower() in MODEL_EXT:
+            by_set.setdefault(path.relative_to(root).parts[0], []).append(path)
+    for ident, files in sorted(by_set.items(), key=lambda kv: MODEL_NAMES.get(kv[0], kv[0])):
+        mission = MODEL_NAMES.get(ident, ident)
+        group = "Small bodies" if ident == "bennu_models" else "Spacecraft"
+        objs = [f for f in files if f.suffix.lower() == ".obj"]
+        others = [f for f in files if f.suffix.lower() != ".obj"]
+        for f in others:
+            rel = f.relative_to(MISSIONS_ROOT).as_posix()
+            label = {"lander": "Philae lander (Rosetta)", "rosetta": "Rosetta"}.get(f.stem.lower())
+            name = label or (mission if len(others) == 1 else f"{mission} · {f.stem.replace('_', ' ')}")
+            out.append({"id": "missions/" + rel, "name": name,
+                        "format": MODEL_EXT[f.suffix.lower()], "extension": f.suffix.lower(), "bytes": f.stat().st_size,
+                        "path": "missions/" + rel, "url": "/missions/" + rel, "group": group, "mission": mission})
+        pattern = OBJ_PARTS.get(ident)
+        parts = [f for f in objs if pattern and re.search(pattern, f.stem)] if pattern else objs
+        if not parts:
+            continue
+        first = parts[0]
+        rel = first.relative_to(MISSIONS_ROOT).as_posix()
+        item = {"id": "missions/" + rel, "name": mission, "format": "Wavefront OBJ" + (f" · {len(parts)} parts" if len(parts) > 1 else ""),
+                "extension": ".obj", "bytes": sum(f.stat().st_size for f in parts), "path": "missions/" + rel,
+                "url": "/missions/" + rel, "mtl": _mtl_for(first), "group": group, "mission": mission}
+        if len(parts) > 1:
+            item["parts"] = [{"url": "/missions/" + f.relative_to(MISSIONS_ROOT).as_posix(), "mtl": _mtl_for(f)} for f in parts]
+        out.append(item)
+    return out
+
+
+# ─── trajectories ───────────────────────────────────────────────────────────
+def _kernels_for(mission: dict) -> list[Path]:
+    files = []
+    for s in mission["sets"]:
+        files += sorted((MISSIONS_ROOT / s).rglob("*.bsp"))
+    return files
+
+
+def _ensure_loaded() -> None:
+    """Furnish the spacecraft kernels once (caller holds SPICE_LOCK).
+
+    Kernels holding only natural bodies (copies of DE4xx, mar085, jup343, plu043, ground
+    stations) are skipped. Kernels that hold a spacecraft *and* planets or moons are loaded,
+    then the moon-system kernels and DE430 are re-furnished so they keep priority.
+    """
+    global _LOADED
+    if _LOADED:
+        return
+    core._ensure_spice_loaded()
+    # Lunar body-fixed frames (MOON_PA/MOON_ME) for the Apollo lunar-orbit arcs: only these two.
+    for pattern in ("moon_pa_de421_1900-2050.bpc", "moon_080317.tf"):
+        found = sorted(MISSIONS_ROOT.rglob(pattern))
+        if found:
+            core.spice.furnsh(str(found[0]))
+    for f in sorted(MISSIONS_ROOT.rglob("*.bsp")):
+        if "models" in f.relative_to(MISSIONS_ROOT).parts:
+            continue
+        try:
+            ids = core.spice.spkobj(str(f), core.spice.cell_int(2000))
+            if not any(i < 0 or i >= 1_000_000 for i in ids):
+                continue
+            core.spice.furnsh(str(f))
+        except core.spice.utils.exceptions.SpiceyError:
+            continue
+    moons.reassert_priority()
+    _LOADED = True
+
+
+def _coverage(files: list[Path], naif: int) -> list[tuple[float, float]]:
+    windows = []
+    for f in files:
+        try:
+            ids = core.spice.spkobj(str(f), core.spice.cell_int(1000))
+            if naif not in ids:
+                continue
+            cov = core.spice.spkcov(str(f), naif, core.spice.cell_double(20000))
+            for i in range(core.spice.wncard(cov)):
+                windows.append(tuple(core.spice.wnfetd(cov, i)))
+        except core.spice.utils.exceptions.SpiceyError:
+            continue
+    windows.sort()
+    merged: list[list[float]] = []
+    for a, b in windows:
+        if merged and a <= merged[-1][1] + 60:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    return [(a, b) for a, b in merged]
+
+
+def _ecl(vec) -> tuple[float, float, float]:
+    x, y, z = vec
+    c, s = math.cos(core.OBLIQUITY), math.sin(core.OBLIQUITY)
+    return (x / KM_PER_AU, (c * y + s * z) / KM_PER_AU, (-s * y + c * z) / KM_PER_AU)
+
+
+_HRZ_JD = re.compile(r"^\s*(\d{7}\.\d+)\s*=")
+_NUM = re.compile(r"[-+]?\d+\.\d+(?:[Ee][-+]?\d+)?")
+
+
+@lru_cache(maxsize=32)
+def _horizons(stem: str) -> tuple:
+    """Rows (et, x, y, z) heliocentric J2000-ecliptic AU from OpenSpace's JPL Horizons tables.
+
+    The tables are 'vector' exports: a JD line, then an X Y Z line in km, ecliptic J2000.
+    The centre is read from the header; barycentric rows are shifted to the Sun with DE430.
+    """
+    rows = []
+    for f in sorted(MISSIONS_ROOT.rglob(f"*{stem}*.hrz")):
+        text = f.read_text(encoding="utf-8", errors="ignore")
+        header, _, rest = text.partition("$$SOE")
+        body = rest.split("$$EOE", 1)[0]
+        km = "KM" in (re.search(r"Output units\s*:\s*(\S+)", header) or [None, "KM"])[1].upper()
+        barycentric = bool(re.search(r"Center body name:\s*Solar System Barycenter", header))
+        jd = None
+        for line in body.splitlines():
+            m = _HRZ_JD.match(line)
+            if m:
+                jd = float(m.group(1))
+                continue
+            if jd is None:
+                continue
+            nums = _NUM.findall(line)
+            if len(nums) >= 3:
+                x, y, z = (float(v) for v in nums[:3])
+                k = 1 / KM_PER_AU if km else 1.0
+                rows.append([(jd - 2451545.0) * 86400.0, x * k, y * k, z * k])
+                jd = None
+    rows.sort()
+    if rows and core.spice is not None:
+        # barycentre -> Sun (DE430 Sun offset, < 0.01 AU); outside DE430 keep barycentric
+        with core.SPICE_LOCK:
+            core._ensure_spice_loaded()
+            for r in rows:
+                if not barycentric:
+                    break
+                try:
+                    sun, _ = core.spice.spkpos("SUN", r[0], "ECLIPJ2000", "NONE", "SOLAR SYSTEM BARYCENTER")
+                except core.spice.utils.exceptions.SpiceyError:
+                    continue
+                r[1] -= sun[0] / KM_PER_AU
+                r[2] -= sun[1] / KM_PER_AU
+                r[3] -= sun[2] / KM_PER_AU
+    return tuple(tuple(r) for r in rows)
+
+
+@lru_cache(maxsize=64)
+def trajectory(mission_id: str, max_points: int = 6000) -> dict:
+    mission = MISSIONS[mission_id]
+    center = mission.get("center", "SUN")
+    points: list[list[float]] = []
+    moon_track: list[list[float]] = []
+    sources = []
+    span = [None, None]
+    with core.SPICE_LOCK:
+        if mission["naif"] is not None and _kernels_for(mission):
+            _ensure_loaded()
+            windows = _coverage(_kernels_for(mission), mission["naif"])
+            total = sum(b - a for a, b in windows) or 1
+            for a, b in windows:
+                n = max(16, int(max_points * (b - a) / total))
+                step = (b - a) / n
+                t = a
+                while t <= b:
+                    try:
+                        st, _lt = core.spice.spkezr(str(mission["naif"]), t, "J2000", "NONE", center)
+                    except core.spice.utils.exceptions.SpiceyError:
+                        t += step
+                        continue
+                    x, y, z = _ecl(st[:3])
+                    nd = 6 if center == "SUN" else 8
+                    points.append([round(t, 1), round(x, nd), round(y, nd), round(z, nd)])
+                    if center == "EARTH":
+                        mv, _ = core.spice.spkpos("MOON", t, "J2000", "NONE", "EARTH")
+                        points[-1] += [round(c, 8) for c in _ecl(mv)]
+                    # adaptive: denser sampling during fast heliocentric flybys
+                    v = math.sqrt(st[3] ** 2 + st[4] ** 2 + st[5] ** 2)
+                    t += step / 4 if center == "SUN" and v > 25 else step
+                points.append([None])  # gap marker between windows
+            if windows:
+                span = [windows[0][0], windows[-1][1]]
+                sources.append(f"SPK {mission['naif']} · {len(_kernels_for(mission))} kernels")
+    if mission.get("hrz"):
+        rows = _horizons(mission["hrz"])
+        if rows:
+            stride = max(1, len(rows) // max_points)
+            hz = []
+            for et, x, y, z in rows[::stride]:
+                if span[0] is not None and span[0] <= et <= span[1]:
+                    continue  # SPK already covers this time
+                hz.append([round(et, 1), round(x, 6), round(y, 6), round(z, 6)])
+            if hz:
+                points = sorted([p for p in points if p[0] is not None] + hz, key=lambda p: p[0])
+                sources.append(f"JPL Horizons table ({len(rows)} rows)")
+                span = [min(points[0][0], span[0] or points[0][0]), max(points[-1][0], span[1] or points[-1][0])]
+    clean = [p for p in points if p[0] is not None]
+    if len(clean) > max_points * 1.4:
+        # keep the payload light: uniform decimation, always keeping the last point
+        k = len(clean) / max_points
+        idx = sorted({int(i * k) for i in range(max_points)} | {len(clean) - 1})
+        clean = [clean[i] for i in idx]
+    if center == "EARTH":
+        moon_track = [p[4:7] for p in clean]
+        clean = [p[:4] for p in clean]
+
+    def utc(et):
+        return None if et is None else core.spice.et2utc(et, "ISOC", 0) + "Z" if core.spice else None
+
+    return {
+        "id": mission_id, "name": mission["name"], "color": mission["color"], "blurb": mission["blurb"],
+        "naif": mission["naif"], "sources": sources, "points": clean,
+        "center": center.lower(), "moon": moon_track or None,
+        "start": utc(span[0]), "end": utc(span[1]),
+        "frame": "heliocentric J2000 ecliptic, AU; t = TDB seconds past J2000",
+    }
+
+
+def available() -> list[dict]:
+    out = []
+    for mid, m in MISSIONS.items():
+        has_spk = any((MISSIONS_ROOT / s).is_dir() for s in m["sets"])
+        has_hrz = bool(m.get("hrz")) and any(MISSIONS_ROOT.rglob(f"*{m['hrz']}*.hrz"))
+        if has_spk or has_hrz:
+            out.append({"id": mid, "name": m["name"], "color": m["color"], "blurb": m["blurb"]})
+    return out
+
+
+def position(mission_id: str, et: float) -> tuple[float, float, float] | None:
+    m = MISSIONS[mission_id]
+    if m["naif"] is None:
+        return None
+    with core.SPICE_LOCK:
+        _ensure_loaded()
+        try:
+            st, _ = core.spice.spkezr(str(m["naif"]), et, "J2000", "NONE", "SUN")
+        except core.spice.utils.exceptions.SpiceyError:
+            return None
+    return _ecl(st[:3])

@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Antariksha Render · still</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body><canvas id="c"></canvas>
+<script type="module">
+import { Renderer } from "./engine.js";
+const q = new URLSearchParams(location.search);
+const W = +q.get("w") || 960, H = +q.get("h") || Math.round(W * 9 / 16);
+try {
+  const r = new Renderer(document.getElementById("c"), { width: W, height: H, spp: +q.get("spp") || 1 });
+  await r.load();
+  window.R = r; document.title = "READY";
+} catch (e) { document.title = "ERR " + e.message; console.error(e); }
+</script></body></html>

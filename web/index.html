@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#070914">
+  <meta name="description" content="Antariksha — an offline 3D OpenSpace observatory covering planets, dwarf planets, moons, cosmic belts, zodiac ecliptic, constellations, stars, galaxies, quasars, and real SGP4 Earth satellites.">
+  <title>Antariksha Studio</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/brand-icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/brand-icon-192.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="/ui/ux.css">
+  <link rel="stylesheet" href="/ui/spatial.css">
+  <link rel="stylesheet" href="/ui/touch.css">
+  <link rel="stylesheet" href="/ui/voiceover.css">
+  <link rel="stylesheet" href="/ui/gallery.css">
+  <script>
+    /* Studio: apply saved theme before first paint (no flash). */
+    (function(){try{var p=JSON.parse(localStorage.getItem("antariksha.studio.prefs")||"{}"),r=document.documentElement;
+      if(p._v!==2)p={};/* defaults v2: see DEFAULTS in studio.js */
+      r.dataset.studioTheme=p.theme||"deep";r.dataset.labelStyle=p.labelStyle||"minimal";r.dataset.labelSubtitles=p.labelSubtitles?"on":"off";
+      r.style.setProperty("--ui-scale",p.uiScale||0.8);r.style.setProperty("--label-scale",p.labelScale||0.75);
+      r.style.setProperty("--glass-alpha",p.glassAlpha||0.45);
+      var q={auto:2,battery:1,balanced:1.5,high:2,ultra:2.5}[p.quality||"ultra"];window.__antarikshaStudio={pixelRatioCap:q};}catch(e){}})();
+  </script>
+  <script type="importmap">
+    {"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <main class="experience" id="experience">
+    <div class="scene-wrap" id="sceneWrap" aria-label="Interactive three-dimensional cosmic observatory">
+      <div class="scene-vignette" aria-hidden="true"></div>
+      <div class="scene-stars" aria-hidden="true"></div>
+      <div id="sceneCanvas" class="scene-canvas"></div>
+      <div class="scene-labels" id="sceneLabels" aria-hidden="true"></div>
+
+      <div class="scene-load" id="sceneLoad" role="status" aria-live="polite">
+        <div class="loader-stage">
+          <div class="loader-orbit" aria-hidden="true">
+            <svg viewBox="0 0 120 120" class="loader-emblem">
+              <circle cx="60" cy="60" r="54" class="loader-ring-outer"/>
+              <ellipse cx="60" cy="60" rx="50" ry="22" transform="rotate(-28 60 60)" class="loader-ellipse-a"/>
+              <ellipse cx="60" cy="60" rx="48" ry="23" transform="rotate(32 60 60)" class="loader-ellipse-b"/>
+            </svg>
+            <img src="/brand-icon-192.png" alt="" class="loader-icon-img" width="66" height="66">
+          </div>
+          <div class="loader-brand">ANTARIKSHA</div>
+          <div class="loader-sub">STUDIO EDITION · DESKTOP COSMIC OBSERVATORY</div>
+          <div class="loader-progress"><span id="sceneLoadBar"></span></div>
+          <span id="sceneLoadStage" class="loader-status">INITIALIZING WEBGL2 ATLAS</span>
+        </div>
+      </div>
+
+      <div class="scene-offline" id="sceneOffline" hidden>
+        <svg class="ui-icon ui-icon-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-28 12 12)"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(28 12 12)"/>
+        </svg>
+        <strong>3D view did not start</strong>
+        <p id="sceneOfflineMessage">Reload the page; if the problem continues, enable hardware acceleration or use a browser with WebGL support.</p>
+      </div>
+    </div>
+
+    <div class="hud-shell">
+      <header class="hud-top glass-pill-bar">
+        <a class="brand" href="#" aria-label="Antariksha cosmic observatory overview">
+          <span class="brand-emblem" aria-hidden="true">
+            <img src="/brand-icon-192.png" alt="" width="34" height="34">
+          </span>
+          <span class="brand-copy">
+            <strong class="brand-wordmark">ANTARIKSHA</strong>
+            <small class="brand-subline">STUDIO · DESKTOP OBSERVATORY</small>
+          </span>
+        </a>
+
+        <div class="top-center">
+          <nav class="mode-tabs" role="tablist" aria-label="Atlas workspace">
+            <button type="button" class="mode-tab is-active" data-mode-tab="solar" role="tab" aria-selected="true">Solar System</button>
+            <button type="button" class="mode-tab" data-mode-tab="universe" role="tab" aria-selected="false">Universe</button>
+            <button type="button" class="mode-tab" data-mode-tab="satellites" role="tab" aria-selected="false">Satellites</button>
+            <button type="button" class="mode-tab" data-mode-tab="models" role="tab" aria-selected="false">3D Models</button>
+          </nav>
+          <span class="breadcrumbs sr-only" id="breadcrumbs">ATLAS <b>／</b> SOLAR SYSTEM</span>
+        </div>
+
+        <div class="top-right">
+          <span class="top-live" id="dataStatus"><i></i> INITIALIZING</span>
+          <button type="button" class="top-pill" id="hudCollapseAll" title="Expand or minimize all panels to edge orbs (H)" aria-label="Toggle all panels">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+              <rect x="3" y="4" width="7" height="7" rx="2"/>
+              <rect x="14" y="4" width="7" height="7" rx="2"/>
+              <rect x="3" y="13" width="7" height="7" rx="2"/>
+              <circle cx="17.5" cy="16.5" r="3.5"/>
+            </svg>
+            <span>Panels</span>
+          </button>
+          <button type="button" class="top-pill" id="libraryButton" title="Browse local OpenSpace datasets and files">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+              <path d="M4 6.5C4 5.4 4.9 4.5 6 4.5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-11Z"/>
+              <path d="M8 9.5h8M8 13.5h8M8 17.5h4"/>
+            </svg>
+            <span>Library</span>
+          </button>
+          <button type="button" class="glass-icon" id="aboutButton" aria-label="About Antariksha" title="About Antariksha">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 11v5M12 7.5h.01" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button type="button" class="glass-icon fullscreen-button" id="fullscreenButton" aria-label="Enter full screen" title="Toggle full screen">
+            <svg class="ui-icon icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M8 4H4v4M16 4h4v4M8 20H4v-4M16 20h4v-4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <svg class="ui-icon icon-compress" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- ── LABELED EDGE ORB LAUNCHERS ────────────────────────────── -->
+      <nav class="edge-rail edge-rail-left" aria-label="Left workspace option balls">
+        <button type="button" class="edge-orb" data-orb-trigger="search" aria-expanded="false" aria-controls="winSearch" title="Explore, Search &amp; Catalog Filters (Ctrl+K)">
+          <span class="orb-sphere">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5"/>
+              <path d="m16 16 4.5 4.5" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="orb-label">Explore</span>
+        </button>
+        <button type="button" class="edge-orb" data-orb-trigger="catalog" aria-expanded="false" aria-controls="winCatalog" title="Objects &amp; Catalog Browser">
+          <span class="orb-sphere">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <circle cx="12" cy="12" r="8.5" stroke-dasharray="3 3"/>
+              <circle cx="19" cy="7" r="1.4" fill="currentColor" stroke="none"/>
+            </svg>
+          </span>
+          <span class="orb-label">Objects</span>
+          <em class="orb-badge" id="objectCountBadge">21</em>
+        </button>
+        <button type="button" class="edge-orb" data-orb-trigger="quick" aria-expanded="false" aria-controls="winQuick" title="Quick Observatory Controls &amp; Glass Render">
+          <span class="orb-sphere">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0" stroke-linecap="round"/>
+              <circle cx="16" cy="7" r="2"/>
+              <circle cx="10" cy="12" r="2"/>
+              <circle cx="18" cy="17" r="2"/>
+            </svg>
+          </span>
+          <span class="orb-label">Quick</span>
+        </button>
+      </nav>
+
+      <nav class="edge-rail edge-rail-right" aria-label="Right observatory option balls">
+        <button type="button" class="edge-orb" data-orb-trigger="options" aria-expanded="false" aria-controls="winOptions" title="Scene Options, Belts, Constellations &amp; Observer">
+          <span class="orb-sphere">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M12 3 4 7.5 12 12l8-4.5L12 3Z" stroke-linejoin="round"/>
+              <path d="m4 12 8 4.5 8-4.5M4 16.5 12 21l8-4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="orb-label">Options</span>
+        </button>
+        <button type="button" class="edge-orb" data-orb-trigger="inspector" aria-expanded="false" aria-controls="winInspector" title="Object Inspector &amp; Field Notes">
+          <span class="orb-sphere">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.2"/>
+              <ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(-24 12 12)"/>
+            </svg>
+          </span>
+          <span class="orb-label">Inspector</span>
+        </button>
+        <button type="button" class="edge-orb" data-orb-trigger="camera" aria-expanded="false" aria-controls="winCamera" title="Camera Framing, Sky RA/Dec &amp; Telemetry">
+          <span class="orb-sphere">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="6"/>
+              <path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke-linecap="round"/>
+              <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>
+            </svg>
+          </span>
+          <span class="orb-label">Camera</span>
+        </button>
+      </nav>
+
+      <div class="edge-rail edge-rail-bottom">
+        <button type="button" class="edge-orb edge-orb-wide" data-orb-trigger="timeline" aria-expanded="false" aria-controls="winTimeline" title="Time, Ephemeris Solver &amp; Recording">
+          <span class="orb-sphere">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.5"/>
+              <path d="M12 7.5V12l3.2 2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="orb-label" id="orbEpochLabel">Epoch · UTC</span>
+        </button>
+      </div>
+
+      <!-- ── EXPANDABLE EDGE WINDOWS ──────────────────────────────────── -->
+      <div class="hud-body">
+        <div class="hud-left-col">
+          <section class="hud-window glass-panel is-collapsed" id="winSearch" data-window="search" data-edge="left" aria-label="Search and workspace controls">
+            <div class="window-chrome">
+              <div class="window-title"><i></i><span>EXPLORE &amp; WORKSPACE</span></div>
+              <div class="scene-chips">
+                <span class="scene-chip"><i></i><span id="objectCount">21 OBJECTS</span></span>
+                <span class="scene-chip mode-chip" id="sceneModeChip">DE430 · KEPLER</span>
+              </div>
+              <button type="button" class="orb-minimize" data-orb-min="search" title="Minimize to Explore ball" aria-label="Minimize explore window">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 12h12" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+
+            <div class="scene-heading compact-heading">
+              <div class="scene-eyebrow"><i class="eyebrow-dot"></i><span id="sceneEyebrow">OUR LOCAL NEIGHBORHOOD</span></div>
+              <h1 id="sceneTitle">Solar <em>System</em></h1>
+              <p id="sceneSubtitle">One star, eight planets, dwarf worlds, moons &amp; OpenSpace catalogs.</p>
+            </div>
+
+            <section class="hud-search" aria-label="Search the atlas">
+              <div class="search-mark" aria-hidden="true">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5" stroke-linecap="round"/></svg>
+              </div>
+              <input id="searchInput" type="search" placeholder="Search the Solar System" aria-label="Search Solar System objects" autocomplete="off">
+              <kbd title="Shortcut: Ctrl+K or Command+K">⌘K</kbd>
+              <button type="button" class="search-filter" id="filterToggle" aria-label="Filter objects by type" title="Object type filter">Filter ▾</button>
+            </section>
+
+            <aside class="filter-dock glass-sub" id="filterDock" aria-label="Filter objects by type">
+              <div class="dock-heading"><span>OBJECT TYPES</span><button type="button" id="closeFilters" aria-label="Close filters">×</button></div>
+              <div id="filters"></div>
+              <div class="dock-note">All OpenSpace &amp; JPL Solar System classes</div>
+            </aside>
+
+            <nav class="atlas-modebar" aria-label="Workspace context controls">
+              <label class="sr-only"><span>Workspace</span><select id="atlasMode" tabindex="-1" aria-hidden="true"><option value="solar">Solar System</option><option value="universe">Wider Universe</option><option value="satellites">Earth satellites</option><option value="models">3D model gallery</option></select></label>
+
+              <label id="universeDatasetWrap" hidden>
+                <span>CATALOG DATASET</span>
+                <select id="universeDataset">
+                  <optgroup label="Stars &amp; remnants">
+                    <option value="stars">Nearby Stars (Gaia / Hipparcos)</option>
+                    <option value="named-stars">Bayer &amp; Flamsteed Named Stars</option>
+                    <option value="sun-neighborhood">Sun &amp; Closest Stars</option>
+                    <option value="white-dwarfs">White Dwarfs (Gaia EDR3)</option>
+                    <option value="brown-dwarfs">Brown Dwarfs</option>
+                    <option value="pulsars">Pulsars</option>
+                    <option value="star-orbits">Galactic Star Orbits (Sun &amp; Neighbors)</option>
+                    <option value="star-uncertainty">Star Distance Uncertainty Tracks</option>
+                  </optgroup>
+                  <optgroup label="Exoplanets">
+                    <option value="exoplanets">Confirmed Exoplanet Systems</option>
+                    <option value="exoplanet-candidates">Exoplanet Candidates (Kepler / TESS)</option>
+                  </optgroup>
+                  <optgroup label="Milky Way, clusters &amp; nebulae">
+                    <option value="milky-way">Milky Way 3D Structure</option>
+                    <option value="h2-regions">H II Star-Forming Regions</option>
+                    <option value="ob-associations">OB Stellar Associations</option>
+                    <option value="open-clusters">Open Clusters</option>
+                    <option value="globular-clusters">Globular Clusters</option>
+                    <option value="nebulae">Planetary Nebulae</option>
+                    <option value="supernova-remnants">Supernova Remnants</option>
+                  </optgroup>
+                  <optgroup label="Galaxies &amp; large-scale structure">
+                    <option value="local-home">Local Cosmic Home</option>
+                    <option value="nearby-galaxies">Local Group Dwarf Galaxies</option>
+                    <option value="galaxy-groups">Nearby Galaxy Groups</option>
+                    <option value="galaxies">Tully Nearby Galaxies</option>
+                    <option value="galaxy-clusters">Major Galaxy Clusters (Virgo, Fornax…)</option>
+                    <option value="abell-clusters">Abell Galaxy Clusters</option>
+                    <option value="superclusters">Galaxy Superclusters</option>
+                    <option value="cosmic-voids">Cosmic Voids</option>
+                    <option value="quasars">Quasars (SDSS / QSO)</option>
+                    <option value="exgal-milkyway">Extragalactic Milky Way Reference</option>
+                  </optgroup>
+                  <optgroup label="Sky surveys">
+                    <option value="2mass">2MASS All-Sky Survey</option>
+                    <option value="sloan-dss">Sloan Digital Sky Survey</option>
+                    <option value="6df">6dF Galaxy Survey</option>
+                    <option value="2df">2dF Galaxy Survey</option>
+                  </optgroup>
+                  <optgroup label="Cosmic microwave background">
+                    <option value="planck-cmb">Planck CMB Sphere</option>
+                    <option value="cobe-cmb">COBE CMB Sphere</option>
+                    <option value="wmap-cmb">WMAP CMB Survey Points</option>
+                  </optgroup>
+                </select>
+              </label>
+
+              <label id="universeObjectWrap" class="object-choice-wrap" hidden>
+                <span>SELECT OBJECT NAME</span>
+                <select id="universeObjectSelect" aria-label="Choose an object name in the selected Universe catalog">
+                  <option value="">Choose object name…</option>
+                </select>
+              </label>
+              <button type="button" id="loadMoreCatalog" class="btn-subtle" hidden>+ 50K Records</button>
+
+              <label id="satelliteFeedWrap" hidden>
+                <span>ORBIT GROUP</span>
+                <select id="satelliteFeed">
+                  <option value="all">All feeds</option>
+                  <option value="iss">ISS</option>
+                  <option value="starlink">Starlink</option>
+                  <option value="stations">Space stations</option>
+                  <option value="tiangong">Tiangong</option>
+                  <option value="geo">Geostationary</option>
+                  <option value="gps-ops">GPS satellites</option>
+                  <option value="visual">Visible satellites</option>
+                  <option value="tle-new">Other satellites</option>
+                </select>
+              </label>
+              <label id="satelliteObjectWrap" class="object-choice-wrap" hidden>
+                <span>SELECT SATELLITE NAME</span>
+                <select id="satelliteObjectSelect" aria-label="Choose a satellite by name">
+                  <option value="">Choose satellite…</option>
+                </select>
+              </label>
+              <label id="spacecraftChoiceWrap" hidden>
+                <span>REAL OPENSPACE MODEL (NO OPACITY)</span>
+                <select id="spacecraftChoice" aria-label="Choose a real OpenSpace satellite model rendered fully opaque">
+                  <option value="iss-model">ISS · International Space Station (FBX · 24 MB)</option>
+                  <option value="tiangong-model">Tiangong Space Station (GLB · 138 MB)</option>
+                </select>
+              </label>
+              <button type="button" id="spacecraftModels" class="btn-accent" hidden>Load Opaque Craft</button>
+              <small id="spacecraftModelStatus" hidden></small>
+
+              <label id="modelAssetWrap" hidden>
+                <span>BUNDLED MODEL</span>
+                <select id="modelAsset" aria-label="Choose a bundled 3D model"></select>
+              </label>
+              <button type="button" id="loadModelAsset" class="btn-accent" hidden>Load Model <span>↗</span></button>
+
+              <label class="scale-control" id="scaleControl">
+                <span>SCALE JUMP</span>
+                <select id="scaleDestination" aria-label="Choose a scale journey">
+                  <option value="solar">Solar System · AU</option>
+                  <option value="stars">Milky Way Stars · pc</option>
+                  <option value="galaxies">Galaxies · Mpc</option>
+                  <option value="quasars">Quasars · Deep Sky</option>
+                </select>
+              </label>
+              <button type="button" id="travelButton" class="btn-accent">Travel <span>↗</span></button>
+              <button type="button" id="exploreCollapse" class="sr-only" aria-expanded="true" tabindex="-1">⌃</button>
+            </nav>
+          </section>
+
+          <aside class="hud-window space-dock glass-panel is-collapsed" id="winQuick" data-window="quick" data-edge="left" aria-label="Quick observatory controls">
+            <div class="window-chrome">
+              <div class="window-title"><i></i><span>QUICK CONTROLS</span><span class="mood-badge" id="skyMoodLabel">DEEP NIGHT</span></div>
+              <button type="button" class="orb-minimize" data-orb-min="quick" title="Minimize to Quick ball" aria-label="Minimize quick controls">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 12h12" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+            <div id="spaceDock" class="space-dock-content">
+              <div class="space-dock-row">
+                <div class="segmented-mini" role="group" aria-label="Sky theme">
+                  <button type="button" class="space-option is-active" data-space-action="night" title="Switch to dark observatory theme">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" stroke-linejoin="round"/></svg>
+                    <span>Night</span>
+                  </button>
+                  <button type="button" class="space-option" data-space-action="day" title="Switch to bright daylight theme">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1" stroke-linecap="round"/></svg>
+                    <span>Day</span>
+                  </button>
+                </div>
+                <div class="segmented-mini" role="group" aria-label="Planet appearance quick switch">
+                  <button type="button" class="space-option is-active" data-render-choice="transparent" title="Optical Glass mode (95% opacity default across all explorers)">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16V4Z" fill="currentColor" fill-opacity="0.35" stroke="none"/></svg>
+                    <span>Glass 95%</span>
+                  </button>
+                  <button type="button" class="space-option" data-render-choice="solid" title="Opaque solid geometry model">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/></svg>
+                    <span>Solid</span>
+                  </button>
+                  <button type="button" class="space-option" data-render-choice="reference" title="OpenSpace real 3D visualization">
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z" stroke-linejoin="round"/></svg>
+                    <span>Real</span>
+                  </button>
+                </div>
+              </div>
+              <div class="space-dock-row">
+                <button type="button" class="space-option is-active" data-space-action="constellations" title="Toggle constellations">
+                  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m4 17 5-6 5 3 6-8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="17" r="1.4" fill="currentColor"/><circle cx="9" cy="11" r="1.4" fill="currentColor"/><circle cx="14" cy="14" r="1.4" fill="currentColor"/><circle cx="20" cy="6" r="1.4" fill="currentColor"/></svg>
+                  <span>Constellations</span>
+                </button>
+                <button type="button" class="space-option is-active" data-space-action="orbits" title="Show or hide all orbits">
+                  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><ellipse cx="12" cy="12" rx="9.5" ry="5"/><circle cx="12" cy="12" r="2"/><circle cx="20.5" cy="10" r="1.4" fill="currentColor"/></svg>
+                  <span>Orbits</span>
+                </button>
+                <button type="button" class="space-option" data-space-action="ecliptic" title="Toggle Ecliptic Zodiac belt and 12 signs">
+                  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-18 12 12)"/><circle cx="12" cy="12" r="2.2"/></svg>
+                  <span>Zodiac Belt</span>
+                </button>
+                <button type="button" class="space-option" data-space-action="meteor" title="Toggle meteor shower radiant and trails">
+                  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m4 20 8-8M7 13l5-5M11 20l5-5" stroke-linecap="round"/><circle cx="15.5" cy="8.5" r="2.5"/></svg>
+                  <span>Meteors</span>
+                </button>
+                <button type="button" class="space-option" data-space-action="manual" title="Pause automatic camera drift">
+                  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+                  <span>Manual</span>
+                </button>
+                <button type="button" class="space-option space-option-primary" data-space-action="layers" title="Open Scene Options">
+                  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3 4 7.5 12 12l8-4.5L12 3Z"/><path d="m4 12 8 4.5 8-4.5"/></svg>
+                  <span>All Options</span>
+                </button>
+              </div>
+            </div>
+          </aside>
+
+          <section class="hud-window object-rail glass-panel is-collapsed" id="winCatalog" data-window="catalog" data-edge="left" aria-label="Selected objects">
+            <div class="window-chrome">
+              <div class="window-title"><i></i><span id="railTitle">CATALOG BROWSER</span></div>
+              <div class="rail-actions">
+                <button type="button" id="viewAll" class="rail-all">Show all <span>↗</span></button>
+                <button type="button" class="orb-minimize" data-orb-min="catalog" title="Minimize to Objects ball" aria-label="Minimize catalog browser">
+                  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 12h12" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+            </div>
+            <div id="objectRail" class="object-rail-body">
+              <div class="v2-scope-bar" id="v2ScopeBar" role="tablist" aria-label="Encyclopedia categories"></div>
+              <div class="object-list" id="objectGrid"></div>
+              <button type="button" id="railCollapse" class="sr-only" aria-expanded="true" tabindex="-1">⌄</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="hud-right-col">
+          <aside class="hud-window layer-panel glass-panel is-collapsed" id="winOptions" data-window="options" data-edge="right" aria-label="Scene options and layers">
+            <div class="window-chrome">
+              <div class="window-title"><i></i><span>SCENE OPTIONS &amp; LAYERS</span></div>
+              <div class="rail-actions">
+                <button type="button" class="orb-minimize" data-orb-min="options" title="Minimize to Options ball" aria-label="Minimize scene options">
+                  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 12h12" stroke-linecap="round"/></svg>
+                </button>
+                <button type="button" id="closeLayers" class="sr-only" tabindex="-1">×</button>
+              </div>
+            </div>
+            <div id="layerPanel" class="layer-panel-scroll">
+              <div class="option-section">
+                <div class="option-section-title">PLANET &amp; MODEL VISUALIZATION</div>
+                <div class="option-field" role="group" aria-label="Planet surface appearance">
+                  <span class="option-label">Surface Mode (All Explorers)</span>
+                  <div class="segmented-control segmented-3">
+                    <button type="button" class="seg-btn is-active" data-render-choice="transparent" aria-pressed="true">◐ Glass</button>
+                    <button type="button" class="seg-btn" data-render-choice="solid" aria-pressed="false">● Solid</button>
+                    <button type="button" class="seg-btn" data-render-choice="reference" aria-pressed="false">✦ OpenSpace</button>
+                  </div>
+                  <select id="renderMode" class="sr-only" tabindex="-1" aria-hidden="true">
+                    <option value="transparent" selected>Transparent glass cutaway</option>
+                    <option value="solid">Solid model</option>
+                    <option value="reference">Real OpenSpace reference</option>
+                  </select>
+                </div>
+                <div class="option-field" id="modelOpacityWrap">
+                  <div class="range-head">
+                    <span class="option-label">Model Transparency / Opacity</span>
+                    <output id="modelOpacityValue" for="modelOpacity">95%</output>
+                  </div>
+                  <input id="modelOpacity" type="range" min="0.2" max="1" step="0.05" value="0.95" aria-label="Planet, star, and model opacity">
+                </div>
+                <label class="map-detail-choice">
+                  <span>PLANET SURFACE DETAIL</span>
+                  <select id="textureDetail" aria-label="Planet surface map detail">
+                    <option value="high" selected>High detail · 1× default</option>
+                    <option value="base">Standard · lightweight map</option>
+                  </select>
+                </label>
+                <small id="textureDetailNote">High-detail 1× local OpenSpace surface maps are active by default across planets &amp; sky dome.</small>
+              </div>
+
+              <div class="option-section">
+                <div class="option-section-title">VISIBLE LAYERS &amp; BELTS</div>
+                <div id="layerOptions" class="layer-options"></div>
+              </div>
+
+              <div class="option-section" id="orbitSection">
+                <div class="option-section-title">ORBITS</div>
+                <label class="layer-option orbit-master"><input type="checkbox" id="orbitAll" checked><span>Show orbits (all)</span></label>
+                <div id="orbitCategories" class="layer-options orbit-categories" aria-label="Orbits by category"></div>
+                <details class="orbit-objects" id="orbitObjectsWrap">
+                  <summary>Each object</summary>
+                  <div class="orbit-bulk"><button type="button" data-orbit-bulk="on">All on</button><button type="button" data-orbit-bulk="off">All off</button></div>
+                  <div id="orbitObjectList"></div>
+                </details>
+              </div>
+
+              <div class="option-section" id="trajectorySection">
+                <div class="option-section-title">TRAJECTORIES</div>
+                <label class="layer-option orbit-master"><input type="checkbox" id="trajectoryAll" checked><span>Show trajectories (all)</span></label>
+                <div class="layer-options orbit-categories" aria-label="Trajectories">
+                  <label class="layer-option"><input type="checkbox" id="trajectorySelected"><span>Selected object's path</span></label>
+                </div>
+                <details class="orbit-objects" id="trajectoryMissionsWrap" hidden>
+                  <summary>Each spacecraft <small id="trajectoryMissionCount"></small></summary>
+                  <div class="orbit-bulk"><button type="button" data-traj-bulk="on">All on</button><button type="button" data-traj-bulk="off">All off</button></div>
+                  <div id="trajectoryMissionList" class="layer-options"></div>
+                </details>
+              </div>
+
+              <div class="option-section" id="constellationSection">
+                <div class="option-section-title">CONSTELLATION MODES</div>
+                <div class="layer-options">
+                  <label class="layer-option"><input type="checkbox" id="constellationFigures" checked><span>3D stick figures</span></label>
+                  <label class="layer-option"><input type="checkbox" id="constellationBoundaries" checked><span>IAU 88 boundaries</span></label>
+                  <label class="layer-option"><input type="checkbox" id="constellationArtwork"><span>Sky artwork plates</span></label>
+                  <label class="layer-option"><input type="checkbox" id="constellationZodiacOnly"><span>Zodiac belt highlight</span></label>
+                </div>
+              </div>
+
+              <div class="option-section">
+                <div class="option-section-title">SKY &amp; ATMOSPHERE</div>
+                <div class="option-field" role="group" aria-label="Interface theme">
+                  <span class="option-label">Interface Theme</span>
+                  <div class="segmented-control">
+                    <button type="button" class="seg-btn is-active" data-theme-choice="night" aria-pressed="true">☾ Night</button>
+                    <button type="button" class="seg-btn" data-theme-choice="day" aria-pressed="false">☀ Daylight</button>
+                  </div>
+                  <select id="sceneTheme" class="sr-only" tabindex="-1" aria-hidden="true">
+                    <option value="night" selected>Night observatory</option>
+                    <option value="day">Daylight atlas</option>
+                  </select>
+                </div>
+
+                <label class="map-detail-choice" id="skyMoodWrap">
+                  <span>SKY TONE PRESET</span>
+                  <select id="skyMood" aria-label="Choose sky backdrop tone">
+                    <option value="night" selected>Deep Night</option>
+                    <option value="midnight">Midnight Blue</option>
+                    <option value="violet">Violet Dark</option>
+                    <option value="warm">Warm Ember</option>
+                    <option value="daylight">Daylight Blue</option>
+                  </select>
+                </label>
+
+                <label class="map-detail-choice" id="skyBackgroundWrap">
+                  <span>LOCAL SKY SURVEY MAP</span>
+                  <select id="skyBackground" aria-label="Local universe sky background">
+                    <option value="visible" selected>Visible Milky Way · Mellinger</option>
+                    <option value="milkyway">Milky Way · H-alpha survey</option>
+                    <option value="planck">Planck · microwave background</option>
+                    <option value="cobe">COBE · microwave background</option>
+                    <option value="stars">Procedural starfield only</option>
+                  </select>
+                </label>
+
+                <div class="option-field" id="skyBrightnessWrap">
+                  <div class="range-head">
+                    <span class="option-label">Sky Dome Brightness</span>
+                    <output id="skyBrightnessValue" for="skyBrightness">100%</output>
+                  </div>
+                  <input id="skyBrightness" type="range" min="0.2" max="1.6" step="0.05" value="1" aria-label="Sky dome brightness">
+                </div>
+
+                <label class="map-detail-choice" id="meteorWrap">
+                  <span>METEOR SHOWER RADIANT</span>
+                  <select id="meteorShower" aria-label="Show an annual meteor shower radiant">
+                    <option value="off">Off</option>
+                    <option value="quadrantids">Quadrantids · Jan</option>
+                    <option value="lyrids">Lyrids · Apr</option>
+                    <option value="eta-aquariids">Eta Aquariids · May</option>
+                    <option value="delta-aquariids">Delta Aquariids · Jul</option>
+                    <option value="perseids">Perseids · Aug</option>
+                    <option value="orionids">Orionids · Oct</option>
+                    <option value="leonids">Leonids · Nov</option>
+                    <option value="puppid-velids">Puppid-Velids · Dec</option>
+                    <option value="geminids">Geminids · Dec</option>
+                    <option value="ursids">Ursids · Dec</option>
+                  </select>
+                </label>
+
+                <label class="map-detail-choice" id="catalogStyleWrap" hidden>
+                  <span>UNIVERSE MARKER STYLE</span>
+                  <select id="catalogStyle" aria-label="Wider-space object rendering style">
+                    <option value="illustrated">Illustrated galaxies &amp; stars</option>
+                    <option value="simple">Simple point markers</option>
+                  </select>
+                </label>
+                <small id="catalogStyleNote" hidden>Illustrated markers use OpenSpace catalog textures and 3D orientations.</small>
+              </div>
+
+              <div class="option-section">
+                <div class="option-section-title">MEASUREMENT &amp; OBSERVER</div>
+                <label class="map-detail-choice" id="trajectoryWindowWrap" hidden>
+                  <span>TRAJECTORY WINDOW</span>
+                  <select id="trajectoryWindow" aria-label="Selected object trajectory history">
+                    <option value="30">Previous 30 days</option>
+                    <option value="365" selected>Previous year</option>
+                    <option value="3650">Previous 10 years</option>
+                  </select>
+                </label>
+
+                <div class="map-detail-choice" id="distanceWrap" role="group" aria-label="Distance meter">
+                  <span>DISTANCE METER · CURRENT EPOCH</span>
+                  <div class="distance-pair">
+                    <select id="distanceFrom" aria-label="Distance from object"></select>
+                    <span>→</span>
+                    <select id="distanceTo" aria-label="Distance to object"></select>
+                  </div>
+                  <output id="distanceReadout">Choose two objects</output>
+                </div>
+
+                <div class="map-detail-choice" id="observerWrap" role="group" aria-label="Observer location">
+                  <span>OBSERVATION SITE · RISE &amp; SET</span>
+                  <div class="observer-preset-row">
+                    <select id="observerPreset" aria-label="Observer city and observatory preset">
+                      <option value="custom">Custom coordinates</option>
+                      <optgroup label="India · Cities &amp; Observatories">
+                        <option value="28.6139,77.2090">New Delhi · 28.6°N 77.2°E</option>
+                        <option value="19.0760,72.8777">Mumbai · 19.1°N 72.9°E</option>
+                        <option value="12.9716,77.5946">Bengaluru · 13.0°N 77.6°E</option>
+                        <option value="13.0827,80.2707">Chennai · 13.1°N 80.3°E</option>
+                        <option value="22.5726,88.3639">Kolkata · 22.6°N 88.4°E</option>
+                        <option value="17.3850,78.4867">Hyderabad · 17.4°N 78.5°E</option>
+                        <option value="18.5590,73.8253">Pune · IUCAA · 18.6°N 73.8°E</option>
+                        <option value="23.0225,72.5714">Ahmedabad · PRL · 23.0°N 72.6°E</option>
+                        <option value="26.9247,75.8246">Jaipur · Jantar Mantar · 26.9°N 75.8°E</option>
+                        <option value="32.7794,78.9641">Hanle · Indian Astronomical Obs · 32.8°N 79.0°E</option>
+                        <option value="29.3607,79.4567">Nainital · ARIES Observatory · 29.4°N 79.5°E</option>
+                        <option value="12.5766,78.8266">Kavalur · Vainu Bappu Obs · 12.6°N 78.8°E</option>
+                        <option value="24.6531,72.7792">Mount Abu · IR Observatory · 24.7°N 72.8°E</option>
+                      </optgroup>
+                      <optgroup label="Global Cities &amp; Observatories">
+                        <option value="-6.2088,106.8456" selected>Jakarta · 6.2°S 106.8°E</option>
+                        <option value="51.5074,-0.1278">London · Greenwich · 51.5°N 0.1°W</option>
+                        <option value="40.7128,-74.0060">New York · 40.7°N 74.0°W</option>
+                        <option value="35.6762,139.6503">Tokyo · 35.7°N 139.7°E</option>
+                        <option value="-33.8688,151.2093">Sydney · 33.9°S 151.2°E</option>
+                        <option value="-24.6272,-70.4042">Paranal · Atacama VLT · 24.6°S 70.4°W</option>
+                        <option value="-33.4489,-70.6693">Santiago · 33.4°S 70.7°W</option>
+                        <option value="19.8207,-155.4681">Mauna Kea · Hawaii · 19.8°N 155.5°W</option>
+                        <option value="64.1466,-21.9426">Reykjavík · 64.1°N 21.9°W</option>
+                      </optgroup>
+                    </select>
+                  </div>
+                  <div class="observer-pair">
+                    <label><span>LAT (°)</span><input id="observerLat" type="number" step="0.0001" min="-89.5" max="89.5" value="-6.2088"></label>
+                    <label><span>LON (°)</span><input id="observerLon" type="number" step="0.0001" min="-180" max="180" value="106.8456"></label>
+                  </div>
+                </div>
+                <small id="observerNote">Rise, set, transit, and altitude use this location in UTC.</small>
+              </div>
+            </div>
+          </aside>
+
+          <aside class="hud-window detail-panel glass-panel is-collapsed" id="winInspector" data-window="inspector" data-edge="right" aria-label="Object details">
+            <div class="window-chrome">
+              <div class="window-title"><i></i><span>OBJECT FIELD NOTES · INSPECTOR</span></div>
+              <div class="rail-actions">
+                <button type="button" class="orb-minimize" data-orb-min="inspector" title="Minimize to Inspector ball" aria-label="Minimize inspector">
+                  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 12h12" stroke-linecap="round"/></svg>
+                </button>
+                <button type="button" class="close-panel" id="closePanel" aria-label="Close object details">×</button>
+              </div>
+            </div>
+            <div id="detailPanel" class="detail-panel-body" aria-hidden="true">
+              <div id="detailContent"><p class="detail-note inspector-empty">Select any planet, dwarf planet, moon, star, galaxy, or satellite in the 3D observatory to inspect its physical profile and live coordinates.</p></div>
+            </div>
+          </aside>
+
+          <section class="hud-window camera-window glass-panel is-collapsed" id="winCamera" data-window="camera" data-edge="right" aria-label="Camera and telemetry tools">
+            <div class="window-chrome">
+              <div class="window-title"><i></i><span>CAMERA &amp; TELEMETRY</span></div>
+              <button type="button" class="orb-minimize" data-orb-min="camera" title="Minimize to Camera ball" aria-label="Minimize camera window">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 12h12" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+            <section class="map-disclaimer">
+              <span class="disclaimer-icon" aria-hidden="true">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke-linecap="round"/></svg>
+              </span>
+              <div>
+                <strong>EPHEMERIS SCALE · VISUAL RADII</strong>
+                <small>Epoch <span id="epochCaption">— UTC</span> · Linear AU distances.</small>
+              </div>
+              <button type="button" id="aboutInline" aria-label="Learn about map scale" title="Scale details">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01" stroke-linecap="round"/></svg>
+              </button>
+            </section>
+            <nav class="view-toolbar" aria-label="Camera and viewport controls">
+              <button type="button" class="tool-button" id="viewHome" title="Reset camera view" aria-label="Reset camera">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z" stroke-linejoin="round"/></svg>
+              </button>
+              <button type="button" class="tool-button" id="zoomIn" title="Zoom in" aria-label="Zoom in">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+              </button>
+              <button type="button" class="tool-button" id="zoomOut" title="Zoom out" aria-label="Zoom out">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14" stroke-linecap="round"/></svg>
+              </button>
+              <button type="button" class="tool-button active" id="motionToggle" title="Pause automatic drift" aria-label="Pause scene motion">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+              </button>
+              <button type="button" class="tool-button" id="layerToggle" title="Open scene options &amp; layers" aria-label="Show scene layers" aria-expanded="false">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3 4 7.5 12 12l8-4.5L12 3Z"/><path d="m4 12 8 4.5 8-4.5"/><path d="m4 16.5 8 4.5 8-4.5"/></svg>
+              </button>
+            </nav>
+            <div class="scene-hint">
+              <span>DRAG TO ORBIT · SCROLL TO ZOOM · <em id="skyReadout">RA — · DEC —</em></span>
+            </div>
+            <aside class="model-stage-card" id="modelStageCard" aria-live="polite" hidden>
+              <span class="stage-card-kicker">OPENSPACE MODEL INSPECTOR</span>
+              <strong id="modelStageName">Choose a local model</strong>
+              <span id="modelStageStatus">Scanning bundled GLB · glTF · FBX files</span>
+              <small id="modelStageSource"></small>
+            </aside>
+          </section>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <section class="hud-window timeline glass-panel is-collapsed" id="winTimeline" data-window="timeline" data-edge="bottom" aria-label="Time and ephemeris controls">
+          <div class="window-chrome">
+            <div class="window-title"><i></i><span>TIME &amp; EPHEMERIS</span></div>
+            <button type="button" class="orb-minimize" data-orb-min="timeline" title="Minimize to Epoch ball" aria-label="Minimize timeline window">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 12h12" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+          <div id="timeline" class="timeline-inner">
+            <div class="timeline-top">
+              <label class="timeline-model">
+                <span>SOLVER</span>
+                <select id="positionModel">
+                  <option value="spice">DE430 SPICE</option>
+                  <option value="kepler">Kepler fallback</option>
+                </select>
+              </label>
+              <button class="now-button" id="nowButton" type="button" title="Jump to current UTC time">NOW <i></i></button>
+            </div>
+            <div class="timeline-controls">
+              <button type="button" id="dateBack" class="date-step" aria-label="One day earlier" title="Step 1 day back">‹</button>
+              <label class="date-input-wrap">
+                <span>UTC EPOCH</span>
+                <input id="epochInput" type="datetime-local" aria-label="Choose a date and time in UTC">
+              </label>
+              <button type="button" id="dateForward" class="date-step" aria-label="One day later" title="Step 1 day forward">›</button>
+              <button id="recalculateButton" class="recalculate" type="button">Apply ✓</button>
+            </div>
+            <div class="timeline-sim">
+              <button type="button" id="timeLapseToggle" aria-pressed="false">▶ Play</button>
+              <label><span>END EPOCH</span><input id="timeLapseEnd" type="datetime-local" aria-label="Time-lapse end date"></label>
+              <label>
+                <span>RATE</span>
+                <select id="timeLapseSpeed" aria-label="Time-lapse speed">
+                  <option value="3600">1 hr / sec</option>
+                  <option value="86400" selected>1 day / sec</option>
+                  <option value="2592000">30 days / sec</option>
+                  <option value="31536000">1 year / sec</option>
+                </select>
+              </label>
+              <button type="button" id="recordToggle" title="Record canvas to WebM video">● Rec</button>
+              <span id="recordStatus" aria-live="polite"></span>
+            </div>
+            <div class="timeline-foot">
+              <span><i></i> OFFLINE MODEL · SNAPSHOT</span>
+              <span id="retrievedCaption">Waiting for ephemeris data</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <dialog id="dataLibrary" class="data-library"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><div class="section-kicker">LOCAL OPENSPACE DATA · 0.22.1</div><h2>Data library</h2><p id="dataLibrarySummary">Loading local datasets…</p><input id="dataLibrarySearch" type="search" placeholder="Search datasets and asset definitions" aria-label="Search the local data library"><div id="dataLibraryGroups" class="data-library-groups"></div><small class="data-license-note">Source data is stored locally. Catalog and imagery licenses vary; see the bundled OpenSpace attribution files before redistributing.</small></dialog>
+
+    <dialog id="aboutDialog" class="about-dialog"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><img src="/brand-icon-192.png" alt="" class="dialog-emblem" width="44" height="44"><div class="section-kicker">ANTARIKSHA STUDIO · v2.0 DEV · ENGINE v1.2</div><h2>Deep-space observatory, offline.</h2><p>Antariksha v1.2 unifies local OpenSpace 0.22.1 assets, AMNH Digital Universe catalogs, SPICE DE430 planetary kernels, SGP4 satellite telemetry, GLB/FBX spacecraft geometry, and 354 public-domain NASA &amp; IAU encyclopedia cards with 3,188 J2000 bright stars in a single WebGL2 observatory.</p><p>By default, worlds, stars, and models render in 95% optical Glass mode with high-detail 1× maps, Jupiter Trojans, Constellations, and the Oort Cloud active, while real OpenSpace spacecraft models in Satellites mode render completely opaque.</p><a class="dialog-link" href="https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/spk.html" target="_blank" rel="noopener noreferrer">NAIF SPK documentation ↗</a></dialog>
+  </main>
+  <script type="module" src="app.js"></script>
+<script type="module" src="studio.js"></script>
+<script type="module">import { initSpatial } from "/ui/spatial.js"; import { initTouch } from "/ui/touch.js"; import { initVoiceover } from "/ui/voiceover.js"; import { initGallery } from "/ui/gallery.js"; initSpatial(); initTouch(); initVoiceover(); initGallery();</script>
+<script type="module">import { initFileCheck } from "/ui/filecheck.js"; initFileCheck();</script>
+<script type="module">import { initUpdates } from "/ui/updates.js"; initUpdates();</script>
+</body>
+</html>

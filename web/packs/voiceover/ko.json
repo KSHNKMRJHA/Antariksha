@@ -1,0 +1,186 @@
+{
+ "schema": "antariksha.voiceover/1",
+ "lang": "ko",
+ "name": "한국어",
+ "updated": "2026-12-20",
+ "notes": "Screen text and templates are complete. Entries not listed here are read from English in an English voice. Add entries with the same keys as en.json; `python tools/voiceover_pack.py check --lang ko`.",
+ "audioBase": "/media/voiceover/ko/",
+ "tts": {
+  "lang": "ko-KR",
+  "rate": 1.0,
+  "pitch": 1.0,
+  "prefer": []
+ },
+ "elevenlabs": {
+  "voiceId": null,
+  "modelId": null,
+  "format": "mp3_44100_128"
+ },
+ "ui": {
+  "voiceover": "음성 해설",
+  "voice": "음성",
+  "on": "음성 켜짐",
+  "off": "음성 꺼짐",
+  "pillTitle": "음성 해설: 선택한 천체에 대해 들어 보세요",
+  "play": "재생",
+  "pause": "일시정지",
+  "replay": "다시 듣기",
+  "close": "닫기",
+  "settings": "음성 설정",
+  "dragHint": "끌어서 이동 · 두 번 클릭하면 원위치",
+  "recorded": "녹음된 음성",
+  "noVoice": "이 기기에는 음성이 없습니다. 글을 읽어 주세요.",
+  "fallback": "아직 번역되지 않음: 영어로 재생",
+  "hint": "행성, 위성, 별 등 아무 천체나 선택하면 설명을 들을 수 있습니다.",
+  "setOn": "선택한 천체 읽어 주기",
+  "setOnHint": "음성 버튼 또는 A 키",
+  "autoplay": "카드가 열리면 바로 읽기",
+  "language": "음성 언어",
+  "languageHint": "대본 언어 (%는 번역된 비율)",
+  "defaultVoice": "기본 음성",
+  "voiceHint": "이 브라우저에 설치된 음성",
+  "noVoiceLang": "이 언어의 음성이 없어 영어를 사용합니다",
+  "tone": "음색",
+  "tone_deep": "낮게",
+  "tone_natural": "자연스럽게",
+  "tone_bright": "밝게",
+  "speed": "속도",
+  "preview": "음성 미리 듣기",
+  "resetPos": "카드 위치 초기화",
+  "footnote": "음성은 시스템이나 브라우저에서 제공됩니다. 나중에 ElevenLabs 녹음으로 바뀝니다.",
+  "sample": "안녕하세요! 선택하시는 행성, 위성, 별마다 이야기를 들려 드릴게요."
+ },
+ "templates": {
+  "moon": [
+   {
+    "text": "{name}은 {planet}의 위성입니다."
+   },
+   {
+    "needs": [
+     "radiusKm"
+    ],
+    "text": " 지름은 약 {diameterKm}킬로미터입니다."
+   },
+   {
+    "needs": [
+     "aKm"
+    ],
+    "text": " {planet}에서 약 {aKm}킬로미터 떨어져 공전합니다."
+   },
+   {
+    "needs": [
+     "periodDays"
+    ],
+    "text": " 한 바퀴 도는 데 {periodDays}일이 걸립니다."
+   },
+   {
+    "needs": [
+     "retrograde"
+    ],
+    "text": " 행성의 자전과 반대 방향으로 돌기 때문에 오래전에 붙잡힌 것으로 보입니다."
+   },
+   {
+    "needs": [
+     "irregular"
+    ],
+    "text": " 멀고 기울어진 궤도는 불규칙 위성이라는 뜻으로, 붙잡힌 소행성이나 혜성 조각일 수 있습니다."
+   }
+  ],
+  "satellite": [
+   {
+    "text": "{name}은 지구를 도는 인공위성입니다."
+   },
+   {
+    "needs": [
+     "group"
+    ],
+    "text": " {group} 그룹에 속합니다."
+   },
+   {
+    "needs": [
+     "altitudeKm"
+    ],
+    "text": " 지금은 지상 약 {altitudeKm}킬로미터 높이에 있습니다."
+   },
+   {
+    "needs": [
+     "speedKmS"
+    ],
+    "text": " 초속 {speedKmS}킬로미터로 움직입니다."
+   },
+   {
+    "needs": [
+     "periodMinutes"
+    ],
+    "text": " {periodMinutes}분마다 지구를 한 바퀴 돕니다."
+   }
+  ],
+  "star": [
+   {
+    "text": "{name}은 안타릭샤 목록에 있는 별입니다."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " 이 별의 빛이 우리에게 닿기까지 약 {distanceLy}년이 걸립니다."
+   },
+   {
+    "needs": [
+     "luminosity"
+    ],
+    "text": " 태양보다 약 {luminosity}배 밝게 빛납니다."
+   },
+   {
+    "needs": [
+     "apparentMagnitude"
+    ],
+    "text": " 지구에서 본 등급은 {apparentMagnitude}이며, 숫자가 작을수록 밝은 별입니다."
+   },
+   {
+    "needs": [
+     "planetCount"
+    ],
+    "text": " 천문학자들은 이 별 주위에서 행성 {planetCount}개를 찾았습니다."
+   }
+  ],
+  "galaxy": [
+   {
+    "text": "{name}은 우리 은하 너머 멀리 있는 은하입니다."
+   },
+   {
+    "needs": [
+     "distanceMly"
+    ],
+    "text": " 약 {distanceMly}백만 광년 떨어져 있어, 우리는 {distanceMly}백만 년 전의 모습을 보고 있습니다."
+   },
+   {
+    "needs": [
+     "diamKly"
+    ],
+    "text": " 크기는 약 {diamKly}천 광년입니다."
+   }
+  ],
+  "catalog": [
+   {
+    "text": "{name}은 OpenSpace 디지털 유니버스 목록의 천체입니다."
+   },
+   {
+    "needs": [
+     "distanceLy"
+    ],
+    "text": " 약 {distanceLy}광년 떨어져 있습니다."
+   }
+  ]
+ },
+ "planets": {
+  "Earth": "지구",
+  "Mars": "화성",
+  "Jupiter": "목성",
+  "Saturn": "토성",
+  "Uranus": "천왕성",
+  "Neptune": "해왕성",
+  "Pluto": "명왕성"
+ },
+ "entries": {}
+}
