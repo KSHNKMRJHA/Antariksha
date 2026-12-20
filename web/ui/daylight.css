@@ -1,0 +1,184 @@
+/* ── Daylight atlas ──────────────────────────────────────────────────────
+   The day theme as a printed star atlas: pale sky, dark ink text and lines,
+   colour only where it means something, no glows. Loaded after every other
+   stylesheet; every rule is scoped to body[data-theme="day"], so night is
+   untouched. Plan and screenshots: docs/daylight-plan/DAYLIGHT_PLAN.md   */
+
+/* ── 1. Tokens ─────────────────────────────────────────────────────────── */
+body[data-theme="day"] {
+  --day-ink: #0e1a2c;            /* planet names, primary text */
+  --day-ink-2: #33445e;          /* secondary text, subtitles */
+  --day-ink-3: #3f5070;          /* tertiary, stars */
+  --day-halo: rgba(248, 251, 255, 0.96);
+  --day-chip: rgba(252, 253, 255, 0.97);
+
+  --ink: #13203a;
+  --muted: #3c4d67;
+  --soft: #55678a;
+  --gold: #8a5a00;
+  --mint: #0d6e50;
+
+  /* The colour themes were tuned for a black sky (light accents). In daylight
+     the accent is a deep tone of the same hue, so it reads on white glass. */
+  --day-accent: oklch(0.47 calc(var(--sg-c) * 1.5) var(--sg-h));
+  --day-accent-strong: oklch(0.41 calc(var(--sg-c) * 1.6) var(--sg-h));
+  --violet: var(--day-accent);
+  --violet-deep: var(--day-accent);
+  --studio-accent: var(--day-accent);
+  --sg-accent: var(--day-accent);
+  --sg-accent-strong: var(--day-accent-strong);
+  --sg-accent-soft: oklch(0.47 calc(var(--sg-c) * 1.5) var(--sg-h) / 0.14);
+  --sg-accent-glow: oklch(0.47 calc(var(--sg-c) * 1.5) var(--sg-h) / 0.25);
+  --line-strong: color-mix(in oklch, var(--day-accent) 55%, transparent);
+}
+
+/* Graphite has almost no chroma: in daylight it becomes a calm slate blue,
+   otherwise every "on" state is the same grey as "off". */
+html[data-studio-theme="graphite"] body[data-theme="day"] { --sg-h: 250; --sg-c: 0.075; }
+
+/* ── 2. Labels: dark ink with a white halo (the inverse of night) ───────── */
+body[data-theme="day"] :is(.world-label .label-copy b, .world-label .label-copy small, .extra-label b, .extra-label small) {
+  text-shadow:
+    0 0 2px var(--day-halo), 0 0 4px var(--day-halo),
+    1px 1px 0 var(--day-halo), -1px -1px 0 var(--day-halo), 1px -1px 0 var(--day-halo), -1px 1px 0 var(--day-halo);
+}
+
+/* planets and named bodies: strongest */
+body[data-theme="day"] .world-label .label-copy b { color: var(--day-ink); font-weight: 700; }
+body[data-theme="day"] .world-label .label-copy small { color: var(--day-ink-2); }
+body[data-theme="day"] .label-dot { box-shadow: 0 0 0 1.5px var(--day-halo), 0 0 0 2.5px rgba(14, 26, 44, 0.35); }
+
+/* stars: quieter, no chip */
+body[data-theme="day"] .extra-label.star-name,
+body[data-theme="day"] .extra-label.constellation {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+body[data-theme="day"] .extra-label.star-name b { color: var(--day-ink-3); font-weight: 600; }
+body[data-theme="day"] .extra-label.star-name small { color: var(--day-ink-3); }
+
+/* constellations: letter-spaced small capitals in a soft indigo, like a chart */
+body[data-theme="day"] .extra-label.constellation b {
+  color: #34477f;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+body[data-theme="day"] .extra-label.constellation small { color: #44527f; }
+
+/* every other catalogue label (satellites, deep sky, moons): ink, no dark chip */
+body[data-theme="day"] .extra-label:not(.star-name):not(.constellation) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+body[data-theme="day"] .extra-label:not(.star-name):not(.constellation) b { color: var(--day-ink); }
+body[data-theme="day"] .extra-label:not(.star-name):not(.constellation) small { color: var(--day-ink-2); }
+
+/* Pill style keeps its chip, but as a crisp white card */
+html[data-label-style="pill"] body[data-theme="day"] :is(.world-label, .extra-label:not(.constellation)) {
+  background: var(--day-chip);
+  border-color: rgba(30, 50, 84, 0.16);
+  box-shadow: 0 1px 2px rgba(20, 40, 80, 0.12), 0 4px 10px -6px rgba(20, 40, 80, 0.3);
+}
+html[data-label-style="pill"] body[data-theme="day"] :is(.world-label, .extra-label) :is(b, small) { text-shadow: none; }
+
+/* Reticle style: thin ink rule instead of a light one */
+html[data-label-style="bracket"] body[data-theme="day"] :is(.world-label, .extra-label) { border-color: rgba(14, 26, 44, 0.45); }
+
+/* hover and selected: a white card with an accent edge (was a dark chip) */
+body[data-theme="day"] :is(.world-label:hover, .world-label.is-selected, .extra-label:hover) {
+  background: var(--day-chip) !important;
+  border-color: color-mix(in oklch, var(--day-accent) 70%, transparent) !important;
+  box-shadow: 0 2px 4px rgba(20, 40, 80, 0.14), 0 8px 20px -10px rgba(20, 40, 80, 0.4) !important;
+}
+body[data-theme="day"] :is(.world-label:hover, .world-label.is-selected, .extra-label:hover) :is(b, small) { text-shadow: none; }
+body[data-theme="day"] .world-label.is-selected .label-copy b { color: var(--day-accent-strong); }
+
+/* ── 3. Top bar ───────────────────────────────────────────────────────── */
+body[data-theme="day"] .top-pill,
+body[data-theme="day"] .glass-icon { color: var(--ink); }
+body[data-theme="day"] .top-pill span,
+body[data-theme="day"] .top-pill > :not(.ui-icon) { color: inherit; }
+body[data-theme="day"] .top-pill .ui-icon,
+body[data-theme="day"] .glass-icon .ui-icon { color: var(--day-accent); }
+body[data-theme="day"] .top-pill[aria-pressed="true"],
+body[data-theme="day"] .top-pill.is-active {
+  color: var(--day-accent-strong);
+  border-color: color-mix(in oklch, var(--day-accent) 50%, transparent) !important;
+}
+body[data-theme="day"] .top-pill kbd,
+body[data-theme="day"] .top-pill .kbd { color: var(--muted); border-color: var(--line); }
+body[data-theme="day"] .mode-tab { color: var(--day-ink-2); }
+
+/* ── 4. Side orbs: flat light discs with ink icons ────────────────────── */
+body[data-theme="day"] .edge-orb .orb-sphere {
+  background: oklch(0.975 0.012 var(--sg-h)) !important;
+  box-shadow: inset 0 0 0 1px rgba(20, 36, 64, 0.2), 0 1px 3px rgba(20, 40, 80, 0.18) !important;
+  color: var(--day-accent-strong);
+}
+body[data-theme="day"] .edge-orb .orb-label { color: var(--ink); }
+body[data-theme="day"] .edge-orb[aria-expanded="true"] .orb-sphere {
+  background: var(--day-accent) !important;
+  box-shadow: 0 1px 3px rgba(20, 40, 80, 0.25) !important;
+  color: #fff;
+}
+body[data-theme="day"] .edge-orb[aria-expanded="true"] {
+  border-color: color-mix(in oklch, var(--day-accent) 50%, transparent) !important;
+  background: linear-gradient(135deg, rgba(248, 251, 255, 0.96), rgba(232, 240, 252, 0.96));
+}
+
+/* ── 5. Switches: on and off readable at a glance ─────────────────────── */
+body[data-theme="day"] .layer-option input[type="checkbox"] {
+  background: #e4eaf3;
+  border-color: rgba(20, 36, 64, 0.34);
+  box-shadow: inset 0 1px 2px rgba(20, 36, 64, 0.16);
+}
+body[data-theme="day"] .layer-option input[type="checkbox"]::after {
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(20, 36, 64, 0.28), 0 1px 2px rgba(20, 36, 64, 0.3);
+}
+body[data-theme="day"] .layer-option input[type="checkbox"]:checked {
+  background: var(--day-accent);
+  border-color: var(--day-accent);
+}
+body[data-theme="day"] .layer-option input[type="checkbox"]:checked::after { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
+body[data-theme="day"] .layer-option { color: var(--muted); }
+body[data-theme="day"] .layer-option:has(input:checked) { color: var(--ink); }
+
+body[data-theme="day"] .studio-switch {
+  background: #e4eaf3;
+  border-color: rgba(20, 36, 64, 0.34);
+}
+body[data-theme="day"] .studio-switch::after { background: #8796ad; }
+body[data-theme="day"] .studio-switch[aria-checked="true"] {
+  background: var(--day-accent);
+  border-color: var(--day-accent);
+}
+body[data-theme="day"] .studio-switch[aria-checked="true"]::after { background: #ffffff; }
+
+/* ── 6. Panel text that was white-on-light ─────────────────────────────── */
+body[data-theme="day"] .detail-funfact {
+  background: color-mix(in oklch, var(--day-accent) 7%, rgba(246, 250, 255, 0.9));
+  border-color: color-mix(in oklch, var(--day-accent) 28%, transparent);
+  color: var(--ink);
+}
+body[data-theme="day"] .detail-funfact b { color: var(--day-accent-strong); }
+body[data-theme="day"] :is(.hud-window, .studio-sheet, .studio-surface) :is(h3, h4, .section-label, .eyebrow, .panel-kicker) { color: var(--muted); }
+
+/* ── 7. Tour: a light veil instead of a dark one ──────────────────────── */
+body[data-theme="day"] .studio-tour-ring {
+  box-shadow: 0 0 0 9999px rgb(214 226 242 / 0.5), 0 0 18px color-mix(in srgb, var(--day-accent) 45%, transparent);
+}
+
+/* ── 8. Names that sit on a close-up of the selected body (daylight.js) ── */
+body[data-theme="day"] .extra-label.day-occluded { visibility: hidden !important; }
+
+/* label glyphs (✦ star, ⌖ constellation, ☄ meteor) were pale lilac for night */
+body[data-theme="day"] .extra-label b::before { color: var(--day-accent); }
+body[data-theme="day"] .extra-label.constellation b::before,
+body[data-theme="day"] .extra-label[data-kind="constellation"] b::before { color: #34477f; }
+body[data-theme="day"] .extra-label.meteor b::before { color: #1f5fbf; }

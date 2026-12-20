@@ -142,7 +142,8 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   let skyStarRecords = [], skyStarPickAttr = null, skyConstellationAbbrMap = {}, activeConstAbbrs = null;
   let galaxyInstancedMeshes = [];
   let constellationCache = null;
-  const constellationOptions = { figures: true, boundaries: true, artwork: false, zodiacOnly: false };
+  const constellationOptions = { figures: true, boundaries: true, artwork: false, zodiacOnly: false, artOpacity: 0.35, artMode: "all", artFocus: null };
+  let artGroup = null;
   let atlasMode = "solar";
   let catalogStyle = "illustrated";
   let renderStyle = "transparent";
@@ -600,14 +601,15 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   function rebuildConstellations() {
     if (!constellationGroup) return;
     for (const child of [...constellationGroup.children]) {
+      if (child === artGroup) continue;   // Studio: art plates persist and fade on their own
       child.geometry?.dispose();
       const mats = Array.isArray(child.material) ? child.material : child.material ? [child.material] : [];
       for (const m of mats) {
         if (m.map && !localTexturesHas(m.map)) m.map.dispose();
         m.dispose();
       }
+      constellationGroup.remove(child);
     }
-    constellationGroup.clear();
     const data = constellationCache;
     if (!data) {
       setExtraLabels("constellation", []);
@@ -635,6 +637,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
           allowCenter: true,
           keepR: 4,
           onClick: () => {
+            setConstellationArtFocus(abbr);
             focusSkyDirection(pos, `${record.name || record.id}${record.zodiac ? " (Zodiac)" : ""}`);
             if (cCardId) onSelectCard?.(cCardId, { ...record, cardId: cCardId });
           },
@@ -670,28 +673,95 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       }
     }
 
-    if (constellationOptions.artwork && Array.isArray(data.artwork)) {
-      const originZero = new THREE.Vector3(0, 0, 0);
-      for (const item of data.artwork) {
-        if (!item.imageUrl || !item.position) continue;
-        if (zodiacOnly && !item.zodiac) continue;
-        const tex = cachedTexture(item.imageUrl, `constellation:${item.id}`, true);
-        const size = Math.max(8, (Number(item.scale) || 1.2) * 14.5);
-        const plane = new THREE.Mesh(
-          new THREE.PlaneGeometry(size, size),
-          new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: item.zodiac ? 0.44 : 0.32, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })
-        );
-        plane.position.set(item.position[0], item.position[1], item.position[2]);
-        plane.lookAt(originZero);
-        if (Array.isArray(item.rot) && item.rot.length === 3) plane.rotateZ(item.rot[2] * 0.25);
-        plane.renderOrder = -860;
-        plane.userData.layer = "constellations";
-        constellationGroup.add(plane);
-      }
-    }
-
+    syncConstellationArt();
     setExtraLabels("constellation", labels);
     applyLayerVisibility();
+  }
+
+  // ── Studio: OpenSpace constellation art plates ─────────────────────────────
+  // Each plate sits where OpenSpace puts it (direction + Rz·Ry·Rx orientation,
+  // mapped to J2000 by the server as axisU/axisV), so the drawing lines up with
+  // the real stars. The sky uses 512 px copies; the plate in focus swaps to the
+  // 2048 px original. Plates fade instead of popping.
+  const ART_RADIUS = 90;
+  const artPlates = new Map();          // abbr -> { mesh, item, target }
+  let artFull = null;                   // { abbr, texture } full-res plate in focus
+  let artFadeRaf = 0;
+  function ensureArtPlates() {
+    const items = constellationCache?.artwork;
+    if (!Array.isArray(items) || !constellationGroup) return;
+    if (!artGroup) { artGroup = new THREE.Group(); artGroup.userData.layer = "constellations"; artGroup.renderOrder = -860; constellationGroup.add(artGroup); }
+    if (!artGroup.parent) constellationGroup.add(artGroup);
+    for (const item of items) {
+      if (artPlates.has(item.id) || !item.position || !item.axisU || !item.axisV) continue;
+      const half = ART_RADIUS * Math.tan((item.halfAngle || 20) * Math.PI / 180);
+      const tex = cachedTexture(item.thumbUrl || item.imageUrl, `constellationArt:${item.id}`, true);
+      const mat = new THREE.MeshBasicMaterial({ map: tex, color: item.zodiac ? 0xffe3ad : 0xd2dcff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, half * 2), mat);
+      const u = new THREE.Vector3(...item.axisU).normalize(), v = new THREE.Vector3(...item.axisV).normalize();
+      const n = new THREE.Vector3().crossVectors(u, v);
+      mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, v, n));
+      mesh.position.set(...item.position).setLength(ART_RADIUS);
+      mesh.renderOrder = -860; mesh.visible = false;
+      mesh.userData.layer = "constellations"; mesh.userData.artAbbr = item.id;
+      artGroup.add(mesh);
+      artPlates.set(item.id, { mesh, item, target: 0 });
+    }
+  }
+  function artTargetFor(entry) {
+    const o = constellationOptions;
+    if (!o.artwork) return 0;
+    const { item } = entry, focus = o.artFocus;
+    if (o.zodiacOnly && !item.zodiac) return 0;
+    if (o.artMode === "zodiac" && !item.zodiac) return 0;
+    if (o.artMode === "focus") return item.id === focus ? Math.min(1, o.artOpacity * 2.4) : 0;
+    if (focus) return item.id === focus ? Math.min(1, o.artOpacity * 2.4) : o.artOpacity * 0.55;
+    return o.artOpacity;
+  }
+  function syncConstellationArt() {
+    if (constellationOptions.artwork) ensureArtPlates();
+    for (const entry of artPlates.values()) entry.target = artTargetFor(entry);
+    swapArtFull(constellationOptions.artwork ? constellationOptions.artFocus : null);
+    if (!artFadeRaf) artFadeRaf = requestAnimationFrame(stepArtFade);
+  }
+  let artFadeLast = 0;
+  function stepArtFade(now) {
+    artFadeRaf = 0;
+    // Time-based (about 0.6 s to settle) so slow GPUs fade as fast as quick ones.
+    const dt = artFadeLast ? Math.min(0.5, (now - artFadeLast) / 1000) : 1 / 60;
+    const k = 1 - Math.exp(-dt * 7);
+    let moving = false;
+    for (const { mesh, target } of artPlates.values()) {
+      const m = mesh.material, d = target - m.opacity;
+      if (Math.abs(d) < 0.004) m.opacity = target; else { m.opacity += d * k; moving = true; }
+      mesh.visible = m.opacity > 0.002;
+    }
+    if (moving) artFadeRaf = requestAnimationFrame(stepArtFade); else artFadeLast = 0;
+    if (moving) artFadeLast = now;
+  }
+  function swapArtFull(abbr) {
+    if (artFull?.abbr === abbr) return;
+    if (artFull) {
+      const old = artPlates.get(artFull.abbr);
+      if (old) old.mesh.material.map = cachedTexture(old.item.thumbUrl || old.item.imageUrl, `constellationArt:${old.item.id}`, true);
+      artFull.texture.dispose(); artFull = null;
+    }
+    const entry = abbr && artPlates.get(abbr);
+    if (!entry) return;
+    const full = { abbr, texture: null };
+    artFull = full;
+    full.texture = new THREE.TextureLoader().load(entry.item.imageUrl, (t) => {
+      if (artFull !== full) { t.dispose(); return; }
+      t.anisotropy = Math.min(renderer?.capabilities?.getMaxAnisotropy?.() || 1, 8);
+      entry.mesh.material.map = t; entry.mesh.material.needsUpdate = true;
+    });
+    full.texture.colorSpace = THREE.SRGBColorSpace;
+  }
+  function setConstellationArtFocus(abbr) {
+    const next = abbr ? String(abbr).toUpperCase() : null;
+    if (constellationOptions.artFocus === next) return;
+    constellationOptions.artFocus = next;
+    syncConstellationArt();
   }
 
   function setConstellationLines(data) {
@@ -704,7 +774,16 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     if ("boundaries" in opts) constellationOptions.boundaries = Boolean(opts.boundaries);
     if ("artwork" in opts) constellationOptions.artwork = Boolean(opts.artwork);
     if ("zodiacOnly" in opts) constellationOptions.zodiacOnly = Boolean(opts.zodiacOnly);
-    rebuildConstellations();
+    if ("artOpacity" in opts) constellationOptions.artOpacity = Math.max(0, Math.min(1, Number(opts.artOpacity) || 0));
+    if ("artMode" in opts && ["all", "zodiac", "focus"].includes(opts.artMode)) constellationOptions.artMode = opts.artMode;
+    if ("artFocus" in opts) constellationOptions.artFocus = opts.artFocus ? String(opts.artFocus).toUpperCase() : null;
+    const onlyArt = Object.keys(opts).every(k => k.startsWith("art"));
+    if (onlyArt) syncConstellationArt(); else rebuildConstellations();
+  }
+  function getConstellationArt() {
+    const { artwork, artOpacity, artMode, artFocus } = constellationOptions;
+    return { enabled: artwork, opacity: artOpacity, mode: artMode, focus: artFocus, focusName: artPlates.get(artFocus)?.item.name || artFocus, plates: artPlates.size, fullRes: artFull?.abbr || null,
+      shown: [...artPlates.values()].filter(e => e.mesh.visible).map(e => e.item.id) };
   }
 
   function setMeteorShower(id, focusRadiant = false){
@@ -3473,5 +3552,5 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     };
   }
 
-  return { studio,setPixelRatioCap,setExposure,capture,setMoonEphemeris,moonEphemerisStatus,setObjects,setPositions,focus,setSelection,setMotion,setManualMode,setLayer,setHighDetail,setRenderStyle,setCatalogStyle,setSkyBackground,setSkyBrightness,setSkyMood,advanceSky,setConstellationLines,setConstellationOptions,setMeteorShower,setSkyStars,skyDirectionForRaDec,focusSkyDirection,setOrbitTraces,setOrbitVisibility,setTrajectory,travelTo,reset,resize,zoomIn,zoomOut,setMode,setUniverse,setSatellites,setSatelliteOrbits,setSelectedSatelliteOrbit,setSpacecraftModels,setModelAsset,focusUniverseRecord,focusSatelliteRecord,dispose };
+  return { studio,setPixelRatioCap,setExposure,capture,setMoonEphemeris,moonEphemerisStatus,setObjects,setPositions,focus,setSelection,setMotion,setManualMode,setLayer,setHighDetail,setRenderStyle,setCatalogStyle,setSkyBackground,setSkyBrightness,setSkyMood,advanceSky,setConstellationLines,setConstellationOptions,setConstellationArtFocus,getConstellationArt,setMeteorShower,setSkyStars,skyDirectionForRaDec,focusSkyDirection,setOrbitTraces,setOrbitVisibility,setTrajectory,travelTo,reset,resize,zoomIn,zoomOut,setMode,setUniverse,setSatellites,setSatelliteOrbits,setSelectedSatelliteOrbit,setSpacecraftModels,setModelAsset,focusUniverseRecord,focusSatelliteRecord,dispose };
 }
