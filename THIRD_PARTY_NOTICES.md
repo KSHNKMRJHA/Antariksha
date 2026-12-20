@@ -28,20 +28,6 @@ texts appear in the app under **Studio → Open source**, in `vendor/` and here.
 | Constellation boundaries | IAU (Delporte 1930) | Public domain |
 | Nakshatra / rashi / tithi definitions | Classical Indian astronomy (Surya Siddhanta tradition) | Public domain knowledge; Lahiri ayanamsa per the Indian Calendar Reform Committee (1955) |
 
-## Ideas studied, code never copied
-
-The following projects are copyleft or proprietary. Antariksha learned from their UX ideas, and every
-feature was written from scratch from published astronomy, not from their source:
-
-- Stellarium and Stellarium Web Engine (GPL-2.0+ / AGPL-3.0): magnitude-limited labels, sky cultures
-- Celestia (GPL-2.0): "go to" travel, catalog add-ons
-- Gaia Sky (MPL-2.0): octree LOD, cinematic camera
-- KeepTrack (AGPL-3.0) and Stuff in Space: satellite swarms, pass prediction
-- Sky Map v2 (GPL-3.0, branding reserved): sensor AR pointing
-- NASA Eyes, SpaceEngine, Solar System Scope (proprietary): time bar, storytelling, cinematic look
-
-Eclipse, Galilean-event and panchang computations are original code over SPICE state vectors.
-
 ---
 
 ## OpenSpace licence (MIT)
