@@ -1,0 +1,42 @@
+name: Antariksha Helper
+
+on:
+  push:
+    paths: ["helper/**", ".github/workflows/helper.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: helper
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: helper/go.mod
+          cache-dependency-path: helper/go.sum
+      - name: Test the engine with the bundled 7-Zip
+        shell: pwsh
+        run: |
+          $env:SEVENZIP = "$PWD\assets\7za.exe"
+          go vet ./...
+          go test -count=1 ./engine
+      - name: Build
+        shell: pwsh
+        run: go build -trimpath -ldflags "-s -w -H windowsgui" -o AntarikshaHelper.exe .
+      - name: Try the program against the published release
+        shell: pwsh
+        run: ./ci/smoke.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AntarikshaHelper
+          path: |
+            helper/AntarikshaHelper.exe
+            helper/ci/*.png
+            helper/ci/*.log
