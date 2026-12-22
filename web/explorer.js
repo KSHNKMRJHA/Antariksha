@@ -8,7 +8,7 @@
 // • colour = family: regular · irregular prograde · irregular retrograde
 // • families chart: semi-major axis vs inclination (the classic plot that
 //   reveals the Himalia, Carme, Ananke, Pasiphae… collisional families)
-// • sound: each regular moon plucks a note as it passes the Sun-line, so the
+// • sound: each large regular moon plucks a note as it passes the Sun-line, so the
 //   1:2:4 Laplace resonance of Io, Europa and Ganymede becomes audible
 // ═══════════════════════════════════════════════════════════════════════════
 import * as THREE from "three";
@@ -40,6 +40,9 @@ const D2R = Math.PI / 180;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const app = () => window.__antariksha;
 const familyOf = (m) => (m.elements?.group === "regular" ? "regular" : m.elements?.retrograde ? "irregular-retro" : "irregular-pro");
+// Moons that play a note: regular, and at least 5% as wide as the system's largest moon. Without the
+// size limit Metis, Adrastea, Amalthea and Thebe ring many times a second and bury Io, Europa and Ganymede.
+const isVoiced = (m, largestKm) => m.major && familyOf(m) === "regular" && (m.radiusKm || 0) >= largestKm * 0.05;
 const fmtKm = (km) => (km >= 1e6 ? `${(km / 1e6).toLocaleString(undefined, { maximumFractionDigits: 2 })} million km` : `${Math.round(km).toLocaleString()} km`);
 const fmtDays = (d) => (d == null ? "—" : d < 2 ? `${(d * 24).toFixed(1)} h` : d < 800 ? `${d.toFixed(2)} days` : `${(d / 365.25).toFixed(2)} years`);
 
@@ -111,7 +114,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
       <button type="button" class="studio-chip is-on" data-toggle="orbits" aria-pressed="true">Orbits</button>
       <button type="button" class="studio-chip" data-toggle="allLabels" aria-pressed="false">All names</button>
       <button type="button" class="studio-chip is-on" data-toggle="hill" aria-pressed="true">Hill sphere</button>
-      <button type="button" class="studio-chip" data-toggle="sound" aria-pressed="false" title="Each regular moon plucks a note when it passes the Sun-line">♪ Resonance</button>
+      <button type="button" class="studio-chip" data-toggle="sound" aria-pressed="false" title="Each large regular moon plucks a note when it passes the Sun-line">♪ Resonance</button>
       <button type="button" class="studio-btn" data-fit>Fit</button>
       <button type="button" class="studio-btn" data-csv>CSV</button>
     </footer>`;
@@ -381,6 +384,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     const attr = moonPoints?.geometry.getAttribute("position");
     const dtSec = (state.simTime - state.t0) / 1000;
     const sunDir = sunDirection();
+    const largestKm = list.reduce((r, m) => Math.max(r, m.radiusKm || 0), 0);
     for (let i = 0; i < list.length; i++) {
       const m = list[i];
       keplerPosition(m.elements, dtSec, tmp);
@@ -388,10 +392,12 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
       attr.setXYZ(i, v3.x, v3.y, v3.z);
       m._scene = m._scene || new THREE.Vector3();
       m._scene.copy(v3);
-      if (state.sound && state.playing && m.major && familyOf(m) === "regular") {
+      if (state.sound && state.playing && isVoiced(m, largestKm)) {
         const ph = Math.atan2(v3.clone().cross(sunDir).y, v3.dot(sunDir));
         const pp = prevPhase.get(m.naif);
-        if (pp !== undefined && pp < 0 && ph >= 0 && ph - pp < 1.5) {
+        // the sign flips at the Sun-line and on the far side; the size of the step rules out the far side.
+        // Prograde moons cross from + to −, retrograde ones (Triton) from − to +
+        if (pp !== undefined && (pp < 0) !== (ph < 0) && Math.abs(ph - pp) < 1.5) {
           // shorter period -> higher note (Kepler: pitch ∝ orbital frequency, folded into a pentatonic scale)
           const f = pentatonic(Math.round(12 * Math.log2(7 / Math.cbrt(m.elements.periodDays))));
           pluck(Math.min(1760, Math.max(110, f)), 0.22, Math.max(-0.8, Math.min(0.8, v3.x / (Math.abs(v3.z) + Math.abs(v3.x) + 1e-6))));
@@ -556,7 +562,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
       t.classList.toggle("is-on", state[k]); t.setAttribute("aria-pressed", String(state[k]));
       if (k === "orbits" && orbitLines) orbitLines.visible = state.orbits;
       if (k === "hill" && hillRing) hillRing.visible = state.hill;
-      if (k === "sound" && state.sound) { audioReady(); if (!state.playing) togglePlay(); announce?.("Resonance sound on: each regular moon plays a note as it passes the Sun-line"); }
+      if (k === "sound" && state.sound) { audioReady(); if (!state.playing) togglePlay(); announce?.("Resonance sound on: each large regular moon plays a note as it passes the Sun-line"); }
       return;
     }
     if (t.hasAttribute("data-play")) return togglePlay();
