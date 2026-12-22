@@ -1,0 +1,64 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Antariksha Studio — fit the HUD to laptop windows (GitHub issue #1)
+
+   The top bar's buttons never wrap, so on windows narrower than about 1520px
+   (at the default 80% interface scale) it grew past the right edge. The HUD is
+   one grid column, so the bar also widened the edge windows below it and the
+   Inspector was cut off.
+
+   1. The HUD column is exactly as wide as the window, whatever is in it.
+   2. The bar sheds detail in steps as it gets narrower. The steps are container
+      queries on the bar itself, so they follow the window AND the interface
+      scale. Every button stays; its title is the tooltip and accessible name.
+
+   Phones (≤ 760px) keep their own layout from styles.css and ui/touch.css.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.hud-shell { grid-template-columns: minmax(0, 1fr); }
+.hud-window { max-inline-size: 100%; }
+
+@media (min-width: 761px) {
+  .hud-top {
+    container: hud-top / inline-size;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .top-center { min-inline-size: 0; }
+  .mode-tabs { min-inline-size: 0; max-inline-size: 100%; overflow-x: auto; scrollbar-width: none; }
+  .mode-tabs::-webkit-scrollbar { display: none; }
+  .mode-tab { flex: none; }
+
+  /* step 1: drop the shortcut hint, the status text becomes its coloured dot */
+  @container hud-top (max-width: 1890px) {
+    .studio-kbd-hint { display: none; }
+    .top-live { gap: 0; padding: 0; inline-size: 24px; block-size: 24px; justify-content: center; font-size: 0; letter-spacing: 0; }
+  }
+  /* step 2: tighter spacing, no brand subline */
+  @container hud-top (max-width: 1700px) {
+    .top-right { gap: 5px; }
+    .top-right .top-pill { padding-inline: 9px; }
+    .brand-subline { display: none; }
+  }
+  /* step 3: the buttons on the right become icons */
+  @container hud-top (max-width: 1630px) {
+    .top-right .top-pill > span:not([class]) { display: none; }
+    .top-right .top-pill { min-inline-size: 34px; justify-content: center; }
+  }
+  /* step 4: the emblem stands for the brand, tabs close up */
+  @container hud-top (max-width: 1255px) {
+    .brand-copy { display: none; }
+    .top-right { gap: 3px; }
+    .mode-tab { padding-inline: 8px; }
+  }
+  /* step 5: text-only tabs */
+  @container hud-top (max-width: 985px) {
+    .mode-tab { padding-inline: 6px; }
+    .mode-tab.studio-mode-extra .ux-icon { display: none; }
+  }
+  /* step 6: the tabs take a second row (a small window at a large interface scale) */
+  @container hud-top (max-width: 910px) {
+    .top-center { grid-column: 1 / -1; order: 3; }
+    .top-right { grid-column: 2 / -1; }
+  }
+}
+
+/* The shortcuts card is about 700px tall: scroll it in a short window, keep its ends on screen */
+.studio-shortcuts { max-block-size: calc(100dvh - 24px); overflow-y: auto; scrollbar-width: thin; }
