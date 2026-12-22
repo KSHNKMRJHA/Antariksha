@@ -59,3 +59,7 @@ $left = python -c "import os; print(os.getpid())"
 $lock = python -c "import sys; sys.path.insert(0, r'$studio\tools'); import os, update; print(update._running(os.getpid()), update._running($left))"
 if ($lock -ne 'True False') { throw "lock owner check: $lock" }
 'ok Studio updater'
+
+# 4. The same updater installs an update, repairs a file and rolls back, against a stand-in for GitHub.
+python ci/updater_test.py $exe
+if ($LASTEXITCODE -ne 0) { throw 'the updater test failed' }
