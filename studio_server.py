@@ -282,7 +282,13 @@ def _write_json_atomic(path: Path, payload) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     with _WRITE_LOCK:
         tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-        os.replace(tmp, path)
+        for wait in (0.01, 0.03, 0.1, 0.3, None):    # Windows refuses while another request reads the file
+            try:
+                return os.replace(tmp, path)
+            except PermissionError:
+                if wait is None:
+                    raise
+                time.sleep(wait)
 
 
 def _media_path(rel: str) -> Path | None:

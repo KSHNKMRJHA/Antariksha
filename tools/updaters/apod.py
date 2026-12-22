@@ -35,6 +35,8 @@ def _last_day(ctx) -> str | None:
 
 def check(src, ctx):
     last = _last_day(ctx)
+    if not last and not _names(ctx)["media/apod/images"]:
+        return {"status": "absent", "summary": "the gallery is optional; add it with Antariksha Helper", "items": []}
     if not last:
         return {"status": "error", "summary": "media/apod/index.json is missing; run the APOD tools once first",
                 "items": []}

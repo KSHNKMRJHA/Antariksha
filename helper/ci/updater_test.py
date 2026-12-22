@@ -102,7 +102,21 @@ def main():
         assert p.stdout.strip(), p.stderr
         return json.loads(p.stdout)
 
-    assert updater("check", "studio")["studio"]["status"] == "current"
+    # The panel polls these files while the updater rewrites them, which Windows can refuse.
+    stop = threading.Event()
+
+    def poll():
+        while not stop.is_set():
+            for name in ("progress.json", "state.json", "history.json"):
+                try:
+                    (studio / "user/updates" / name).read_bytes()
+                except OSError:
+                    pass
+
+    poller = threading.Thread(target=poll, daemon=True)
+    poller.start()
+    for _ in range(8):
+        assert updater("check", "studio")["studio"]["status"] == "current"
 
     (studio / "web/mine.js").write_bytes(b"my own")
     before = snapshot(studio)
@@ -137,6 +151,8 @@ def main():
         assert run["status"] == "failed" and snapshot(studio) == before
         run, = updater("apply", "studio", "--yes")
         assert run["status"] == "ok" and snapshot(studio) == want
+    stop.set()
+    poller.join()
     server.shutdown()
     shutil.rmtree(root, ignore_errors=True)
     print("ok Studio update, repair and rollback")

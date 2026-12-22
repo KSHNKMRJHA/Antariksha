@@ -80,11 +80,23 @@ def read_json(path: Path, fallback):
         return fallback
 
 
-def write_json(path: Path, data, indent=1) -> None:
+def write_json(path: Path, data, indent=1, tries: int = 10) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(data, indent=indent, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, path)
+    patiently(lambda: os.replace(tmp, path), tries)
+
+
+def patiently(change, tries: int = 10) -> None:
+    """Windows refuses to replace or delete a file while someone reads it, and the Studio's server reads
+    user/updates/ whenever the panel asks. Such a read takes milliseconds, so try again for about 2 s."""
+    for n in range(tries):
+        try:
+            return change()
+        except PermissionError:
+            if n == tries - 1:
+                raise
+            time.sleep(min(0.01 * 2 ** n, 0.4))
 
 
 def sha256(p: Path) -> str:
@@ -288,18 +300,29 @@ def run_lock():
         if age < 6 * 3600 and _running(read_json(LOCK, 0)):
             raise SystemExit("Another update is running (user/updates/lock). Wait for it, or delete the lock "
                              "file if no update is actually running.")
-        LOCK.unlink(missing_ok=True)
+        patiently(lambda: LOCK.unlink(missing_ok=True))
         fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     os.write(fd, str(os.getpid()).encode())
     os.close(fd)
     try:
         yield
     finally:
-        LOCK.unlink(missing_ok=True)
+        patiently(lambda: LOCK.unlink(missing_ok=True))
 
 
 def progress(text: str, frac: float | None = None, **extra) -> None:
-    write_json(PROGRESS, {"text": text, "fraction": frac, "time": now_iso(), **extra})
+    """Only what the panel shows meanwhile: never a reason to stop a check or an update."""
+    try:
+        write_json(PROGRESS, {"text": text, "fraction": frac, "time": now_iso(), **extra}, tries=4)
+    except OSError:
+        pass
+
+
+def clear_progress() -> None:
+    try:
+        patiently(lambda: PROGRESS.unlink(missing_ok=True))
+    except OSError:                                  # the panel shows it only while a job runs
+        pass
 
 
 # ── check / plan ─────────────────────────────────────────────────────────
@@ -342,7 +365,7 @@ def check_sources(ids: list[str], quiet=False) -> dict[str, dict]:
             "count": len(res["items"]), "lastApplied": m.source_state(sid).get("applied")}
     state["checked"] = now_iso()
     write_json(STATE, state)
-    PROGRESS.unlink(missing_ok=True)
+    clear_progress()
     return results
 
 
@@ -519,7 +542,7 @@ def run_apply(ids: list[str], yes: bool, auto: bool, log=print) -> list[dict]:
             records.append(rec)
             history.append(rec)
             write_json(HISTORY, history)
-        PROGRESS.unlink(missing_ok=True)
+        clear_progress()
     if records:
         check_sources([r["source"] for r in records], quiet=True)   # refresh the panel's state
     return records
@@ -610,7 +633,7 @@ def main() -> int:
                               for k, v in res.items()}, indent=1))
         else:
             for sid, r in res.items():
-                mark = {"current": "ok ", "update": "NEW", "error": "ERR", "waiting": "..."}.get(r["status"], "?  ")
+                mark = {"current": "ok ", "update": "NEW", "error": "ERR", "waiting": "...", "absent": " - "}.get(r["status"], "?  ")
                 size = f", {human(r['download'])}" if r["download"] else ""
                 print(f"[{mark}] {sid:11} {r['summary']}{size}")
                 if a.command == "plan":

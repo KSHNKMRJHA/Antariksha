@@ -80,6 +80,7 @@ function row(id, src, st, running) {
   const badge = !s.status ? `<span class="up-badge up-idle">not checked</span>`
     : s.status === "update" ? `<span class="up-badge up-new">update available</span>`
     : s.status === "error" ? `<span class="up-badge up-err">error</span>`
+    : s.status === "absent" ? `<span class="up-badge up-idle">not installed</span>`
     : s.status === "waiting" ? `<span class="up-badge up-idle">waiting</span>` : `<span class="up-badge up-ok">up to date</span>`;
   const btn = s.status === "update" ? `<button data-apply="${esc(id)}" ${running ? "disabled" : ""}>Update${s.download ? ` · ${size(s.download)}` : ""}</button>` : "";
   return `<div class="up-row"><div><b>${esc(src.label)}</b>${badge}
