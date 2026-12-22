@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -126,13 +127,59 @@ func (s Source) Latest(ctx context.Context) (*Release, error) {
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
 	}
-	// The GitHub API allows 60 anonymous requests an hour per address. Plain downloads have no such
-	// limit, so a shared network that used them up can still install the known release.
+	// The GitHub API allows 60 anonymous requests an hour per address. Plain pages and downloads have
+	// no such limit, so a shared network that used them up can still find the newest release.
+	if tag := s.latestTag(ctx); tag != "" {
+		if rel, err := s.load(ctx, tag, "Antariksha-"+tag+"-parts.json"); err == nil {
+			return rel, nil
+		}
+	}
 	rel, ferr := s.load(ctx, fallbackVersion, "Antariksha-"+fallbackVersion+"-parts.json")
 	if ferr != nil {
 		return nil, fmt.Errorf("could not reach GitHub: %w", err)
 	}
 	return rel, nil
+}
+
+// latestTag follows github.com's "latest release" link, which redirects to the tag.
+func (s Source) latestTag(ctx context.Context) string {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, "HEAD", s.web()+"/"+Repo+"/releases/latest", nil)
+	if err != nil {
+		return ""
+	}
+	req.Header.Set("User-Agent", userAgent)
+	resp, err := http.DefaultTransport.RoundTrip(req)
+	if err != nil {
+		return ""
+	}
+	resp.Body.Close()
+	at := resp.Header.Get("Location")
+	if i := strings.LastIndex(at, "/tag/"); i >= 0 && safeTag.MatchString(at[i+5:]) {
+		return at[i+5:]
+	}
+	return ""
+}
+
+// newer compares versions such as v2.0.10 and v2.0.9. Anything it cannot read counts as not newer.
+func newer(a, b string) bool {
+	x, y := strings.Split(strings.TrimPrefix(a, "v"), "."), strings.Split(strings.TrimPrefix(b, "v"), ".")
+	for i := range max(len(x), len(y)) {
+		var n [2]int
+		for j, v := range [][]string{x, y} {
+			if i < len(v) {
+				var err error
+				if n[j], err = strconv.Atoi(v[i]); err != nil {
+					return false
+				}
+			}
+		}
+		if n[0] != n[1] {
+			return n[0] > n[1]
+		}
+	}
+	return false
 }
 
 func (s Source) load(ctx context.Context, tag, asset string) (*Release, error) {

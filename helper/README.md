@@ -32,10 +32,19 @@ Studio's update engine. `installed.json` there lists the installed parts and fil
 
     AntarikshaHelper.exe --check   --dir D:\Antariksha --apod
     AntarikshaHelper.exe --install --dir D:\Antariksha --apod --downloads 4 --unpacks 2 --zips auto
+    AntarikshaHelper.exe --plan    --dir D:\Antariksha --apod
 
 `--check` prints one JSON object and exits with 0 (complete), 1 (something to fetch) or 2 (problem).
 `--install` prints one JSON snapshot per line, once a second, and exits with 0 or 2. When a newer
 release exists, it downloads only the files that changed.
+`--plan` is the thorough form of `--check` for an installed Studio: it looks at every file and prints
+the changes (add, replace, remove, restore) and the bytes to download, without changing anything.
+`--install --undo FOLDER` moves replaced files to that folder and lists every change in its
+`changes.jsonl`, so the caller can put them back.
+
+The Studio's Updates panel works this way: `tools/updaters/studio_release.py` fetches the newest
+`AntarikshaHelper.exe` from the GitHub releases and runs it. Every release must therefore carry the
+helper, version 1.1.0 or later.
 
 In `parts.json`, a part may carry `"release": "v2.0.0"` to point at a zip of an older release. A code-only
 update then uploads one new zip and lists the unchanged ones.

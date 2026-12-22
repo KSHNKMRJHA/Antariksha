@@ -2,7 +2,7 @@ name: Antariksha Helper
 
 on:
   push:
-    paths: ["helper/**", ".github/workflows/helper.yml"]
+    paths: ["helper/**", "tools/update.py", "tools/updaters/**", ".github/workflows/helper.yml"]
 
 permissions:
   contents: read

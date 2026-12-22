@@ -32,6 +32,11 @@ type Options struct {
 	Zips      string `json:"zips"`
 	Replace   bool   `json:"replace"` // also replace files that differ from the release
 	Deep      bool   `json:"deep"`    // read every existing file instead of comparing sizes
+	// Plan only finds out what the job would change; see Engine.Plan. The job ends as "planned".
+	Plan bool `json:"-"`
+	// Undo is a folder on the same drive. Files that are replaced or retired are moved there, and
+	// every change is listed in its changes.jsonl, so the caller can put everything back.
+	Undo string `json:"-"`
 }
 
 func (o Options) wants(kind string) bool { return kind == "core" && o.Core || kind == "apod" && o.Apod }
@@ -99,7 +104,7 @@ type PartView struct {
 
 // Snapshot is the whole state of a job at one moment.
 type Snapshot struct {
-	State     string     `json:"state"` // idle, running, paused, failed, done
+	State     string     `json:"state"` // idle, running, paused, failed, done, planned
 	Version   string     `json:"version"`
 	Dir       string     `json:"dir"`
 	Zips      string     `json:"zips"`
@@ -138,6 +143,7 @@ type Engine struct {
 	blocked  string
 	freed    int64
 	updated  string
+	changing bool // the folder holds another version than rel, or none is known
 	saved    bool // something was put in the backup folder
 	free     int64
 	unlock   func()
@@ -159,8 +165,14 @@ func (e *Engine) Start(rel *Release, o Options) error {
 	if f.Problem != "" {
 		return errors.New(f.Problem)
 	}
+	if o.Plan && f.State != "managed" && f.State != "existing" {
+		return errors.New("the Studio is not installed in this folder")
+	}
 	if !o.Core && f.State != "managed" && f.State != "existing" {
 		return errors.New("the APOD gallery needs the Studio; install both")
+	}
+	if newer(f.Version, rel.Version) {
+		return fmt.Errorf("this Studio is already at %s, which is newer than the release found online (%s)", f.Version, rel.Version)
 	}
 	o.Dir = f.Path
 
@@ -195,7 +207,9 @@ func (e *Engine) Start(rel *Release, o Options) error {
 	if e.rec.Version != "" && e.rec.Version != rel.Version {
 		e.updated = e.rec.Version
 	}
-	e.tasks, e.blocked, e.freed, e.meter, e.manifest = nil, "", 0, meter{}, loadManifest(o.Dir)
+	e.changing = f.Version != rel.Version
+	e.tasks, e.blocked, e.freed, e.meter = nil, "", 0, meter{}
+	e.manifest, _ = loadManifest(o.Dir)
 	for _, p := range rel.Parts {
 		if !o.wants(p.Kind) {
 			continue
@@ -219,7 +233,7 @@ func (e *Engine) run() {
 	e.ctx, e.stop = context.WithCancel(context.Background())
 	e.state = "running"
 	for _, t := range e.tasks {
-		if t.phase == Installed && t.zip == "present" && e.opt.Zips == ZipsAuto {
+		if t.phase == Installed && t.zip == "present" && e.opt.Zips == ZipsAuto && !e.opt.Plan {
 			e.deleteZip(t)
 		}
 	}
@@ -296,6 +310,16 @@ func (e *Engine) schedule() {
 		}
 	}
 	e.blocked = ""
+	if e.opt.Plan {
+		switch {
+		case comp > 0:
+		case failed > 0:
+			e.halt("failed")
+		default:
+			e.halt("planned")
+		}
+		return
+	}
 	for _, t := range e.tasks {
 		if t.phase != Ready || unp >= e.opt.Unpacks {
 			continue
@@ -353,7 +377,7 @@ func (e *Engine) launch(t *task, phase string, work func(context.Context, *task)
 				if _, err := os.Stat(e.zipPath(t)); err == nil && t.own == "" {
 					t.zip = "present" // left from an earlier run
 				}
-				if t.zip == "present" && e.opt.Zips == ZipsAuto {
+				if t.zip == "present" && e.opt.Zips == ZipsAuto && !e.opt.Plan {
 					e.deleteZip(t)
 				}
 			}

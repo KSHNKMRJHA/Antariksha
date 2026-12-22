@@ -1,5 +1,11 @@
 {
  "_about": "Source registry for tools/update.py. One entry per upstream. 'mode': auto = may update without a preview (update.py apply --auto), preview = shows the plan and needs an explicit apply. Versions here are the baseline; once a newer version is applied, MANIFEST.json 'sources' records it.",
+ "studio": {
+  "label": "Studio program and files",
+  "adapter": "studio_release",
+  "mode": "preview",
+  "repo": "KSHNKMRJHA/Antariksha"
+ },
  "satellites": {
   "label": "Satellites (TLE orbits)",
   "adapter": "celestrak",

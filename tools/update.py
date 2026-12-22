@@ -1,4 +1,4 @@
-"""Update engine: check for and pull new data into Antariksha Studio, safely.
+"""Update engine: check for and pull new releases and new data into Antariksha Studio, safely.
 
 Every source in tools/update_sources.json goes through the same steps:
   check     ask upstream what exists now (or, for TLEs, how old the local copy is); no downloads
@@ -12,6 +12,7 @@ Every source in tools/update_sources.json goes through the same steps:
   python tools/update.py plan  [source ...]           file-by-file diff, no downloads
   python tools/update.py apply [source ...] [--yes]   apply (auto sources need no --yes)
   python tools/update.py apply --auto                 only the 'auto' sources (satellites, apod); safe to schedule
+  python tools/update.py apply studio --yes           update the Studio itself and restore missing files
   python tools/update.py history                      past runs
   python tools/update.py rollback <run>               undo a run
   python tools/update.py clean [--keep 3]             remove old staging/backup folders, keep the newest runs
@@ -253,6 +254,30 @@ def new_entries(path: str, src: dict, old: dict, live: Path, item: dict) -> dict
     return out
 
 
+def _running(pid) -> bool:
+    """Is the update that wrote the lock still alive? Closing the Studio can cut one off."""
+    if not isinstance(pid, int) or pid <= 0:
+        return True                                  # not readable (yet): let the lock's age decide
+    if os.name == "nt":                              # os.kill(pid, 0) would end the process there
+        import ctypes
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.OpenProcess.restype = ctypes.c_void_p
+        h = k.OpenProcess(0x1000, False, pid)        # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return ctypes.get_last_error() == 5      # access denied: it exists
+        code = ctypes.c_ulong()
+        ok = k.GetExitCodeProcess(ctypes.c_void_p(h), ctypes.byref(code))
+        k.CloseHandle(ctypes.c_void_p(h))
+        return not ok or code.value == 259           # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        pass
+    return True
+
+
 @contextmanager
 def run_lock():
     UPD.mkdir(parents=True, exist_ok=True)
@@ -260,7 +285,7 @@ def run_lock():
         fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError:
         age = time.time() - LOCK.stat().st_mtime
-        if age < 6 * 3600:
+        if age < 6 * 3600 and _running(read_json(LOCK, 0)):
             raise SystemExit("Another update is running (user/updates/lock). Wait for it, or delete the lock "
                              "file if no update is actually running.")
         LOCK.unlink(missing_ok=True)
@@ -307,7 +332,8 @@ def check_sources(ids: list[str], quiet=False) -> dict[str, dict]:
         except Exception as exc:                    # one broken upstream must not stop the others
             res = {"status": "error", "summary": f"{type(exc).__name__}: {exc}", "items": []}
         res.setdefault("items", [])
-        res["download"] = sum(int(i.get("bytes") or 0) for i in res["items"] if i.get("action") != "remove")
+        # an adapter that fetches packed files knows better than the sum of their sizes
+        res.setdefault("download", sum(int(i.get("bytes") or 0) for i in res["items"] if i.get("action") != "remove"))
         res["checked"] = now_iso()
         res["label"] = src["label"]
         res["mode"] = src.get("mode", "preview")
@@ -489,7 +515,7 @@ def run_apply(ids: list[str], yes: bool, auto: bool, log=print) -> list[dict]:
                 rec = apply_source(src, res["items"], run_id, log)
             for e in rec.get("errors", []):
                 log(f"  ! {e}")
-            log(f"  -> {rec['status']}: {len(rec.get('files', []))} file(s) changed")
+            log(f"  -> {rec['status']}: {rec.get('summary') or str(len(rec.get('files', []))) + ' file(s) changed'}")
             records.append(rec)
             history.append(rec)
             write_json(HISTORY, history)
@@ -512,6 +538,7 @@ def rollback(run_id: str, log=print) -> dict:
         raise SystemExit(f"roll back the later {rec['source']} run(s) first: {', '.join(r['run'] for r in later)}")
     reg = load_registry()
     src = reg.get(rec["source"], {"id": rec["source"]})
+    mod = adapter(src) if "adapter" in src else None      # before a rollback of the Studio itself swaps the code
     with run_lock():
         problems = _undo_files(rec.get("files", []), run_id)
         m = Manifests()
@@ -529,7 +556,12 @@ def rollback(run_id: str, log=print) -> dict:
             st.update(rec["before"])
             if fetched:
                 st["fetched"] = fetched
+        if hasattr(mod, "after_rollback"):
+            mod.after_rollback(rec, m, Ctx(m, log))
         m.save()
+        state = read_json(STATE, {})             # the last check describes the files before the rollback
+        if state.get("sources", {}).pop(rec["source"], None):
+            write_json(STATE, state)
     rec["rolledBack"] = now_iso()
     rec["rollbackProblems"] = problems
     write_json(HISTORY, history)
