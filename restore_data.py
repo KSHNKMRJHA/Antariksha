@@ -93,13 +93,15 @@ def main(argv=None):
         with_apod = ans.strip().lower().startswith("y")
     kinds = ["core"] + (["apod"] if with_apod else []) + ([k for k in ("android", "ios") if k in sets] if a.mobile else [])
 
+    # A small update release lists the unchanged zips of an older release, then one zip with the
+    # changed files. The list order matters: the update zip comes last and replaces older files.
     for kind in kinds:
         for p in sets.get(kind, []):
             zpath = work / p["name"]
             if not (zpath.exists() and zpath.stat().st_size == p["bytes"]):
                 if a.from_dir and not zpath.exists():
                     sys.exit(f"{p['name']} is missing from {work}.")
-                download(url(a.version, p["name"]), zpath, p["bytes"])
+                download(url(p.get("release", a.version), p["name"]), zpath, p["bytes"])
             print(f"checking {p['name']} ...", end=" ", flush=True)
             if sha256(zpath) != p["sha256"]:
                 zpath.unlink()
@@ -113,6 +115,10 @@ def main(argv=None):
                 z.extractall(dest)
             if not a.keep_zips and not a.from_dir:
                 zpath.unlink()
+    for old in manifest.get("removed", []):
+        target = (dest / "Antariksha" / old["p"]).resolve()
+        if dest in target.parents and target.is_file() and target.stat().st_size == old["s"]:
+            target.unlink()
     for kind in kinds:
         links = dest / kind / "LINKED_FILES.json"
         if kind in ("android", "ios") and links.exists():

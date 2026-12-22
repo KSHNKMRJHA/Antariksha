@@ -72,7 +72,8 @@ type task struct {
 	need     []Entry
 	missing  int
 	restored int
-	other    []string // files whose content differs from the release
+	backup   map[string]bool // files edited by the user that are about to be replaced
+	other    []string        // files whose content differs from the release
 	err      string
 	note     string
 	failedIn string
@@ -118,6 +119,8 @@ type Snapshot struct {
 	Restored  int        `json:"restored"` // files put in place in this run
 	Other     []string   `json:"other"`    // files that differ from the release and were kept (first 100)
 	OtherN    int        `json:"otherCount"`
+	Updated   string     `json:"updated,omitempty"` // the version this run updated from
+	Backup    string     `json:"backup,omitempty"`  // folder with the user's own versions of replaced files
 	Parts     []PartView `json:"parts"`
 }
 
@@ -134,6 +137,8 @@ type Engine struct {
 	state    string
 	blocked  string
 	freed    int64
+	updated  string
+	saved    bool // something was put in the backup folder
 	free     int64
 	unlock   func()
 	ctx      context.Context
@@ -186,6 +191,10 @@ func (e *Engine) Start(rel *Release, o Options) error {
 		return err
 	}
 	e.opt, e.dir, e.rel, e.rec = o, o.Dir, rel, loadRecord(o.Dir)
+	e.updated, e.saved = "", false
+	if e.rec.Version != "" && e.rec.Version != rel.Version {
+		e.updated = e.rec.Version
+	}
 	e.tasks, e.blocked, e.freed, e.meter, e.manifest = nil, "", 0, meter{}, loadManifest(o.Dir)
 	for _, p := range rel.Parts {
 		if !o.wants(p.Kind) {
@@ -375,6 +384,8 @@ func (e *Engine) halt(state string) {
 }
 
 func (e *Engine) finish() {
+	e.retire()
+	_ = e.patchManifest() // without it the Studio still works; its file check lists the changed files
 	e.rec.Version = e.rel.Version
 	current := map[string]bool{}
 	for _, p := range e.rel.Parts {
@@ -556,6 +567,10 @@ func (e *Engine) Snapshot() Snapshot {
 		s.Other = append(s.Other, t.other[:min(len(t.other), 100-len(s.Other))]...)
 		s.Parts = append(s.Parts, PartView{Name: t.Name, Kind: t.Kind, Bytes: t.Bytes, Size: t.size, Done: t.done, Phase: t.phase,
 			Progress: t.progress, Zip: t.zip, Single: t.single, Missing: t.missing, Restored: t.restored, Error: t.err, Note: t.note})
+	}
+	s.Updated = e.updated
+	if e.saved {
+		s.Backup = e.backupDir()
 	}
 	if e.state == "running" {
 		s.Speed = e.meter.speed()
