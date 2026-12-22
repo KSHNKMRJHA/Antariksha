@@ -32,13 +32,36 @@ type Part struct {
 	// Release is the tag that holds the zip when it is not this one. A new release can list
 	// unchanged zips of an older release instead of uploading them again.
 	Release string `json:"release,omitempty"`
-	URL     string `json:"-"`
+	// An update zip lists the files it holds. They win over the same files in the other zips.
+	Paths []string `json:"paths,omitempty"`
+	// Old lists every earlier published version of those files. A file on disk that matches one
+	// was not edited by the user, so an update may replace it.
+	Old []Entry `json:"old,omitempty"`
+	URL string  `json:"-"`
 }
 
 // Release is what the parts.json of a GitHub release describes.
 type Release struct {
 	Version string `json:"version"`
 	Parts   []Part `json:"parts"`
+	// Removed lists files of older zips that this release no longer has.
+	Removed []Entry `json:"removed,omitempty"`
+
+	owner map[string]string // path -> name of the update zip that holds it, "" for removed files
+}
+
+// effective drops the files of a part that an update zip replaces or removes.
+func (r *Release) effective(p Part, list []Entry) []Entry {
+	if len(r.owner) == 0 {
+		return list
+	}
+	out := make([]Entry, 0, len(list))
+	for _, f := range list {
+		if name, ok := r.owner[f.Path]; !ok || name == p.Name {
+			out = append(out, f)
+		}
+	}
+	return out
 }
 
 // Bytes is the download size of one kind.
@@ -117,11 +140,18 @@ func (s Source) load(ctx context.Context, tag, asset string) (*Release, error) {
 	var m struct {
 		Version string            `json:"version"`
 		Sets    map[string][]Part `json:"sets"`
+		Removed []Entry           `json:"removed"`
 	}
 	if err := getJSON(ctx, base+tag+"/"+asset, &m); err != nil {
 		return nil, err
 	}
-	rel := &Release{Version: m.Version}
+	rel := &Release{Version: m.Version, Removed: m.Removed, owner: map[string]string{}}
+	for _, f := range m.Removed {
+		if _, err := cleanPath(root+f.Path, 0); err != nil {
+			return nil, err
+		}
+		rel.owner[f.Path] = ""
+	}
 	for _, kind := range []string{"core", "apod"} {
 		for _, p := range m.Sets[kind] {
 			if !safeName.MatchString(p.Name) || !hexSHA.MatchString(p.SHA256) || p.Bytes <= 0 ||
@@ -129,6 +159,9 @@ func (s Source) load(ctx context.Context, tag, asset string) (*Release, error) {
 				return nil, fmt.Errorf("the parts list of %s is not valid", tag)
 			}
 			p.Kind, p.URL = kind, base+orDefault(p.Release, tag)+"/"+p.Name
+			for _, f := range p.Paths {
+				rel.owner[f] = p.Name
+			}
 			rel.Parts = append(rel.Parts, p)
 		}
 	}

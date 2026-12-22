@@ -40,7 +40,7 @@ func (e *Engine) unpack(ctx context.Context, t *task) error {
 		}
 	}
 	// In a folder that already had files, compare decided which ones to bring in.
-	put := list
+	put := e.rel.effective(t.Part, list)
 	if t.index != nil {
 		put = t.need
 	}
@@ -48,14 +48,14 @@ func (e *Engine) unpack(ctx context.Context, t *task) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		if err := e.place(filepath.Join(stage, "Antariksha", filepath.FromSlash(f.Path)), f.Path); err != nil {
+		if err := e.place(t, filepath.Join(stage, "Antariksha", filepath.FromSlash(f.Path)), f.Path); err != nil {
 			return err
 		}
 		e.set(t, func() { t.progress, t.restored = 0.95+0.05*float64(i)/float64(len(put)), t.restored+1 })
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	t.index = list
+	t.index = e.rel.effective(t.Part, list)
 	return e.remember(t)
 }
 

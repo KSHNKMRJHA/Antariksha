@@ -2,6 +2,7 @@ package engine
 
 import (
 	"bufio"
+	"bytes"
 	"compress/flate"
 	"context"
 	"crypto/sha256"
@@ -20,72 +21,90 @@ import (
 
 // compare finds out what a part still needs in a folder that already has files:
 //
-//	missing or empty files       are always restored
-//	files that are right         are left alone
-//	files with other content     are kept and reported, because they may be newer (satellite data,
-//	                             edited settings); they are replaced only with Options.Replace, or
-//	                             when the folder is being updated from an older release
+//	missing or empty files                       are restored
+//	files that are right                         are left alone
+//	files as an older release shipped them       are updated
+//	newer data from the Studio's own updater     is left alone (MANIFEST.json lists it)
+//	files the user edited                        are kept and reported; only Options.Replace
+//	                                             replaces them, after saving a copy
 //
-// The quick check compares sizes. Options.Deep also reads every file and compares its checksum.
+// The quick check compares sizes, and reads a file only when an older version had the same size.
+// Options.Deep reads every file.
 func (e *Engine) compare(ctx context.Context, t *task) error {
 	var index []Entry
 	r, fromRecord := e.recorded(t)
 	if fromRecord {
-		index = r.Files
+		index = e.rel.effective(t.Part, r.Files)
 	} else if list, err := e.indexOf(ctx, t); err != nil {
 		return err
 	} else {
-		index = list
+		index = e.rel.effective(t.Part, list)
 	}
-	old := map[string]Entry{} // what the previous release put here
 	e.mu.Lock()
-	upgrade := e.rec.Version != "" && e.rec.Version != e.rel.Version
-	if upgrade {
-		for _, p := range e.rec.Parts {
+	update := e.updated != "" || len(t.Paths) > 0
+	old := map[string][]Entry{}
+	for _, f := range t.Old {
+		old[f.Path] = append(old[f.Path], f)
+	}
+	if e.updated != "" {
+		for sum, p := range e.rec.Parts {
+			if sum == t.SHA256 {
+				continue
+			}
 			for _, f := range p.Files {
-				old[f.Path] = f
+				old[f.Path] = append(old[f.Path], f)
 			}
 		}
 	}
-	replaceOther, deep := e.opt.Replace || upgrade, e.opt.Deep
+	replaceEdited, deep := e.opt.Replace, e.opt.Deep
 	e.mu.Unlock()
 
 	var need []Entry
 	var other []string
-	missing := 0
+	backup, missing := map[string]bool{}, 0
 	for i, f := range index {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
 		path := filepath.Join(e.dir, filepath.FromSlash(f.Path))
 		st, err := os.Stat(path)
-		switch {
-		case err != nil || st.Size() == 0 && f.Size > 0:
+		if err != nil || st.Size() == 0 && f.Size > 0 {
 			missing++
 			need = append(need, f)
-		case f.Path == "MANIFEST.json" && !upgrade: // the Studio's own updater edits it
-		case upgrade && old[f.Path].Path != "" && old[f.Path].CRC != f.CRC:
-			need = append(need, f)
-		default:
-			same := st.Size() == f.Size
-			if same && deep {
-				crc, err := e.checksum(ctx, t, path, float64(i)/float64(len(index)))
-				if err != nil {
-					return err
-				}
-				same = crc == f.CRC
-			}
-			if same || e.manifest.vouches(path, f.Path, st.Size()) {
-				break
-			}
-			if replaceOther {
-				need = append(need, f)
-			} else {
-				other = append(other, f.Path)
+			continue
+		}
+		if f.Path == "MANIFEST.json" { // shared with the Studio's updater; patchManifest keeps it current
+			continue
+		}
+		read := deep && st.Size() == f.Size
+		for _, o := range old[f.Path] {
+			read = read || o.Size == st.Size() && o.CRC != f.CRC
+		}
+		var crc uint32
+		if read {
+			if crc, err = e.checksum(ctx, t, path, float64(i)/float64(len(index))); err != nil {
+				return err
 			}
 		}
+		if st.Size() == f.Size && (!read || crc == f.CRC) {
+			continue
+		}
+		shipped := false
+		for _, o := range old[f.Path] {
+			shipped = shipped || read && o.Size == st.Size() && o.CRC == crc
+		}
+		listed, newer := e.manifest.vouches(path, f.Path, st.Size())
+		switch {
+		case shipped || listed && !newer && update:
+			need = append(need, f)
+		case listed:
+		case replaceEdited:
+			need = append(need, f)
+			backup[f.Path] = true
+		default:
+			other = append(other, f.Path)
+		}
 	}
-
 	if fromRecord && len(need) > 0 { // the record has no zip positions; ask GitHub for them
 		list, err := e.indexOf(ctx, t)
 		if err != nil {
@@ -95,8 +114,8 @@ func (e *Engine) compare(ctx context.Context, t *task) error {
 		for _, f := range need {
 			wanted[f.Path] = true
 		}
-		index, need = list, nil
-		for _, f := range list {
+		index, need = e.rel.effective(t.Part, list), nil
+		for _, f := range index {
 			if wanted[f.Path] {
 				need = append(need, f)
 			}
@@ -105,7 +124,7 @@ func (e *Engine) compare(ctx context.Context, t *task) error {
 
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	t.need, t.missing, t.other, t.index = need, missing, other, index
+	t.need, t.missing, t.other, t.index, t.backup = need, missing, other, index, backup
 	if len(need) == 0 {
 		return e.remember(t)
 	}
@@ -136,7 +155,7 @@ func (e *Engine) recorded(t *task) (PartEntry, bool) {
 		return r, false
 	}
 	// The record is enough to see that all is well; restoring needs the positions from GitHub.
-	for _, f := range r.Files {
+	for _, f := range e.rel.effective(t.Part, r.Files) {
 		if st, err := os.Stat(filepath.Join(e.dir, filepath.FromSlash(f.Path))); err != nil || st.Size() != f.Size {
 			return r, false
 		}
@@ -155,12 +174,16 @@ func (e *Engine) indexOf(ctx context.Context, t *task) ([]Entry, error) {
 }
 
 func (e *Engine) checksum(ctx context.Context, t *task, path string, progress float64) (uint32, error) {
+	e.set(t, func() { t.progress = progress })
+	return fileCRC(ctx, path)
+}
+
+func fileCRC(ctx context.Context, path string) (uint32, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return 0, err
 	}
 	defer f.Close()
-	e.set(t, func() { t.progress = progress })
 	h := crc32.NewIEEE()
 	buf := make([]byte, 1<<20)
 	for {
@@ -189,6 +212,7 @@ func (e *Engine) remember(t *task) error {
 type manifest map[string]struct {
 	Bytes  int64  `json:"bytes"`
 	SHA256 string `json:"sha256"`
+	Source string `json:"source"` // set by the Studio's updater
 }
 
 func loadManifest(dir string) manifest {
@@ -204,20 +228,112 @@ func loadManifest(dir string) manifest {
 	return out
 }
 
-func (m manifest) vouches(path, rel string, size int64) bool {
+// vouches says whether the manifest lists the file exactly as it is on disk, and whether the
+// Studio's updater put it there after the release.
+func (m manifest) vouches(path, rel string, size int64) (listed, newer bool) {
 	want, ok := m[rel]
 	if !ok || want.Bytes != size {
-		return false
+		return false, false
 	}
+	sum, err := sha256File(path)
+	listed = err == nil && sum == want.SHA256
+	return listed, listed && want.Source != ""
+}
+
+func sha256File(path string) (string, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return false
+		return "", err
 	}
 	defer f.Close()
 	h := sha256.New()
 	_, err = io.Copy(h, f)
-	return err == nil && hex.EncodeToString(h.Sum(nil)) == want.SHA256
+	return hex.EncodeToString(h.Sum(nil)), err
 }
+
+// patchManifest records the files an update brought in, the way the Studio's updater does, and
+// leaves every other entry as it is. Call it with mu held.
+func (e *Engine) patchManifest() error {
+	var paths []string
+	for _, t := range e.tasks {
+		if t.restored == 0 || e.updated == "" && len(t.Paths) == 0 {
+			continue
+		}
+		list := t.need
+		if list == nil {
+			list = t.index // a first installation
+		}
+		for _, f := range list {
+			if f.Path != "MANIFEST.json" {
+				paths = append(paths, f.Path)
+			}
+		}
+	}
+	if len(paths) == 0 && len(e.rel.Removed) == 0 {
+		return nil
+	}
+	file := filepath.Join(e.dir, "MANIFEST.json")
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	var m map[string]any
+	d := json.NewDecoder(bytes.NewReader(b))
+	d.UseNumber()
+	if err := d.Decode(&m); err != nil {
+		return err
+	}
+	files, ok := m["files"].(map[string]any)
+	if !ok {
+		return errors.New("MANIFEST.json has no file list")
+	}
+	for _, p := range paths {
+		path := filepath.Join(e.dir, filepath.FromSlash(p))
+		st, err := os.Stat(path)
+		if err != nil {
+			return err
+		}
+		sum, err := sha256File(path)
+		if err != nil {
+			return err
+		}
+		files[p] = map[string]any{"bytes": st.Size(), "sha256": sum}
+	}
+	for _, f := range e.rel.Removed {
+		if _, err := os.Stat(filepath.Join(e.dir, filepath.FromSlash(f.Path))); err != nil {
+			delete(files, f.Path)
+		}
+	}
+	m["release"] = e.rel.Version
+	var out bytes.Buffer
+	enc := json.NewEncoder(&out)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", " ")
+	if err := enc.Encode(m); err != nil {
+		return err
+	}
+	tmp := work(e.dir, "manifest.tmp")
+	if err := os.WriteFile(tmp, out.Bytes(), 0o644); err != nil {
+		return err
+	}
+	return replace(tmp, file)
+}
+
+// retire takes away files that the release no longer has, if they are still as they were shipped.
+func (e *Engine) retire() {
+	for _, f := range e.rel.Removed {
+		path := filepath.Join(e.dir, filepath.FromSlash(f.Path))
+		st, err := os.Lstat(path)
+		if err != nil || !st.Mode().IsRegular() || st.Size() != f.Size {
+			continue
+		}
+		if crc, err := fileCRC(context.Background(), path); err == nil && crc == f.CRC {
+			_ = os.Remove(path)
+		}
+	}
+}
+
+func (e *Engine) backupDir() string { return work(e.dir, "backup", e.rel.Version) }
 
 // fetchSingles restores individual files straight from the zip on GitHub. Neighbouring files share
 // one request. Every file is checked against its size and CRC-32 before it is put in place.
@@ -321,7 +437,7 @@ func (e *Engine) fetchRun(ctx context.Context, t *task, todo []Entry, stage stri
 		}
 		at += f.packed
 		before += f.packed + 1024
-		if err := e.place(tmp, f.Path); err != nil {
+		if err := e.place(t, tmp, f.Path); err != nil {
 			return i, permanent{err}
 		}
 		e.set(t, func() { t.restored++ })
@@ -370,8 +486,25 @@ func (d *diskWriter) Write(b []byte) (int, error) {
 }
 
 // place moves a finished file to its spot in the program folder.
-func (e *Engine) place(from, rel string) error {
+func (e *Engine) place(t *task, from, rel string) error {
 	to := filepath.Join(e.dir, filepath.FromSlash(rel))
+	if t.backup[rel] {
+		first := filepath.Join(e.backupDir(), filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(first), 0o755); err != nil {
+			return err
+		}
+		keep := first
+		for i := 1; ; i++ { // never overwrite an earlier copy
+			if _, err := os.Lstat(keep); err != nil {
+				break
+			}
+			keep = fmt.Sprintf("%s.%d", first, i)
+		}
+		if err := replace(to, keep); err != nil {
+			return fmt.Errorf("%s is in use. Close Antariksha Studio, then try again. (%w)", rel, err)
+		}
+		e.set(t, func() { e.saved = true; delete(t.backup, rel) })
+	}
 	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 		return err
 	}

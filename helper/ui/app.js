@@ -70,12 +70,14 @@ function renderSetup() {
   $("coreSize").textContent = size(release.core); $("apodSize").textContent = size(release.apod);
   if (!folder) return;
   const f = folder, note = $("dirNote"), installed = f.state === "managed" || f.state === "existing";
-  const complete = f.state === "managed" && f.parts === 0;
+  const update = f.state === "managed" && f.version && f.version !== release.version;
+  const complete = !update && f.state === "managed" && f.parts === 0;
   $("deepRow").hidden = !installed && f.state !== "resume";
   $("core").disabled = !installed; // the gallery needs the Studio
   if (!installed && !opt.core) { opt.core = $("core").checked = true; return inspect(); }
   let text = `Goes into ${f.path}. ${size(f.free)} free.`, tone = "";
   if (f.problem) [text, tone] = [f.problem, "bad"];
+  else if (update) text = `Version ${f.version} is in ${f.path}. Only files that changed are downloaded; your settings and your own edits stay.`;
   else if (complete) text = `The Studio is already in ${f.path}. Check it to bring back deleted or missing files.`;
   else if (installed) text = `The Studio is already in ${f.path}. Files that are right stay as they are; only missing ones are downloaded.`;
   else if (f.state === "resume") text = `Some files are already in ${f.path}. They are checked and kept, and the rest is downloaded.`;
@@ -87,7 +89,7 @@ function renderSetup() {
     : tight ? `This needs about ${size(f.need)} free, but the drive has ${size(f.free)}.${opt.zips === "auto" ? " Choose another drive." : " Choose “Delete it” or another drive."}`
     : f.state === "existing" ? "The check shows how much is missing." : installed ? `Only missing files are downloaded, ${size(f.download)} at most.` : `${size(f.download)} to download. Needs about ${size(f.need)} free.`;
   $("need").className = tight ? "bad" : "";
-  $("start").textContent = complete ? "Check files" : installed ? "Check and complete" : f.state === "resume" ? "Continue" : "Start download";
+  $("start").textContent = update ? `Update to ${release.version}` : complete ? "Check files" : installed ? "Check and complete" : f.state === "resume" ? "Continue" : "Start download";
   $("start").disabled = !!f.problem || (tight && opt.zips === "auto") || !(opt.core || opt.apod);
 }
 $("dir").oninput = () => { opt.dir = $("dir").value; $("start").disabled = true; inspect(350); };
@@ -204,8 +206,8 @@ function banner(box, j) {
 let otherKey = "";
 function renderDone(j) {
   const nothing = !j.restored;
-  $("doneTitle").textContent = nothing ? "Everything is in place" : "Antariksha Studio is ready";
-  $("doneLine").textContent = (nothing ? `All files of ${j.version} are there; nothing had to be downloaded.` : `${count(j.restored, "file was", "files were")} put in place${j.kept ? `, and ${count(j.kept, "part was", "parts were")} already complete` : ""}.`) + ` Folder: ${j.dir}`;
+  $("doneTitle").textContent = j.updated ? `Updated to ${j.version}` : nothing ? "Everything is in place" : "Antariksha Studio is ready";
+  $("doneLine").textContent = (nothing ? `All files of ${j.version} are there; nothing had to be downloaded.` : `${count(j.restored, "file was", "files were")} put in place${j.kept ? `, and ${count(j.kept, "part was", "parts were")} already complete` : ""}.`) + (j.backup ? ` Your own versions were saved in ${j.backup}.` : "") + (j.updated ? " If the Studio is open, close it and start it again." : "") + ` Folder: ${j.dir}`;
   banner($("doneBanner"), j);
   const key = `${j.otherCount}:${j.other[0]}`, box = $("otherBox");
   if (key === otherKey) return; otherKey = key;
@@ -214,7 +216,7 @@ function renderDone(j) {
   const d = el("details"); d.append(el("summary", "", "Show the files"), el("pre", "", j.other.join("\n") + (j.otherCount > j.other.length ? `\n… and ${j.otherCount - j.other.length} more` : "")));
   const act = el("div", "actions");
   act.append(button("Put the release versions back", async () => { await api("start", { ...opt, dir: j.dir, core: j.parts.some((p) => p.kind === "core"), apod: j.parts.some((p) => p.kind === "apod"), replace: true }); await poll(); }));
-  box.append(el("p", "", `${count(j.otherCount, "file differs", "files differ")} from the release and ${j.otherCount === 1 ? "was" : "were"} left alone. They may be newer, or changed by you. If the Studio misbehaves, put the release versions back.`), d, act);
+  box.append(el("p", "", `${count(j.otherCount, "file differs", "files differ")} from the release and ${j.otherCount === 1 ? "was" : "were"} left alone. They may be newer, or changed by you. If the Studio misbehaves, put the release versions back. Copies of yours are saved first.`), d, act);
 }
 async function python() {
   const { version } = await api("python", {}).catch(() => ({ version: "?" }));
