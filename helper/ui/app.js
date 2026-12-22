@@ -224,6 +224,7 @@ async function python() {
   act.append(button("Get Python", () => api("open", { name: "python" })), button("Check again", python));
   box.append(el("p", "", "The Studio needs Python 3.10 or newer, and this PC does not have it. Choose Python 3.14 to work without internet, and tick “Add python.exe to PATH”."), act);
 }
+$("credit").onclick = () => api("open", { name: "7zip" }).catch(toast);
 $("launch").onclick = () => api("open", { name: "studio" }).catch(toast);
 $("openFolder").onclick = () => api("open", { name: "folder" }).catch(toast);
 $("shortcut").onclick = async () => { try { await api("shortcut", {}); $("shortcut").textContent = "Shortcut added"; $("shortcut").disabled = true; } catch (e) { toast(e); } };
@@ -235,6 +236,7 @@ async function poll() {
   let s;
   try { s = await api("state"); misses = 0; } catch { if (++misses === 4) toast("The helper has stopped. Open it again to continue where it left off."); return; }
   if (!opt) {
+    $("helperVersion").textContent = `Helper ${s.helper}.`;
     opt = { ...s.settings, replace: false, deep: false }; theme(s.settings.theme || "night"); drawSky();
     $("dir").value = opt.dir; $("core").checked = opt.core; $("apod").checked = opt.apod;
     document.querySelector(`[name=zips][value=${opt.zips}]`).checked = true; steppers.forEach((f) => f());
