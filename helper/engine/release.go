@@ -29,7 +29,10 @@ type Part struct {
 	Bytes  int64  `json:"bytes"`
 	SHA256 string `json:"sha256"`
 	Files  int    `json:"files"`
-	URL    string `json:"-"`
+	// Release is the tag that holds the zip when it is not this one. A new release can list
+	// unchanged zips of an older release instead of uploading them again.
+	Release string `json:"release,omitempty"`
+	URL     string `json:"-"`
 }
 
 // Release is what the parts.json of a GitHub release describes.
@@ -67,6 +70,7 @@ func orDefault(s, d string) string {
 
 var (
 	safeName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*\.zip$`)
+	safeTag  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 	hexSHA   = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
 
@@ -109,21 +113,22 @@ func (s Source) Latest(ctx context.Context) (*Release, error) {
 }
 
 func (s Source) load(ctx context.Context, tag, asset string) (*Release, error) {
-	base := s.web() + "/" + Repo + "/releases/download/" + tag + "/"
+	base := s.web() + "/" + Repo + "/releases/download/"
 	var m struct {
 		Version string            `json:"version"`
 		Sets    map[string][]Part `json:"sets"`
 	}
-	if err := getJSON(ctx, base+asset, &m); err != nil {
+	if err := getJSON(ctx, base+tag+"/"+asset, &m); err != nil {
 		return nil, err
 	}
 	rel := &Release{Version: m.Version}
 	for _, kind := range []string{"core", "apod"} {
 		for _, p := range m.Sets[kind] {
-			if !safeName.MatchString(p.Name) || !hexSHA.MatchString(p.SHA256) || p.Bytes <= 0 {
+			if !safeName.MatchString(p.Name) || !hexSHA.MatchString(p.SHA256) || p.Bytes <= 0 ||
+				p.Release != "" && !safeTag.MatchString(p.Release) {
 				return nil, fmt.Errorf("the parts list of %s is not valid", tag)
 			}
-			p.Kind, p.URL = kind, base+p.Name
+			p.Kind, p.URL = kind, base+orDefault(p.Release, tag)+"/"+p.Name
 			rel.Parts = append(rel.Parts, p)
 		}
 	}

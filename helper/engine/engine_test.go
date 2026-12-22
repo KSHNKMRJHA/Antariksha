@@ -413,3 +413,16 @@ func TestReleaseWithoutTheAPI(t *testing.T) {
 		t.Errorf("unexpected release: %+v", rel)
 	}
 }
+
+func TestReleaseCanReuseZipsOfAnOlderOne(t *testing.T) {
+	g := newGitHub(t)
+	g.parts["core"][1].Release = "v1.9.0"
+	rel := g.release(t)
+	if !strings.HasSuffix(rel.Parts[1].URL, "/v1.9.0/A-core-02.zip") || !strings.HasSuffix(rel.Parts[0].URL, "/v2.0.0/A-core-01.zip") {
+		t.Errorf("wrong addresses: %s, %s", rel.Parts[0].URL, rel.Parts[1].URL)
+	}
+	g.parts["core"][1].Release = "../../evil"
+	if _, err := (Source{API: g.URL, Web: g.URL}).Latest(context.Background()); err == nil {
+		t.Error("an unsafe tag was accepted")
+	}
+}
