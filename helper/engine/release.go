@@ -1,0 +1,153 @@
+// Package engine downloads, checks, unpacks and cleans up an Antariksha Studio release.
+//
+// It has no user interface. The helper window, the command line and (later) the Studio's own
+// updater all drive the same Engine and read the same Snapshot.
+package engine
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"regexp"
+	"strings"
+	"time"
+)
+
+const (
+	Repo            = "KSHNKMRJHA/Antariksha"
+	fallbackVersion = "v2.0.0"
+	userAgent       = "AntarikshaHelper"
+)
+
+// Part is one zip of a release.
+type Part struct {
+	Name   string `json:"name"`
+	Kind   string `json:"kind"` // core or apod
+	Bytes  int64  `json:"bytes"`
+	SHA256 string `json:"sha256"`
+	Files  int    `json:"files"`
+	URL    string `json:"-"`
+}
+
+// Release is what the parts.json of a GitHub release describes.
+type Release struct {
+	Version string `json:"version"`
+	Parts   []Part `json:"parts"`
+}
+
+// Bytes is the download size of one kind.
+func (r *Release) Bytes(kind string) (n int64) {
+	for _, p := range r.Parts {
+		if p.Kind == kind {
+			n += p.Bytes
+		}
+	}
+	return n
+}
+
+// Source says where releases come from. The zero value is the public GitHub repository;
+// tests point it at a local server.
+type Source struct {
+	API string // default https://api.github.com
+	Web string // default https://github.com
+}
+
+func (s Source) api() string { return orDefault(s.API, "https://api.github.com") }
+func (s Source) web() string { return orDefault(s.Web, "https://github.com") }
+
+func orDefault(s, d string) string {
+	if s == "" {
+		return d
+	}
+	return strings.TrimRight(s, "/")
+}
+
+var (
+	safeName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*\.zip$`)
+	hexSHA   = regexp.MustCompile(`^[0-9a-f]{64}$`)
+)
+
+// Latest finds the newest published release that carries Studio parts. It skips releases without
+// a parts list, so a release that only holds the helper itself never hides the Studio.
+func (s Source) Latest(ctx context.Context) (*Release, error) {
+	var list []struct {
+		Tag        string `json:"tag_name"`
+		Draft      bool   `json:"draft"`
+		Prerelease bool   `json:"prerelease"`
+		Assets     []struct {
+			Name string `json:"name"`
+			URL  string `json:"browser_download_url"`
+		} `json:"assets"`
+	}
+	err := getJSON(ctx, s.api()+"/repos/"+Repo+"/releases?per_page=30", &list)
+	if err == nil {
+		for _, r := range list {
+			if r.Draft || r.Prerelease {
+				continue
+			}
+			for _, a := range r.Assets {
+				if strings.HasSuffix(a.Name, "-parts.json") {
+					return s.load(ctx, r.Tag, a.Name)
+				}
+			}
+		}
+		return nil, errors.New("no Studio release was found on GitHub")
+	}
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	// The GitHub API allows 60 anonymous requests an hour per address. Plain downloads have no such
+	// limit, so a shared network that used them up can still install the known release.
+	rel, ferr := s.load(ctx, fallbackVersion, "Antariksha-"+fallbackVersion+"-parts.json")
+	if ferr != nil {
+		return nil, fmt.Errorf("could not reach GitHub: %w", err)
+	}
+	return rel, nil
+}
+
+func (s Source) load(ctx context.Context, tag, asset string) (*Release, error) {
+	base := s.web() + "/" + Repo + "/releases/download/" + tag + "/"
+	var m struct {
+		Version string            `json:"version"`
+		Sets    map[string][]Part `json:"sets"`
+	}
+	if err := getJSON(ctx, base+asset, &m); err != nil {
+		return nil, err
+	}
+	rel := &Release{Version: m.Version}
+	for _, kind := range []string{"core", "apod"} {
+		for _, p := range m.Sets[kind] {
+			if !safeName.MatchString(p.Name) || !hexSHA.MatchString(p.SHA256) || p.Bytes <= 0 {
+				return nil, fmt.Errorf("the parts list of %s is not valid", tag)
+			}
+			p.Kind, p.URL = kind, base+p.Name
+			rel.Parts = append(rel.Parts, p)
+		}
+	}
+	if rel.Version == "" || rel.Bytes("core") == 0 {
+		return nil, fmt.Errorf("the parts list of %s is not valid", tag)
+	}
+	return rel, nil
+}
+
+func getJSON(ctx context.Context, url string, v any) error {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", userAgent)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return fmt.Errorf("the server answered %s", resp.Status)
+	}
+	return json.NewDecoder(io.LimitReader(resp.Body, 32<<20)).Decode(v)
+}

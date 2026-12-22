@@ -23,3 +23,8 @@ __pycache__/
 *keystore*.properties
 .env
 .env.*
+
+helper/*.exe
+helper/ci/*.png
+helper/ci/*.log
+!helper/assets/7za.exe

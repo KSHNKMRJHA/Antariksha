@@ -1,0 +1,47 @@
+# Antariksha Helper
+
+A small Windows program that downloads, unpacks, checks and repairs Antariksha Studio. Users need
+only `AntarikshaHelper.exe`; it has 7-Zip built in and keeps no installer or service behind.
+
+## What it does
+
+- Installs the Studio with or without the APOD gallery, into the exact folder the user chooses.
+- Downloads 1 to 8 files and unpacks 1 to 4 zips at the same time. Both can be changed while it runs.
+- Checks every zip against its SHA-256 before unpacking, and every unpacked file before it goes in place.
+- Deletes zips after the user confirms, one at a time or all, beside the running downloads.
+- Continues after a pause, a lost connection, a restart or a crash.
+- Checks a folder that already has files. What is complete stays, and missing or deleted files are
+  restored one by one, without downloading their whole zip. Files that differ from the release are
+  listed and kept unless the user asks for the release version.
+- Uses zips the user already downloaded (program folder, its parent, Downloads) and never deletes those.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `engine/` | the engine, with no user interface: `release.go` finds a release, `folder.go` inspects the target, `engine.go` schedules, `download.go`, `unpack.go`, `index.go` and `repair.go` do the work |
+| `ui/` | the page shown in the window (Spatial Glass, night and daylight) |
+| `window.go`, `sys_windows.go` | the WebView2 window, folder dialog, shortcut. Without WebView2 the page opens in the default browser |
+| `main.go` | start-up and the command line |
+| `assets/` | 7-Zip 26.06 (`7za.exe`, x64) with its licence, and the icon |
+
+The helper's own files inside a program folder are under `user/updates/release/`, next to the
+Studio's update engine. `installed.json` there lists the installed parts and files.
+
+## From another program
+
+    AntarikshaHelper.exe --check   --dir D:\Antariksha --apod
+    AntarikshaHelper.exe --install --dir D:\Antariksha --apod --downloads 4 --unpacks 2 --zips auto
+
+`--check` prints one JSON object and exits with 0 (complete), 1 (something to fetch) or 2 (problem).
+`--install` prints one JSON snapshot per line, once a second, and exits with 0 or 2. When a newer
+release exists, it downloads only the files that changed.
+
+## Build and test
+
+    go test ./engine
+    go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64
+    GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o AntarikshaHelper.exe .
+
+`.github/workflows/helper.yml` does the same on Windows. `rsrc_windows_amd64.syso` holds the icon,
+version and manifest; rebuild it after a change in `winres/`.

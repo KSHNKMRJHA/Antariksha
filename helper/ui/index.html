@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antariksha Helper</title>
+<link rel="icon" href="brand.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-view="setup">
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<header class="glass bar">
+  <img src="brand.png" alt="" width="30" height="30">
+  <div class="brand"><b>ANTARIKSHA <span>HELPER</span></b><small id="tagline">STUDIO · DOWNLOAD AND REPAIR</small></div>
+  <ol class="steps" aria-label="Steps"><li data-step="setup">Set up</li><li data-step="work">Download</li><li data-step="done">Ready</li></ol>
+  <button class="pill" id="theme" type="button" aria-label="Switch between night and daylight">Daylight</button>
+</header>
+
+<main>
+  <!-- 1. Set up -->
+  <section id="setup" class="view">
+    <form class="glass panel" id="form">
+      <div class="scroll">
+        <h1>Set up Antariksha Studio</h1>
+        <p class="lead" id="releaseLine">Looking up the latest release…</p>
+
+        <h2>What to install</h2>
+        <div class="choices">
+          <label class="choice"><input type="checkbox" id="core" checked>
+            <span><b>Studio</b><small>The program, its data, missions and films</small></span><em id="coreSize">–</em></label>
+          <label class="choice"><input type="checkbox" id="apod">
+            <span><b>APOD gallery</b><small>NASA Astronomy Picture of the Day, optional</small></span><em id="apodSize">–</em></label>
+        </div>
+
+        <h2>Where to put it</h2>
+        <div class="path"><input id="dir" type="text" spellcheck="false" autocomplete="off" aria-label="Program folder" aria-describedby="dirNote">
+          <button type="button" class="btn" id="browse">Browse…</button></div>
+        <p class="note" id="dirNote" role="status"></p>
+
+        <div class="pair">
+          <div><h2 id="dlLabel">Files downloaded at the same time</h2>
+            <div class="stepper" data-field="downloads" data-min="1" data-max="8" role="group" aria-labelledby="dlLabel"></div></div>
+          <div><h2 id="upLabel">Zips unpacked at the same time</h2>
+            <div class="stepper" data-field="unpacks" data-min="1" data-max="4" role="group" aria-labelledby="upLabel"></div></div>
+        </div>
+
+        <h2 id="zipLabel">After a zip is unpacked</h2>
+        <div class="seg" role="radiogroup" aria-labelledby="zipLabel" id="zipSeg">
+          <label><input type="radio" name="zips" value="ask"><span>Ask me</span></label>
+          <label><input type="radio" name="zips" value="auto"><span>Delete it</span></label>
+          <label><input type="radio" name="zips" value="keep"><span>Keep it</span></label>
+        </div>
+        <p class="note" id="zipNote"></p>
+
+        <label class="switch" id="deepRow" hidden><input type="checkbox" id="deep"><span>Read every existing file to find hidden damage <small>Slower: about 10 minutes on a hard drive</small></span></label>
+      </div>
+      <footer><p id="need" role="status"></p><button class="btn accent" id="start" type="submit" disabled>Start</button></footer>
+    </form>
+  </section>
+
+  <!-- 2. Work -->
+  <section id="work" class="view">
+    <div class="glass dial">
+      <svg viewBox="0 0 300 300" role="img" aria-labelledby="dialText"><title id="dialText">Progress of every part</title><g id="rings"></g></svg>
+      <div class="dial-mid"><b id="pct">0%</b><small id="pctNote"></small></div>
+      <dl class="stats">
+        <div><dt>Speed</dt><dd id="speed">–</dd></div><div><dt>Time left</dt><dd id="eta">–</dd></div>
+        <div><dt>Downloaded</dt><dd id="amount">–</dd></div><div><dt>Free space</dt><dd id="free">–</dd></div>
+      </dl>
+      <p class="legend"><i class="k-dl"></i>Downloading <i class="k-up"></i>Unpacking <i class="k-ok"></i>In place</p>
+    </div>
+    <div class="glass panel">
+      <div class="row head"><h1 id="workTitle">Downloading</h1><button class="btn" id="pause" type="button">Pause</button></div>
+      <div id="banner" class="banner" role="status" hidden></div>
+      <ul id="parts" class="scroll" tabindex="0" aria-label="Parts"></ul>
+      <footer class="tune">
+        <div><span id="dl2">Downloads</span><div class="stepper" data-field="downloads" data-min="1" data-max="8" data-live role="group" aria-labelledby="dl2"></div></div>
+        <div><span id="up2">Unpacking</span><div class="stepper" data-field="unpacks" data-min="1" data-max="4" data-live role="group" aria-labelledby="up2"></div></div>
+        <p id="where" title=""></p>
+      </footer>
+    </div>
+  </section>
+
+  <!-- 3. Done -->
+  <section id="done" class="view">
+    <div class="glass panel narrow">
+      <div class="scroll">
+        <h1 id="doneTitle">Antariksha Studio is ready</h1>
+        <p class="lead" id="doneLine"></p>
+        <div id="doneBanner" class="banner" hidden></div>
+        <div id="otherBox" class="banner quiet" hidden></div>
+        <div id="python" class="banner quiet" hidden></div>
+        <div class="actions">
+          <button class="btn accent" id="launch" type="button">Start the Studio</button>
+          <button class="btn" id="shortcut" type="button">Add a desktop shortcut</button>
+          <button class="btn" id="openFolder" type="button">Open the folder</button>
+          <button class="btn" id="again" type="button">Check files or add more</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast" class="glass toast" role="alert" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
