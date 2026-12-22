@@ -113,7 +113,9 @@ func Inspect(path string, rel *Release, o Options) Folder {
 	}
 	f.Free = free
 	rec := loadRecord(path)
-	f.Version = rec.Version
+	if f.Version = rec.Version; f.Version == "" {
+		_, f.Version = loadManifest(path) // brought up to date another way, such as restore_data.py
+	}
 	if rel == nil {
 		return f
 	}

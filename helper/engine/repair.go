@@ -16,6 +16,8 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -68,6 +70,9 @@ func (e *Engine) compare(ctx context.Context, t *task) error {
 		}
 		path := filepath.Join(e.dir, filepath.FromSlash(f.Path))
 		st, err := os.Stat(path)
+		if err != nil && e.superseded(f.Path) {
+			continue
+		}
 		if err != nil || st.Size() == 0 && f.Size > 0 {
 			missing++
 			need = append(need, f)
@@ -97,7 +102,7 @@ func (e *Engine) compare(ctx context.Context, t *task) error {
 		switch {
 		case shipped || listed && !newer && update:
 			need = append(need, f)
-		case listed:
+		case listed || ownedByUpdater(f.Path):
 		case replaceEdited:
 			need = append(need, f)
 			backup[f.Path] = true
@@ -215,17 +220,49 @@ type manifest map[string]struct {
 	Source string `json:"source"` // set by the Studio's updater
 }
 
-func loadManifest(dir string) manifest {
+// loadManifest also returns the release that last updated the manifest, "" for one that never was.
+func loadManifest(dir string) (manifest, string) {
 	var m struct {
-		Files json.RawMessage `json:"files"`
+		Release string          `json:"release"`
+		Files   json.RawMessage `json:"files"`
 	}
 	b, err := os.ReadFile(filepath.Join(dir, "MANIFEST.json"))
 	if err != nil || json.Unmarshal(b, &m) != nil {
-		return nil
+		return nil, ""
 	}
 	var out manifest
 	_ = json.Unmarshal(m.Files, &out)
-	return out
+	return out, m.Release
+}
+
+// superseded says whether a missing file belongs to a data set that the Studio's updater replaced
+// with a newer version. It keeps sets in <set>/<version>/ and takes the old version's files out of
+// the manifest; bringing them back would load both versions at once.
+func (e *Engine) superseded(rel string) bool {
+	if _, listed := e.manifest[rel]; listed || e.manifest == nil {
+		return false
+	}
+	dirs := strings.Split(rel, "/")
+	for i, name := range dirs[:len(dirs)-1] {
+		have, err := strconv.Atoi(name)
+		if err != nil || i == 0 {
+			continue
+		}
+		list, _ := os.ReadDir(filepath.Join(e.dir, filepath.Join(dirs[:i]...)))
+		for _, d := range list {
+			if v, err := strconv.Atoi(d.Name()); err == nil && v > have && d.IsDir() {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// ownedByUpdater lists the files the Studio's updater rewrites as it brings in data. They differ
+// from the release in a healthy Studio, so they are neither the user's edits nor in need of repair.
+func ownedByUpdater(rel string) bool {
+	return strings.HasPrefix(rel, "missions/") && strings.HasSuffix(rel, "/MANIFEST.json") ||
+		rel == "media/apod/index.json" || strings.HasPrefix(rel, "media/apod/text/") || strings.HasPrefix(rel, "tools/_apod/")
 }
 
 // vouches says whether the manifest lists the file exactly as it is on disk, and whether the
@@ -321,6 +358,15 @@ func (e *Engine) patchManifest() error {
 
 // retire takes away files that the release no longer has, if they are still as they were shipped.
 func (e *Engine) retire() {
+	for _, f := range e.retired() {
+		if e.opt.Undo != "" && e.stash(f.Path, "remove") != nil {
+			continue
+		}
+		_ = os.Remove(filepath.Join(e.dir, filepath.FromSlash(f.Path)))
+	}
+}
+
+func (e *Engine) retired() (out []Entry) {
 	for _, f := range e.rel.Removed {
 		path := filepath.Join(e.dir, filepath.FromSlash(f.Path))
 		st, err := os.Lstat(path)
@@ -328,9 +374,10 @@ func (e *Engine) retire() {
 			continue
 		}
 		if crc, err := fileCRC(context.Background(), path); err == nil && crc == f.CRC {
-			_ = os.Remove(path)
+			out = append(out, f)
 		}
 	}
+	return out
 }
 
 func (e *Engine) backupDir() string { return work(e.dir, "backup", e.rel.Version) }
@@ -488,7 +535,11 @@ func (d *diskWriter) Write(b []byte) (int, error) {
 // place moves a finished file to its spot in the program folder.
 func (e *Engine) place(t *task, from, rel string) error {
 	to := filepath.Join(e.dir, filepath.FromSlash(rel))
-	if t.backup[rel] {
+	if e.opt.Undo != "" {
+		if err := e.stash(rel, e.action(t, rel)); err != nil {
+			return fmt.Errorf("%s is in use. Close Antariksha Studio, then try again. (%w)", rel, err)
+		}
+	} else if t.backup[rel] {
 		first := filepath.Join(e.backupDir(), filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(first), 0o755); err != nil {
 			return err

@@ -1,8 +1,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Antariksha Studio — Check for updates panel (claude edition, 2026-12-20)
 //
-// Front end for tools/update.py, the update engine: satellites (CelesTrak), APOD, mission kernels and
-// spacecraft models. Downloads go to a staging folder, are verified, and replace the old files only
+// Front end for tools/update.py, the update engine: the Studio itself (new releases and missing files, by
+// Antariksha Helper), satellites (CelesTrak), APOD, mission kernels and spacecraft models. Downloads go to a staging folder, are verified, and replace the old files only
 // then; every run can be rolled back. Everything stays inside the Studio folder.
 //   API      GET  /api/studio/updates                         sources, last check, history, running job
 //            POST /api/studio/updates {action:"check"}        check every source (no downloads)
@@ -16,7 +16,7 @@ const API = "/api/studio/updates";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const size = (n) => !n ? "" : n >= 1e9 ? `${(n / 1e9).toFixed(2)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
 const when = (iso) => { if (!iso) return "never"; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); };
-const AFTER = { satellites: "Live now, no restart needed.", apod: "Press F5 to see the new pictures.",
+const AFTER = { studio: "Close the Studio and start it again to use the updated files.", satellites: "Live now, no restart needed.", apod: "Press F5 to see the new pictures.",
   missions: "Restart the Studio to load the new trajectories.", models: "Restart the Studio to load the new models." };
 
 let panel, body, timer, last = null, restartNote = "";
@@ -53,7 +53,7 @@ function build() {
   panel.setAttribute("inert", "");
   panel.tabIndex = -1;
   panel.innerHTML = `
-    <header><h2>Updates · data</h2>
+    <header><h2>Updates</h2>
       <button data-check>Check now</button><button data-all>Update all</button><button data-close aria-label="Close">✕</button></header>
     <div class="up-body"></div>`;
   body = panel.querySelector(".up-body");
@@ -92,7 +92,9 @@ function render(st) {
   const job = st.job || {}, running = job.state === "running";
   panel.querySelector("[data-check]").disabled = running;
   const pending = Object.entries(st.state?.sources || {}).filter(([, v]) => v.status === "update");
-  panel.querySelector("[data-all]").disabled = running || !pending.length;
+  const all = panel.querySelector("[data-all]"), sum = pending.reduce((n, [, v]) => n + (v.download || 0), 0);
+  all.disabled = running || !pending.length;
+  all.textContent = `Update all${sum ? ` · ${size(sum)}` : ""}`;
   let html = "";
   if (running) {
     const p = st.progress || {};
@@ -110,7 +112,7 @@ function render(st) {
     html += `<h3 style="font-size:13px;margin:14px 0 2px">Recent updates</h3><ul class="up-hist">` + hist.map((h) => {
       const tag = h.rolledBack ? "rolled back" : h.status;
       const canUndo = !h.rolledBack && h.files > 0 && !running;
-      return `<li><span><b>${esc(h.label || h.source)}</b> · ${esc(when(h.finished || h.started))} · ${h.files} file(s) · ${esc(tag)}${h.errors?.length ? ` <span class="up-muted">(${esc(h.errors[0])})</span>` : ""}</span>
+      return `<li><span><b>${esc(h.label || h.source)}</b> · ${esc(when(h.finished || h.started))} · ${h.source === "studio" && h.summary ? esc(h.summary) : `${h.files} file(s)`} · ${esc(tag)}${h.errors?.length ? ` <span class="up-muted">(${esc(h.errors[0])})</span>` : ""}</span>
         ${canUndo ? `<button data-rollback="${esc(h.run)}">Roll back</button>` : ""}</li>`;
     }).join("") + `</ul>`;
   }
@@ -163,7 +165,7 @@ export function close() {
 
 export function initUpdates() {
   (window.__antarikshaPaletteExtras ||= []).push(() => [
-    { group: "Tools", ic: "check", title: "Check for updates (satellites, APOD, missions, models)", run: () => open({ check: true }) },
+    { group: "Tools", ic: "check", title: "Check for updates and missing files (Studio, satellites, APOD, missions, models)", run: () => open({ check: true }) },
     { group: "Tools", ic: "check", title: "Updates: history and roll back", run: () => open() },
   ]);
   window.__antarikshaUpdates = { open, close };

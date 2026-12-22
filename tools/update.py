@@ -1,4 +1,4 @@
-"""Update engine: check for and pull new data into Antariksha Studio, safely.
+"""Update engine: check for and pull new releases and new data into Antariksha Studio, safely.
 
 Every source in tools/update_sources.json goes through the same steps:
   check     ask upstream what exists now (or, for TLEs, how old the local copy is); no downloads
@@ -12,6 +12,7 @@ Every source in tools/update_sources.json goes through the same steps:
   python tools/update.py plan  [source ...]           file-by-file diff, no downloads
   python tools/update.py apply [source ...] [--yes]   apply (auto sources need no --yes)
   python tools/update.py apply --auto                 only the 'auto' sources (satellites, apod); safe to schedule
+  python tools/update.py apply studio --yes           update the Studio itself and restore missing files
   python tools/update.py history                      past runs
   python tools/update.py rollback <run>               undo a run
   python tools/update.py clean [--keep 3]             remove old staging/backup folders, keep the newest runs
@@ -307,7 +308,8 @@ def check_sources(ids: list[str], quiet=False) -> dict[str, dict]:
         except Exception as exc:                    # one broken upstream must not stop the others
             res = {"status": "error", "summary": f"{type(exc).__name__}: {exc}", "items": []}
         res.setdefault("items", [])
-        res["download"] = sum(int(i.get("bytes") or 0) for i in res["items"] if i.get("action") != "remove")
+        # an adapter that fetches packed files knows better than the sum of their sizes
+        res.setdefault("download", sum(int(i.get("bytes") or 0) for i in res["items"] if i.get("action") != "remove"))
         res["checked"] = now_iso()
         res["label"] = src["label"]
         res["mode"] = src.get("mode", "preview")
@@ -512,6 +514,7 @@ def rollback(run_id: str, log=print) -> dict:
         raise SystemExit(f"roll back the later {rec['source']} run(s) first: {', '.join(r['run'] for r in later)}")
     reg = load_registry()
     src = reg.get(rec["source"], {"id": rec["source"]})
+    mod = adapter(src) if "adapter" in src else None      # before a rollback of the Studio itself swaps the code
     with run_lock():
         problems = _undo_files(rec.get("files", []), run_id)
         m = Manifests()
@@ -529,7 +532,12 @@ def rollback(run_id: str, log=print) -> dict:
             st.update(rec["before"])
             if fetched:
                 st["fetched"] = fetched
+        if hasattr(mod, "after_rollback"):
+            mod.after_rollback(rec, m, Ctx(m, log))
         m.save()
+        state = read_json(STATE, {})             # the last check describes the files before the rollback
+        if state.get("sources", {}).pop(rec["source"], None):
+            write_json(STATE, state)
     rec["rolledBack"] = now_iso()
     rec["rollbackProblems"] = problems
     write_json(HISTORY, history)

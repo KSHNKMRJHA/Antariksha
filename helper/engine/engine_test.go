@@ -27,6 +27,7 @@ type fakeGitHub struct {
 	zips    map[string][]byte
 	parts   map[string][]Part
 	apiDown bool
+	latest  string // where github.com's "latest release" link leads
 	slow    time.Duration
 
 	mu     sync.Mutex
@@ -77,6 +78,8 @@ func newGitHub(t *testing.T) *fakeGitHub {
 func (g *fakeGitHub) serve(w http.ResponseWriter, r *http.Request) {
 	name := filepath.Base(r.URL.Path)
 	switch {
+	case strings.HasSuffix(r.URL.Path, "/releases/latest") && g.latest != "":
+		http.Redirect(w, r, "/"+Repo+"/releases/tag/"+g.latest, http.StatusFound)
 	case strings.HasPrefix(r.URL.Path, "/repos/"):
 		if g.apiDown {
 			http.Error(w, "rate limited", 403)
@@ -89,7 +92,8 @@ func (g *fakeGitHub) serve(w http.ResponseWriter, r *http.Request) {
 			{"tag_name": "v2.0.0", "assets": []any{asset("Antariksha-v2.0.0-parts.json")}},
 		})
 	case strings.HasSuffix(name, "-parts.json"):
-		json.NewEncoder(w).Encode(map[string]any{"version": "v2.0.0", "sets": g.parts})
+		version := strings.TrimSuffix(strings.TrimPrefix(name, "Antariksha-"), "-parts.json")
+		json.NewEncoder(w).Encode(map[string]any{"version": version, "sets": g.parts})
 	default:
 		body, ok := g.zips[name]
 		if !ok {
@@ -411,6 +415,10 @@ func TestReleaseWithoutTheAPI(t *testing.T) {
 	g.apiDown = true
 	if rel := g.release(t); rel.Version != "v2.0.0" || len(rel.Parts) != 7 {
 		t.Errorf("unexpected release: %+v", rel)
+	}
+	g.latest = "v2.0.3"
+	if rel := g.release(t); rel.Version != "v2.0.3" {
+		t.Errorf("the newest release was not found: %s", rel.Version)
 	}
 }
 

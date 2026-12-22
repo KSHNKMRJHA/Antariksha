@@ -10,6 +10,7 @@ import (
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -22,13 +23,15 @@ import (
 	"github.com/KSHNKMRJHA/Antariksha/helper/engine"
 )
 
-var version = "1.0.0"
+var version = "1.1.0"
 
 func main() {
 	fs := flag.NewFlagSet("AntarikshaHelper", flag.ContinueOnError)
 	var (
 		check     = fs.Bool("check", false, "print what --dir would need, as JSON, and exit")
 		install   = fs.Bool("install", false, "install without a window; prints one JSON snapshot per line")
+		plan      = fs.Bool("plan", false, "compare the Studio in --dir with the newest release file by file, print the changes as JSON, and exit")
+		undo      = fs.String("undo", "", "with --install: move replaced files to this folder on the same drive and list the changes in its changes.jsonl")
 		dir       = fs.String("dir", "", "program folder")
 		apod      = fs.Bool("apod", false, "include the APOD gallery")
 		noCore    = fs.Bool("no-core", false, "leave the Studio alone and only add the APOD gallery")
@@ -50,13 +53,15 @@ func main() {
 		os.Exit(2)
 	}
 	src := engine.Source{API: *api, Web: *web}
-	opt := engine.Options{Dir: *dir, Core: !*noCore, Apod: *apod, Downloads: *downloads, Unpacks: *unpacks, Zips: *zips, Replace: *replace, Deep: *deep}.Normalize()
+	opt := engine.Options{Dir: *dir, Core: !*noCore, Apod: *apod, Downloads: *downloads, Unpacks: *unpacks, Zips: *zips, Replace: *replace, Deep: *deep, Undo: *undo}.Normalize()
 
 	switch {
 	case *showVer:
 		fmt.Println(version)
 	case *check:
 		os.Exit(runCheck(src, opt))
+	case *plan:
+		os.Exit(runPlan(src, opt))
 	case *install:
 		os.Exit(runInstall(src, opt))
 	default:
@@ -88,6 +93,48 @@ func runCheck(src engine.Source, o engine.Options) int {
 		return 1
 	}
 	return 0
+}
+
+// runPlan exits like runCheck, but it looks at every file instead of trusting the record.
+func runPlan(src engine.Source, o engine.Options) int {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	rel, err := src.Latest(ctx)
+	if err != nil {
+		return fail(err)
+	}
+	e := engine.New("")
+	o.Plan = true
+	if err := e.Start(rel, o); err != nil {
+		return fail(err)
+	}
+	defer e.Close()
+	tick := time.NewTicker(100 * time.Millisecond)
+	defer tick.Stop()
+	for {
+		s := e.Snapshot()
+		switch s.State {
+		case "failed":
+			for _, p := range s.Parts {
+				if p.Error != "" {
+					return fail(errors.New(p.Error))
+				}
+			}
+			return fail(errors.New("the files could not be compared"))
+		case "planned":
+			p := e.Plan()
+			_ = json.NewEncoder(os.Stdout).Encode(p)
+			if len(p.Changes) > 0 {
+				return 1
+			}
+			return 0
+		}
+		select {
+		case <-ctx.Done():
+			return 2
+		case <-tick.C:
+		}
+	}
 }
 
 func runInstall(src engine.Source, o engine.Options) int {
