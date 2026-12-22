@@ -4,7 +4,7 @@
  "createdBy": "Kishan J. (github.com/KSHNKMRJHA)",
  "built": "2026-12-19T18:02:43+0530",
  "fileCount": 6140,
- "totalBytes": 16808943229,
+ "totalBytes": 16808585384,
  "sources": {
   "satellites": {
    "fetched": {
@@ -24392,12 +24392,12 @@
    "sha256": "5c6863460347e5bfe898067bc37b1e81fbfcc0e87a1cbcee05b78010323e2195"
   },
   "web/brand-icon-192.png": {
-   "bytes": 58813,
-   "sha256": "4a8a6a158aae6b8b17a9d5f35b8073ae2e4abfe15e3100add9fb091260ab4a97"
+   "bytes": 18926,
+   "sha256": "a810813e2ab6203829e6a1b48fd7bd601213520d59ed739a6452350f3f895ce9"
   },
   "web/brand-icon.png": {
-   "bytes": 368159,
-   "sha256": "53767323c3e92284709c5cb59b15ef1b073a3c8318ad05f4712474f7fb304661"
+   "bytes": 43986,
+   "sha256": "bc3d5d443fa04266307c421512119a070d0aaea5dde8a3124df1f44c8f714279"
   },
   "web/cosmos.js": {
    "bytes": 76633,
@@ -24408,8 +24408,8 @@
    "sha256": "5e48c1671ca8db29ecc5f90426ecefe926f396d2ef4a5ab92c4e9b08785e6d80"
   },
   "web/favicon.svg": {
-   "bytes": 1903,
-   "sha256": "7c8f136ded0556242bbbc0f67450f28f40caf2de7513306e518b1f0d2d957358"
+   "bytes": 8118,
+   "sha256": "e5eae632c1e65d65cb72a9306464b5435c27d1533eac20dbcc8b5eccddbc3835"
   },
   "web/index.html": {
    "bytes": 51739,
