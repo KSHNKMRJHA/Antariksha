@@ -5,7 +5,13 @@ The full Studio with all data is about 22 GB, plus an optional 12 GB APOD pictur
 zip parts on the [v2.0.0 release](https://github.com/KSHNKMRJHA/Antariksha/releases/tag/v2.0.0)
 (each part is under GitHub's 2 GiB limit).
 
-## Easiest: the restore script
+## Easiest on Windows: the Antariksha Helper
+
+Download `AntarikshaHelper.exe` from the release page and open it. Choose the folder, with or without the
+APOD gallery, and how many files to download at once. It resumes after an interruption, uses zips you
+already downloaded, and restores missing or deleted files later. Source: [helper/](helper/README.md).
+
+## The restore script (any system)
 
 Needs only Python 3.8+.
 

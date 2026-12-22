@@ -24,10 +24,22 @@ $p.Refresh()
 "Window title: $($p.MainWindowTitle)"
 if ($p.MainWindowTitle -ne 'Antariksha Helper') { throw 'the window did not open' }
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type 'using System; using System.Runtime.InteropServices; public class Win { public struct RECT { public int L, T, R, B; } [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r); }'
 $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
 [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size)
 $bmp.Save("$out\window.png")
+# A blank or failed page has a handful of colours; the real one is dark glass over the night sky.
+$seen = @{}; $dark = 0; $n = 0
+$r = New-Object Win+RECT
+$null = [Win]::GetWindowRect($p.MainWindowHandle, [ref]$r)
+for ($x = $r.L + 30; $x -lt $r.R - 30; $x += 5) { for ($y = $r.T + 60; $y -lt $r.B - 30; $y += 5) {
+  if ($x -ge $b.Width -or $y -ge $b.Height -or $x -lt 0 -or $y -lt 0) { continue }
+  $c = $bmp.GetPixel($x, $y); $seen[$c.ToArgb()] = 1; $n++
+  if ($c.GetBrightness() -lt 0.2) { $dark++ }
+} }
+"Window $($r.R - $r.L)x$($r.B - $r.T) on a $($b.Width)x$($b.Height) screen, $($seen.Count) colours, $([math]::Round(100 * $dark / $n))% dark"
+if ($seen.Count -lt 40 -or $dark / $n -lt 0.6) { throw 'the page did not render' }
 $tools = Get-ChildItem "$env:LOCALAPPDATA\AntarikshaHelper" -Filter '7za-*.exe'
 if (-not $tools) { throw '7-Zip was not prepared' }
 $null = $p.CloseMainWindow()

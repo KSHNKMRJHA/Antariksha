@@ -55,3 +55,10 @@ OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 The three.js, NumPy, sgp4 and SpiceyPy licence texts ship unchanged in `vendor/three/LICENSE` and
 `vendor/python/*.dist-info/licenses/`. The Studio serves them at `/api/studio/licenses`.
+
+## 7-Zip 26.06 (Antariksha Helper only)
+
+`AntarikshaHelper.exe` contains the unmodified console program `7za.exe`, Copyright (C) 1999-2026 Igor Pavlov,
+under the GNU LGPL and, for some code, the BSD 2-clause and 3-clause licences. Full text:
+[helper/assets/7-Zip-License.txt](helper/assets/7-Zip-License.txt). Source code: <https://www.7-zip.org/>.
+The helper also uses go-webview2, go-winloader (MIT and ISC style licences) and golang.org/x/sys (BSD-3-Clause).

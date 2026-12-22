@@ -139,6 +139,7 @@ footer p { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); }
 .tune .stepper button { width: 26px; height: 24px; } .tune .stepper output { min-width: 26px; color: var(--ink); }
 #where { text-align: right; font: 11.5px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
+.credit { position: relative; flex: none; margin: -4px 0 7px; text-align: center; font-size: 11.5px; color: var(--soft); } .credit button { border: 0; padding: 0; background: none; color: inherit; cursor: pointer; } .credit button:hover { text-decoration: underline; }
 .toast { position: fixed; z-index: 5; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: min(560px, 90vw); padding: 11px 18px; background: var(--face-3); border-radius: 16px; font-size: 13px; }
 @media (max-width: 860px) { .dial { flex-basis: 250px; } .steps { display: none; } .pill { margin-left: auto; } }
 @media (max-width: 660px) { #work { flex-direction: column; } .dial { flex: none; } .dial svg, .dial-mid, .legend { display: none; } .choices, .pair { grid-template-columns: 1fr; } #work .panel { max-width: none; } }
