@@ -1,5 +1,7 @@
 # Antariksha Studio
 
+**Follow Antariksha:** [Instagram](https://www.instagram.com/antariksha_studio/) · [Threads](https://www.threads.com/@antariksha_studio) · [YouTube](https://www.youtube.com/channel/UC-jWdSu_Okr7nxWPtESNPCw)
+
 ## Download
 
 This repository holds the **code** of the v2 desktop Studio. The full Studio with all its data (about 22 GB,
