@@ -145,7 +145,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     view.prepend(renderer.domElement);
-    renderer.domElement.setAttribute("aria-label", "3D moon system. Drag to orbit, scroll to zoom, click a moon to inspect it.");
+    renderer.domElement.setAttribute("aria-label", "3D moon system. Drag to orbit, scroll to zoom, click a moon to inspect it, double-click to fly to it.");
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(42, 1, 0.01, 1e7);
     controls = new OrbitControls(camera, renderer.domElement);
@@ -168,10 +168,13 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     selRing.visible = false;
     scene.add(selRing);
     new ResizeObserver(resize).observe(view);
-    renderer.domElement.addEventListener("pointerdown", (e) => { downAt = [e.clientX, e.clientY]; });
+    renderer.domElement.addEventListener("pointerdown", (e) => { downAt = [e.clientX, e.clientY]; if (visit) visit.flight = null; });
+    renderer.domElement.addEventListener("wheel", () => { if (visit) visit.flight = null; }, { passive: true });
     renderer.domElement.addEventListener("pointerup", onPick);
   }
   let downAt = [0, 0];
+  let firstTap = null;                 // a second click at once flies to the moon the first one chose
+  let visit = null;                    // the moon the camera turns around: { moon, last, flight }
 
   function resize() {
     if (!renderer) return;
@@ -315,6 +318,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
   }
 
   function fit(target) {
+    visit = null;
     const ext = target ?? extentR();
     const dist = Math.max(4, ext * 2.4);
     const dir = new THREE.Vector3(0.35, 0.55, 1).normalize();
@@ -345,6 +349,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
       state.lastSync = state.t0;
       state.counts[system] = sys.moonCount;
       state.selected = state.moons.find((m) => m.naif === keepSel) || null;
+      if (visit) visit.moon = state.moons.find((m) => m.naif === visit.moon.naif) || visit.moon;
       return true;
     } catch (err) {
       renderHud(`Unavailable: ${esc(err.message)}`);
@@ -412,6 +417,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
       selRing.quaternion.copy(camera.quaternion);
       selRing.scale.setScalar(camera.position.distanceTo(state.selected._scene) * 0.022);
     } else selRing.visible = false;
+    followVisit(now);
     controls.update();
     renderer.render(scene, camera);
     updateLabels(list);
@@ -457,6 +463,9 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
 
   function onPick(e) {
     if (Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+    const tapped = firstTap;
+    firstTap = null;
+    if (tapped && e.timeStamp - tapped.at < 420 && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 12) return goTo(tapped.moon);
     const r = renderer.domElement.getBoundingClientRect();
     const px = e.clientX - r.left, py = e.clientY - r.top;
     let best = null, bd = 14;
@@ -467,14 +476,40 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
       const d = Math.hypot((v3.x * 0.5 + 0.5) * r.width - px, (-v3.y * 0.5 + 0.5) * r.height - py);
       if (d < bd) { bd = d; best = m; }
     }
-    if (best) select(best);
+    if (!best) return;
+    firstTap = { at: e.timeStamp, x: e.clientX, y: e.clientY, moon: best };
+    select(best);
+  }
+
+  /** Fly to a moon, then stay with it as it moves. */
+  function goTo(m) {
+    if (!m?._scene) return;
+    const offset = camera.position.clone().sub(controls.target);
+    const to = Math.max(1.5, Math.min(offset.length(), m._scene.length() * 0.5));
+    visit = { moon: m, last: m._scene.clone(), flight: { started: performance.now(), target: controls.target.clone(), direction: offset.clone().normalize(), from: offset.length(), to } };
+  }
+
+  function followVisit(now) {
+    if (!visit?.moon._scene) return;
+    const at = visit.moon._scene, f = visit.flight;
+    if (f) {
+      const t = Math.min(1, Math.max(0, (now - f.started) / 850)), ease = t * t * (3 - 2 * t);
+      controls.target.lerpVectors(f.target, at, ease);
+      camera.position.copy(controls.target).addScaledVector(f.direction, f.from * (f.to / f.from) ** ease);
+      if (t >= 1) visit.flight = null;
+    } else {
+      const step = at.clone().sub(visit.last);
+      controls.target.add(step);
+      camera.position.add(step);
+    }
+    visit.last.copy(at);
   }
 
   function select(m, fly = false) {
     state.selected = m;
     buildOrbits();
     renderCard();
-    if (fly && m?._scene) controls.target.copy(m._scene);
+    if (fly) goTo(m);
     announce?.(`${m.name} selected`);
     // voiceover (web/ui/voiceover.js) listens for this; explorer stays independent of it
     window.dispatchEvent(new CustomEvent("antariksha:select", { detail: { kind: "moon", name: m.name, planet: SYSTEMS.find((s) => s.id === state.system)?.name || "", radiusKm: m.radiusKm || null, aKm: m.elements ? Math.round(m.elements.aKm) : null, periodDays: m.elements ? Math.round(m.elements.periodDays * 10) / 10 : null, retrograde: Boolean(m.elements?.retrograde), irregular: familyOf(m) !== "regular" } }));

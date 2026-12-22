@@ -601,6 +601,7 @@ const SHORTCUTS = [
   ["Jump to now", ["N"]],
   ["Epoch ±1 day", ["[", "]"]],
   ["Reset camera", ["Home"]],
+  ["Free camera", ["O"]],
   ["Full screen", ["F"]],
   ["Safe exit: save everything and close", ["Ctrl", "Q"]],
   ["This help", ["?"]],
@@ -642,6 +643,7 @@ function commands() {
     { group: "Time", glyph: "‹", title: "Epoch −1 day", hint: "[", run: () => clickId("dateBack") },
     { group: "Time", glyph: "›", title: "Epoch +1 day", hint: "]", run: () => clickId("dateForward") },
     { group: "Time", glyph: "▶", title: "Play / pause time-lapse", run: () => clickId("timeLapseToggle") },
+    { group: "View", glyph: "✥", title: "Free camera on / off", hint: "O", run: () => clickId("freeCamera") },
     { group: "View", glyph: "⌂", title: "Reset camera", hint: "Home", run: () => clickId("viewHome") },
     { group: "View", glyph: "▦", title: "Toggle all panels", hint: "H", run: () => clickId("hudCollapseAll") },
     { group: "View", glyph: "◌", title: prefs.zen ? "Turn zen mode off" : "Turn zen mode on", hint: "Z", run: () => setPref("zen", !prefs.zen) },
@@ -1238,7 +1240,7 @@ function exportView() {
 const TOUR = [
   { sel: ".brand", title: "Welcome to Antariksha Studio", text: "A desktop observatory running real NASA/JPL ephemerides. This short tour shows the essentials. Use → / Enter to continue, Esc to skip.", touch: "An observatory running real NASA/JPL ephemerides. This short tour shows the essentials: tap Next to continue or Skip to close." },
   { sel: ".mode-tabs", title: "Six workspaces", text: "Solar System, Wider Universe (34 catalogs), Earth Orbit (live SGP4 satellites) and 3D Models (keys 1–4), plus Moons (423 moons, M) and Cosmos: the history of the universe from the Big Bang (B).", touch: "Solar System, Wider Universe (34 catalogs), Earth Orbit (live SGP4 satellites) and 3D Models, plus Moons (423 moons) and Cosmos: the history of the universe from the Big Bang. Swipe the row for more." },
-  { sel: "#sceneCanvas", title: "Fly the 3D view", text: "Drag to orbit, scroll to zoom, click any world or label to inspect it. Home resets the camera.", touch: "One finger orbits, pinch zooms, two fingers pan. Tap any world or label to inspect it." },
+  { sel: "#sceneCanvas", title: "Fly the 3D view", text: "Drag to orbit, scroll to zoom, click any world or label to inspect it, double-click to fly there. O frees the camera, Home resets it.", touch: "One finger orbits, pinch zooms, two fingers pan. Tap any world or label to inspect it, double-tap to fly there." },
   { sel: '[data-orb-trigger="search"]', title: "Explore & search", text: "Find objects and filter the catalog. Ctrl+K jumps straight into search.", touch: "Find objects and filter the catalog. Panels open from the bottom; drag one down to close it." },
   { sel: ".studio-scrubber", title: "Time scrubber", text: "Drag along 1850–2150 to move the clock; scroll on it to zoom from 300 years to a day. Marks show eclipses, transits and great conjunctions — click one to jump there. N is now, [ and ] step a day.", touch: "Drag along 1850–2150 to move the clock; − and + zoom from 300 years to a day, ‹ and › step a day. Marks show eclipses, transits and great conjunctions: tap one to jump there." },
   { sel: "#studioWowButton", title: "Explore the spectacular", text: "Cosmic zoom from Earth to the cosmic web (J), all 423 moons at true scale (M), a light-speed sphere (R), the volumetric Milky Way, eclipses from your site (E) and today's panchang.", touch: "Cosmic zoom from Earth to the cosmic web, all 423 moons at true scale, a light-speed sphere, the volumetric Milky Way, eclipses from your site and today's panchang." },
@@ -1490,6 +1492,7 @@ window.addEventListener("keydown", (e) => {
   if (lower === "s") { setPref("spheresMusic", !prefs.spheresMusic); return announce(prefs.spheresMusic ? "Music of the spheres on: play the time-lapse to hear the planets" : "Music of the spheres off"); }
   if (lower === "n") return clickId("nowButton");
   if (lower === "f") return clickId("fullscreenButton");
+  if (lower === "o") return clickId("freeCamera");
   if (k === "[") return clickId("dateBack");
   if (k === "]") return clickId("dateForward");
   if (k === "Home") return clickId("viewHome");

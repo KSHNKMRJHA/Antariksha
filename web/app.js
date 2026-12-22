@@ -174,9 +174,10 @@ function setupScene(){
   sceneReadyTimer=setTimeout(()=>showFailure(new Error("The 3D renderer took too long to start. Reload the page; if the problem continues, enable hardware acceleration or use a browser with WebGL support.")),12000);
   try{
     sceneView=createSolarScene(holder,{
-      onSelect:selectObject,
+      onSelect:id=>selectObject(id,false),
       onSelectPoint:selectPoint,
-      onSelectCard:(cardId,extra)=>selectCardById(cardId,extra),
+      onSelectCard:(cardId,extra)=>selectCardById(cardId,extra,false),
+      onFreeCamera:on=>{const button=$("#freeCamera");if(button){button.classList.toggle("active",on);button.setAttribute("aria-pressed",String(on));}},
       onSelectInfo:msg=>announce(msg),
       onModelError:error=>announce(`A spacecraft model could not load: ${error?.message||"file error"}`),
       onModelStatus:status=>{const node=$("#spacecraftModelStatus");if(node)node.textContent=status;},
@@ -507,11 +508,15 @@ function renderCardDetails(card,extraStar=null){
   if(Number.isFinite(ra)&&Number.isFinite(dec))loadPointRiseSet(ra,dec);
 }
 
-function selectCardById(cardId,extraStar=null){
+// The camera stays put for a click in the 3D view (fly=false); lists, search and menus fly there.
+let flyToSelected=null;
+function setFlyToSelected(fly){flyToSelected=fly;$("#detailGo").hidden=!fly;}
+
+function selectCardById(cardId,extraStar=null,fly=true){
   const mappedSolar=cardId?(v2CardToSolarBody[cardId]||v2CardsById.get(cardId)?.solarBodyId):null;
   if(mappedSolar&&currentMode==="solar"&&atlasObjects.some(o=>o.id===mappedSolar)){
     selectedCardId=cardId;
-    selectObject(mappedSolar);
+    selectObject(mappedSolar,fly);
     return;
   }
   const card=cardId?(v2CardsById.get(cardId)||null):null;
@@ -523,8 +528,11 @@ function selectCardById(cardId,extraStar=null){
   const dec=Number.isFinite(extraStar?.dec)?extraStar.dec:card?.sky?.dec;
   if(Number.isFinite(ra)&&Number.isFinite(dec)&&sceneView?.skyDirectionForRaDec){
     const dir=sceneView.skyDirectionForRaDec(ra,dec);
-    sceneView.focusSkyDirection(dir,extraStar?.name||card?.name||"Object");
-  }
+    const go=()=>sceneView.focusSkyDirection(dir,extraStar?.name||card?.name||"Object");
+    sceneView.markSkyDirection(dir);
+    setFlyToSelected(go);
+    if(fly)go();
+  }else setFlyToSelected(null);
   renderCardDetails(card,extraStar);
   drawObjects();
   window.dispatchEvent(new CustomEvent("antariksha:select",{detail:extraStar&&!card?{kind:"star",name:extraStar.name,typeLabel:"Star",point:{mag:extraStar.mag}}:{kind:"card",cardId:card?.id||null,name:extraStar?.name||card?.name}}));
@@ -532,16 +540,16 @@ function selectCardById(cardId,extraStar=null){
   openOrbWindow("inspector");
 }
 
-function selectObject(id){
+function selectObject(id,fly=true){
   const body=atlasObjects.find(item=>item.id===id);if(!body)return;
-  selectedId=id;selectedCardId=v2CardForSolarId(id)?.id||null;sceneView?.setSelection(id);sceneView?.focus(id);renderDetails(body);drawObjects();
+  selectedId=id;selectedCardId=v2CardForSolarId(id)?.id||null;sceneView?.setSelection(id);setFlyToSelected(()=>sceneView?.focus(id));if(fly)flyToSelected();renderDetails(body);drawObjects();
   window.dispatchEvent(new CustomEvent("antariksha:select",{detail:{kind:"body",id,cardId:selectedCardId,name:body.name,category:body.kind,about:body.about}}));
   if(layerPreferences.trajectory)loadSelectedTrajectory(id);
   updateTextureDetailNote();
   detailPanel.classList.add("open");detailPanel.setAttribute("aria-hidden","false");
   openOrbWindow("inspector");
 }
-function closeDetails(){selectedSatOrbitGeneration++;detailPanel.classList.remove("open");detailPanel.setAttribute("aria-hidden","true");selectedId=null;selectedCardId=null;sceneView?.setSelection(null);sceneView?.setTrajectory(null);sceneView?.setSelectedSatelliteOrbit(null,null);closeOrbWindow("inspector");drawObjects();window.dispatchEvent(new CustomEvent("antariksha:deselect"));}
+function closeDetails(){selectedSatOrbitGeneration++;setFlyToSelected(null);detailPanel.classList.remove("open");detailPanel.setAttribute("aria-hidden","true");selectedId=null;selectedCardId=null;sceneView?.setSelection(null);sceneView?.setTrajectory(null);sceneView?.setSelectedSatelliteOrbit(null,null);closeOrbWindow("inspector");drawObjects();window.dispatchEvent(new CustomEvent("antariksha:deselect"));}
 
 function saveOrbitPrefs(){try{localStorage.setItem(ORBIT_PREF_KEY,JSON.stringify(orbitPrefs));}catch{}}
 function pushOrbitPrefs(){
@@ -671,6 +679,7 @@ let pointRiseSetGeneration=0;
 
 function selectPoint(point){
   const isSatellite=Number.isFinite(point.latitude)&&Number.isFinite(point.longitude);
+  setFlyToSelected(()=>isSatellite?sceneView?.focusSatelliteRecord(point):sceneView?.focusUniverseRecord(point));
   const title=point.properName||point.name||point.id||"Catalog object";
   const typeLabel=point.catalogLabel||(isSatellite?"Earth-orbiting object":currentUniverseCatalog.replaceAll("-"," "));
   const galactocentric=point.frame==="Galactocentric"||currentUniverseCatalog==="milky-way";
@@ -1414,6 +1423,11 @@ $("#exploreCollapse").addEventListener("click",event=>{const bar=$("#experience 
 $("#zoomIn").addEventListener("click",()=>sceneView?.zoomIn());
 $("#zoomOut").addEventListener("click",()=>sceneView?.zoomOut());
 $("#viewHome").addEventListener("click",()=>{closeDetails();sceneView?.reset();});
+$("#detailGo").addEventListener("click",()=>flyToSelected?.());
+$("#freeCamera").addEventListener("click",event=>{
+  const on=sceneView?.setFreeCamera(event.currentTarget.getAttribute("aria-pressed")!=="true");
+  announce(on?"Free camera: scroll toward anything, drag to turn, right-drag to move.":currentMode==="models"?"Free camera is not used in 3D Models.":"Free camera off.");
+});
 $("#closePanel").addEventListener("click",closeDetails);
 $("#viewAll").addEventListener("click",()=>{searchText="";selectedType="All";$("#searchInput").value="";drawFilters();drawObjects();closeDetails();});
 $("#filterToggle").addEventListener("click",()=>$("#filterDock").classList.toggle("open"));

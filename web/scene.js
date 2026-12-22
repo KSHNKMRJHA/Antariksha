@@ -133,7 +133,7 @@ const EXTRA_ASSETS = {
   pointSupernova: `${OPENSPACE}/sync/http/digitaluniverse_supernovaremnants_textures/1/point3.png`,
 };
 
-export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, onSelectInfo, onReady, onFailure, onModelError, onModelStatus, onSkyCoordinates } = {}) {
+export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, onSelectInfo, onReady, onFailure, onModelError, onModelStatus, onSkyCoordinates, onFreeCamera } = {}) {
   let renderer, scene, camera, controls, raycaster, pointer, resizeObserver;
   let worldGroup, skyAnchor, starPoints, skyCatalogStars, sun, sunCorona, sunGlow, sunFlare, sunGroup, asteroidBelt, trojanBelt, kuiperBelt, eclipticGroup, oortGroup, moonConnector;
   let universeGroup, earthGroup, satelliteCloud, satelliteFleetMesh, satelliteOrbitsGroup, selectedSatGroup, spacecraftGroup, modelStageGroup, skyDome, constellationGroup, meteorGroup;
@@ -192,6 +192,13 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   let labelById = new Map();
   let selectedId = null;
   let selectedPoint = null;
+  // Selecting and flying are separate: one click selects and leaves the camera alone; a second
+  // click at the same place flies to what the first one chose (an opening card may cover it by then).
+  const DOUBLE_CLICK_MS = 420, DOUBLE_CLICK_PX = 12;
+  let firstTap = null, secondTap = false, tapDown = null;
+  const windowListeners = new AbortController();
+  let selectMark = null;       // ring on a selected point or star the camera has not flown to
+  let freeCamera = false, lastAnchorAt = 0;
   let running = !reducedMotion.matches;
   let cameraFlight = null;
   const studioFrameHooks = new Set();
@@ -246,7 +253,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     renderer.domElement.className = "three-canvas";
-    renderer.domElement.setAttribute("aria-label","Interactive 3D cosmic atlas. Drag to orbit, scroll to zoom, and click an object to inspect it.");
+    renderer.domElement.setAttribute("aria-label","Interactive 3D cosmic atlas. Drag to orbit, scroll to zoom, and click an object to inspect it, double-click to fly to it.");
     canvasHolder.appendChild(renderer.domElement);
 
     scene = new THREE.Scene();
@@ -358,7 +365,22 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     pointer = new THREE.Vector2();
     renderer.domElement.addEventListener("pointerdown", event => { cameraFlight=null; clickOrigin.x=event.clientX; clickOrigin.y=event.clientY; });
     renderer.domElement.addEventListener("wheel",()=>{cameraFlight=null;},{passive:true});
+    window.addEventListener("pointerdown",event=>{secondTap=false;tapDown={x:event.clientX,y:event.clientY};},{capture:true,signal:windowListeners.signal});
+    window.addEventListener("pointerup",event=>{
+      const tapped=firstTap;firstTap=null;
+      if(!tapped||event.button!==0||event.timeStamp-tapped.at>DOUBLE_CLICK_MS)return;
+      const moved=(from)=>Math.hypot(event.clientX-from.x,event.clientY-from.y);
+      if(moved(tapped)>DOUBLE_CLICK_PX||(tapDown&&moved(tapDown)>6))return;
+      secondTap=true;
+      tapped.fly();
+    },{capture:true,signal:windowListeners.signal});
+    // the second click belongs to the view, not to a button that opened under the pointer
+    window.addEventListener("click",event=>{if(secondTap){secondTap=false;event.preventDefault();event.stopPropagation();}},{capture:true,signal:windowListeners.signal});
+    // Free camera: before each drag or scroll, set the turning point at the depth of what is under the pointer
+    renderer.domElement.addEventListener("pointerdown",anchorFreeCamera,true);
+    renderer.domElement.addEventListener("wheel",event=>{if(event.timeStamp-lastAnchorAt>250)anchorFreeCamera(event);lastAnchorAt=event.timeStamp;},{capture:true,passive:true});
     renderer.domElement.addEventListener("pointerup", event => {
+      if (secondTap) return;
       if (Math.hypot(event.clientX-clickOrigin.x,event.clientY-clickOrigin.y)>6) return;
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((event.clientX-rect.left)/rect.width)*2-1;
@@ -366,15 +388,14 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       raycaster.setFromCamera(pointer,camera);
       if(atlasMode==="solar"){
         const hit = raycaster.intersectObjects(worldMeshes,false)[0];
-        if (hit) { onSelect?.(hit.object.userData.objectId); return; }
+        if (hit) { tapBody(event,hit.object.userData.objectId); return; }
         const fallbackId = pickSolarMeshOnScreen(event, 24);
-        if (fallbackId) { onSelect?.(fallbackId); return; }
+        if (fallbackId) { tapBody(event,fallbackId); return; }
         if (skyStarPickAttr && skyCatalogStars?.visible) {
           const sIdx = pickScreenPoint(skyStarRecords, skyStarPickAttr, event, 14, skyAnchor);
           if (sIdx >= 0 && skyStarRecords[sIdx]) {
             const st = skyStarRecords[sIdx];
-            focusSkyDirection(st.vec, st.name || st.constAbbr || "Catalog star");
-            onSelectCard?.(st.cardId || null, st);
+            tap(event, () => onSelectCard?.(st.cardId || null, st), () => focusSkyDirection(st.vec, st.name || st.constAbbr || "Catalog star"));
             return;
           }
         }
@@ -382,10 +403,10 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       }
       if(atlasMode==="universe"&&universePickAttribute){
         const index = pickScreenPoint(pointRecords,universePickAttribute,event,18,null);
-        if(index>=0&&pointRecords[index]){focusUniversePoint(index);onSelectPoint?.(pointRecords[index]);}
+        if(index>=0&&pointRecords[index])tapUniverseRecord(event,pointRecords[index]);
       }else if(atlasMode==="satellites"&&satelliteCloud){
         const index = pickScreenPoint(satelliteRecords,satelliteCloud.geometry.getAttribute("position"),event,16,earthGroup);
-        if(index>=0&&satelliteRecords[index]){focusSatellitePoint(index);onSelectPoint?.(satelliteRecords[index]);}
+        if(index>=0&&satelliteRecords[index])tapSatelliteRecord(event,satelliteRecords[index]);
       }
     });
     renderer.domElement.addEventListener("pointermove", event => {
@@ -454,6 +475,96 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     return bestId;
   }
 
+  /** Run `select` now; `fly` runs if the same place is clicked again at once. */
+  function tap(event, select, fly) {
+    if (event?.type === "pointerup") firstTap = { at: event.timeStamp, x: event.clientX, y: event.clientY, fly };
+    select();
+  }
+  function tapBody(event, id) { tap(event, () => onSelect?.(id), () => focus(id)); }
+  function tapUniverseRecord(event, record) {
+    tap(event, () => { markUniverseRecord(record); onSelectPoint?.(record); }, () => focusUniverseRecord(record));
+  }
+  function tapSatelliteRecord(event, record) {
+    tap(event, () => {
+      const index = satelliteRecords.findIndex(item => item.id === record.id);
+      if (index >= 0) markSatellitePoint(index);
+      onSelectPoint?.(record);
+    }, () => focusSatelliteRecord(record));
+  }
+
+  function clearSelectMark() {
+    if (selectMark) selectMark.visible = false;
+    setExtraLabels("selected", []);
+  }
+  function selectRingTexture() {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(64, 64, 54, 0, Math.PI * 2); ctx.stroke();
+    return new THREE.CanvasTexture(canvas);
+  }
+  function placeSelectMark(parent, position) {
+    if (!selectMark) {
+      selectMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: selectRingTexture(), color: 0xffd98a, transparent: true, opacity: .95, depthTest: false, depthWrite: false, toneMapped: false, sizeAttenuation: false }));
+      selectMark.scale.setScalar(.055);
+      selectMark.renderOrder = 953;
+    }
+    parent.add(selectMark);
+    selectMark.position.copy(position);
+    selectMark.visible = true;
+  }
+  /** Ring a direction in the sky (a selected star, constellation or radiant). */
+  function markSkyDirection(direction) {
+    clearSelectMark();
+    if (direction && skyAnchor) placeSelectMark(skyAnchor, direction.clone().normalize().multiplyScalar(90));
+  }
+  function markUniverseRecord(record) {
+    clearSelectMark();
+    const index = pointRecords.indexOf(record);
+    const position = index >= 0 && universePickAttribute ? new THREE.Vector3().fromBufferAttribute(universePickAttribute, index)
+      : Number.isFinite(record.x) ? new THREE.Vector3(record.x, record.z, -record.y) : null;
+    if (!position) return;
+    // the visited object already wears its own ring and name
+    if (focusGroup?.visible && focusGroup.position.distanceToSquared(position) < 1e-12) return;
+    placeSelectMark(scene, position);
+    setExtraLabels("selected", [{ key: "selected", name: record.properName || record.displayName || record.name || record.catalogLabel || "Catalog object", type: record.catalogLabel || "Selected", position, parent: null, priority: -1, keepR: 20, record }]);
+  }
+
+  function setFreeCamera(on) {
+    const next = Boolean(on) && atlasMode !== "models";
+    if (next === freeCamera || !controls) return freeCamera;
+    freeCamera = next;
+    controls.zoomToCursor = freeCamera;
+    if (freeCamera) cameraFlight = null;
+    onFreeCamera?.(freeCamera);
+    return freeCamera;
+  }
+  function anchorFreeCamera(event) {
+    if (!freeCamera) return;
+    const forward = camera.getWorldDirection(new THREE.Vector3());
+    const rect = renderer.domElement.getBoundingClientRect();
+    raycaster.setFromCamera(new THREE.Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1), camera);
+    let point = null, closest = .0005;
+    if (atlasMode === "solar") {
+      const id = raycaster.intersectObjects(worldMeshes, false)[0]?.object.userData.objectId || pickSolarMeshOnScreen(event, 40);
+      if (id) { point = meshById.get(id).getWorldPosition(new THREE.Vector3()); closest = (DISPLAY_RADII_AU[id] || .04) * 1.15; }
+    } else if (atlasMode === "universe" && universePickAttribute) {
+      const index = pickScreenPoint(pointRecords, universePickAttribute, event, 24, null);
+      if (index >= 0) point = new THREE.Vector3().fromBufferAttribute(universePickAttribute, index);
+      closest = .00003;
+    } else if (atlasMode === "satellites") {
+      closest = .015;
+      if (raycaster.ray.distanceSqToPoint(earthGroup.position) < 4) { point = earthGroup.position.clone(); closest = .06; }
+    }
+    // over empty space keep a useful step, so scrolling never stalls close to the turning point
+    const depth = point ? point.sub(camera.position).dot(forward) : Math.max(camera.position.distanceTo(controls.target), camera.position.length() * .25);
+    if (!(depth > 0)) return;
+    controls.minDistance = Math.min(closest, depth);
+    controls.maxDistance = Math.max(controls.maxDistance, depth * 4);
+    controls.target.copy(camera.position).addScaledVector(forward, depth);
+  }
+
   function bindLabelClick(el, handler) {
     el.addEventListener("pointerdown", e => {
       e.stopPropagation();
@@ -468,7 +579,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       const dy = e.clientY - Number(el.dataset.py ?? e.clientY);
       if (Math.hypot(dx, dy) <= 14) {
         el._lastTriggerAt = performance.now();
-        handler(e);
+        if (!secondTap) handler(e);
       }
     });
     el.addEventListener("pointercancel", () => { if (activePointerLabel === el) activePointerLabel = null; });
@@ -636,11 +747,12 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
           priority: record.zodiac ? 2 : 2.5,
           allowCenter: true,
           keepR: 4,
-          onClick: () => {
+          onClick: event => tap(event, () => {
             setConstellationArtFocus(abbr);
-            focusSkyDirection(pos, `${record.name || record.id}${record.zodiac ? " (Zodiac)" : ""}`);
+            markSkyDirection(pos);
             if (cCardId) onSelectCard?.(cCardId, { ...record, cardId: cCardId });
-          },
+            else onSelectInfo?.(`${record.name || record.id} · double-click to turn toward it`);
+          }, () => focusSkyDirection(pos, `${record.name || record.id}${record.zodiac ? " (Zodiac)" : ""}`)),
         });
       }
     }
@@ -839,10 +951,11 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       name:`${shower.name} radiant`,
       type:`${shower.month} · RA ${Math.round(shower.ra/15)}h ${Math.round(shower.dec)}°`,
       position:center.clone().multiplyScalar(90),parent:meteorGroup,priority:2,keepR:18,
-      onClick:()=>{
-        focusSkyDirection(center, `${shower.name} meteor radiant`);
+      onClick:event=>tap(event,()=>{
+        markSkyDirection(center);
         if(shower.cardId) onSelectCard?.(shower.cardId, shower);
-      }
+        else onSelectInfo?.(`${shower.name} radiant · double-click to turn toward it`);
+      },()=>focusSkyDirection(center, `${shower.name} meteor radiant`))
     }]);
     if(focusRadiant) focusSkyDirection(center, `${shower.name} meteor radiant`);
   }
@@ -882,13 +995,13 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       const name=document.createElement("b");name.textContent=item.name||"Object";
       const type=document.createElement("small");type.textContent=item.type||"Catalog object";
       el.append(name,type);
-      bindLabelClick(el,()=>{
+      bindLabelClick(el,event=>{
         const cur=extraLabels.get(key);
-        if(cur?.onClick){cur.onClick();return;}
+        if(cur?.onClick){cur.onClick(event);return;}
         if(cur?.record){
-          if(group==="universe"||group==="focus")focusUniverseRecord(cur.record);
-          else if(group.startsWith("satellite"))focusSatelliteRecord(cur.record);
-          onSelectPoint?.(cur.record);
+          if(group==="universe"||group==="focus"||group==="selected")tapUniverseRecord(event,cur.record);
+          else if(group.startsWith("satellite"))tapSatelliteRecord(event,cur.record);
+          else onSelectPoint?.(cur.record);
         }
       });
       labels.appendChild(el);
@@ -1144,10 +1257,9 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
         allowCenter: false,
         constAbbr: star.constAbbr,
         record: star,
-        onClick: () => {
-          focusSkyDirection(star.vec, cleanName);
-          onSelectCard?.(targetCard, { ...star, name: cleanName, constCardId: constCard, cardId: targetCard });
-        },
+        onClick: event => tap(event,
+          () => onSelectCard?.(targetCard, { ...star, name: cleanName, constCardId: constCard, cardId: targetCard }),
+          () => focusSkyDirection(star.vec, cleanName)),
       };
     });
     setExtraLabels("constellationStar", labelItems);
@@ -1454,8 +1566,9 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
         priority: 4,
         allowCenter: true,
         keepR: 2,
-        onClick: () => {
+        onClick: event => tap(event, () => onSelectInfo?.(`${name} Zodiac sector (${deg}°–${deg + 30}°) · double-click to go there`), () => {
           if (atlasMode === "solar") {
+            setFreeCamera(false);
             const camDest = pos.clone().multiplyScalar(1.38).add(new THREE.Vector3(0, 14, 0));
             cameraFlight = {
               started: performance.now(),
@@ -1470,7 +1583,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
             const localInSky = pos.clone().applyQuaternion(eclipticGroup.quaternion);
             focusSkyDirection(localInSky, `${name} Zodiac sector`);
           }
-        },
+        }),
       };
     });
     setExtraLabels("ecliptic", items);
@@ -1824,6 +1937,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     pointRecords = append ? [...pointRecords, ...points] : points;
     points = pointRecords;
     selectedUniverseIndex = -1;
+    clearSelectMark();
     clearFocus3DRoot();
     if(focusGroup) focusGroup.visible = false;
     disposeUniverseChildren();
@@ -2086,6 +2200,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     cameraFlight=null;
     const attribute=universePickAttribute;
     if(!attribute||index>=attribute.count)return;
+    setFreeCamera(false);clearSelectMark();
     const target=new THREE.Vector3().fromBufferAttribute(attribute,index);
     const extent=Math.max(1,currentUniverseMaxRadius);
     let distance;
@@ -2156,6 +2271,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     if(index>=0){focusUniversePoint(index);return;}
     if(!controls||!camera||!Number.isFinite(record.x))return;
     cameraFlight=null;
+    setFreeCamera(false);clearSelectMark();
     const target=new THREE.Vector3(record.x,record.z,-record.y);
     const extent=Math.max(1,currentUniverseMaxRadius,target.length());
     const distance=currentUniverseCatalog==="milky-way"?Math.max(12,extent*1.45):THREE.MathUtils.clamp(extent*.04,extent*.0008,extent*.24);
@@ -2420,14 +2536,12 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     const attribute=satelliteCloud.geometry.getAttribute("position");
     if(!attribute||index>=attribute.count||!controls||!camera)return;
     cameraFlight=null;
+    setFreeCamera(false);
     const local=new THREE.Vector3().fromBufferAttribute(attribute,index);
     const target=earthGroup.localToWorld(local.clone());
     const direction=camera.position.clone().sub(controls.target);
     if(direction.lengthSq()<1e-9)direction.set(0,.2,1);
     direction.normalize();
-    satelliteSelection.position.copy(local);
-    satelliteSelection.scale.setScalar(.26);
-    satelliteSelection.visible=true;
     controls.minDistance=.015;
     cameraFlight={
       started:performance.now(),duration:650,
@@ -2436,6 +2550,15 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       startTarget:controls.target.clone(),
       endTarget:target.clone()
     };
+    markSatellitePoint(index);
+  }
+
+  /** Show a satellite as selected without moving the camera. */
+  function markSatellitePoint(index){
+    const local=new THREE.Vector3().fromBufferAttribute(satelliteCloud.geometry.getAttribute("position"),index);
+    satelliteSelection.position.copy(local);
+    satelliteSelection.scale.setScalar(.26);
+    satelliteSelection.visible=true;
     const record=satelliteRecords[index];
     selectedPoint=record||null;
     if(record){
@@ -2643,6 +2766,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     if(focusGroup)focusGroup.visible=false;
     if(satelliteSelection)satelliteSelection.visible=false;
     clearSelectedSatGroup();
+    setFreeCamera(false);clearSelectMark();
     if(!preserveCamera)reset();
     const labelLayer=document.querySelector("#sceneLabels");
     if(labelLayer)labelLayer.style.display="";
@@ -2999,7 +3123,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     el.type="button"; el.className=`world-label${body.id==="sun"?" sun-label":""}`; el.dataset.id=body.id;
     const name=body.id==="halley"?"1P / HALLEY":body.name.toUpperCase();
     el.innerHTML=`<span class="label-dot" style="--world-color:#${new THREE.Color(body.color||PALETTE[body.id]||0xffd37c).getHexString()}"></span><span class="label-copy"><b>${name}</b><small>${body.kind.toUpperCase()}</small></span>`;
-    bindLabelClick(el,()=>onSelect?.(body.id));
+    bindLabelClick(el,event=>tapBody(event,body.id));
     labels.appendChild(el); labelById.set(body.id,el); mesh.userData.objectId=body.id;
   }
 
@@ -3175,7 +3299,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     requestAnimationFrame(animate);
     const time=performance.now();
     const labelHovered=Boolean(activePointerLabel||labels?.querySelector(".world-label:hover, .extra-label:hover"));
-    if(controls)controls.autoRotate=running&&!manualMode&&!labelHovered;
+    if(controls)controls.autoRotate=running&&!manualMode&&!labelHovered&&!freeCamera;
     if(running&&!labelHovered)skyRotation+=.000008;
     if(skyAnchor){
       skyAnchor.position.copy(camera.position);
@@ -3288,6 +3412,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   function focus(id){
     cameraFlight=null;
     const mesh=meshById.get(id); if(!mesh||!controls||!camera) return;
+    setFreeCamera(false);
     const target=mesh.getWorldPosition(new THREE.Vector3());
     const radius=DISPLAY_RADII_AU[id]||.04;
     const direction=camera.position.clone().sub(controls.target);
@@ -3306,6 +3431,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     };
   }
   function setSelection(id){
+    clearSelectMark();
     if(selectedId&&selectedId!==id){
       const oldBody=worldRecords.find(item=>item.id===selectedId);
       const oldMesh=meshById.get(selectedId);
@@ -3445,6 +3571,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   function reset(){
     cameraFlight=null;
     if(!controls||!camera)return;
+    setFreeCamera(false);
     if(focusGroup)focusGroup.visible=false;
     if(satelliteSelection)satelliteSelection.visible=false;
     clearSelectedSatGroup();
@@ -3478,6 +3605,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   function zoomOut(){zoomBy(1.28);}
   function travelTo(mode){
     if(!controls||!camera)return;
+    setFreeCamera(false);
     const distance=Math.max(12,currentUniverseMaxRadius*2.55);
     const destinations={solar:new THREE.Vector3(0,40,88),universe:new THREE.Vector3(0,distance*.28,distance),satellites:new THREE.Vector3(0,3.4,9.2),models:new THREE.Vector3(0,1.4,7.6)};
     cameraFlight={started:performance.now(),duration:1800,startPosition:camera.position.clone(),endPosition:destinations[mode]||destinations.solar,startTarget:controls.target.clone(),endTarget:new THREE.Vector3(0,0,0)};
@@ -3486,6 +3614,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     disposed=true;
     resizeObserver?.disconnect();
     window.removeEventListener("resize",resize);
+    windowListeners.abort();
     controls?.dispose();
     renderer?.dispose();
     if(skyDome){skyDome.geometry?.dispose();skyDome.material?.dispose();}
@@ -3541,6 +3670,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       vectorFor:id=>vectors.get(id)||null,
       addFrameHook:fn=>{ studioFrameHooks.add(fn); return ()=>studioFrameHooks.delete(fn); },
       flyTo(position,target,duration=1600){
+        setFreeCamera(false);
         cameraFlight={started:performance.now(),duration,startPosition:camera.position.clone(),endPosition:position.clone(),startTarget:controls.target.clone(),endTarget:target.clone()};
       },
       get flying(){ return Boolean(cameraFlight); },
@@ -3552,5 +3682,5 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     };
   }
 
-  return { studio,setPixelRatioCap,setExposure,capture,setMoonEphemeris,moonEphemerisStatus,setObjects,setPositions,focus,setSelection,setMotion,setManualMode,setLayer,setHighDetail,setRenderStyle,setCatalogStyle,setSkyBackground,setSkyBrightness,setSkyMood,advanceSky,setConstellationLines,setConstellationOptions,setConstellationArtFocus,getConstellationArt,setMeteorShower,setSkyStars,skyDirectionForRaDec,focusSkyDirection,setOrbitTraces,setOrbitVisibility,setTrajectory,travelTo,reset,resize,zoomIn,zoomOut,setMode,setUniverse,setSatellites,setSatelliteOrbits,setSelectedSatelliteOrbit,setSpacecraftModels,setModelAsset,focusUniverseRecord,focusSatelliteRecord,dispose };
+  return { studio,setPixelRatioCap,setExposure,capture,setMoonEphemeris,moonEphemerisStatus,setObjects,setPositions,focus,setSelection,setMotion,setManualMode,setLayer,setHighDetail,setRenderStyle,setCatalogStyle,setSkyBackground,setSkyBrightness,setSkyMood,advanceSky,setConstellationLines,setConstellationOptions,setConstellationArtFocus,getConstellationArt,setMeteorShower,setSkyStars,skyDirectionForRaDec,focusSkyDirection,markSkyDirection,setFreeCamera,setOrbitTraces,setOrbitVisibility,setTrajectory,travelTo,reset,resize,zoomIn,zoomOut,setMode,setUniverse,setSatellites,setSatelliteOrbits,setSelectedSatelliteOrbit,setSpacecraftModels,setModelAsset,focusUniverseRecord,focusSatelliteRecord,dispose };
 }
