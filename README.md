@@ -4,10 +4,10 @@
 
 This repository holds the **code** of the v2 desktop Studio. The full Studio with all its data (about 22 GB,
 plus an optional 12 GB NASA APOD gallery) is on the
-[v2.0.0 release](https://github.com/KSHNKMRJHA/Antariksha/releases/tag/v2.0.0).
+[latest release](https://github.com/KSHNKMRJHA/Antariksha/releases/latest).
 
 **Windows:** download `AntarikshaHelper.exe` from that page and open it. It downloads the parts, checks and
-unpacks them into the folder you choose, and can later repair the Studio if files go missing. Windows may
+unpacks them into the folder you choose. Open it again later to update the Studio or to bring back missing files. Windows may
 warn that the program is from an unknown publisher: choose **More info → Run anyway**.
 
 **Any system with Python:** download `restore_data.py` from there and run:
