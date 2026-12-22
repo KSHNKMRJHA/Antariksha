@@ -37,6 +37,9 @@ Studio's update engine. `installed.json` there lists the installed parts and fil
 `--install` prints one JSON snapshot per line, once a second, and exits with 0 or 2. When a newer
 release exists, it downloads only the files that changed.
 
+In `parts.json`, a part may carry `"release": "v2.0.0"` to point at a zip of an older release. A code-only
+update then uploads one new zip and lists the unchanged ones.
+
 ## Build and test
 
     go test ./engine
