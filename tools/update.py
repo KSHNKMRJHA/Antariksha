@@ -254,6 +254,30 @@ def new_entries(path: str, src: dict, old: dict, live: Path, item: dict) -> dict
     return out
 
 
+def _running(pid) -> bool:
+    """Is the update that wrote the lock still alive? Closing the Studio can cut one off."""
+    if not isinstance(pid, int) or pid <= 0:
+        return True                                  # not readable (yet): let the lock's age decide
+    if os.name == "nt":                              # os.kill(pid, 0) would end the process there
+        import ctypes
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.OpenProcess.restype = ctypes.c_void_p
+        h = k.OpenProcess(0x1000, False, pid)        # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return ctypes.get_last_error() == 5      # access denied: it exists
+        code = ctypes.c_ulong()
+        ok = k.GetExitCodeProcess(ctypes.c_void_p(h), ctypes.byref(code))
+        k.CloseHandle(ctypes.c_void_p(h))
+        return not ok or code.value == 259           # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        pass
+    return True
+
+
 @contextmanager
 def run_lock():
     UPD.mkdir(parents=True, exist_ok=True)
@@ -261,7 +285,7 @@ def run_lock():
         fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError:
         age = time.time() - LOCK.stat().st_mtime
-        if age < 6 * 3600:
+        if age < 6 * 3600 and _running(read_json(LOCK, 0)):
             raise SystemExit("Another update is running (user/updates/lock). Wait for it, or delete the lock "
                              "file if no update is actually running.")
         LOCK.unlink(missing_ok=True)
@@ -491,7 +515,7 @@ def run_apply(ids: list[str], yes: bool, auto: bool, log=print) -> list[dict]:
                 rec = apply_source(src, res["items"], run_id, log)
             for e in rec.get("errors", []):
                 log(f"  ! {e}")
-            log(f"  -> {rec['status']}: {len(rec.get('files', []))} file(s) changed")
+            log(f"  -> {rec['status']}: {rec.get('summary') or str(len(rec.get('files', []))) + ' file(s) changed'}")
             records.append(rec)
             history.append(rec)
             write_json(HISTORY, history)

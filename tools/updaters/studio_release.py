@@ -24,6 +24,7 @@ from pathlib import Path
 
 WORK = "user/updates/release"
 RECORD = f"{WORK}/installed.json"          # the helper's list of installed parts and files
+PENDING = f"{WORK}/pending.json"           # names the run while an update is being applied
 EXE = "AntarikshaHelper.exe"
 ROOTS = [("ANTARIKSHA_DATA", "data", "orbital_elements.json"), ("ANTARIKSHA_VENDOR", "vendor", "three"),
          ("ANTARIKSHA_MEDIA_DIR", "media", None)]       # the same rules as in file_check.resolve_roots
@@ -118,6 +119,8 @@ def check(src, ctx):
         return {"status": "waiting", "items": [],
                 "summary": "on this system, download the newest release from GitHub and run its restore_data.py"}
     plan = _plan(exe, ctx)
+    if not plan["changes"]:                # an update that was cut off, but only after its last file
+        (ctx.studio / PENDING).unlink(missing_ok=True)
     count = {a: sum(c["action"] == a for c in plan["changes"]) for a in ("add", "replace", "remove", "restore")}
     changed = count["add"] + count["replace"] + count["remove"]
     said = []
@@ -129,7 +132,7 @@ def check(src, ctx):
     if not said:
         said.append(f"{plan['latest']}, complete")
     if plan["otherCount"]:
-        said.append(f"{_files(plan['otherCount'])} you changed stay as they are ({', '.join(plan['other'][:3])}"
+        said.append(f"kept as you changed {'it' if plan['otherCount'] == 1 else 'them'}: {_files(plan['otherCount'])} ({', '.join(plan['other'][:3])}"
                     + (", ..." if plan["otherCount"] > 3 else "") + ")")
     return {"status": "update" if plan["changes"] else "current", "summary": "; ".join(said),
             "items": plan["changes"], "download": plan["download"], "latest": plan["latest"], "upstream": "GitHub"}
@@ -211,7 +214,7 @@ def apply(src, result, run_id, ctx, engine):
            "files": [], "errors": [], "restore": [], "before": dict(ctx.manifests.source_state(src["id"])),
            "releaseBefore": (ctx.manifests.main or {}).get("release")}
     exe = _exe(src, ctx)
-    pending = ctx.studio / WORK / "pending.json"
+    pending = ctx.studio / PENDING
     cut = engine.read_json(pending, None)
     if cut:                                # the Studio was closed in the middle of an update
         _put_back(cut["run"], ctx, engine)

@@ -45,3 +45,17 @@ if (-not $tools) { throw '7-Zip was not prepared' }
 $null = $p.CloseMainWindow()
 if (-not $p.WaitForExit(8000)) { throw 'the program did not close with its window' }
 "Closed cleanly with code $($p.ExitCode)"
+
+# 3. The Studio's updater drives the program: a folder with only the code lacks everything else.
+$studio = Join-Path $env:RUNNER_TEMP 'My Apps\Studio code'
+New-Item -ItemType Directory $studio | Out-Null
+Copy-Item ../web, ../tools, ../engine -Destination $studio -Recurse
+Copy-Item ../studio_server.py, ../MANIFEST.json -Destination $studio
+$env:ANTARIKSHA_HELPER = $exe
+$plan = python "$studio\tools\update.py" check studio --json | Out-String | ConvertFrom-Json
+"Studio updater: $($plan.studio.summary)"
+if ($plan.studio.status -ne 'update' -or $plan.studio.count -lt 5000 -or $plan.studio.download -lt 15e9) { throw 'the updater did not see the missing files' }
+$left = python -c "import os; print(os.getpid())"
+$lock = python -c "import sys; sys.path.insert(0, r'$studio\tools'); import os, update; print(update._running(os.getpid()), update._running($left))"
+if ($lock -ne 'True False') { throw "lock owner check: $lock" }
+'ok Studio updater'
