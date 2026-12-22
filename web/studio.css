@@ -1057,6 +1057,25 @@ kbd,
 .studio-menu button .ux-icon { inline-size: 18px; block-size: 18px; color: var(--studio-accent); }
 .studio-menu kbd { margin-inline-start: auto; }
 
+/* File menu: beside the brand, in groups; the buttons it replaces leave the bar */
+.studio-top-left { display: flex; align-items: center; gap: 10px; min-inline-size: 0; }
+.studio-file-btn {
+  flex: none; block-size: 31px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: var(--ink); font: 600 13px var(--sans); cursor: pointer;
+}
+.studio-file-btn:hover, .studio-file-btn[aria-expanded="true"] { background: var(--surface-hover); border-color: var(--line); }
+.top-right .is-in-file-menu { display: none !important; }
+.studio-file-menu { overflow-y: auto; scrollbar-width: thin; }
+.studio-file-menu [role="group"] { display: grid; }
+.studio-file-menu [role="group"] + [role="group"] { margin-block-start: 4px; padding-block-start: 4px; border-block-start: 1px solid var(--line); }
+.studio-file-menu h3 { margin: 0; padding: 5px 10px 3px; color: var(--muted); font: 600 11px/1.3 var(--sans); }
+.studio-file-menu button { padding-block: 7px; }
+.studio-menu-tag {
+  margin-inline-start: auto; padding: 1px 8px; border-radius: 999px; background: var(--studio-accent);
+  color: #0b0f1f; font: 600 11px/1.5 var(--sans);
+}
+body[data-theme="day"] .studio-menu-tag { color: #fff; }
+
 /* Moon explorer */
 .studio-explorer {
   position: fixed; inset: 12px; z-index: 96; display: grid; grid-template-rows: auto 1fr auto;

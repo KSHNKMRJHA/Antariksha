@@ -7,7 +7,8 @@ plus an optional 12 GB NASA APOD gallery) is on the
 [latest release](https://github.com/KSHNKMRJHA/Antariksha/releases/latest).
 
 **Windows:** download `AntarikshaHelper.exe` from that page and open it. It downloads the parts, checks and
-unpacks them into the folder you choose. Open it again later to update the Studio or to bring back missing files. Windows may
+unpacks them into the folder you choose. From v2.0.2 on, the Studio
+updates itself and brings back missing files: **File → Check for updates**. Opening the helper again does the same. Windows may
 warn that the program is from an unknown publisher: choose **More info → Run anyway**.
 
 **Any system with Python:** download `restore_data.py` from there and run:

@@ -948,26 +948,28 @@ function mountSafeExit() {
   document.addEventListener("click", () => { if (!exitPop.hidden && !exiting) closeExitPop(false); });
 }
 
+const exitAnchor = () => document.getElementById("studioFileButton") || exitBtn;
+
 function openExitPop() {
   if (!exitPop || exiting) return;
-  const r = exitBtn.getBoundingClientRect();
+  const r = exitAnchor().getBoundingClientRect();
   const w = Math.min(340, innerWidth - 24);
-  const left = r.width ? Math.max(12, Math.min(r.right - w, innerWidth - w - 12)) : (innerWidth - w) / 2;
+  const left = r.width ? Math.max(12, Math.min(r.left, innerWidth - w - 12)) : (innerWidth - w) / 2;
   exitPop.style.inlineSize = `${w}px`;
   exitPop.style.left = `${left}px`;
   exitPop.style.top = `${r.height ? r.bottom + 8 : 72}px`;
   // grow out of the button that opened it (origin-aware)
   exitPop.style.transformOrigin = `${r.width ? r.left + r.width / 2 - left : w / 2}px 0`;
   exitPop.hidden = false;
-  exitBtn.setAttribute("aria-expanded", "true");
+  exitAnchor().setAttribute("aria-expanded", "true");
   requestAnimationFrame(() => exitPop.querySelector("[data-exit-go]")?.focus());
 }
 
 function closeExitPop(refocus) {
   if (!exitPop || exitPop.hidden || exiting) return;
   exitPop.hidden = true;
-  exitBtn.setAttribute("aria-expanded", "false");
-  if (refocus) exitBtn.focus();
+  exitAnchor().setAttribute("aria-expanded", "false");
+  if (refocus) exitAnchor().focus();
 }
 
 async function safeExit(btn) {
@@ -1242,7 +1244,7 @@ const TOUR = [
   { sel: "#studioWowButton", title: "Explore the spectacular", text: "Cosmic zoom from Earth to the cosmic web (J), all 423 moons at true scale (M), a light-speed sphere (R), the volumetric Milky Way, eclipses from your site (E) and today's panchang.", touch: "Cosmic zoom from Earth to the cosmic web, all 423 moons at true scale, a light-speed sphere, the volumetric Milky Way, eclipses from your site and today's panchang." },
   { sel: "#studioInstrumentsButton", title: "Instruments", text: "Distance and light-time, sky geometry, world comparison, Hohmann transfers, units, eclipses and panchang, all exportable as CSV (key I).", touch: "Distance and light-time, sky geometry, world comparison, Hohmann transfers, units, eclipses and panchang, all exportable as CSV." },
   { sel: "#studioPaletteButton", title: "Command palette", text: "F1 opens every command: planets, themes, exports, saved views. Just start typing.", touch: "Every command in one list: planets, themes, exports, saved views. Just start typing." },
-  { sel: "#studioSettingsButton", title: "Make it yours", text: "Themes (including astronomer red light), label styles, quality, zen mode, hi-res snapshots (C) and credits live here (Ctrl+,).", touch: "Themes (including astronomer red light), label styles, quality, zen mode, hi-res snapshots and credits live here." },
+  { sel: "#studioFileButton", title: "File menu", text: "Save and export, check for updates, and open Settings (Ctrl+,): themes including astronomer red light, label styles, quality and zen mode. Exit is here too.", touch: "Save and export, check for updates, and open Settings: themes including astronomer red light, label styles, quality and zen mode. Exit is here too." },
 ];
 let tourIndex = -1, tourBox, tourRing;
 
@@ -1493,6 +1495,75 @@ window.addEventListener("keydown", (e) => {
   if (k === "Home") return clickId("viewHome");
 }, true);
 
+// ── Menus that drop from a top-bar button ─────────────────────────────────
+function mountMenu(btn, menu, onPick, onOpen) {
+  document.body.append(menu);
+  const items = () => [...menu.querySelectorAll("[data-menu]")];
+  const close = (refocus) => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); if (refocus) btn.focus(); };
+  btn.addEventListener("click", () => {
+    if (!menu.hidden) return close();
+    const r = btn.getBoundingClientRect();
+    menu.style.top = `${r.bottom + 8}px`;
+    menu.style.left = `${Math.max(8, Math.min(r.left, innerWidth - 270))}px`;
+    menu.style.maxBlockSize = `${innerHeight - r.bottom - 16}px`;
+    menu.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    onOpen?.();
+    items()[0]?.focus({ preventScroll: true });
+  });
+  menu.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-menu]");
+    if (!b) return;
+    // the item may open something anchored to the button; let this click finish closing things first
+    close();
+    setTimeout(() => onPick(b.dataset.menu));
+  });
+  menu.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.stopPropagation(); return close(true); }
+    const list = items(), at = list.indexOf(document.activeElement);
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault(); e.stopPropagation();
+    list.at(to % list.length)?.focus();
+  });
+  document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) close(); });
+}
+
+// The File menu: saving, updates, settings and exit, next to the brand where desktop apps have it.
+// The buttons it replaces stay in the page, out of sight, because other code opens things through them.
+const IN_FILE_MENU = ["studioSettingsButton", "libraryButton", "aboutButton", "studioExitButton"];
+
+function mountFileMenu() {
+  const brand = document.querySelector(".hud-top > .brand");
+  if (!brand) return;
+  const btn = el("button", { type: "button", class: "studio-file-btn", id: "studioFileButton", title: "File: save and export, updates, settings, exit", "aria-haspopup": "menu", "aria-expanded": "false" }, "File");
+  const item = ([a, ic, n, k]) => `<button type="button" role="menuitem" data-menu="${a}">${icon(ic)}<span>${n}</span>${k ? `<kbd>${k}</kbd>` : ""}</button>`;
+  const group = (name, list) => `<div role="group" aria-label="${name}"><h3 aria-hidden="true">${name}</h3>${list.map(item).join("")}</div>`;
+  const menu = el("div", { class: "studio-menu studio-surface studio-file-menu", role: "menu", "aria-label": "File", hidden: true },
+    group("Save and open", [["capture", "camera", "Save snapshot", "C"], ["save-view", "save", "Save this view…"], ["open-captures", "folder", "Snapshots folder"], ["library", "layers", "Data library"]])
+    + group("Export", [["export-positions-csv", "download", "Positions (CSV)"], ["export-view", "download", "Current view (JSON)"]])
+    + group("Updates", [["update-check", "refresh", "Check for updates…"], ["update-history", "clock", "Update history and roll back"], ["file-check", "check", "Verify program files"]])
+    + group("Studio", [["settings", "gear", "Settings", "Ctrl ,"], ["shortcuts", "keyboard", "Keyboard shortcuts", "?"], ["about", "info", "About Antariksha"], ["exit", "power", "Save and exit", "Ctrl Q"]]));
+  const own = {
+    library: () => clickId("libraryButton"), about: () => clickId("aboutButton"), settings: openSheet, exit: openExitPop,
+    "update-check": () => window.__antarikshaUpdates?.open({ check: true }), "update-history": () => window.__antarikshaUpdates?.open(),
+    "file-check": () => window.__antarikshaFileCheck?.open({ run: true }),
+  };
+  // what the last check found, read from the server's own record: nothing is asked online here
+  const showFound = async () => {
+    try {
+      const found = (await (await fetch("/api/studio/updates", { cache: "no-store" })).json()).state?.sources?.studio;
+      menu.querySelector(".studio-menu-tag")?.remove();
+      if (found?.status === "update") menu.querySelector('[data-menu="update-check"]').insertAdjacentHTML("beforeend", `<em class="studio-menu-tag">${esc(found.latest || "new")}</em>`);
+    } catch { /* the panel itself reports a problem */ }
+  };
+  mountMenu(btn, menu, (a) => (own[a] ? own[a]() : runAction(a)), showFound);
+  const left = el("div", { class: "studio-top-left" });
+  brand.before(left);
+  left.append(brand, btn);
+  for (const id of IN_FILE_MENU) document.getElementById(id)?.classList.add("is-in-file-menu");
+}
+
 // ── Top-bar entry points & branding ────────────────────────────────────────
 function mountTopBar() {
   const anchor = document.getElementById("libraryButton");
@@ -1508,33 +1579,13 @@ function mountTopBar() {
   const menu = el("div", { class: "studio-menu studio-surface", role: "menu", "aria-label": "Spectacle", hidden: true },
     [["cosmos", "burst", "Cosmic history (Big Bang)", "B"], ["journey", "zoom", "Cosmic zoom journey", "J"], ["explorer", "moon", "Moon system explorer", "M"], ["missions", "satellite", "Spacecraft missions", "V"], ["light", "rings", "Light-travel sphere", "R"], ["galaxy", "galaxy", "Volumetric Milky Way", ""], ["media", "media", "Media: video & audio", "P"], ["events", "eclipse", "Events 1850–2150", "E"], ["panchang", "wheel", "Panchang today", ""]]
       .map(([a, ic, n, k]) => `<button type="button" role="menuitem" data-menu="${a}">${icon(ic)}${n}${k ? `<kbd>${k}</kbd>` : ""}</button>`).join(""));
-  document.body.append(menu);
-  const closeMenu = () => { menu.hidden = true; wowBtn.setAttribute("aria-expanded", "false"); };
-  wowBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    if (!menu.hidden) return closeMenu();
-    const r = wowBtn.getBoundingClientRect();
-    menu.style.top = `${r.bottom + 8}px`;
-    menu.style.left = `${Math.min(r.left, innerWidth - 270)}px`;
-    menu.hidden = false;
-    wowBtn.setAttribute("aria-expanded", "true");
-    menu.querySelector("button")?.focus();
-  });
-  menu.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-menu]");
-    if (!b) return;
-    closeMenu();
-    const a = b.dataset.menu;
-    if (a === "events" || a === "panchang") return instruments.open(a);
-    runAction(a);
-  });
-  menu.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closeMenu(); wowBtn.focus(); } });
-  document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); });
+  mountMenu(wowBtn, menu, (a) => (a === "events" || a === "panchang" ? instruments.open(a) : runAction(a)));
   cmd.addEventListener("click", openPalette);
   gear.addEventListener("click", openSheet);
   ins.addEventListener("click", () => instruments.open());
   anchor.before(wowBtn, ins, cmd, gear);
   mountSafeExit();
+  mountFileMenu();
 
   // Creator credit in the About dialog.
   const about = document.getElementById("aboutDialog");
