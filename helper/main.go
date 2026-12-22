@@ -35,7 +35,8 @@ func main() {
 		downloads = fs.Int("downloads", 3, "files to download at the same time (1-8)")
 		unpacks   = fs.Int("unpacks", 2, "zips to unpack at the same time (1-4)")
 		zips      = fs.String("zips", engine.ZipsKeep, "auto: delete each zip once its files are in place; keep: keep them")
-		replace   = fs.Bool("replace", false, "allow overwriting a Studio the helper did not install")
+		replace   = fs.Bool("replace", false, "also replace files the user edited; copies are saved first")
+		deep      = fs.Bool("deep", false, "read every existing file instead of comparing sizes")
 		browser   = fs.Bool("browser", false, "show the window in the default browser")
 		noOpen    = fs.Bool("no-open", false, "only print the address of the window")
 		api       = fs.String("api", "", "for tests: address of a stand-in for api.github.com")
@@ -49,7 +50,7 @@ func main() {
 		os.Exit(2)
 	}
 	src := engine.Source{API: *api, Web: *web}
-	opt := engine.Options{Dir: *dir, Core: !*noCore, Apod: *apod, Downloads: *downloads, Unpacks: *unpacks, Zips: *zips, Replace: *replace}.Normalize()
+	opt := engine.Options{Dir: *dir, Core: !*noCore, Apod: *apod, Downloads: *downloads, Unpacks: *unpacks, Zips: *zips, Replace: *replace, Deep: *deep}.Normalize()
 
 	switch {
 	case *showVer:
