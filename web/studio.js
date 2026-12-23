@@ -134,7 +134,7 @@ const CREDITS_HTML = `
     <li><b>Imagery</b> NASA, JPL, STScI, CXC public-domain media · IAU constellation boundaries (Delporte 1930)</li>
     <li><b>Rendering</b> Three.js r172 (MIT)</li>
   </ul>
-  <p class="studio-footnote">Antariksha is MIT-licensed · © 2026 ${CREATOR.name}. Built with open-source science &amp; AI.</p>`;
+  <p class="studio-footnote">Antariksha is MIT-licensed · © 2026 ${CREATOR.name} Built with open-source science &amp; AI.</p>`;
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const el = (tag, attrs = {}, html = "") => {
