@@ -249,6 +249,7 @@ body[data-theme="day"] .mode-tabs > .ux-glide { background: linear-gradient(135d
 
 /* ── Stage the focus: the scene behind an overlay softens ─────────────── */
 .studio-backdrop.is-open { backdrop-filter: blur(2px) saturate(0.9); }
+.studio-backdrop.is-clear { background: none; backdrop-filter: none; }
 
 /* ── Push-over drawer: the HUD and the 3D view step back as a side drawer opens ── */
 .hud-shell { transition: opacity 0.6s var(--studio-ease), transform 420ms var(--ux-ease-out), filter 420ms var(--ux-ease-out); }

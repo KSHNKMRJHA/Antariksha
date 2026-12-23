@@ -22,6 +22,7 @@ on top:
   "settings", ...} runs tools/update.py in the background (localhost only);
 * ``/api/live``             Space right now: ``?part=wind|aurora|sun|asteroids|fireballs|earth`` (asks NOAA, NASA or JPL);
   ``/api/live/picture?id=`` and ``/api/live/raw?name=`` give the files as the agencies sent them;
+* ``/api/missions/guide``    one mission told in steps, each seen from the body that matters in it (``?id=``);
 * ``/api/worlds``           names on 50 worlds: ``/names?world=``, ``/search?q=``; ``/moon?name=&from=&length=`` gives a
   piece of NASA's full-size Moon maps (from ``data/moonmap``, the cache or NASA);
 * ``/media/...``            video, audio and captions from ``media/`` (or ``ANTARIKSHA_MEDIA_DIR``),
@@ -65,6 +66,7 @@ import events
 import galaxy
 import moons
 
+import guide
 import live
 import missions
 import landings
@@ -120,7 +122,7 @@ MEDIA_LIST_LIMIT = 5000
 STUDIO_STATIC_FILES = {
     "/studio.css", "/studio.js", "/instruments.js", "/explorer.js", "/wow.js", "/sonify.js",
     "/cosmos.js", "/missions.js", "/spotlight.js", "/scrubber.js", "/brand/wordmark.svg",
-    "/transport.js", "/media.js", "/mediahub.js", "/spacenow.js", "/closeup.js",
+    "/transport.js", "/media.js", "/mediahub.js", "/spacenow.js", "/closeup.js", "/guide.js",
     "/worlds.js", "/worlds-map.js",
 }
 core.ALLOWED_STATIC_FILES = set(core.ALLOWED_STATIC_FILES) | STUDIO_STATIC_FILES
@@ -435,7 +437,12 @@ class StudioHandler(core.AtlasHandler):
         if path == "/api/worlds/moon":
             return self._moon_piece(parse_qs(urlparse(self.path).query))
         if path == "/api/missions":
-            return self.send_json({"missions": missions.available()})
+            return self.send_json({"missions": [{**m, "steps": guide.step_list(m["id"])} for m in missions.available()]})
+        if path == "/api/missions/guide":
+            if core.spice is None:
+                return self.send_json({"error": "The mission guide needs the SPICE runtime (spiceypy)."}, 503)
+            told = guide.guide(parse_qs(urlparse(self.path).query).get("id", [""])[0])
+            return self.send_json(told or {"error": "No guide for this mission."}, 200 if told else 404)
         if path == "/api/missions/trajectory":
             query = parse_qs(urlparse(self.path).query)
             mid = query.get("id", [""])[0]

@@ -1,0 +1,552 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// Antariksha Studio — Mission guide
+//
+// Tells one mission step by step. The Solar System view draws planets thousands of
+// times too large, so a path that ends at the Moon or Mars is lost inside their
+// globes. Here each step is centred on the body that matters in it and all distances
+// are true. A body too small to see is drawn larger, and the view says how much.
+// Data: /api/missions/guide (engine/guide.py), kilometres, ecliptic axes.
+//
+// WebGL draws the globes; paths, names and marks are drawn over them in 2D with the
+// same camera, so that they stay sharp and on top.
+// ═══════════════════════════════════════════════════════════════════════════
+import * as THREE from "three";
+
+const MAPS = "/data/openspace-0.22.1/sync/http/";
+const J2000_UNIX = 946727935.816;
+const FOV = 35, FOCAL = 1 / Math.tan(FOV * Math.PI / 360);
+const INK = "#eef2ff", QUIET = "#9aa6c4";
+const LOOK = {
+  sun: ["sun_textures/4/sun.jpg", "#ffd27a", 11], mercury: ["userinterface_maps/1/mercury.jpg", "#a99f95", 6], venus: ["venus_textures/2/venus.jpg", "#e6cf9c", 6.5],
+  earth: ["earth_textures/3/earth_bluemarble.jpg", "#5b9bff", 7], moon: ["userinterface_maps/1/moon.jpg", "#c9ccd6", 5.5], mars: ["userinterface_maps/1/mars.jpg", "#e07a52", 6.5],
+  jupiter: ["userinterface_maps/1/jupiter.jpg", "#d8b48c", 8], saturn: ["saturn_textures/4/saturn.jpg", "#e3cc96", 7.5], uranus: ["uranus_textures/1/uranus.jpg", "#9fe0e6", 7],
+  neptune: ["neptune_textures/1/neptune.jpg", "#5c86ff", 7], pluto: ["userinterface_maps/1/pluto.jpg", "#d2b79c", 5.5],
+};
+const SMALL = [null, "#c8b89c", 3.5];
+// North pole (right ascension, declination) and prime meridian (at J2000, degrees a day): IAU working group
+const POLES = {
+  sun: [286.13, 63.87, 84.176, 14.1844], mercury: [281.01, 61.41, 329.55, 6.1385], venus: [272.76, 67.16, 160.2, -1.4813688], earth: [0, 90, 190.147, 360.9856235],
+  mars: [317.68, 52.89, 176.63, 350.89198226], jupiter: [268.06, 64.5, 284.95, 870.536], saturn: [40.59, 83.54, 38.9, 810.7939], uranus: [257.31, -15.18, 203.81, -501.16],
+  neptune: [299.36, 43.46, 253.18, 536.3128], pluto: [132.99, -6.16, 302.7, 56.3625],
+};
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
+
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dateOf = (et) => new Date((et + J2000_UNIX) * 1000);
+// two minutes on: a step that starts at midnight must not show the day before (leap seconds)
+const day = (et, year = true) => dateOf(et + 120).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+const the = (name) => (name === "Sun" || name === "Moon" ? `the ${name}` : name);
+
+/** Index of the last row at or before et. */
+function rowAt(rows, et) {
+  let lo = 0, hi = rows.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; rows[m][0] <= et ? (lo = m) : (hi = m); }
+  return lo;
+}
+/** On the straight line between two rows, as the path is drawn. */
+function along(rows, et) {
+  const i = rowAt(rows, et), a = rows[i], b = rows[i + 1] || a, f = clamp((et - a[0]) / (b[0] - a[0] || 1), 0, 1);
+  return [1, 2, 3].map((k) => a[k] + (b[k] - a[k]) * f);
+}
+/** Planets and moons: a curve through four evenly spaced rows. */
+function curve(rows, et) {
+  if (rows.length < 4) return along(rows, et);
+  const i = clamp(rowAt(rows, et), 1, rows.length - 3), p = rows.slice(i - 1, i + 3), f = (et - p[1][0]) / (p[2][0] - p[1][0]);
+  const w = [-f * (f - 1) * (f - 2) / 6, (f + 1) * (f - 1) * (f - 2) / 2, -(f + 1) * f * (f - 2) / 2, (f + 1) * f * (f - 1) / 6];
+  return [1, 2, 3].map((k) => w[0] * p[0][k] + w[1] * p[1][k] + w[2] * p[2][k] + w[3] * p[3][k]);
+}
+
+export function kmText(km) {
+  if (km >= 1e9) return `${(km / 1e9).toFixed(km < 1e10 ? 2 : 1)} billion km`;
+  if (km >= 1e6) return `${(km / 1e6).toFixed(km < 1e7 ? 2 : km < 1e8 ? 1 : 0)} million km`;
+  const n = km < 1000 ? Math.round(km) : km < 1e5 ? Math.round(km / 10) * 10 : Math.round(km / 1000) * 1000;
+  return `${n.toLocaleString("en-US")} km`;
+}
+function spanText(seconds) {
+  const h = seconds / 3600, d = h / 24, say = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  if (h < 1) return say(Math.max(1, Math.round(h * 60)), "minute");
+  if (h < 36) return say(Math.round(h), "hour");
+  if (d < 60) return say(Math.round(d), "day");
+  return d < 730 ? say(Math.round(d / 30.44), "month") : say(Math.round(d / 365.25), "year");
+}
+
+export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas }) {
+  const root = document.createElement("section");
+  root.className = "studio-guide";
+  root.setAttribute("role", "dialog");
+  root.setAttribute("aria-modal", "true");
+  root.setAttribute("aria-labelledby", "studioGuideTitle");
+  root.setAttribute("tabindex", "-1");
+  root.setAttribute("inert", "");
+  root.innerHTML = `
+    <div class="studio-guide-stage" data-stage>
+      <div data-globes></div>
+      <canvas data-ink role="img" aria-label="The path of the spacecraft in this step. Drag to turn, scroll to zoom."></canvas>
+      <p class="studio-guide-center" data-center></p>
+      <ul class="studio-guide-key" data-key aria-label="What the lines mean"></ul>
+      <p class="studio-guide-scale" data-scale></p>
+      <div class="studio-guide-zoom"><button type="button" class="studio-btn" data-zoom="0.7" aria-label="Closer">+</button><button type="button" class="studio-btn" data-zoom="1.43" aria-label="Farther">−</button><button type="button" class="studio-btn" data-reset hidden>Whole step</button></div>
+      <p class="studio-guide-wait" data-wait role="status"></p>
+    </div>
+    <aside class="studio-guide-side">
+      <header><div><span class="studio-kicker" data-agency></span><h2 id="studioGuideTitle" data-name></h2></div><button type="button" class="studio-close" data-close aria-label="Close the mission guide">×</button></header>
+      <div class="studio-guide-now" aria-live="polite"><small data-when></small><h3 data-title></h3><p data-text></p></div>
+      <dl class="studio-guide-facts" data-facts></dl>
+      <p class="studio-guide-next" data-next></p>
+      <ol class="studio-guide-steps" data-steps></ol>
+      <footer><button type="button" class="studio-btn" data-atlas>Show this day in the Solar System</button><small data-source></small></footer>
+    </aside>
+    <div class="studio-guide-bar">
+      <button type="button" class="studio-btn" data-move="-1" aria-label="Step before">◀</button>
+      <button type="button" class="studio-btn is-primary" data-play></button>
+      <button type="button" class="studio-btn" data-move="1" aria-label="Next step">▶</button>
+      <div class="studio-guide-line"><div data-marks aria-hidden="true"></div><input type="range" min="0" step="0.001" data-line aria-label="Place in the mission"></div>
+      <output data-clock></output>
+    </div>`;
+  document.body.append(root);
+  const $ = (s) => root.querySelector(s);
+  const ink = $("[data-ink]"), g = ink.getContext("2d"), stage = $("[data-stage]");
+
+  const cache = new Map();
+  let data = null, at = 0, part = 0, playing = false, frame = 0, before = 0, rest = 0, asked = 0;
+  let view = null, goal = null, moved = false, size = [0, 0], fade = 0, dirty = true;
+
+  // ── Globes ────────────────────────────────────────────────────────────────
+  let gl = null;
+  const globes = new Map(), loader = new THREE.TextureLoader();
+  function startGl() {
+    if (gl) return;
+    try {
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      gl = { renderer, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(FOV, 1, 0.0004, 4000), ball: new THREE.SphereGeometry(1, 96, 64) };
+      gl.camera.up.set(0, 0, 1);
+      $("[data-globes]").append(renderer.domElement);
+    } catch { gl = { failed: true }; }   // the 2D canvas draws plain discs instead
+  }
+  function globe(id) {
+    if (globes.has(id)) return globes.get(id);
+    const [map, color] = LOOK[id] || SMALL;
+    const uniforms = { map: { value: null }, has: { value: 0 }, color: { value: new THREE.Color(color).convertLinearToSRGB() }, light: { value: new THREE.Vector3(1, 0, 0) }, own: { value: id === "sun" ? 1 : 0.3 } };
+    const mesh = new THREE.Mesh(gl.ball, new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: "varying vec2 at; varying vec3 up; void main() { at = uv; up = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: "uniform sampler2D map; uniform float has, own; uniform vec3 color, light; varying vec2 at; varying vec3 up; void main() { vec3 c = mix(color, texture2D(map, at).rgb, has); float day = smoothstep(-0.12, 0.5, dot(normalize(up), light)); gl_FragColor = vec4(c * min(1.15, own + 0.85 * day), 1.0); }",
+    }));
+    if (map) loader.load(MAPS + map, (t) => { t.anisotropy = 4; uniforms.map.value = t; uniforms.has.value = 1; dirty = true; }, undefined, () => {});
+    if (id === "saturn") {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(1.24, 2.27, 128), new THREE.MeshBasicMaterial({ color: "#d9c79c", transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+      ring.rotation.x = Math.PI / 2;
+      mesh.add(ring);
+    }
+    gl.scene.add(mesh);
+    globes.set(id, mesh);
+    return mesh;
+  }
+  /** Turns a globe as it stands in space at this time, so that a landing site is where it belongs. */
+  function turn(mesh, id, et, spin) {
+    let pole = POLES[id];
+    if (!pole && id !== "moon") return;
+    const d = et / 86400;
+    if (id === "moon") {
+      const e = (125.045 - 0.0529921 * d) * Math.PI / 180;
+      pole = [269.9949 - 3.8787 * Math.sin(e), 66.5392 + 1.5419 * Math.cos(e), 38.3213 + 3.561 * Math.sin(e), 13.17635815];
+    }
+    const [ra, dec, w] = [pole[0], pole[1], (pole[2] + pole[3] * d) % 360].map((v) => v * Math.PI / 180), tilt = 0.40909280422;
+    const ecl = ([x, y, z]) => { const q = [x, y * Math.cos(tilt) + z * Math.sin(tilt), z * Math.cos(tilt) - y * Math.sin(tilt)], c = Math.cos(spin), s = Math.sin(spin); return new THREE.Vector3(c * q[0] - s * q[1], s * q[0] + c * q[1], q[2]); };
+    const north = ecl([Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)]), node = ecl([-Math.sin(ra), Math.cos(ra), 0]);
+    const zero = node.clone().multiplyScalar(Math.cos(w)).addScaledVector(north.clone().cross(node), Math.sin(w));
+    mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(zero, north, zero.clone().cross(north)));
+  }
+
+  // ── Camera: a point looked at, a distance and a direction ─────────────────
+  const facing = (v) => {
+    const c = Math.cos(v.lift), dir = [c * Math.cos(v.yaw), c * Math.sin(v.yaw), Math.sin(v.lift)], right = [-Math.sin(v.yaw), Math.cos(v.yaw), 0];
+    return { dir, right, up: cross(dir, right) };
+  };
+  function project(p, v = view, f = v.axes) {
+    const q = sub(p, v.focus), depth = v.far - dot(q, f.dir), k = v.focal * size[1] / 2 / Math.max(depth, v.far * 1e-4);
+    return { x: size[0] / 2 + dot(q, f.right) * k, y: size[1] / 2 - dot(q, f.up) * k, depth, k, front: depth > v.far * 1e-3 };
+  }
+  /** Looks across the plane that the craft moves in, a little from the side, with everything that matters in view. */
+  function frameStep(s) {
+    const pts = s.points.filter((_, i) => i % Math.ceil(s.points.length / 400) === 0 || i === s.points.length - 1).map((p) => p.slice(1));
+    let n = [0, 0, 0];
+    for (let i = 1; i < s.points.length; i++) { const c = cross(s.points[i - 1].slice(1), s.points[i].slice(1)); n = n.map((v, k) => v + c[k]); }
+    n = unit(n);
+    const flat = Math.abs(n[2]) > 0.75;
+    if (flat ? n[2] < 0 : s.light && dot(n, s.light) < 0) n = n.map((v) => -v);
+    const side = flat ? [0, -1, 0] : unit(sub([0, 0, 1], n.map((v) => v * n[2]))), a = (flat ? 38 : s.near ? 2 : 14) * Math.PI / 180;
+    const dir = unit(n.map((v, i) => v * Math.cos(a) + side[i] * Math.sin(a)));
+    const v = { focal: s.near ? FOCAL * 5 : FOCAL, yaw: Math.atan2(dir[1], dir[0]), lift: Math.asin(clamp(dir[2], -0.999, 0.999)), focus: [0, 0, 0], far: 1 };
+    const f = facing(v), keep = [...pts], r = data.bodies[s.around].radius;
+    if (!s.near) for (const e of [f.right, f.up]) keep.push(e.map((x) => x * r), e.map((x) => -x * r));
+    if (s.to && s.tracks[s.to]) s.tracks[s.to].forEach((p, i, all) => { if (i % Math.ceil(all.length / 60) === 0 || i === all.length - 1) keep.push(p.slice(1)); });
+    const ends = (axis) => { const all = keep.map((p) => dot(p, axis)); return [Math.min(...all), Math.max(...all)]; };
+    const mid = [f.right, f.up, f.dir].map((axis) => { const [lo, hi] = ends(axis); return (lo + hi) / 2; });
+    v.focus = [0, 1, 2].map((i) => f.right[i] * mid[0] + f.up[i] * mid[1] + f.dir[i] * mid[2]);
+    const room = size[0] < 600 ? 0.7 : 0.8, wide = size[0] / size[1];
+    for (const p of keep) {
+      const q = sub(p, v.focus);
+      v.far = Math.max(v.far, dot(q, f.dir) + Math.max(Math.abs(dot(q, f.right)) * v.focal / wide, Math.abs(dot(q, f.up)) * v.focal) / room);
+    }
+    return v;
+  }
+  function look(jump) {
+    const to = frameStep(data.steps[at]);
+    moved = false;
+    if (jump || !view || REDUCED.matches) { view = to; goal = null; fade = REDUCED.matches ? 0 : 1; }
+    else {
+      const from = { ...view };
+      to.yaw = from.yaw + ((to.yaw - from.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      goal = { from, to, started: performance.now() };
+    }
+    dirty = true;
+  }
+
+  // ── The drawing ───────────────────────────────────────────────────────────
+  const timeAt = () => { const s = data.steps[at]; return s.start + (s.end - s.start) * part; };
+  const placeOf = (s, id, et) => (id === s.around ? [0, 0, 0] : curve(s.tracks[id], et));
+
+  /** Whether a globe stands between the eye and a point. */
+  function covers(b, p) {
+    const eye = view.focus.map((v, i) => v + view.axes.dir[i] * view.far), way = sub(p, eye), to = sub(b.place, eye), f = dot(way, to) / dot(way, way);
+    return f > 0 && f < 1 && len(sub(to, way.map((v) => v * f))) < data.bodies[b.id].radius * 0.9985;
+  }
+  function drawPath(rows, from, to, style, balls, gaps) {
+    g.beginPath();
+    let pen = false, tail = null;
+    const reach = [...(from > rows[0][0] ? [[from, ...along(rows, from)]] : []), ...rows.filter((p) => p[0] > from && p[0] < to), [to, ...along(rows, to)]];
+    for (const p of reach) {
+      const q = project(p.slice(1));
+      const hidden = !q.front || balls.some((b) => covers(b, p.slice(1)));
+      const open = tail && gaps.some(([a, b]) => tail <= a + 60 && p[0] >= b - 60);
+      if (hidden) pen = false;
+      else if (pen && !open) g.lineTo(q.x, q.y);
+      else { g.moveTo(q.x, q.y); pen = true; }
+      tail = p[0];
+    }
+    g.globalAlpha = style.alpha; g.lineWidth = style.width; g.strokeStyle = style.color; g.setLineDash(style.dash || []); g.lineCap = g.lineJoin = "round";
+    g.stroke();
+    g.setLineDash([]); g.globalAlpha = 1;
+  }
+  function ring(points, dash, alpha) {
+    g.beginPath();
+    let pen = false;
+    for (const p of points) { const q = project(p); if (!q.front) { pen = false; continue; } pen ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); pen = true; }
+    g.globalAlpha = alpha; g.lineWidth = 1.2; g.strokeStyle = QUIET; g.setLineDash(dash); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+  }
+
+  function draw() {
+    const [w, h] = size, s = data.steps[at], et = timeAt(), spin = s.spin ? spinAt(s, et) : 0;
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    if (ink.width !== Math.round(w * dpr) || ink.height !== Math.round(h * dpr)) { ink.width = Math.round(w * dpr); ink.height = Math.round(h * dpr); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    view.axes = facing(view);
+
+    // globes, at least as large as a dot that can be seen
+    const shown = [s.around, ...Object.keys(s.tracks)].map((id) => {
+      const place = placeOf(s, id, et), q = project(place), true_ = data.bodies[id].radius * q.k, r = id === "l1" ? 0 : Math.max((LOOK[id] || SMALL)[2], true_);
+      return { id, place, ...q, r, grown: r && r / true_, away: !q.front || q.x < -r || q.x > w + r || q.y < -r || q.y > h + r };
+    });
+    if (gl && !gl.failed) {
+      const { renderer, scene, camera } = gl, buffer = renderer.getSize(new THREE.Vector2());
+      if (buffer.x !== w || buffer.y !== h) { renderer.setPixelRatio(dpr); renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+      for (const mesh of globes.values()) mesh.visible = false;
+      for (const b of shown) {
+        if (b.id === "l1" || b.away) continue;
+        const mesh = globe(b.id);
+        mesh.visible = true;
+        mesh.position.set(...sub(b.place, view.focus).map((v) => v / view.far));
+        mesh.scale.setScalar(data.bodies[b.id].radius * b.grown / view.far);
+        turn(mesh, b.id, et, spin);
+        const light = s.light || (len(b.place) ? unit(b.place.map((v) => -v)) : [1, 0, 0]);
+        mesh.material.uniforms.light.value.set(...light);
+        if (b.id !== "sun") mesh.material.uniforms.own.value = clamp(1.05 - b.r / 40, 0.3, 0.85);   // a dot-sized globe has no dark side
+      }
+      camera.fov = 2 * Math.atan(1 / view.focal) * 180 / Math.PI;
+      camera.updateProjectionMatrix();
+      camera.position.set(...view.axes.dir);
+      camera.lookAt(0, 0, 0);
+      renderer.render(scene, camera);
+    } else for (const b of shown) if (b.r && !b.away) { g.fillStyle = (LOOK[b.id] || SMALL)[1]; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); }
+
+    // orbits, then the path. A globe hides what is behind it only when it has its true size
+    for (const [id, points] of Object.entries(s.rings)) ring(points, id === "moon" ? [2, 5] : [], id === "moon" ? 0.75 : 0.4);
+    const solid = shown.filter((b) => b.grown && b.grown < 1.2);
+    for (let i = at - 1; i >= 0 && data.steps[i].around === s.around && data.steps[i].spin === s.spin; i--) {
+      if (data.steps[i].loops < 6) drawPath(data.steps[i].points, data.steps[i].start, data.steps[i].end, { color: data.color, alpha: 0.28, width: 1.3 }, solid, data.steps[i].gaps);
+    }
+    const many = s.loops > 3, tail = Math.max(s.start, et - (s.end - s.start) * (s.loops > 1.5 ? 0.9 / s.loops : 0.3));
+    if (part < 1) drawPath(s.points, et, s.end, { color: "#fff", alpha: many ? 0.16 : 0.5, width: 1.3, dash: many ? [] : [3, 6] }, solid, s.gaps);
+    if (part > 0) {
+      drawPath(s.points, s.start, et, { color: data.color, alpha: many ? 0.32 : 0.75, width: many ? 1.4 : 2.2 }, solid, s.gaps);
+      drawPath(s.points, tail, et, { color: data.color, alpha: 1, width: 3 }, solid, s.gaps);
+    }
+
+    // names: the craft first, then the goal, then the rest; a name that finds no room is left out
+    const taken = shown.filter((b) => !b.away).map((b) => [b.x - b.r, b.y - b.r, b.x + b.r, b.y + b.r].map((v, i) => (b.r > 60 ? (v + [b.x, b.y][i % 2] * 2) / 3 : v)));
+    const inGap = s.gaps.some(([a, b]) => et > a && et < b);
+    const place = along(s.points, et), c = project(place), ahead = project(along(s.points, Math.min(s.end, et + (s.end - s.start) / 400 / Math.max(1, s.loops / 4))));
+    const back = project(along(s.points, Math.max(s.start, et - (s.end - s.start) / 400)));
+    const behind = solid.some((b) => covers(b, place));
+    if (!inGap && c.front) {
+      let ax = ahead.x - c.x, ay = ahead.y - c.y;
+      if (Math.hypot(ax, ay) < 0.05) { ax = c.x - back.x; ay = c.y - back.y; }
+      const l = Math.hypot(ax, ay);
+      taken.push([c.x - 9, c.y - 9, c.x + 9, c.y + 9]);
+      g.globalAlpha = behind ? 0.4 : 1;
+      const halo = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, 20);
+      halo.addColorStop(0, data.color); halo.addColorStop(1, "transparent");
+      g.globalAlpha *= 0.6; g.fillStyle = halo; g.beginPath(); g.arc(c.x, c.y, 20, 0, 7); g.fill();
+      g.globalAlpha = behind ? 0.4 : 1;
+      g.fillStyle = "#fff"; g.strokeStyle = data.color; g.lineWidth = 2.5; g.beginPath(); g.arc(c.x, c.y, 4.5, 0, 7); g.fill(); g.stroke();
+      if (l > 0.05) {
+        const [ux, uy] = [ax / l, ay / l], [tx, ty] = [c.x + ux * 19, c.y + uy * 19];
+        g.fillStyle = "#fff"; g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx - ux * 9 - uy * 5, ty - uy * 9 + ux * 5); g.lineTo(tx - ux * 9 + uy * 5, ty - uy * 9 - ux * 5); g.fill();
+      }
+      g.globalAlpha = 1;
+      name(short(data.name), c.x, c.y, 12, taken, { color: data.color, strong: true, note: behind ? `behind ${the(data.bodies[solid[0].id].name)}` : "" });
+    }
+    // where the goal will be when the craft gets there
+    const target = s.goal && s.to !== s.around && s.to !== "l1" ? shown.find((b) => b.id === s.to) : null;
+    if (target) {
+      const q = project(placeOf(s, s.to, s.end));
+      if (q.front && Math.hypot(q.x - target.x, q.y - target.y) > target.r + 26) {
+        const r = Math.max(target.r, 6) + 3;
+        g.strokeStyle = INK; g.lineWidth = 1.3; g.setLineDash([3, 3]); g.beginPath(); g.arc(q.x, q.y, r, 0, 7); g.stroke(); g.setLineDash([]);
+        taken.push([q.x - r, q.y - r, q.x + r, q.y + r]);
+        name(`${the(data.bodies[s.to].name).replace(/^t/, "T")} on ${day(s.end, false)}`, q.x, q.y, r, taken, { color: QUIET });
+      }
+    }
+    for (const b of [...shown].sort((a, z) => (z.id === s.to) - (a.id === s.to) || z.r - a.r)) {
+      const label = data.bodies[b.id].name;
+      if (b.id === "l1" && !b.away) {
+        g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); g.moveTo(b.x - 6, b.y); g.lineTo(b.x + 6, b.y); g.moveTo(b.x, b.y - 6); g.lineTo(b.x, b.y + 6); g.stroke();
+        name(label, b.x, b.y, 8, taken, {});
+      } else if (!b.away) name(label, b.x, b.y, b.r, taken, { note: b.id === s.to && s.goal ? "the goal" : "", strong: b.id === s.around });
+      else pointTo(b, label, len(sub(b.place, [0, 0, 0])), taken);
+    }
+    drawScale(shown.filter((b) => b.grown > 1.5 && !b.away), h);
+    ink.style.opacity = $("[data-globes]").style.opacity = 1 - fade;
+  }
+
+  // The view of an L1 mission turns with Earth; the globe's own turn has to follow it.
+  const spinAt = (s, et) => { const d = et / 86400, m = (357.529 + 0.98560028 * d) * Math.PI / 180, sun = (280.46 + 0.98564736 * d) * Math.PI / 180 + (1.915 * Math.sin(m) + 0.02 * Math.sin(2 * m)) * Math.PI / 180; return Math.PI - sun; };
+  const short = (n) => n.replace(/ \(.*\)$/, "");
+
+  function name(label, x, y, r, taken, { color = INK, strong = false, note = "" }) {
+    g.font = `${strong ? 600 : 500} ${strong ? 14 : 12.5}px "Segoe UI", system-ui, sans-serif`;
+    const text = note ? `${label} · ${note}` : label, wide = g.measureText(text).width + 12, high = 20, gap = Math.min(r, 400) + 5, d = gap * 0.7;
+    if (r > 60) { x = clamp(x, wide, size[0] - wide); }
+    const spots = [[x - wide / 2, y + gap], [x - wide / 2, y - gap - high], [x + gap, y - high / 2], [x - gap - wide, y - high / 2], [x + d, y - d - high], [x + d, y + d], [x - d - wide, y - d - high], [x - d - wide, y + d], [x - wide / 2, y + gap + 20], [x - wide / 2, y - gap - high - 20]];
+    if (strong && color !== INK) spots.unshift(...spots.splice(4, 4));
+    if (r > 60) spots.push([x - wide / 2, y - high / 2]);
+    const free = spots.find(([a, b]) => a > 4 && b > 40 && a + wide < size[0] - 4 && b + high < size[1] - 48 && !taken.some((t) => a < t[2] && a + wide > t[0] && b < t[3] && b + high > t[1]));
+    if (!free) return;
+    const [a, b] = free;
+    taken.push([a, b, a + wide, b + high]);
+    g.fillStyle = "rgb(4 6 14 / 0.72)"; g.beginPath(); g.roundRect(a, b, wide, high, 6); g.fill();
+    g.fillStyle = color; g.textBaseline = "middle"; g.fillText(text, a + 6, b + high / 2 + 0.5);
+  }
+  /** A body outside the view: an arrow at the edge that points to it. */
+  function pointTo(b, label, km, taken) {
+    const f = view.axes, q = sub(b.place, view.focus);
+    let ux = dot(q, f.right), uy = -dot(q, f.up);
+    const l = Math.hypot(ux, uy) || 1;
+    ux /= l; uy /= l;
+    // kept clear of the scale and the buttons at the bottom
+    const m = 58, k = Math.min((size[0] / 2 - m) / Math.max(1e-6, Math.abs(ux)), (size[1] / 2 - (uy > 0 ? 110 : m)) / Math.max(1e-6, Math.abs(uy))), x = size[0] / 2 + ux * k, y = size[1] / 2 + uy * k;
+    g.strokeStyle = g.fillStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - ux * 14, y - uy * 14); g.lineTo(x + ux * 10, y + uy * 10); g.stroke();
+    g.beginPath(); g.moveTo(x + ux * 18, y + uy * 18); g.lineTo(x + ux * 8 - uy * 5, y + uy * 8 + ux * 5); g.lineTo(x + ux * 8 + uy * 5, y + uy * 8 - ux * 5); g.fill();
+    taken.push([x - 16, y - 16, x + 16, y + 16]);
+    name(label, x - ux * 14, y - uy * 14, 14, taken, { note: `${kmText(km)} that way` });
+  }
+  let scaleText = "";
+  function drawScale(grown, h) {
+    const times = (v) => (v > 1000 ? `${Number(v.toPrecision(1)).toLocaleString("en-US")}` : v > 20 ? Math.round(v / 5) * 5 : Math.round(v));
+    const text = !grown.length ? "Distances and sizes are true."
+      : grown.length > 2 || grown.some((b) => b.grown > 300) ? "Distances are true. The globes are drawn much larger than they are, so that you can see them."
+        : `Distances are true. ${grown.map((b) => `${the(data.bodies[b.id].name)} is drawn ${times(b.grown)} times larger`).join(", ").replace(/^t/, "T")}, so that you can see it.`.replace(/(,.*), so that you can see it/, "$1, so that you can see them");
+    const note = $("[data-scale]");
+    if (text !== scaleText) note.textContent = scaleText = text;
+    // the line stands above the words, however many lines they need
+    const k = view.focal * size[1] / 2 / view.far, raw = 130 / k, ten = 10 ** Math.floor(Math.log10(raw)), nice = [5, 2, 1].find((n) => n * ten <= raw) * ten, x = 16, y = h - note.offsetHeight - 23;
+    g.strokeStyle = g.fillStyle = INK; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x, y); g.lineTo(x + nice * k, y); g.lineTo(x + nice * k, y - 5); g.stroke();
+    g.font = '500 12px "Segoe UI", system-ui, sans-serif'; g.textBaseline = "alphabetic"; g.fillText(nice < 1 ? `${Math.round(nice * 1000)} m` : nice >= 1e9 ? `${(nice / 1e9).toLocaleString("en-US")} billion km` : nice >= 1e6 ? `${(nice / 1e6).toLocaleString("en-US")} million km` : `${nice.toLocaleString("en-US")} km`, x, y - 10);
+  }
+
+  // ── Words ─────────────────────────────────────────────────────────────────
+  function tell() {
+    const s = data.steps[at], next = data.steps[at + 1], far = data.bodies[s.around].name;
+    $("[data-when]").textContent = `Step ${at + 1} of ${data.steps.length} · ${day(s.start) === day(s.end) ? day(s.start) : `${day(s.start, dateOf(s.start).getUTCFullYear() !== dateOf(s.end).getUTCFullYear())} to ${day(s.end)}`}`;
+    $("[data-title]").textContent = s.title;
+    $("[data-text]").textContent = s.text;
+    $("[data-center]").textContent = s.spin ? "Earth in the middle, the Sun always to the left: the view turns with Earth" : `View centred on ${the(far)}`;
+    const wait = next ? next.start - s.end : 0;
+    $("[data-next]").innerHTML = next ? `<b>Next</b> <span></span>` : `<b>End</b> <span>This is the last step.</span>`;
+    if (next) $("[data-next] span").textContent = wait > 5400 ? `${next.title}, ${spanText(wait)} later` : next.title;
+    const orbits = Object.keys(s.rings).map((b) => data.bodies[b].name);
+    $("[data-key]").innerHTML = `<li><i class="is-flown"></i>flown</li><li><i class="is-ahead"></i>${s.plan ? "still to come (a plan)" : "still to come"}</li>${orbits.length ? `<li><i class="${orbits[0] === "Moon" ? "is-moon" : "is-orbit"}"></i>${orbits.length > 1 ? "orbits" : `orbit of ${the(orbits[0])}`}</li>` : ""}`;
+    root.querySelectorAll("[data-step]").forEach((b, i) => { b.classList.toggle("is-done", i < at); b.removeAttribute("aria-current"); if (i === at) { b.setAttribute("aria-current", "step"); const list = b.closest("ol"); list.scrollTop = clamp(list.scrollTop, b.offsetTop + b.offsetHeight - list.offsetTop - list.clientHeight, b.offsetTop - list.offsetTop); } });
+  }
+  function tick() {
+    const s = data.steps[at], et = timeAt(), place = along(s.points, et), facts = [];
+    const gap = s.gaps.some(([a, b]) => et > a && et < b);
+    const height = (id) => Math.max(0, len(sub(place, placeOf(s, id, et))) - data.bodies[id].radius);
+    if (gap) facts.push(["Position", "no good data for this time"]);
+    else {
+      const up = height(s.around);
+      facts.push([s.around === "sun" ? "From the Sun" : `Above ${the(data.bodies[s.around].name)}`, kmText(up)]);
+      if (s.to && s.to !== s.around) { const left = height(s.to); facts.push([`To ${s.to === "l1" ? "L1" : the(data.bodies[s.to].name)}`, left < 20000 && data.bodies[s.to].radius < 600 && s.to !== "l1" ? "side by side" : kmText(left)]); }
+    }
+    const html = facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+    if ($("[data-facts]").innerHTML !== html) $("[data-facts]").innerHTML = html;
+    const fine = (s.end - s.start) < 86400 * 90;
+    $("[data-clock]").textContent = dateOf(et).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", ...(fine ? { hour: "2-digit", minute: "2-digit" } : {}), timeZone: "UTC" }) + (fine ? " UTC" : "");
+    const line = $("[data-line]");
+    if (document.activeElement !== line || playing) line.value = at + Math.min(0.999, part);
+    line.setAttribute("aria-valuetext", `Step ${at + 1}, ${day(et)}`);
+    line.style.setProperty("--done", `${(at + part) / data.steps.length * 100}%`);
+  }
+  function setPlaying(on) {
+    playing = on;
+    $("[data-play]").textContent = on ? "❚❚ Pause" : "▶ Play";
+  }
+  function go(step, where = 0, jump = false) {
+    const old = data.steps[at];
+    at = clamp(step, 0, data.steps.length - 1);
+    part = clamp(where, 0, 1);
+    rest = 0;
+    const s = data.steps[at];
+    if (s !== old || jump) { look(jump || s.around !== old.around || s.spin !== old.spin); tell(); }
+    dirty = true;
+    tick();
+  }
+
+  // ── The clock of the guide ────────────────────────────────────────────────
+  function loop(now) {
+    frame = requestAnimationFrame(loop);
+    const dt = Math.min(0.1, (now - before) / 1000);
+    before = now;
+    if (!data) return;
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (w !== size[0] || h !== size[1]) { if (!w || !h) return; size = [w, h]; if (!moved) look(true); dirty = true; }
+    if (goal) {
+      const f = Math.min(1, (now - goal.started) / 1400), e = f * f * (3 - 2 * f), { from, to } = goal;
+      view = { focal: from.focal + (to.focal - from.focal) * e, focus: mix(from.focus, to.focus, e), far: Math.exp(Math.log(from.far) + (Math.log(to.far) - Math.log(from.far)) * e), yaw: from.yaw + (to.yaw - from.yaw) * e, lift: from.lift + (to.lift - from.lift) * e };
+      if (f >= 1) goal = null;
+      dirty = true;
+    }
+    if (fade) { fade = Math.max(0, fade - dt * 2.2); dirty = true; }
+    if (playing) {
+      if (part < 1) { part = Math.min(1, part + dt / data.steps[at].seconds); dirty = true; tick(); }
+      else if ((rest += dt) > 2) at + 1 < data.steps.length ? go(at + 1) : setPlaying(false);
+    }
+    if (dirty) { dirty = false; draw(); }
+    $("[data-reset]").hidden = !moved;
+  }
+
+  async function open(id, step = 0) {
+    const ask = ++asked;
+    startGl();
+    data = null; view = null; size = [0, 0];
+    root.classList.add("is-waiting");
+    $("[data-wait]").textContent = "Reading the path…";
+    openOverlay(root, root);
+    cancelAnimationFrame(frame);
+    before = performance.now();
+    frame = requestAnimationFrame(loop);
+    let told = cache.get(id);
+    if (!told) {
+      try {
+        const r = await fetch(`/api/missions/guide?id=${encodeURIComponent(id)}`);
+        told = await r.json();
+        if (!r.ok) throw new Error(told.error);
+        for (const s of told.steps) {
+          let angle = 0;
+          for (let i = 1; i < s.points.length; i++) { const a = s.points[i - 1].slice(1), b = s.points[i].slice(1); angle += Math.atan2(len(cross(a, b)), dot(a, b)); }
+          s.loops = angle / (2 * Math.PI);
+          // a goal is only what the craft gets near to at the end of the step
+          const last = s.points[s.points.length - 1].slice(1);
+          s.goal = s.goal && s.to !== s.around && len(sub(last, placeOf(s, s.to, s.end))) < 0.35 * Math.max(...s.points.map((p) => len(p.slice(1))));
+          s.seconds = Math.max(12, s.text.split(" ").length / 2.6);   // long enough to read the text
+        }
+        cache.set(id, told);
+      } catch (error) {
+        if (ask === asked) $("[data-wait]").textContent = `This path could not be read: ${error.message}`;
+        return;
+      }
+    }
+    if (ask !== asked || !root.classList.contains("is-open")) return;
+    data = told;
+    root.classList.remove("is-waiting");
+    root.style.setProperty("--mc", data.color);
+    $("[data-agency]").textContent = data.agency || "Spacecraft mission";
+    $("[data-name]").textContent = data.name;
+    $("[data-source]").textContent = `Path: ${data.source}.`;
+    $("[data-steps]").innerHTML = data.steps.map((s, i) => `<li><button type="button" data-step="${i}"><i aria-hidden="true">${i + 1}</i><span></span><small>${day(s.start)}</small></button></li>`).join("");
+    root.querySelectorAll("[data-step] span").forEach((n, i) => { n.textContent = data.steps[i].title; });
+    $("[data-marks]").innerHTML = data.steps.map(() => "<i></i>").join("");
+    $("[data-line]").max = data.steps.length - 0.001;
+    size = [stage.clientWidth || 800, stage.clientHeight || 500];
+    // a mission can lack a step whose data is not on this computer
+    at = Math.max(0, data.steps.findIndex((s) => s.index >= step));
+    go(at, 0, true);
+    setPlaying(!REDUCED.matches);
+    announce?.(`${data.name}: ${data.steps[at].title}`);
+  }
+  function stop() { cancelAnimationFrame(frame); setPlaying(false); asked++; }
+  // whatever closes the overlay (button, Escape, another window) also stops the drawing
+  new MutationObserver(() => { if (!root.classList.contains("is-open")) stop(); }).observe(root, { attributes: true, attributeFilter: ["class"] });
+
+  root.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.hasAttribute("data-close")) return closeOverlay(root);
+    if (!data) return;
+    if (b.dataset.step) return go(Number(b.dataset.step));
+    if (b.dataset.move) return move(Number(b.dataset.move));
+    if (b.hasAttribute("data-play")) return toggle();
+    if (b.dataset.zoom) return zoom(Number(b.dataset.zoom));
+    if (b.hasAttribute("data-reset")) return look(false);
+    if (b.hasAttribute("data-atlas")) { const [id, when] = [data.id, dateOf(timeAt())]; closeOverlay(root); showInAtlas(id, when); }
+  });
+  const toggle = () => { if (!playing && part >= 1) at + 1 < data.steps.length ? go(at + 1) : go(0); setPlaying(!playing); };
+  // "back" first goes to the start of this step, like a music player
+  const move = (by) => go(by < 0 && part > 0.2 ? at : at + by);
+  function zoom(f) { goal = null; view.far = clamp(view.far * f, 1, 1e11); moved = true; dirty = true; }
+  $("[data-line]").addEventListener("input", (e) => { if (!data) return; setPlaying(false); const v = Number(e.target.value); go(Math.floor(v), v % 1); });
+  root.addEventListener("keydown", (e) => {
+    if (!data || e.ctrlKey || e.metaKey || e.altKey || e.target.matches("input")) return;
+    const act = { ArrowLeft: () => move(-1), ArrowRight: () => move(1), "+": () => zoom(0.8), "=": () => zoom(0.8), "-": () => zoom(1.25), " ": e.target.matches("button") ? null : toggle }[e.key];
+    if (act) { e.preventDefault(); e.stopPropagation(); act(); }
+  });
+  let held = null;
+  const fingers = new Map();
+  ink.addEventListener("pointerdown", (e) => { ink.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); held = null; });
+  ink.addEventListener("pointermove", (e) => {
+    const last = fingers.get(e.pointerId);
+    if (!last || !view) return;
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (fingers.size === 2) {
+      const [a, b] = [...fingers.values()], gap = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (held) zoom(held / gap);
+      held = gap;
+      return;
+    }
+    goal = null; moved = true; dirty = true;
+    view.yaw -= (e.clientX - last[0]) * 0.006;
+    view.lift = clamp(view.lift + (e.clientY - last[1]) * 0.006, -1.55, 1.55);
+  });
+  for (const t of ["pointerup", "pointercancel"]) ink.addEventListener(t, (e) => { fingers.delete(e.pointerId); held = null; });
+  ink.addEventListener("wheel", (e) => { e.preventDefault(); if (view) zoom(Math.exp(clamp(e.deltaY, -120, 120) * 0.0016)); }, { passive: false });
+
+  return { element: root, open, go: (step, where) => data && go(step, where, true), pause: () => setPlaying(false), get ready() { return Boolean(data); }, get step() { return at; } };
+}

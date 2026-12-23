@@ -188,8 +188,13 @@ def _kernels_for(mission: dict) -> list[Path]:
     if mission.get("flown") and _hrz_files(mission["hrz"]):
         return files  # the kernels hold plans from before the launch; the table is the path it flew
     for s in mission["sets"]:
-        files += sorted((MISSIONS_ROOT / s).rglob("*.bsp"))
+        files += _spk(MISSIONS_ROOT / s)
     return files
+
+
+def _spk(folder: Path) -> list[Path]:
+    """The .bsp kernels of a folder; ESA writes the ending of Rosetta's in capitals."""
+    return sorted(p for p in folder.rglob("*") if p.suffix.lower() == ".bsp")
 
 
 def _ensure_loaded() -> None:
@@ -208,7 +213,7 @@ def _ensure_loaded() -> None:
         found = sorted(MISSIONS_ROOT.rglob(pattern))
         if found:
             core.spice.furnsh(str(found[0]))
-    for f in sorted(MISSIONS_ROOT.rglob("*.bsp")):
+    for f in _spk(MISSIONS_ROOT):
         if "models" in f.relative_to(MISSIONS_ROOT).parts:
             continue
         try:
@@ -297,11 +302,11 @@ def _horizons_csv(path: Path) -> list[list[float]]:
     return rows
 
 
-def _thin(rows: list, limit: int) -> list:
+def _thin(rows: list, limit: int, tol: float = 15 / KM_PER_AU) -> list:
     """The rows to draw: those a straight line between their neighbours cannot replace.
 
     Keeps the tight turns near a planet that evenly spaced picking would cut off. The data on disk
-    stays complete; the error starts at 15 km and grows only until the path fits the limit.
+    stays complete; the error starts at "tol" (15 km) and grows only until the path fits the limit.
     """
     if len(rows) <= limit:
         return rows
@@ -309,7 +314,6 @@ def _thin(rows: list, limit: int) -> list:
         return rows[::len(rows) // limit + 1] + [rows[-1]]
     a = np.array(rows)
     t, xyz = a[:, 0], a[:, 1:4]
-    tol = 15 / KM_PER_AU
     while True:
         keep, stack = {0, len(rows) - 1}, [(0, len(rows) - 1)]
         while stack and len(keep) <= limit:

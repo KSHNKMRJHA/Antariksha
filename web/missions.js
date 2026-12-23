@@ -4,10 +4,12 @@
 // Trajectories from real SPICE kernels / JPL Horizons tables (downloaded with
 // tools/fetch_missions.py), drawn in the Solar System view in true AU. Each
 // mission shows its full path, a bright "flown so far" segment up to the
-// atlas date, a marker where the spacecraft is at that date, and key-date
-// chips that jump the clock to flybys.
+// atlas date and a marker where the spacecraft is at that date. Planets are far
+// too large in that view, so the flight itself is told by the mission guide
+// (guide.js): one step at a time, seen from the body that matters in it.
 // ═══════════════════════════════════════════════════════════════════════════
 import { createCloseup } from "./closeup.js";
+import { createGuide, kmText } from "./guide.js";
 
 const app = () => window.__antariksha;
 const studio = () => app()?.scene?.studio?.();
@@ -17,45 +19,6 @@ const dateOf = (et) => new Date((et + J2000_UNIX) * 1000);
 // Earth-centred missions (Apollo, Artemis) ride along with Earth. The globe is drawn ~17x larger
 // than the Moon's real distance, so the cislunar view is magnified x33 (craft and Moon alike).
 const CISLUNAR = 33;
-
-// Milestones: date, label, body to frame (atlas id) — public mission timelines.
-// A date may carry a time of day; without one the clock goes to noon UTC.
-const KEY_DATES = {
-  mangalyaan: [["2013-11-05", "Launch", "earth"], ["2013-12-01", "Leaves Earth", "earth"], ["2014-09-24", "Mars orbit", "mars"]],
-  chandrayaan2: [["2019-07-22", "Launch", "earth"], ["2019-08-20", "Lunar orbit", "earth"], ["2019-09-06", "Vikram landing attempt", "earth"]],
-  chandrayaan3: [["2023-07-14", "Launch", "earth"], ["2023-08-05T15:00:00Z", "Lunar orbit", "earth"], ["2023-08-23", "Vikram lands", "earth"]],
-  aditya: [["2023-09-02", "Launch", "earth"], ["2024-01-06", "Reaches L1", "earth"]],
-  hayabusa2: [["2014-12-03", "Launch", "earth"], ["2018-06-27", "Arrives at Ryugu", "sun"], ["2019-02-22", "First sample", "sun"], ["2020-12-05", "Sample returns", "earth"], ["2026-07-05", "Torifune flyby", "sun"]],
-  akatsuki: [["2010-05-21", "Launch", "earth"], ["2010-12-07", "Misses Venus orbit", "venus"], ["2015-12-07", "Venus orbit", "venus"]],
-  slim: [["2023-09-07", "Launch", "earth"], ["2023-12-25", "Lunar orbit", "earth"], ["2024-01-19", "Lands on the Moon", "earth"]],
-  danuri: [["2022-08-05", "Launch", "earth"], ["2022-12-27", "Lunar orbit", "earth"]],
-  hope: [["2020-07-20", "Launch", "earth"], ["2021-02-09T16:00:00Z", "Mars orbit", "mars"]],
-  tianwen1: [["2020-07-23T12:05:00Z", "Launch", "earth"], ["2021-02-10T10:00:00Z", "Arrives at Mars", "mars"]],
-  hera: [["2024-10-07T17:00:00Z", "Launch", "earth"], ["2025-03-12", "Mars flyby", "mars"], ["2026-11-04", "Arrives at Didymos", "sun"]],
-  didymos: [["2022-09-26T23:14:00Z", "DART hits Dimorphos", "sun"]],
-  voyager1: [["1977-09-05", "Launch", "earth"], ["1979-03-05", "Jupiter flyby", "jupiter"], ["1980-11-12", "Saturn & Titan", "saturn"], ["1990-02-14", "Pale Blue Dot", "earth"], ["2012-08-25", "Interstellar space", "sun"]],
-  voyager2: [["1977-08-20", "Launch", "earth"], ["1979-07-09", "Jupiter", "jupiter"], ["1981-08-25", "Saturn", "saturn"], ["1986-01-24", "Uranus", "uranus"], ["1989-08-25", "Neptune", "neptune"], ["2018-11-05", "Interstellar space", "sun"]],
-  pioneer10: [["1972-03-03", "Launch", "earth"], ["1973-12-04", "Jupiter", "jupiter"]],
-  pioneer11: [["1973-04-06", "Launch", "earth"], ["1974-12-03", "Jupiter", "jupiter"], ["1979-09-01", "Saturn", "saturn"]],
-  newhorizons: [["2006-01-19", "Launch", "earth"], ["2007-02-28", "Jupiter gravity assist", "jupiter"], ["2015-07-14", "Pluto flyby", "pluto"], ["2019-01-01", "Arrokoth", "sun"]],
-  juno: [["2011-08-05", "Launch", "earth"], ["2013-10-09", "Earth flyby", "earth"], ["2016-07-05", "Jupiter orbit insertion", "jupiter"]],
-  dawn: [["2007-09-27T14:00:00Z", "Launch", "earth"], ["2009-02-18", "Mars flyby", "mars"], ["2011-07-16", "Vesta orbit", "vesta"], ["2015-03-06", "Ceres orbit", "ceres"]],
-  rosetta: [["2004-03-02", "Launch", "earth"], ["2014-08-06", "Arrives at 67P", "sun"], ["2014-11-12", "Philae lands", "sun"], ["2016-09-30", "Grand finale", "sun"]],
-  messenger: [["2004-08-03", "Launch", "earth"], ["2008-01-14", "Mercury flyby 1", "mercury"], ["2011-03-18", "Mercury orbit", "mercury"], ["2015-04-30", "Impact", "mercury"]],
-  osirisrex: [["2016-09-08T23:30:00Z", "Launch", "earth"], ["2018-12-03", "Arrives at Bennu", "sun"], ["2020-10-20", "Sample grab (TAG)", "sun"], ["2023-09-24", "Sample returns", "earth"]],
-  juice: [["2023-04-14", "Launch", "earth"], ["2024-08-20", "Moon–Earth flyby", "earth"], ["2025-08-31", "Venus flyby", "venus"], ["2031-07-01", "Jupiter arrival", "jupiter"]],
-  bepicolombo: [["2018-10-20", "Launch", "earth"], ["2021-10-01", "Mercury flyby 1", "mercury"], ["2025-01-08", "Mercury flyby 6", "mercury"], ["2026-11-01", "Mercury orbit", "mercury"]],
-  perseverance: [["2020-07-30", "Launch", "earth"], ["2021-02-18", "Jezero landing", "mars"]],
-  solarorbiter: [["2020-02-10", "Launch", "earth"], ["2022-03-26", "First close perihelion", "sun"]],
-  apollo8: [["1968-12-24", "Lunar orbit · Earthrise", "earth"]],
-  apollo11: [["1969-07-20", "Eagle lands", "earth"]],
-  apollo15: [["1971-07-30", "Lunar orbit", "earth"]],
-  artemis2: [["2026-04-02", "Launch", "earth"], ["2026-04-06", "Lunar flyby", "earth"]],
-  artemis1: [["2022-11-16", "Launch", "earth"], ["2022-11-21", "Lunar flyby", "earth"], ["2022-12-11", "Splashdown", "earth"]],
-  oumuamua: [["2017-09-09", "Perihelion", "sun"], ["2017-10-19", "Discovered", "earth"]],
-  borisov: [["2019-08-30", "Discovered", "earth"], ["2019-12-08", "Perihelion", "sun"]],
-  atlas3i: [["2025-07-01", "Discovered", "earth"], ["2025-10-29", "Perihelion", "sun"]],
-};
 
 export function createMissions({ openOverlay, closeOverlay, announce }) {
   const state = { list: [], on: new Set(JSON.parse(localStorage.getItem("antariksha.studio.missions") || "[]")), data: new Map(), group: null, hook: null };
@@ -78,6 +41,7 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
     </div>
     <div class="studio-missions-list" data-list role="list"><p class="studio-note">Loading missions…</p></div>`;
   document.body.append(panel);
+  const guide = createGuide({ openOverlay, closeOverlay, announce, showInAtlas });
   const $ = (s) => panel.querySelector(s);
   // Master "all trajectories" switch, shared with the Options menu (app.js owns the same key).
   const TRAJ_KEY = "antariksha.trajectoryPrefs.v1";
@@ -113,12 +77,15 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
       const span = d?.start ? `${d.start.slice(0, 10)} → ${d.end.slice(0, 10)}` : "";
       const where = d ? whereAt(d, epoch) : null;
       return `<article class="studio-mission${state.on.has(m.id) ? " is-on" : ""}" role="listitem" style="--mc:${m.color}">
-        <label class="studio-mission-toggle"><input type="checkbox" data-toggle="${m.id}" ${state.on.has(m.id) ? "checked" : ""}><i aria-hidden="true"></i><b>${m.name}</b></label>
+        <h3><i aria-hidden="true"></i>${m.name}</h3>
         ${m.agency ? `<small>${m.agency}</small>` : ""}
         <p>${m.blurb}</p>
-        ${span ? `<small>${span}${where ? ` · at the atlas date: ${where}` : ""}</small>` : ""}
-        <div class="studio-mission-dates">${(KEY_DATES[m.id] || []).map(([date, label, body]) => `<button type="button" class="studio-chip" data-jump="${m.id}|${date}|${body}">${label} <span>${date.slice(0, 4)}</span></button>`).join("")}
-          ${d?.points?.length ? `<button type="button" class="studio-chip" data-fly="${m.id}">◎ Find ${m.id === "didymos" ? "the asteroids" : "spacecraft"}</button>` : ""}</div>
+        ${m.steps?.length ? `<button type="button" class="studio-btn is-primary studio-mission-watch" data-guide="${m.id}|0">▶ Follow it step by step</button>
+        <div class="studio-mission-dates">${m.steps.map((s, i) => `<button type="button" class="studio-chip" data-guide="${m.id}|${i}">${s.title} <span>${s.date.slice(0, 4)}</span></button>`).join("")}</div>` : ""}
+        <div class="studio-mission-atlas"><label class="studio-mission-toggle"><input type="checkbox" data-toggle="${m.id}" ${state.on.has(m.id) ? "checked" : ""}>Path in the Solar System view</label>
+          ${state.on.has(m.id) && d?.points?.length ? `<button type="button" class="studio-chip" data-fly="${m.id}">◎ Find ${m.id === "didymos" ? "the asteroids" : "spacecraft"}</button>` : ""}</div>
+        ${span && state.on.has(m.id) ? `<small>${span}${where ? ` · at the atlas date: ${where}` : ""}</small>` : ""}
+        ${d?.center === "earth" && state.on.has(m.id) ? `<small>Earth is drawn far too large in that view, so the path and its Moon are drawn ${CISLUNAR} times larger too. The step by step view shows the true distances.</small>` : ""}
         ${m.closeup && state.on.has(m.id) ? `<div data-closeup="${m.id}"></div>` : ""}
       </article>`;
     }).join("") || `<p class="studio-note">No mission matches.</p>`;
@@ -139,6 +106,7 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
     const p = interp(d, etOf(date));
     if (!p) return null;
     const r = Math.hypot(p[0], p[1], p[2]);
+    if (d.center === "earth") return `${kmText(r * 149597870.7)} from Earth`;
     return r > 2 ? `${r.toFixed(1)} AU from the Sun · ${(r * 499.005 / 3600).toFixed(1)} light-hours` : `${r.toFixed(3)} AU from the Sun`;
   }
   // Where the source's positions are wrong (engine/missions.py GAPS) the path stays open and the craft is hidden.
@@ -228,6 +196,8 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
         root.add(line);
       }
       const moonDot = new THREE.Mesh(new THREE.SphereGeometry(0.0056, 24, 16), new THREE.MeshBasicMaterial({ color: 0xc9ccd6, toneMapped: false }));
+      const own = S.meshFor("moon")?.material?.map;   // the same picture as the atlas's own Moon
+      if (own) { moonDot.material.map = own; moonDot.material.color.set(0xffffff); }
       root.add(moonDot);
       d.obj.moonDot = moonDot;
     }
@@ -239,6 +209,9 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
     const S = studio();
     if (!S || !state.group) return;
     state.group.visible = S.atlasMode === "solar" && state.master;
+    // One Moon at a time: while a path to the Moon is on, the atlas's Moon (drawn beside Earth) steps back.
+    const drawn = (id) => state.data.get(id)?.obj;
+    S.setMoonCallout?.(!(state.group.visible && [...state.on].some((id) => drawn(id)?.moonDot?.visible)));
     if (!state.master) { if (lastEt !== "off") { lastEt = "off"; S.setExtraLabels?.("mission", []); } return; }
     // Earth-centred missions follow the Earth globe
     const earth = S.meshFor("earth");
@@ -250,6 +223,7 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
     if (!force && et === lastEt) return;
     lastEt = et;
     const labels = [];
+    let moonNamed = false;
     for (const id of state.on) {
       const d = state.data.get(id);
       if (!d?.obj) continue;
@@ -265,6 +239,10 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
         const m = interpMoon(d, et);
         d.obj.moonDot.visible = Boolean(m);
         if (m) d.obj.moonDot.position.set(m[0] * k, m[2] * k, -m[1] * k);
+        if (m && !moonNamed) {
+          moonNamed = true;
+          labels.push({ key: "mission:moon", name: `Moon · path drawn ×${CISLUNAR}`, type: "on the path's scale", position: d.obj.moonDot.position.clone().add(d.obj.root.position), priority: 1, keepR: 14 });
+        }
       }
       if (p) {
         d.obj.marker.position.set(p[0] * k, p[2] * k, -p[1] * k);
@@ -334,15 +312,17 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
     if (b.hasAttribute("data-all")) { wake(); state.list.forEach((m) => state.on.add(m.id)); save(); state.list.forEach((m) => show(m.id, false)); return; }
     if (b.hasAttribute("data-none")) { [...state.on].forEach((id) => { state.on.delete(id); hide(id); }); save(); return render(); }
     if (b.dataset.fly) return flyToCraft(b.dataset.fly);
-    if (b.dataset.jump) {
-      const [id, date, body] = b.dataset.jump.split("|");
-      if (!state.on.has(id)) { wake(); state.on.add(id); save(); show(id, false); }
-      if (app().getMode?.() !== "solar") app().setAtlasMode("solar", false);
-      app().setEpoch(new Date(date.includes("T") ? date : `${date}T12:00:00Z`));
-      setTimeout(() => { if (body) app().selectObject(body); }, 700);
-      announce?.(`${date.slice(0, 10)}: ${b.textContent.trim()}`);
-    }
+    if (b.dataset.guide) { const [id, step] = b.dataset.guide.split("|"); guide.open(id, Number(step)); }
   });
+
+  /** From the guide back to the atlas: the same mission on the same day. */
+  function showInAtlas(id, when) {
+    app().setEpoch(when);
+    wake();
+    state.on.add(id);
+    save();
+    show(id, true);
+  }
 
   function setOn(id, on, focus = false) {
     if (!state.list.some((m) => m.id === id)) return;
@@ -354,6 +334,8 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
   const api = {
     element: panel,
     open() { openOverlay(panel, $("[data-q]")); render(); },
+    guide,
+    follow(id, step = 0) { guide.open(id, step); },
     show(id) { wake(); state.on.add(id); save(); show(id, true); },
     get count() { return state.list.length; },
     // ── Options-menu controls ──

@@ -157,6 +157,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   let renderStyle = "transparent";
   let modelOpacity = 0.95;
   let spacecraftEnabled = false;
+  let moonCallout = true;
   let selectedSpacecraftModel = "iss-model", spacecraftGeneration = 0;
   let modelLoadGeneration = 0;
   let skyStyle = "visible";
@@ -3340,6 +3341,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     const entries=[...labelById.entries()].map(([id,label])=>{
       const mesh=meshById.get(id);
       if(!mesh)return null;
+      if(id==="moon"&&!moonCallout){label.classList.add("is-hidden");return null;}
       const world=mesh.getWorldPosition(tmpVecA);
       const projected=world.clone().project(camera);
       const dist=Math.max(0.005,camera.position.distanceTo(world));
@@ -3840,6 +3842,13 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       setAutoRotate(on){ running=Boolean(on); },
       setLabelDensity(mode){ labelDensity=["all","balanced","minimal"].includes(mode)?mode:"balanced"; },
       setExtraLabels,
+      /** The Moon beside Earth, and its name, can step back while a mission draws its own Moon. */
+      setMoonCallout(on){
+        moonCallout=Boolean(on)||selectedId==="moon";
+        const mesh=meshById.get("moon");
+        if(mesh)mesh.visible=moonCallout;
+        if(moonConnector)moonConnector.visible=moonCallout;
+      },
       holdRender(on){ renderHeld=Boolean(on); },
     };
   }
