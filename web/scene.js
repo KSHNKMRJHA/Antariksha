@@ -141,7 +141,7 @@ export function ringTransparency(material) {
   material.customProgramCacheKey = () => "ring-transparency";
 }
 
-export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, onSelectInfo, onReady, onFailure, onModelError, onModelStatus, onSkyCoordinates, onFreeCamera } = {}) {
+export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, onSelectInfo, onReady, onFailure, onModelError, onModelStatus, onSkyCoordinates, onFreeCamera, onSelectNone } = {}) {
   let renderer, scene, camera, controls, raycaster, pointer, resizeObserver;
   let worldGroup, skyAnchor, starPoints, skyCatalogStars, sun, sunCorona, sunGlow, sunFlare, sunGroup, asteroidBelt, trojanBelt, kuiperBelt, eclipticGroup, oortGroup, moonConnector;
   let universeGroup, earthGroup, satelliteCloud, satelliteFleetMesh, satelliteOrbitsGroup, selectedSatGroup, spacecraftGroup, modelStageGroup, skyDome, constellationGroup, meteorGroup;
@@ -206,7 +206,12 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   let firstTap = null, secondTap = false, tapDown = null;
   const windowListeners = new AbortController();
   let selectMark = null;       // ring on a selected point or star the camera has not flown to
-  let freeCamera = false, lastAnchorAt = 0;
+  let freeCamera = false, lastAnchorAt = 0, lastWheel = 0;
+  let roamed = true;           // free camera: the user has moved it since the last arrival
+  let visitRange = 0;          // how far from the object the last flight ended
+  let looking = false, lookRange = 1, rangeBeforePress = 0;
+  let released = false;        // a click on empty space let go of the object: drags no longer turn around it
+  let freeHintShown = false;
   let running = !reducedMotion.matches;
   let cameraFlight = null;
   const studioFrameHooks = new Set();
@@ -386,10 +391,13 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     window.addEventListener("click",event=>{if(secondTap){secondTap=false;event.preventDefault();event.stopPropagation();}},{capture:true,signal:windowListeners.signal});
     // Free camera: before each drag or scroll, set the turning point at the depth of what is under the pointer
     renderer.domElement.addEventListener("pointerdown",anchorFreeCamera,true);
-    renderer.domElement.addEventListener("wheel",event=>{if(event.timeStamp-lastAnchorAt>250)anchorFreeCamera(event);lastAnchorAt=event.timeStamp;},{capture:true,passive:true});
+    // names lie over the view: scrolling on one still moves the camera
+    labels?.addEventListener("wheel",event=>{event.preventDefault();renderer.domElement.dispatchEvent(new WheelEvent("wheel",event));},{passive:false});
+    renderer.domElement.addEventListener("wheel",event=>{const way=Math.sign(event.deltaY);if(event.timeStamp-lastAnchorAt>250||way!==lastWheel)anchorFreeCamera(event);lastAnchorAt=event.timeStamp;lastWheel=way;},{capture:true,passive:true});
     renderer.domElement.addEventListener("pointerup", event => {
       if (secondTap) return;
       if (Math.hypot(event.clientX-clickOrigin.x,event.clientY-clickOrigin.y)>6) return;
+      undoAnchor();
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((event.clientX-rect.left)/rect.width)*2-1;
       pointer.y = -((event.clientY-rect.top)/rect.height)*2+1;
@@ -400,21 +408,25 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
         const fallbackId = pickSolarMeshOnScreen(event, 24);
         if (fallbackId) { tapBody(event,fallbackId); return; }
         if (skyStarPickAttr && skyCatalogStars?.visible) {
-          const sIdx = pickScreenPoint(skyStarRecords, skyStarPickAttr, event, 14, skyAnchor);
+          const sIdx = pickScreenPoint(skyStarRecords, skyStarPickAttr, event, nearbyObject() ? 6 : 14, skyAnchor);
           if (sIdx >= 0 && skyStarRecords[sIdx]) {
             const st = skyStarRecords[sIdx];
+            releaseCamera();
             tap(event, () => onSelectCard?.(st.cardId || null, st), () => focusSkyDirection(st.vec, st.name || st.constAbbr || "Catalog star"));
             return;
           }
         }
+        clickEmptySpace(event);
         return;
       }
       if(atlasMode==="universe"&&universePickAttribute){
         const index = pickScreenPoint(pointRecords,universePickAttribute,event,18,null);
         if(index>=0&&pointRecords[index])tapUniverseRecord(event,pointRecords[index]);
+        else clickEmptySpace(event);
       }else if(atlasMode==="satellites"&&satelliteCloud){
         const index = pickScreenPoint(satelliteRecords,satelliteCloud.geometry.getAttribute("position"),event,16,earthGroup);
         if(index>=0&&satelliteRecords[index])tapSatelliteRecord(event,satelliteRecords[index]);
+        else clickEmptySpace(event);
       }
     });
     renderer.domElement.addEventListener("pointermove", event => {
@@ -461,7 +473,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
 
   function updateCameraClip(){
     if(!camera||!controls)return;
-    const distance = Math.max(.002,camera.position.distanceTo(controls.target));
+    const distance = Math.max(.002,looking ? lookRange : camera.position.distanceTo(controls.target));
     camera.near = Math.max(.00002,distance*.00004);
     camera.far = Math.max(12000,distance*14+5500);
     camera.updateProjectionMatrix();
@@ -488,11 +500,13 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     if (event?.type === "pointerup") firstTap = { at: event.timeStamp, x: event.clientX, y: event.clientY, fly };
     select();
   }
-  function tapBody(event, id) { tap(event, () => onSelect?.(id), () => focus(id)); }
+  function tapBody(event, id) { released = false; tap(event, () => onSelect?.(id), () => focus(id)); }
   function tapUniverseRecord(event, record) {
+    released = false;
     tap(event, () => { markUniverseRecord(record); onSelectPoint?.(record); }, () => focusUniverseRecord(record));
   }
   function tapSatelliteRecord(event, record) {
+    released = false;
     tap(event, () => {
       const index = satelliteRecords.findIndex(item => item.id === record.id);
       if (index >= 0) markSatellitePoint(index);
@@ -540,33 +554,120 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   }
 
   function setFreeCamera(on) {
+    endLook();
     const next = Boolean(on) && atlasMode !== "models";
     if (next === freeCamera || !controls) return freeCamera;
     freeCamera = next;
+    roamed = true;
     controls.zoomToCursor = freeCamera;
     if (freeCamera) cameraFlight = null;
     onFreeCamera?.(freeCamera);
     return freeCamera;
   }
+  /** Before a flight to an object: it ends `distance` away, and from there the camera is free to leave. */
+  function flyFreely(distance) {
+    setFreeCamera(true);
+    roamed = released = false;
+    visitRange = distance;
+    if (!freeHintShown) {
+      freeHintShown = true;
+      onSelectInfo?.("Drag the object to turn it, drag the sky beside it to look around, scroll to move away.");
+    }
+  }
+
+  /** Let go of the object the camera turns around. The view stays as it is. */
+  function releaseCamera() {
+    if (!nearbyObject() && controls.target.lengthSq() < 1e-6) return false;   // the overview turns around its centre
+    setFreeCamera(true);
+    roamed = released = true;
+    return true;
+  }
+  function clickEmptySpace(event) {
+    if (event.button !== 0) return;
+    onSelectNone?.();
+    if (releaseCamera()) onSelectInfo?.("Free: drag to look around, scroll to move.");
+  }
+
+  /** Look around from where the camera is: the turning point sits just in front of it. */
+  function startLook(forward) {
+    lookRange = camera.position.distanceTo(controls.target);
+    looking = true;
+    controls.minDistance = lookRange * .001;
+    controls.target.copy(camera.position).addScaledVector(forward, lookRange * .001);
+    controls.rotateSpeed = -camera.fov / 360 * 1.6;   // the sky follows the pointer
+  }
+  function endLook() {
+    if (!looking) return;
+    looking = false;
+    controls.rotateSpeed = 1;
+    controls.target.copy(camera.position).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), lookRange);
+  }
+
+  /** The press was a click, not a drag: turn around the same point as before it. */
+  function undoAnchor() {
+    if (!freeCamera || !(rangeBeforePress > 0)) return;
+    endLook();
+    controls.minDistance = Math.min(controls.minDistance, rangeBeforePress);
+    controls.target.copy(camera.position).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), rangeBeforePress);
+    rangeBeforePress = 0;
+  }
+
+  /** What the camera is close to, if anything: its position, distance, size and how near the camera may come. */
+  function nearbyObject() {
+    if (atlasMode === "solar") {
+      let best = null;
+      for (const mesh of worldMeshes) {
+        const id = mesh?.userData?.objectId;
+        if (!id) continue;
+        const radius = DISPLAY_RADII_AU[id] || .04, position = mesh.getWorldPosition(new THREE.Vector3());
+        const distance = camera.position.distanceTo(position);
+        if (distance < radius * 25 && (!best || distance / radius < best.distance / best.radius)) best = { position, distance, radius, grab: radius * (id === "saturn" ? 2.4 : 1.15), closest: radius * 1.15 };
+      }
+      return best;
+    }
+    const position = atlasMode === "universe" && focusGroup?.visible ? focusGroup.position.clone()
+      : atlasMode === "satellites" && satelliteSelection?.visible ? satelliteSelection.getWorldPosition(new THREE.Vector3()) : null;
+    if (!position) return null;
+    const distance = camera.position.distanceTo(position);
+    return distance < visitRange * 4 ? { position, distance, grab: distance * .2, closest: atlasMode === "universe" ? .00003 : .015 } : null;
+  }
+
+  /**
+   * Free camera: choose the turning point before each drag or scroll. A drag that starts on an object turns
+   * around it; one that starts on the sky beside a nearby object, or any drag after a click on empty space, looks around. Scrolling moves toward what is
+   * under the pointer, or away from the nearby object.
+   */
   function anchorFreeCamera(event) {
     if (!freeCamera) return;
+    const wheel = event.type === "wheel", out = wheel && event.deltaY > 0;
+    const drag = event.type === "pointerdown" && event.button === 0 && event.isPrimary && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+    endLook();
+    roamed = true;
+    camera.updateMatrixWorld();
     const forward = camera.getWorldDirection(new THREE.Vector3());
     const rect = renderer.domElement.getBoundingClientRect();
     raycaster.setFromCamera(new THREE.Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1), camera);
+    const near = nearbyObject(), range = camera.position.distanceTo(controls.target);
+    if (!wheel) rangeBeforePress = range;
     let point = null, closest = .0005;
-    if (atlasMode === "solar") {
-      const id = raycaster.intersectObjects(worldMeshes, false)[0]?.object.userData.objectId || pickSolarMeshOnScreen(event, 40);
-      if (id) { point = meshById.get(id).getWorldPosition(new THREE.Vector3()); closest = (DISPLAY_RADII_AU[id] || .04) * 1.15; }
+    if (near && (out || !(drag && released) && raycaster.ray.distanceToPoint(near.position) < near.grab)) {
+      point = near.position; closest = near.closest;
+    } else if (atlasMode === "solar") {
+      const id = raycaster.intersectObjects(worldMeshes, false)[0]?.object.userData.objectId || pickSolarMeshOnScreen(event, drag ? 24 : 40);
+      if (id && !(drag && near)) { point = meshById.get(id).getWorldPosition(new THREE.Vector3()); closest = (DISPLAY_RADII_AU[id] || .04) * 1.15; }
     } else if (atlasMode === "universe" && universePickAttribute) {
-      const index = pickScreenPoint(pointRecords, universePickAttribute, event, 24, null);
+      const index = wheel ? pickScreenPoint(pointRecords, universePickAttribute, event, 24, null) : -1;
       if (index >= 0) point = new THREE.Vector3().fromBufferAttribute(universePickAttribute, index);
       closest = .00003;
     } else if (atlasMode === "satellites") {
       closest = .015;
       if (raycaster.ray.distanceSqToPoint(earthGroup.position) < 4) { point = earthGroup.position.clone(); closest = .06; }
     }
+    if (drag && (near ? !point : released && range < camera.position.length() * .25)) { startLook(forward); return; }
+    let depth = point ? point.sub(camera.position).dot(forward) : 0;
+    if (out && near) depth = Math.max(near.distance, near.closest);
     // over empty space keep a useful step, so scrolling never stalls close to the turning point
-    const depth = point ? point.sub(camera.position).dot(forward) : Math.max(camera.position.distanceTo(controls.target), camera.position.length() * .25);
+    else if (!(depth > 0)) depth = wheel ? Math.max(range, camera.position.length() * .25) : range;
     if (!(depth > 0)) return;
     controls.minDistance = Math.min(closest, depth);
     controls.maxDistance = Math.max(controls.maxDistance, depth * 4);
@@ -602,6 +703,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
 
   function focusSkyDirection(skyLocalDir, labelName = "") {
     if (!camera || !controls || !skyAnchor) return;
+    endLook();
     const worldDir = skyLocalDir.clone().normalize().applyQuaternion(skyAnchor.quaternion).normalize();
     const dist = Math.max(4, camera.position.distanceTo(controls.target));
     const endPos = controls.target.clone().addScaledVector(worldDir, -dist);
@@ -2229,7 +2331,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     cameraFlight=null;
     const attribute=universePickAttribute;
     if(!attribute||index>=attribute.count)return;
-    setFreeCamera(false);clearSelectMark();
+    endLook();clearSelectMark();
     const target=new THREE.Vector3().fromBufferAttribute(attribute,index);
     const extent=Math.max(1,currentUniverseMaxRadius);
     let distance;
@@ -2264,6 +2366,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     focusRingSprite.material.color.set(kind==="galaxy"?0x9fc0ff:0xa8c8ff);
     controls.minDistance=Math.max(.00003,Math.min(distance*.12,extent*.002));
     controls.maxDistance=Math.max(1000000,extent*8,distance*30);
+    flyFreely(distance);
     cameraFlight={
       started:performance.now(),duration:760,
       startPosition:camera.position.clone(),
@@ -2300,7 +2403,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     if(index>=0){focusUniversePoint(index);return;}
     if(!controls||!camera||!Number.isFinite(record.x))return;
     cameraFlight=null;
-    setFreeCamera(false);clearSelectMark();
+    endLook();clearSelectMark();
     const target=new THREE.Vector3(record.x,record.z,-record.y);
     const extent=Math.max(1,currentUniverseMaxRadius,target.length());
     const distance=currentUniverseCatalog==="milky-way"?Math.max(12,extent*1.45):THREE.MathUtils.clamp(extent*.04,extent*.0008,extent*.24);
@@ -2319,6 +2422,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     focusRingSprite.material.color.set(kind==="galaxy"?0x9fc0ff:0xa8c8ff);
     controls.minDistance=Math.max(.00003,Math.min(distance*.12,extent*.002));
     controls.maxDistance=Math.max(1000000,extent*8,distance*30);
+    flyFreely(distance);
     cameraFlight={
       started:performance.now(),duration:760,
       startPosition:camera.position.clone(),
@@ -2567,7 +2671,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     const attribute=satelliteCloud.geometry.getAttribute("position");
     if(!attribute||index>=attribute.count||!controls||!camera)return;
     cameraFlight=null;
-    setFreeCamera(false);
+    flyFreely(.42);
     const local=new THREE.Vector3().fromBufferAttribute(attribute,index);
     const target=earthGroup.localToWorld(local.clone());
     const direction=camera.position.clone().sub(controls.target);
@@ -3333,7 +3437,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     requestAnimationFrame(animate);
     const time=performance.now();
     const labelHovered=Boolean(activePointerLabel||labels?.querySelector(".world-label:hover, .extra-label:hover"));
-    if(controls)controls.autoRotate=running&&!manualMode&&!labelHovered&&!freeCamera;
+    if(controls)controls.autoRotate=running&&!manualMode&&!labelHovered&&!(freeCamera&&roamed);
     if(running&&!labelHovered)skyRotation+=.000008;
     if(skyAnchor){
       skyAnchor.position.copy(camera.position);
@@ -3446,7 +3550,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   function focus(id){
     cameraFlight=null;
     const mesh=meshById.get(id); if(!mesh||!controls||!camera) return;
-    setFreeCamera(false);
+    endLook();
     const target=mesh.getWorldPosition(new THREE.Vector3());
     const radius=DISPLAY_RADII_AU[id]||.04;
     const direction=camera.position.clone().sub(controls.target);
@@ -3456,6 +3560,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     const distance=radius/(Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*fill);
     controls.minDistance=Math.max(.0005,radius*.06);
     controls.maxDistance=Math.max(1400,radius*260);
+    flyFreely(distance);
     cameraFlight={
       started:performance.now(),duration:850,
       startPosition:camera.position.clone(),
@@ -3630,6 +3735,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   }
   function zoomBy(factor){
     cameraFlight=null;if(!controls||!camera)return;
+    endLook();
     const offset=camera.position.clone().sub(controls.target);
     const distance=THREE.MathUtils.clamp(offset.length()*factor,controls.minDistance,controls.maxDistance);
     camera.position.copy(controls.target.clone().add(offset.normalize().multiplyScalar(distance)));
