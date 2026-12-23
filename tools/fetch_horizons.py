@@ -32,6 +32,9 @@ PATHS = {
     "danuri": ("-155", EARTH, [("2022-08-04 23:52", "2022-12-31", "3m")]),
     "hope": ("-62", SUN, [("2020-07-19 23:08", "2026-04-15", "1h")]),
     "tianwen1": ("-9901491", SUN, [("2020-07-23 12:00", "2021-02-10 11:00", "1h")]),
+    # flown paths; the kernels in missions/ hold the plans from before the launch for most of the way
+    "dawn": ("-203", SUN, [("2007-09-27 13:30", "2018-11-01", "4h")]),
+    "osirisrex": ("-64", SUN, [("2016-09-09 00:10", "2027-12-31", "4h")]),
     # Hera's file ends on 2027-01-13 and is a prediction after 2026-11-01: fetch it again when JPL has a longer one
     "hera": ("-91", SUN, [("2024-10-07 16:09", "2024-10-20", "10m"), ("2024-10-20", "2027-01-13", "1h")]),
     "herascene": ("-91", DIDYMOS, [("2026-10-20", "2027-01-13", "10m")]),
@@ -40,11 +43,18 @@ PATHS = {
     "dimorphos": ("120065803", DIDYMOS, [("2026-10-20", "2027-01-13", "10m")]),
 }
 
+# Ceres, Vesta, the far dwarf planets and Halley: position and speed for the whole range of the atlas (engine/smallbodies.py)
+BODIES = {"ceres": ("DES=20000001;", "10d"), "vesta": ("DES=20000004;", "10d"), "halley": ("DES=1P;CAP;", "4d"),
+          **{name: (f"DES={ident};", "60d") for name, ident in (("orcus", 20090482), ("haumea", 20136108), ("quaoar", 20050000), ("makemake", 20136472),
+                                                                 ("gonggong", 20225088), ("eris", 20136199), ("sedna", 20090377))}}
+for _name, (_ident, _step) in BODIES.items():
+    PATHS[f"body-{_name}"] = (_ident, SUN, [("1849-12-01", "2150-03-01", _step)])
 
-def query(ident: str, center: str, start: str, stop: str, step: str) -> bytes:
+
+def query(ident: str, center: str, start: str, stop: str, step: str, table: str = "1") -> bytes:
     q = {"format": "text", "COMMAND": f"'{ident}'", "OBJ_DATA": "'YES'", "MAKE_EPHEM": "'YES'", "EPHEM_TYPE": "'VECTORS'",
          "CENTER": f"'{center}'", "START_TIME": f"'{start}'", "STOP_TIME": f"'{stop}'", "STEP_SIZE": f"'{step}'",
-         "REF_PLANE": "'ECLIPTIC'", "REF_SYSTEM": "'ICRF'", "OUT_UNITS": "'KM-S'", "VEC_TABLE": "'1'", "CSV_FORMAT": "'YES'"}
+         "REF_PLANE": "'ECLIPTIC'", "REF_SYSTEM": "'ICRF'", "OUT_UNITS": "'KM-S'", "VEC_TABLE": f"'{table}'", "CSV_FORMAT": "'YES'"}
     with urllib.request.urlopen(API + urllib.parse.urlencode(q), timeout=300) as r:
         raw = r.read()
     if b"$$SOE" not in raw or b"$$EOE" not in raw:
@@ -56,7 +66,7 @@ def fetch(name: str) -> None:
     ident, center, spans = PATHS[name]
     OUT.mkdir(parents=True, exist_ok=True)
     for n, span in enumerate(spans, 1):
-        raw = query(ident, center, *span)
+        raw = query(ident, center, *span, table="2" if name.startswith("body-") else "1")
         path = OUT / f"{name}-{n}.txt.gz"
         path.write_bytes(gzip.compress(raw, 9, mtime=0))
         rows = raw.split(b"$$SOE")[1].split(b"$$EOE")[0].count(b"\n") - 1

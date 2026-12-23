@@ -596,6 +596,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
     }
     renderList();
     const n = site != null ? state.sites[site] : index == null ? null : state.names[index];
+    if (n?.site && !shownSites().includes(n)) { state.type = ""; $("[data-type]").value = ""; }   // another country was chosen before
     if (n) { select(n); visit(n); }
     touch();
   }

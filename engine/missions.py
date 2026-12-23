@@ -73,13 +73,13 @@ MISSIONS: dict[str, dict] = {
                     "blurb": "Fastest launch ever (2006); Pluto flyby July 2015, Arrokoth January 2019."},
     "juno": {"name": "Juno", "naif": -61, "sets": ["juno_kernels"], "color": "#84e7c4",
              "blurb": "Solar-powered Jupiter polar orbiter since 2016; studies the interior, magnetosphere and Galilean moons."},
-    "dawn": {"name": "Dawn", "naif": -203, "sets": ["dawn_kernels", "vesta_kernels"], "color": "#ff9fb0",
+    "dawn": {"name": "Dawn", "naif": -203, "sets": ["dawn_kernels", "vesta_kernels"], "hrz": "dawn", "flown": True, "color": "#ff9fb0",
              "blurb": "Ion-propelled; orbited Vesta (2011-12) and then Ceres (2015-18), the first to orbit two bodies."},
     "rosetta": {"name": "Rosetta", "naif": -226, "sets": ["rosetta_kernels"], "color": "#ffcf78",
                 "blurb": "ESA comet chaser; orbited 67P/Churyumov-Gerasimenko and landed Philae in 2014."},
     "messenger": {"name": "MESSENGER", "naif": -236, "sets": ["messenger_spice"], "color": "#ffa37a",
                   "blurb": "First Mercury orbiter (2011-15) after six planetary flybys."},
-    "osirisrex": {"name": "OSIRIS-REx", "naif": -64, "sets": ["osirisrex_kernels"], "color": "#b3f0a0",
+    "osirisrex": {"name": "OSIRIS-REx", "naif": -64, "sets": ["osirisrex_kernels"], "hrz": "osirisrex", "flown": True, "color": "#b3f0a0",
                   "blurb": "Sampled asteroid Bennu in 2020 and returned the sample to Earth in 2023."},
     "juice": {"name": "JUICE", "naif": -28, "sets": ["juice_kernels"], "color": "#8ad0ff",
               "blurb": "ESA Jupiter Icy Moons Explorer, launched 2023; reaches Jupiter in 2031, then orbits Ganymede."},
@@ -185,6 +185,8 @@ def model_inventory() -> list[dict]:
 # ─── trajectories ───────────────────────────────────────────────────────────
 def _kernels_for(mission: dict) -> list[Path]:
     files = []
+    if mission.get("flown") and _hrz_files(mission["hrz"]):
+        return files  # the kernels hold plans from before the launch; the table is the path it flew
     for s in mission["sets"]:
         files += sorted((MISSIONS_ROOT / s).rglob("*.bsp"))
     return files

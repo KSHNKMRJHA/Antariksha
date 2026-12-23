@@ -133,6 +133,14 @@ const EXTRA_ASSETS = {
   pointSupernova: `${OPENSPACE}/sync/http/digitaluniverse_supernovaremnants_textures/1/point3.png`,
 };
 
+/** Saturn's ring picture says how much light passes through: white is a gap. An alpha map wants the opposite. */
+export function ringTransparency(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <alphamap_fragment>", "diffuseColor.a *= 1.0 - texture2D(alphaMap, vAlphaMapUv).g;");
+  };
+  material.customProgramCacheKey = () => "ring-transparency";
+}
+
 export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, onSelectInfo, onReady, onFailure, onModelError, onModelStatus, onSkyCoordinates, onFreeCamera } = {}) {
   let renderer, scene, camera, controls, raycaster, pointer, resizeObserver;
   let worldGroup, skyAnchor, starPoints, skyCatalogStars, sun, sunCorona, sunGlow, sunFlare, sunGroup, asteroidBelt, trojanBelt, kuiperBelt, eclipticGroup, oortGroup, moonConnector;
@@ -1649,6 +1657,14 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     return cachedTexture(detail&&DETAIL_PLANET_MAPS[id]?DETAIL_PLANET_MAPS[id]:PLANET_MAPS[id], key, true);
   }
 
+  /** The relief map of Mars starts at longitude 0, the colour map at 180° W. */
+  function marsRelief() {
+    const texture = cachedTexture(EXTRA_ASSETS.marsNormal, "extra:marsNormal", false);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.offset.x = 0.5;
+    return texture;
+  }
+
   function createEarthShaderMaterial(sunDirection = null) {
     const dayTexture = cachedTexture(EXTRA_ASSETS.earthDay, "extra:earthDay", true);
     const nightTexture = cachedTexture(EXTRA_ASSETS.earthNight, "extra:earthNight", true);
@@ -1715,7 +1731,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
           vec3 litDay = day * (0.28 + 0.95 * diffuse);
           vec3 color = mix(night + day * 0.06, litDay, termBlend);
 
-          float ocean = texture2D(specMap, vUv).r;
+          float ocean = texture2D(specMap, vUv).a;   // water is in the alpha channel; red holds the plants on land
           vec3 H = normalize(L + V);
           float spec = pow(max(dot(bumpN, H), 0.0), 42.0) * ocean * termBlend;
           color += vec3(0.95, 0.96, 1.0) * spec * 0.42;
@@ -2953,7 +2969,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       } else if (body.id === "mars") {
         material = new THREE.MeshStandardMaterial({
           map: imageTexture("mars", highDetailEnabled),
-          normalMap: cachedTexture(EXTRA_ASSETS.marsNormal, "extra:marsNormal", false),
+          normalMap: marsRelief(),
           normalScale: new THREE.Vector2(1.3, 1.3),
           roughness: .88, metalness: .02
         });
@@ -3037,6 +3053,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
             alphaMap: cachedTexture(EXTRA_ASSETS.saturnRingAlpha, "extra:saturnRingAlpha", false),
             side: THREE.DoubleSide, transparent: true, opacity: .94, depthWrite: false
           });
+          ringTransparency(ringMat);
           const ring = new THREE.Mesh(ringGeo, ringMat);
           ring.rotation.x = -Math.PI / 2 + .38;
           ring.rotation.z = .16;

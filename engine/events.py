@@ -228,7 +228,10 @@ def _solar_at(et: float, site: dict | None) -> dict | None:
         greatest["pathWidthKm"] = round(width, 0)
     else:
         kind = "partial"
-        greatest = _subpoint(tuple(-c for c in _sub((0, 0, 0), g["moon"])), et)
+        # The shadow's axis misses Earth: the eclipse is deepest at the edge of the globe nearest to it, with the Sun on the horizon.
+        m, w = g["moon"], g["w"]
+        along = _dot(m, w)
+        greatest = _subpoint(tuple(m[i] - along * w[i] for i in range(3)), et)
     event = {"type": "solar", "kind": kind, "maximum": _utc(et), "gamma": round(gamma, 4), "greatestEclipse": greatest}
     if site:
         event["local"] = _local_solar(et, site)

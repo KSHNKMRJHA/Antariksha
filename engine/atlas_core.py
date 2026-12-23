@@ -18,6 +18,7 @@ from urllib.parse import urlparse, parse_qs, unquote
 import sys
 
 import satcat
+import smallbodies
 
 # ── Antariksha Studio (claude edition) path model ─────────────────────────
 # Engine code lives in claude/engine/. Heavy data (14 GB OpenSpace pack) and
@@ -1182,6 +1183,15 @@ def small_body_position(
     )
 
 
+def small_body(body_id: str, jd: float) -> tuple[tuple[float, float, float], str]:
+    """Position in AU and where it comes from: JPL's path, or a two-body orbit without it."""
+    xyz = smallbodies.position(body_id, jd)
+    if xyz:
+        return xyz, smallbodies.SOURCE
+    elements = smallbodies.elements(body_id, jd) or ORBIT_DATA["small_bodies"][body_id]
+    return small_body_position(elements, jd), "JPL osculating elements; two-body propagation"
+
+
 def vector_record(object_id: str, xyz: tuple[float, float, float], method: str) -> dict:
     x, y, z = (float(value) for value in xyz)
     return {
@@ -1229,10 +1239,7 @@ def positions_for(epoch: str) -> dict:
                 "JPL approximate planetary elements; Keplerian model",
             )
         elif body_id in ORBIT_DATA["small_bodies"]:
-            xyz, method = (
-                small_body_position(ORBIT_DATA["small_bodies"][body_id], jd),
-                "JPL SBDB osculating elements; two-body propagation",
-            )
+            xyz, method = small_body(body_id, jd)
         else:
             continue
         positions.append(vector_record(body_id, xyz, method))
@@ -1298,21 +1305,14 @@ def spice_positions_for(epoch: str) -> dict:
                 )
             )
         jd = julian_date(date)
-        for body_id, elements in ORBIT_DATA["small_bodies"].items():
+        for body_id in ORBIT_DATA["small_bodies"]:
             if body_id in SPICE_TARGETS:
                 continue
-            xyz = small_body_position(elements, jd)
-            positions.append(
-                vector_record(
-                    body_id,
-                    xyz,
-                    "OpenSpace & JPL SBDB osculating elements; local two-body fallback",
-                )
-            )
+            positions.append(vector_record(body_id, *small_body(body_id, jd)))
     return {
         "epoch": epoch,
         "source": "Bundled OpenSpace DE430 SPK and NAIF leap-seconds kernel",
-        "model": "JPL DE430 SPICE ephemeris with two-body small-body fallback",
+        "model": "JPL DE430 SPICE ephemeris; JPL Horizons paths for small bodies",
         "validRange": "1850-2150",
         "parameterSnapshot": "DE430 planetary ephemeris kernel",
         "parameterSnapshotDate": "DE430",
@@ -1385,7 +1385,8 @@ def orbit_paths_for(epoch: str, samples: int = 180) -> dict:
         }
     )
 
-    for body_id, elements in ORBIT_DATA["small_bodies"].items():
+    for body_id, stored in ORBIT_DATA["small_bodies"].items():
+        elements = smallbodies.elements(body_id, jd) or stored
         start_e = solve_kepler(
             math.radians(elements["mean_anomaly_deg"]), elements["e"]
         )
@@ -1401,7 +1402,7 @@ def orbit_paths_for(epoch: str, samples: int = 180) -> dict:
             for index in range(samples + 1)
         ]
         paths.append(
-            {"id": body_id, "points": xyz, "source": "JPL SBDB osculating elements"}
+            {"id": body_id, "points": xyz, "source": "JPL osculating elements"}
         )
 
     moon = ORBIT_DATA["moon"]
@@ -1474,10 +1475,7 @@ def _single_kepler_position(
             "JPL approximate planetary elements; Keplerian model",
         )
     if object_id in ORBIT_DATA["small_bodies"]:
-        return (
-            small_body_position(ORBIT_DATA["small_bodies"][object_id], jd),
-            "JPL SBDB osculating elements; two-body propagation",
-        )
+        return small_body(object_id, jd)
     return None
 
 

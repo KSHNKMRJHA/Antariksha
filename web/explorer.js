@@ -13,6 +13,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { ringTransparency } from "./scene.js";
 import { pluck, audioReady, pentatonic } from "./sonify.js";
 import { exportCsv } from "./instruments.js";
 
@@ -209,6 +210,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
       const mat = sys.faintRings
         ? new THREE.MeshBasicMaterial({ color: 0x9fb4c8, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })
         : new THREE.MeshStandardMaterial({ map: tex(RING_TEX.color), alphaMap: tex(RING_TEX.alpha, false), transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 1 });
+      if (!sys.faintRings) ringTransparency(mat);
       const ring = new THREE.Mesh(geo, mat);
       ring.rotation.x = -Math.PI / 2;
       planetGroup.add(ring);
