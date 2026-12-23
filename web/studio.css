@@ -1717,3 +1717,53 @@ body.studio-ended > :not(.studio-end) { pointer-events: none; }
 .orbit-object-group + .orbit-object-group { margin-block-start: 10px; }
 .orbit-object-head { margin-block-end: 5px; color: var(--soft); font: 600 10px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
 .orbit-object-group.is-muted .layer-options { opacity: 0.45; }
+
+/* Space right now */
+.studio-spacenow { --sn-data: #338ced; --sn-storm: #e76624; }
+body[data-theme="day"] .studio-spacenow { --sn-data: #257de0; --sn-storm: #d4551a; }
+.studio-spacenow .studio-missions-tools { flex-wrap: wrap; }
+.sn-card { --mc: var(--violet); border-inline-start-width: 1px; border-inline-start-color: var(--line); }
+.sn-card h3 { margin: 0 0 4px; font: 600 14px/1.2 var(--display); color: var(--ink); }
+.sn-card h4 { margin: 10px 0 2px; color: var(--muted); font: 600 11px/1.4 var(--sans); }
+.sn-card h4 span { margin-inline-start: 4px; color: var(--soft); font-weight: 400; }
+.sn-card p b, .sn-list b { color: var(--ink); font-weight: 600; }
+.sn-card > .sn-source { margin-block-start: 8px; }
+.sn-source a { color: inherit; }
+.studio-mission .sn-warn { color: var(--ink); padding-inline-start: 8px; border-inline-start: 2px solid var(--sn-storm); }
+.sn-flag { display: block; margin-block: 4px; color: var(--ink); font-size: 12px; }
+.sn-stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; margin-block: 6px; }
+.sn-stat b { display: block; color: var(--ink); font: 600 22px/1.2 var(--sans); }
+.sn-stat b i { margin-inline-start: 3px; color: var(--soft); font: 400 11px var(--sans); }
+.sn-chart { position: relative; }
+.sn-chart svg { display: block; inline-size: 100%; block-size: auto; overflow: visible; touch-action: pan-y; }
+.sn-chart svg:focus-visible { outline: 1px solid var(--line-strong); outline-offset: 2px; border-radius: 4px; }
+.sn-line { fill: none; stroke: var(--sn-data); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.sn-dot { fill: var(--sn-data); stroke: var(--surface-input); stroke-width: 2; }
+.sn-grid { stroke: var(--line); stroke-width: 1; }
+.sn-grid.is-zero { stroke: var(--soft); }
+.sn-limit { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.sn-cross { stroke: var(--muted); stroke-width: 1; }
+.sn-axis { fill: var(--soft); font: 9.5px var(--sans); font-variant-numeric: tabular-nums; }
+.sn-bar path { fill: var(--sn-data); }
+.sn-bar.is-storm path { fill: var(--sn-storm); }
+.sn-bar.is-forecast path { opacity: 0.5; }
+.sn-bar:hover path { filter: brightness(1.2); }
+.sn-key { display: inline-block; inline-size: 9px; block-size: 9px; margin-inline: 4px 3px; border-radius: 2px; background: var(--sn-data); }
+.sn-key.is-forecast { opacity: 0.5; }
+.sn-tip { position: absolute; inset-block-end: 100%; translate: -50% 0; z-index: 2; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-input); color: var(--muted); font: 11px/1.35 var(--sans); white-space: nowrap; pointer-events: none; }
+.sn-tip b { display: block; color: var(--ink); }
+.sn-card details { margin-block-start: 8px; }
+.sn-card summary { color: var(--muted); font-size: 12px; cursor: pointer; }
+.sn-card details > div { max-block-size: 220px; overflow: auto; }
+.sn-card table { inline-size: 100%; margin-block-start: 6px; border-collapse: collapse; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.sn-card :is(th, td) { padding: 3px 4px; border-block-end: 1px solid var(--line); text-align: start; font-weight: 400; }
+.sn-photo { display: block; margin-block: 8px 6px; border-radius: 10px; overflow: hidden; background: #000; }
+.sn-photo img { display: block; inline-size: 100%; aspect-ratio: 1; object-fit: contain; }
+.sn-step { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
+.sn-list { margin: 8px 0; padding: 0; list-style: none; }
+.sn-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding-block: 7px; border-block-start: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.sn-list li.is-past { opacity: 0.6; }
+.sn-list li small { grid-column: 1 / -1; }
+.sn-list.is-fireballs li { align-items: center; }
+.sn-reach { align-self: center; block-size: 4px; border-radius: 2px; background: color-mix(in srgb, var(--sn-data) 22%, transparent); }
+.sn-reach u { display: block; block-size: 100%; border-radius: 2px; background: var(--sn-data); }

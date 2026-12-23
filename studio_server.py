@@ -20,6 +20,8 @@ on top:
 * ``/api/studio/filecheck``     GET state/report, POST {"deep": bool} starts tools/file_check.py (read-only, localhost only);
 * ``/api/studio/updates``       GET sources, last check, history, running job; POST {"action": "check"|"apply"|"rollback"|
   "settings", ...} runs tools/update.py in the background (localhost only);
+* ``/api/live``             Space right now: ``?part=wind|aurora|sun|asteroids|fireballs|earth`` (asks NOAA, NASA or JPL);
+  ``/api/live/picture?id=`` and ``/api/live/raw?name=`` give the files as the agencies sent them;
 * ``/media/...``            video, audio and captions from ``media/`` (or ``ANTARIKSHA_MEDIA_DIR``),
   with HTTP Range so players can seek;
 * ``/api/studio/media``     lists the media files under ``?dir=`` (e.g. ``cosmos``, ``library``).
@@ -61,6 +63,7 @@ import events
 import galaxy
 import moons
 
+import live
 import missions
 
 STUDIO_VERSION = "2.0.0-dev"
@@ -74,6 +77,7 @@ MAX_JSON_BODY = 256 * 1024
 MAX_CAPTURE_BODY = 40 * 1024 * 1024
 CACHE_DIR = USER_ROOT / "cache"
 STARTED_AT = time.time()
+live.configure(CACHE_DIR)
 
 
 def _code_build() -> str:
@@ -108,7 +112,7 @@ MEDIA_LIST_LIMIT = 5000
 STUDIO_STATIC_FILES = {
     "/studio.css", "/studio.js", "/instruments.js", "/explorer.js", "/wow.js", "/sonify.js",
     "/cosmos.js", "/missions.js", "/spotlight.js", "/scrubber.js", "/brand/wordmark.svg",
-    "/transport.js", "/media.js", "/mediahub.js",
+    "/transport.js", "/media.js", "/mediahub.js", "/spacenow.js",
 }
 core.ALLOWED_STATIC_FILES = set(core.ALLOWED_STATIC_FILES) | STUDIO_STATIC_FILES
 # /ui/ holds the shared interface kit (web/ui: interaction kit, languages). New files there are
@@ -384,6 +388,13 @@ class StudioHandler(core.AtlasHandler):
                 return self.send_json(moons.moon_states(epoch, systems, everything=everything, elements=with_elements))
             except (ValueError, OverflowError) as exc:
                 return self.send_json({"error": str(exc)}, 400)
+        if path == "/api/live":
+            name = parse_qs(urlparse(self.path).query).get("part", [""])[0]
+            if name not in live.PARTS:
+                return self.send_json({"error": "Unknown part."}, 404)
+            return self.send_json(live.part(name))
+        if path in ("/api/live/picture", "/api/live/raw"):
+            return self._live_file(path, parse_qs(urlparse(self.path).query))
         if path == "/api/missions":
             return self.send_json({"missions": missions.available()})
         if path == "/api/missions/trajectory":
@@ -403,6 +414,21 @@ class StudioHandler(core.AtlasHandler):
         if path == "/api/studio/captures":
             return self.send_json({"captures": self._list_captures(), "folder": str(CAPTURE_DIR)})
         return super().do_GET()
+
+    def _live_file(self, path: str, query: dict):
+        if path == "/api/live/raw":
+            file, error = live.raw_file(query.get("name", [""])[0]), "Nothing is stored yet."
+        else:
+            file, error = live.picture(query.get("id", [""])[0])
+        if not file:
+            return self.send_json({"error": error}, 404)
+        data = file.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg" if file.suffix == ".jpg" else "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def _events(self, path: str, query: dict):
         if core.spice is None:

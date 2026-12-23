@@ -22,6 +22,10 @@ texts appear in the app under **Studio → Open source**, in `vendor/` and here.
 |---|---|---|
 | DE430 planetary ephemeris; satellite kernels jup347/365, sat415/441/454/455, ura111/184, nep095/097/101xl/104, mar097, plu043 | NASA/JPL Solar System Dynamics, NAIF | US Government work, public domain in the US. Credit NASA/JPL. |
 | Paths of Mangalyaan, Chandrayaan-2 and -3, Aditya-L1, Hayabusa2, Akatsuki, SLIM, Danuri, Hope and Tianwen-1 (`data/horizons/`, unchanged answers) | NASA/JPL Horizons, from ISRO, JAXA, KARI, UAE and NASA navigation data; Tianwen-1 from volunteer observers | US Government service, public domain in the US. Credit NASA/JPL Horizons. |
+| Space right now: solar wind, aurora, Kp, flares, sunspots (asked live, not included) | NOAA Space Weather Prediction Center | US Government work, public domain in the US. Credit NOAA SWPC. |
+| Space right now: asteroid flybys and fireballs (asked live, not included) | NASA/JPL Center for Near Earth Object Studies | US Government service. Credit NASA/JPL. |
+| Space right now: pictures of the Sun (asked live, not included) | NASA/SDO and the AIA, EVE, and HMI science teams | Free to use with this credit. |
+| Space right now: pictures of the Earth and yesterday's clouds (asked live, not included) | NASA EPIC team; NASA Global Imagery Browse Services (GIBS), VIIRS on NOAA-20 | Open NASA data. Credit as shown. |
 | Digital Universe catalogs (stars, galaxies, SDSS, 2MASS …) | AMNH Hayden Planetarium, via OpenSpace | Attribution required; non-commercial and educational use. Check the AMNH terms before any commercial use. |
 | Milky Way RGBA volume and points | National Astronomical Observatory of Japan (NAOJ) simulation, via OpenSpace | Attribution "NAOJ / OpenSpace" |
 | Planet and moon textures, imagery | NASA, JPL, USGS, ESA, STScI, ESO (eso9845d) via OpenSpace | NASA media is public domain. ESO images are CC BY 4.0 (credit ESO). |

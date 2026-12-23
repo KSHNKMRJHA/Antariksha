@@ -10,6 +10,7 @@ import { createExplorer } from "./explorer.js";
 import { createWow } from "./wow.js";
 import { createCosmos } from "./cosmos.js";
 import { createMissions } from "./missions.js";
+import { createSpaceNow } from "./spacenow.js";
 import { createSpotlight } from "./spotlight.js";
 import { createScrubber } from "./scrubber.js";
 import { createMediaHub } from "./mediahub.js";
@@ -390,6 +391,7 @@ function buildSheet() {
           <button type="button" class="studio-btn" data-action="light">${icon("rings")}Light-travel sphere</button>
           <button type="button" class="studio-btn" data-action="cosmos">${icon("burst")}Cosmic history</button>
           <button type="button" class="studio-btn" data-action="missions">${icon("satellite")}Spacecraft missions</button>
+          <button type="button" class="studio-btn" data-action="spacenow">${icon("globe")}Space right now</button>
         </div>
         <div class="studio-row"><span>Light sphere starts at</span>
           <div class="studio-seg" role="group" aria-label="Light sphere origin">${[["sun", "Sun"], ["earth", "Earth"]].map(([v, n]) => `<button type="button" data-light-origin="${v}" aria-pressed="false">${n}</button>`).join("")}</div></div>
@@ -595,6 +597,7 @@ const SHORTCUTS = [
   ["Media: video, audio, YouTube, music bed", ["P"]],
   ["APOD gallery: 30 years of Astronomy Pictures of the Day", ["G"]],
   ["Spacecraft missions & trajectories", ["V"]],
+  ["Space right now (live data)", ["W"]],
   ["Light-travel sphere", ["R"]],
   ["Music of the spheres", ["S"]],
   ["Save snapshot (hi-res)", ["C"]],
@@ -621,7 +624,7 @@ let palette, paletteInput, paletteList;
 let instruments;
 let explorer;
 let wow;
-let cosmos, missions, spotlight, scrubber, mediahub;
+let cosmos, missions, spacenow, spotlight, scrubber, mediahub;
 let bodies = [];
 
 function showGalaxy() {
@@ -665,6 +668,7 @@ function commands() {
     { group: "Spectacle", ic: "replay", title: "Cosmic history: start over from the Big Bang", run: () => cosmos.open({ fresh: true }) },
     { group: "Spectacle", ic: "globe", title: "Cosmic history: screen language (24 languages)…", run: () => { cosmos.open(); setTimeout(() => cosmos.openSettings("lang"), 120); } },
     { group: "Spectacle", ic: "satellite", title: "Spacecraft missions & real trajectories", hint: "V", run: () => missions.open() },
+    { group: "Spectacle", ic: "globe", title: "Space right now: solar wind, aurora, Sun, asteroids, fireballs", hint: "W", run: () => spacenow.open() },
     ...[["mangalyaan", "Mangalyaan"], ["chandrayaan2", "Chandrayaan-2"], ["chandrayaan3", "Chandrayaan-3"], ["aditya", "Aditya-L1"], ["hayabusa2", "Hayabusa2"], ["akatsuki", "Akatsuki"], ["slim", "SLIM"], ["danuri", "Danuri"], ["hope", "Hope"], ["tianwen1", "Tianwen-1"], ["voyager1", "Voyager 1"], ["voyager2", "Voyager 2"], ["newhorizons", "New Horizons"], ["juno", "Juno"], ["pioneer10", "Pioneer 10"], ["pioneer11", "Pioneer 11"], ["dawn", "Dawn"], ["rosetta", "Rosetta"], ["messenger", "MESSENGER"], ["osirisrex", "OSIRIS-REx"], ["juice", "JUICE"], ["bepicolombo", "BepiColombo"], ["oumuamua", "1I/'Oumuamua"]]
       .map(([id, n]) => ({ group: "Missions", ic: "satellite", title: `Show ${n} trajectory`, run: () => missions.show(id) })),
     { group: "Spectacle", glyph: "◎", title: "Light-travel sphere from the Sun", hint: "R", run: () => wow.startLight("sun", prefs.lightSpeed) },
@@ -852,6 +856,7 @@ async function runAction(action) {
   if (action === "galaxy") { closeAll(); return showGalaxy(); }
   if (action === "cosmos") { closeAll(); return cosmos.open(); }
   if (action === "missions") { closeAll(); return missions.open(); }
+  if (action === "spacenow") { closeAll(); return spacenow.open(); }
   if (action === "media") { closeAll(); return mediahub.open(); }
   if (action === "export-positions-csv") return exportPositions("csv");
   if (action === "export-positions-json") return exportPositions("json");
@@ -1486,6 +1491,7 @@ window.addEventListener("keydown", (e) => {
   if (lower === "m") return explorer.open();
   if (lower === "b") return cosmos.open();
   if (lower === "v") return missions.open();
+  if (lower === "w") return spacenow.open();
   if (lower === "p") return mediahub.open();
   if (lower === "j") return wow.journeyActive ? wow.stopJourney(true) : wow.startJourney();
   if (lower === "r") return wow.toggleLight(prefs.lightOrigin, prefs.lightSpeed);
@@ -1580,7 +1586,7 @@ function mountTopBar() {
   const wowBtn = el("button", { type: "button", class: "top-pill studio-top-btn", id: "studioWowButton", title: "Spectacle: cosmic journey, moon explorer, light sphere, galaxy", "aria-haspopup": "menu", "aria-expanded": "false" },
     `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z" stroke-linejoin="round"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg><span>Explore</span>`);
   const menu = el("div", { class: "studio-menu studio-surface", role: "menu", "aria-label": "Spectacle", hidden: true },
-    [["cosmos", "burst", "Cosmic history (Big Bang)", "B"], ["journey", "zoom", "Cosmic zoom journey", "J"], ["explorer", "moon", "Moon system explorer", "M"], ["missions", "satellite", "Spacecraft missions", "V"], ["light", "rings", "Light-travel sphere", "R"], ["galaxy", "galaxy", "Volumetric Milky Way", ""], ["media", "media", "Media: video & audio", "P"], ["events", "eclipse", "Events 1850–2150", "E"], ["panchang", "wheel", "Panchang today", ""]]
+    [["cosmos", "burst", "Cosmic history (Big Bang)", "B"], ["journey", "zoom", "Cosmic zoom journey", "J"], ["explorer", "moon", "Moon system explorer", "M"], ["spacenow", "globe", "Space right now", "W"], ["missions", "satellite", "Spacecraft missions", "V"], ["light", "rings", "Light-travel sphere", "R"], ["galaxy", "galaxy", "Volumetric Milky Way", ""], ["media", "media", "Media: video & audio", "P"], ["events", "eclipse", "Events 1850–2150", "E"], ["panchang", "wheel", "Panchang today", ""]]
       .map(([a, ic, n, k]) => `<button type="button" role="menuitem" data-menu="${a}">${icon(ic)}${n}${k ? `<kbd>${k}</kbd>` : ""}</button>`).join(""));
   mountMenu(wowBtn, menu, (a) => (a === "events" || a === "panchang" ? instruments.open(a) : runAction(a)));
   cmd.addEventListener("click", openPalette);
@@ -1705,6 +1711,7 @@ function boot() {
   wow = createWow({ announce });
   cosmos = createCosmos({ openOverlay, closeOverlay, announce, onJourney: () => wow.startJourney(), getPrefs: () => prefs, setPref, defaults: DEFAULTS });
   missions = createMissions({ openOverlay, closeOverlay, announce });
+  spacenow = createSpaceNow({ openOverlay, closeOverlay, announce });
   mediahub = createMediaHub({ openOverlay, closeOverlay, announce, getPrefs: () => prefs, setPref, cosmos });
   registerTransports();
   mountTransportHud();
