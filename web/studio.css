@@ -1788,3 +1788,10 @@ body[data-theme="day"] .studio-spacenow { --sn-data: #257de0; --sn-storm: #d4551
 .studio-closeup { margin-block-start: 8px; }
 .studio-closeup canvas { display: block; inline-size: 100%; block-size: 230px; border-radius: 10px; background: #05070f; cursor: grab; touch-action: none; }
 .studio-closeup p { min-block-size: 3em; }
+.studio-worlds .studio-explorer-labels i { position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 9px; block-size: 9px; border: 1.5px solid #fff; box-shadow: 0 0 3px #000; }
+.studio-worlds .studio-explorer-labels i.is-landed { border-radius: 50%; background: #35c28b; }
+.studio-worlds .studio-explorer-labels i.is-impact { inline-size: 7px; block-size: 7px; background: #e8743b; }
+.studio-worlds .studio-explorer-labels span.is-site { background: rgb(12 44 38 / 0.85); }
+.studio-worlds-parts { margin-block-start: 8px; font-size: 12px; }
+.studio-worlds-parts ul { max-block-size: 160px; margin: 6px 0 0; padding-inline-start: 18px; overflow: auto; }
+.studio-worlds-parts small { display: block; }

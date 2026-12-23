@@ -5,6 +5,7 @@
 // the maps the atlas already has. The Moon has NASA's full-size colour map and laser
 // heights, read strip by strip (worlds-map.js): in data/moonmap if they were
 // downloaded, otherwise from NASA.
+// • landings and impacts of every country: engine/landings.py (J. McDowell's catalogue, CC BY 4.0)
 // • relief is true: heights are not exaggerated
 // • a world without a real map is drawn as a plain ball with a grid
 // ═══════════════════════════════════════════════════════════════════════════
@@ -145,7 +146,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
         <div class="studio-explorer-scalebar" data-scalebar aria-hidden="true"><i></i><span></span></div>
       </div>
       <aside class="studio-explorer-side">
-        <input class="studio-input" type="search" data-search placeholder="Search all worlds: Tycho, Olympus…" aria-label="Search names on all worlds">
+        <input class="studio-input" type="search" data-search placeholder="Search all worlds: Tycho, Apollo, Vikram…" aria-label="Search names on all worlds">
         <select class="studio-input" data-type aria-label="Kind of feature"></select>
         <div class="studio-explorer-card" data-card hidden></div>
         <ol class="studio-explorer-list" data-list></ol>
@@ -154,6 +155,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
     <footer class="studio-explorer-foot">
       <button type="button" class="studio-btn" data-home>Whole world</button>
       <button type="button" class="studio-chip is-on" data-toggle="labels" aria-pressed="true">Names</button>
+      <button type="button" class="studio-chip is-on" data-toggle="landings" aria-pressed="true">Landings</button>
       <button type="button" class="studio-chip is-on" data-toggle="sharp" aria-pressed="true" title="NASA's full-size colour map and laser heights of the Moon">Sharp Moon</button>
       <label class="studio-worlds-range">Sun height<input type="range" min="5" max="90" value="45" data-sun></label>
       <label class="studio-worlds-range">Tilt<input type="range" min="0" max="80" value="0" data-tilt></label>
@@ -163,7 +165,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
   document.body.append(panel);
   const $ = (sel) => panel.querySelector(sel);
   const view = $("[data-view]"), labelsEl = $("[data-labels]");
-  const state = { world: "", names: [], shown: [], type: "", query: "", selected: null, labels: true, sharp: true, moon: null, sun: 45 };
+  const state = { world: "", names: [], sites: [], type: "", query: "", selected: null, labels: true, landings: true, sharp: true, moon: null, sun: 45 };
   // The camera looks at a place on the ground from a distance (in radii), tilted from straight down, turned from north.
   const cam = { lat: 0, lon: 0, range: 3, tilt: 0, heading: 0 };
   let flight = null, dirty = true, moved = 0, raf = 0;
@@ -340,7 +342,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
       lastTap = twice ? { t: 0 } : { t: e.timeStamp, x: e.clientX, y: e.clientY };
       const at = groundAt(e.clientX, e.clientY);
       if (!at) return;
-      const hit = featureAt(...at);
+      const hit = siteAt(e.clientX, e.clientY) || featureAt(...at);
       if (twice) return state.selected ? visit(state.selected) : flyTo({ lat: at[0], lon: at[1], range: Math.max(nearest(), cam.range / 3), tilt: cam.tilt, heading: cam.heading });
       select(hit);
     };
@@ -468,7 +470,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
   // ── names ──
   const important = (n) => (n.type === "Satellite Feature" ? 3 : 1);     // Tycho A, B, C… wait until they are large on the screen
   function drawLabels() {
-    const w = view.clientWidth, h = view.clientHeight, eye = camera.position, boxes = [[0, h - 48, 210, h]], out = [], v = new THREE.Vector3(), radius = km();
+    const w = view.clientWidth, h = view.clientHeight, eye = camera.position, boxes = [[0, h - 48, 210, h]], dots = [], out = [], v = new THREE.Vector3(), radius = km();
     const add = (n, chosen) => {
       if (n.v.dot(eye) < 1.02) return;
       const size = n.km / radius * pixels(eye.distanceTo(n.v));
@@ -481,9 +483,22 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
       boxes.push(box);
       out.push(`<span class="${chosen ? "is-sel" : ""}" style="transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)">${esc(n.name)}</span>`);
     };
-    if (state.selected) add(state.selected, true);
-    if (state.labels) for (const n of state.names) { if (out.length >= 60) break; if (n !== state.selected) add(n); }
-    labelsEl.innerHTML = out.join("");
+    // landings first: a dot on the place, its name above it where there is room
+    if (state.landings || state.selected?.site) for (const n of [state.selected, ...shownSites()]) {
+      if (!n?.site || !n.v || (n !== state.selected && !state.landings) || n.v.dot(eye) < 1.02) continue;
+      if (n === state.selected && out.length) continue;
+      v.copy(n.v).multiplyScalar(1 + ground(n.lat, n.lon)).project(camera);
+      const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h, wide = n.name.length * 6.3 + 14;
+      if (x < 0 || y < 0 || x > w || y > h) continue;
+      dots.push(`<i class="${n.landed ? "is-landed" : "is-impact"}" style="transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)${n.landed ? "" : " rotate(45deg)"}"></i>`);
+      const box = [x - wide / 2 - 3, y - 28, x + wide / 2 + 3, y - 6];
+      if (boxes.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+      boxes.push(box);
+      out.push(`<span class="is-site${n === state.selected ? " is-sel" : ""}" style="transform:translate(${x.toFixed(1)}px,${(y - 17).toFixed(1)}px) translate(-50%,-50%)">${esc(n.name)}</span>`);
+    }
+    if (state.selected && !state.selected.site) add(state.selected, true);
+    if (state.labels) for (const n of state.names) { if (out.length >= 70) break; if (n !== state.selected) add(n); }
+    labelsEl.innerHTML = dots.join("") + out.join("");
     // scale bar at the middle of the view
     const per = radius / pixels(cam.range), wanted = per * 120, unit = 10 ** Math.floor(Math.log10(wanted)), nice = [5, 2, 1].find((k) => k * unit <= wanted) * unit;
     const bar = $("[data-scalebar]");
@@ -496,6 +511,24 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
     let top = h;
     for (let i = 0; i < p.count; i += 6) if (v.fromBufferAttribute(p, i).dot(camera.position) > 1) top = Math.min(top, (1 - v.project(camera).y) / 2 * h);
     return top;
+  }
+  /** The landings of the chosen country, or all; soft landings first, so that they keep their names. */
+  function shownSites() {
+    const land = state.type[0] === "@" ? state.type.slice(1) : "";
+    return state.sites.filter((s) => !land || s.country === land).sort((a, b) => b.landed - a.landed);
+  }
+  /** The landing whose dot is under a point of the view. */
+  function siteAt(x, y) {
+    if (!state.landings) return null;
+    const r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3();
+    let best = null, near = 13;
+    for (const n of shownSites()) {
+      if (!n.v || n.v.dot(camera.position) < 1.02) continue;
+      v.copy(n.v).multiplyScalar(1 + ground(n.lat, n.lon)).project(camera);
+      const d = Math.hypot((v.x + 1) / 2 * r.width + r.left - x, (1 - v.y) / 2 * r.height + r.top - y);
+      if (d < near) { near = d; best = n; }
+    }
+    return best;
   }
   /** The smallest feature around a place. */
   function featureAt(lat, lon) {
@@ -510,8 +543,8 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
   }
   function drawRing() {
     const n = state.selected;
-    ring.visible = Boolean(n);
-    if (!n) return touch();
+    ring.visible = Boolean(n && !n.site);
+    if (!ring.visible) return touch();
     const a = clamp(n.km / 2 / km(), 0.0005, 1.4), axis = n.v, e = new THREE.Vector3(-Math.sin(n.lon * D2R), 0, -Math.cos(n.lon * D2R)), q = new THREE.Vector3().crossVectors(axis, e), pts = [];
     for (let i = 0; i < 180; i++) {
       const t = i / 90 * Math.PI, p = axis.clone().multiplyScalar(Math.cos(a)).addScaledVector(e, Math.sin(a) * Math.cos(t)).addScaledVector(q, Math.sin(a) * Math.sin(t));
@@ -524,9 +557,11 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
   function select(n) {
     state.selected = n;
     drawRing(); renderCard();
-    panel.querySelectorAll("[data-name]").forEach((b) => b.classList.toggle("is-sel", n === state.names[b.dataset.name] && b.dataset.on === state.world));
+    panel.querySelectorAll("[data-name], [data-site]").forEach((b) => b.classList.toggle("is-sel", Boolean(n) && b.dataset.on === state.world && n === (b.dataset.site ? state.sites[b.dataset.site] : state.names[b.dataset.name])));
   }
   function visit(n) {
+    if (!n.v) return announce?.(`Nobody knows exactly where ${n.name} came down.`);
+    if (n.site) return flyTo({ lat: n.lat, lon: n.lon, range: state.world === "moon" ? 0.05 : nearest() * 2, tilt: state.world === "moon" ? 45 : 0 });
     const range = clamp(n.km / km() * 2.1, nearest() * 2, homeRange());
     flyTo({ lat: n.lat, lon: n.lon, range, tilt: range < 0.5 && state.world === "moon" ? 45 : 0 });
   }
@@ -536,14 +571,15 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
       const r = await fetch(`/api/worlds/names?world=${world}`), d = await r.json();
       if (!r.ok) throw new Error(d.error || "The names could not be read.");
       d.names.forEach((n) => { n.v = place(n.lat, n.lon); });
-      nameCache.set(world, d.names);
+      d.sites.forEach((s) => { s.site = true; s.v = s.lat == null ? null : place(s.lat, s.lon); });
+      nameCache.set(world, d);
     }
     return nameCache.get(world);
   }
-  async function go(world, index = null) {
+  async function go(world, index = null, site = null) {
     if (!ALL[world]) return;
     if (world !== state.world) {
-      state.world = world; state.names = []; state.selected = null; state.type = "";
+      state.world = world; state.names = []; state.sites = []; state.selected = null; state.type = "";
       $("[data-world]").value = world;
       $("#studioWorldsTitle").textContent = ALL[world].name;
       ring.visible = false;
@@ -552,14 +588,14 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
       dress();
       renderCard();
       try {
-        const names = await loadNames(world);
+        const d = await loadNames(world);
         if (state.world !== world) return;
-        state.names = names;
+        state.names = d.names; state.sites = d.sites;
       } catch (err) { announce?.(err.message); }
       renderTypes();
     }
     renderList();
-    const n = index == null ? null : state.names[index];
+    const n = site != null ? state.sites[site] : index == null ? null : state.names[index];
     if (n) { select(n); visit(n); }
     touch();
   }
@@ -598,16 +634,28 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
 
   // ── lists ──
   const row = (n, i, world, sel) => `<li><button type="button" data-name="${i}" data-on="${world}" class="${sel ? "is-sel" : ""}"><i></i><b>${esc(n.name)}</b><small>${world !== state.world || state.query ? `${ALL[world].name} · ` : ""}${esc(n.type)}${n.km ? ` · ${fmtKm(n.km)}` : ""}</small></button></li>`;
+  const siteRow = (s, i, world, sel) => `<li><button type="button" data-site="${i}" data-on="${world}" class="${sel ? "is-sel" : ""}"><i></i><b>${esc(s.name)}</b><small>${world !== state.world || state.query ? `${ALL[world].name} · ` : ""}${esc(s.country)} · ${s.how.toLowerCase()} ${s.date.slice(0, 4)}</small></button></li>`;
   function renderTypes() {
     const counts = new Map();
     for (const n of state.names) counts.set(n.type, (counts.get(n.type) || 0) + 1);
-    $("[data-type]").innerHTML = `<option value="">All ${state.names.length.toLocaleString()} names</option>${[...counts].sort((a, b) => b[1] - a[1]).map(([t, c]) => `<option value="${esc(t)}">${esc(t)} (${c.toLocaleString()})</option>`).join("")}`;
+    $("[data-type]").innerHTML = `${landingTypes()}<optgroup label="Names"><option value="" selected>All ${state.names.length.toLocaleString()} names</option>${[...counts].sort((a, b) => b[1] - a[1]).map(([t, c]) => `<option value="${esc(t)}">${esc(t)} (${c.toLocaleString()})</option>`).join("")}</optgroup>`;
+  }
+  function landingTypes() {
+    if (!state.sites.length) return "";
+    const by = new Map();
+    for (const s of state.sites) by.set(s.country, (by.get(s.country) || 0) + 1);
+    return `<optgroup label="Landings and impacts"><option value="@">Every country (${state.sites.length})</option>${[...by].sort((a, b) => b[1] - a[1]).map(([c, n]) => `<option value="@${esc(c)}">${esc(c)} (${n})</option>`).join("")}</optgroup>`;
   }
   let asked = 0;
   async function renderList() {
     const q = state.query.trim(), list = $("[data-list]"), mine = ++asked;
     $("[data-type]").hidden = Boolean(q);
     if (!q) {
+      if (state.type[0] === "@") {
+        const land = state.type.slice(1);
+        list.innerHTML = state.sites.map((s, i) => (!land || s.country === land ? siteRow(s, i, state.world, s === state.selected) : "")).join("");
+        return;
+      }
       const rows = [];
       state.names.forEach((n, i) => { if (rows.length < 300 && (!state.type || n.type === state.type)) rows.push(row(n, i, state.world, n === state.selected)); });
       list.innerHTML = rows.join("");
@@ -616,13 +664,23 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
     try {
       const d = await (await fetch(`/api/worlds/search?q=${encodeURIComponent(q)}`)).json();
       if (mine !== asked) return;
-      list.innerHTML = d.hits.filter((h) => ALL[h.world]).map((h) => row(h, h.index, h.world, false)).join("") || `<li><p class="studio-note">No name matches on any of the ${Object.keys(ALL).length} worlds.</p></li>`;
+      list.innerHTML = d.landings.filter((s) => ALL[s.world]).map((s) => siteRow(s, s.site, s.world, false)).join("") + d.hits.filter((h) => ALL[h.world]).map((h) => row(h, h.index, h.world, false)).join("");
+      if (!list.innerHTML) list.innerHTML = `<li><p class="studio-note">Nothing matches on any of the ${Object.keys(ALL).length} worlds.</p></li>`;
     } catch { if (mine === asked) list.innerHTML = `<li><p class="studio-note">The search did not answer. Is the Studio still running?</p></li>`; }
   }
   function renderCard() {
     const card = $("[data-card]"), n = state.selected;
     card.hidden = !n;
     if (!n) return;
+    if (n.site) {
+      card.innerHTML = `<header><div><h3>${esc(n.name)}</h3><small>${esc(n.country)} · ${esc(n.how.toLowerCase())}</small></div><button type="button" class="studio-close" data-deselect aria-label="Clear selection">×</button></header>
+        <dl><dt>Date</dt><dd>${esc(n.date)}</dd><dt>Place</dt><dd>${n.v ? fmtAt(n.lat, n.lon) : "not known"}${n.place ? ` · ${esc(n.place)}` : ""}</dd>${n.crew.length ? `<dt>Crew</dt><dd>${n.crew.map(esc).join(", ")}</dd>` : ""}
+        <dt>Note</dt><dd>${esc(n.note)}</dd></dl>
+        ${n.parts.length ? `<details class="studio-worlds-parts"><summary>${n.parts.length} more ${n.parts.length === 1 ? "piece" : "pieces"} in the catalogue</summary><ul>${n.parts.map((p) => `<li>${esc(p.name)}${p.country !== n.country ? ` (${esc(p.country)})` : ""}<small>${esc(p.note)}</small></li>`).join("")}</ul></details>` : ""}
+        ${n.v ? `<div class="studio-actions"><button type="button" class="studio-btn" data-visit>Fly there</button></div>` : ""}
+        <p class="studio-note">Data from GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0. Its name there: ${esc(n.catalogName)}.</p>`;
+      return;
+    }
     card.innerHTML = `<header><div><h3>${esc(n.name)}</h3><small>${esc(n.type)} on ${ALL[state.world].name}</small></div><button type="button" class="studio-close" data-deselect aria-label="Clear selection">×</button></header>
       <dl>${n.km ? `<dt>Diameter</dt><dd>${fmtKm(n.km)}</dd>` : ""}<dt>Place</dt><dd>${fmtAt(n.lat, n.lon)}</dd>${n.origin ? `<dt>Named after</dt><dd>${esc(n.origin)}</dd>` : ""}${n.year ? `<dt>Approved</dt><dd>${n.year}</dd>` : ""}</dl>
       <div class="studio-actions"><button type="button" class="studio-btn" data-visit>Fly there</button>${/^https:\/\/planetarynames\.wr\.usgs\.gov\//.test(n.link || "") ? `<a class="studio-btn" href="${esc(n.link)}" target="_blank" rel="noopener">IAU page</a>` : ""}</div>`;
@@ -633,6 +691,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
     const t = e.target.closest("button");
     if (!t) return;
     if (t.hasAttribute("data-close")) return closeOverlay(panel);
+    if (t.dataset.site) return go(t.dataset.on, null, Number(t.dataset.site));
     if (t.dataset.name) return go(t.dataset.on, Number(t.dataset.name));
     if (t.hasAttribute("data-deselect")) return select(null);
     if (t.hasAttribute("data-visit")) return visit(state.selected);
@@ -647,7 +706,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
   });
   let typing = 0;
   $("[data-search]").addEventListener("input", (e) => { state.query = e.target.value; clearTimeout(typing); typing = setTimeout(renderList, 160); });
-  $("[data-type]").addEventListener("change", (e) => { state.type = e.target.value; renderList(); });
+  $("[data-type]").addEventListener("change", (e) => { state.type = e.target.value; if (state.type[0] === "@" && !state.landings) panel.querySelector('[data-toggle="landings"]').click(); renderList(); touch(); });
   $("[data-world]").addEventListener("change", (e) => go(e.target.value));
   $("[data-sun]").addEventListener("input", (e) => { state.sun = Number(e.target.value); touch(); });
   $("[data-tilt]").addEventListener("input", (e) => { flight = null; setTilt(Number(e.target.value)); });
@@ -670,14 +729,14 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
   return {
     element: panel,
     cam, state, moonmap,
-    async open(world, index) {
+    async open(world, index, site) {
       initThree();
       openOverlay(panel, $("[data-search]"));
       resize();
       if (!raf) raf = requestAnimationFrame(frame);
       try { state.moon = (await (await fetch("/api/worlds")).json()).moon; } catch { /* the Moon keeps its softer map */ }
       const chosen = window.__antariksha?.scene?.studio?.().selectedId;
-      await go(world || state.world || (ALL[chosen] ? chosen : "moon"), index);
+      await go(world || state.world || (ALL[chosen] ? chosen : "moon"), index, site);
     },
   };
 }

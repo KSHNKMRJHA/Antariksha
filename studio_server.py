@@ -67,6 +67,7 @@ import moons
 
 import live
 import missions
+import landings
 import worlds
 
 STUDIO_VERSION = "2.0.0-dev"
@@ -82,6 +83,7 @@ CACHE_DIR = USER_ROOT / "cache"
 STARTED_AT = time.time()
 live.configure(CACHE_DIR)
 worlds.configure(core.DATA_ROOT, CACHE_DIR)
+landings.configure(core.DATA_ROOT)
 
 
 def _code_build() -> str:
@@ -414,9 +416,11 @@ class StudioHandler(core.AtlasHandler):
         if path == "/api/worlds":
             return self.send_json({"names": worlds.name_counts(), "moon": worlds.moon_state()})
         if path == "/api/worlds/names":
-            return self.send_json({"names": worlds.names(parse_qs(urlparse(self.path).query).get("world", [""])[0])})
+            world = parse_qs(urlparse(self.path).query).get("world", [""])[0]
+            return self.send_json({"names": worlds.names(world), "sites": landings.sites().get(world, [])})
         if path == "/api/worlds/search":
-            return self.send_json({"hits": worlds.search(parse_qs(urlparse(self.path).query).get("q", [""])[0])})
+            text = parse_qs(urlparse(self.path).query).get("q", [""])[0]
+            return self.send_json({"hits": worlds.search(text), "landings": landings.search(text)})
         if path == "/api/worlds/moon":
             return self._moon_piece(parse_qs(urlparse(self.path).query))
         if path == "/api/missions":
