@@ -198,7 +198,7 @@ export function createSpaceNow({ openOverlay, closeOverlay, announce }) {
       const speed = lastOf(d.speed), density = lastOf(d.density), bz = lastOf(d.bz);
       const storm = d.scales?.G?.level || 0;
       const flags = [["G", "Geomagnetic storm"], ["R", "Radio blackout"], ["S", "Radiation storm"]].filter(([k]) => d.scales?.[k]?.level > 0)
-        .map(([k, n]) => `<span class="sn-flag">⚠ ${n} ${k}${d.scales[k].level}, ${esc(d.scales[k].text)}</span>`).join("");
+        .map(([k, n]) => `<span class="sn-flag">${n} ${k}${d.scales[k].level}, ${esc(d.scales[k].text)}</span>`).join("");
       el.innerHTML = `<p>${storm ? "A geomagnetic storm is going on: aurora may be seen farther from the poles." : "No geomagnetic storm right now."} Measured by ${esc({ SOLAR1: "NOAA's SOLAR-1", DSCOVR: "NOAA's DSCOVR", ACE: "NASA's ACE", IMAP: "NASA's IMAP" }[d.craft] || d.craft || "a spacecraft")}, 1.5 million km in front of Earth.</p>${flags}
         <div class="sn-stats">${speed == null ? "" : stat("Speed", fmt(speed), "km/s")}${density == null ? "" : stat("Density", fmt(density, 1), "/cm³")}${bz == null ? "" : stat("Bz", fmt(bz, 1), "nT", bz <= -5 ? "south: opens Earth's shield" : bz < 0 ? "slightly south" : "north: shield closed")}</div>
         <h4>Speed, km/s</h4><div class="sn-chart" data-c="speed"></div>

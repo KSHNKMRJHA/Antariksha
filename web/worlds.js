@@ -9,6 +9,7 @@
 // • relief is true: heights are not exaggerated
 // • a world without a real map is drawn as a plain ball with a grid
 // ═══════════════════════════════════════════════════════════════════════════
+import { createLens, glass } from "/ui/glass/lens.js";
 import * as THREE from "three";
 
 const OS = "/data/openspace-0.22.1/sync/http";
@@ -84,6 +85,7 @@ const WORLDS = {
   },
 };
 const ALL = Object.assign({}, ...Object.values(WORLDS));
+export const WORLD_MAPS = ALL;
 const D2R = Math.PI / 180, FOV = 40;
 const COLS = 8, STRIP_ROWS = 64, MAP_ROWS = 13680, STRIPS = Math.ceil(MAP_ROWS / STRIP_ROWS), STRIP_DEG = STRIP_ROWS / MAP_ROWS * 180;
 const KEEP_BYTES = 480e6;
@@ -146,7 +148,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
         <div class="studio-explorer-scalebar" data-scalebar aria-hidden="true"><i></i><span></span></div>
       </div>
       <aside class="studio-explorer-side">
-        <input class="studio-input" type="search" data-search placeholder="Search all worlds: Tycho, Apollo, Vikram…" aria-label="Search names on all worlds">
+        <input class="studio-input" type="search" data-search placeholder="Tycho, Apollo, Vikram" aria-label="Search names on all worlds">
         <select class="studio-input" data-type aria-label="Kind of feature"></select>
         <div class="studio-explorer-card" data-card hidden></div>
         <ol class="studio-explorer-list" data-list></ol>
@@ -169,7 +171,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
   // The camera looks at a place on the ground from a distance (in radii), tilted from straight down, turned from north.
   const cam = { lat: 0, lon: 0, range: 3, tilt: 0, heading: 0 };
   let flight = null, dirty = true, moved = 0, raf = 0;
-  let renderer, scene, camera, base, ring, mask;
+  let lens, scaleWas = 0, renderer, scene, camera, base, ring, mask;
   const sunDir = new THREE.Vector3(1, 0, 0);
   const textures = new Map(), nameCache = new Map();
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -208,8 +210,8 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
 
   function initThree() {
     if (renderer) return;
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    lens = createLens(renderer);
     const canvas = renderer.domElement;
     canvas.tabIndex = 0;
     canvas.setAttribute("role", "application");
@@ -230,6 +232,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
   function resize() {
     if (!renderer) return;
     const w = Math.max(1, view.clientWidth), h = Math.max(1, view.clientHeight);
+    renderer.setPixelRatio(glass.pixelRatio(w, h));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -470,13 +473,13 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
   // ── names ──
   const important = (n) => (n.type === "Satellite Feature" ? 3 : 1);     // Tycho A, B, C… wait until they are large on the screen
   function drawLabels() {
-    const w = view.clientWidth, h = view.clientHeight, eye = camera.position, boxes = [[0, h - 48, 210, h]], dots = [], out = [], v = new THREE.Vector3(), radius = km();
+    const w = view.clientWidth, h = view.clientHeight, eye = camera.position, boxes = glass.rects.map((r) => [r.left, r.top, r.right, r.bottom]), dots = [], out = [], v = new THREE.Vector3(), radius = km();
     const add = (n, chosen) => {
       if (n.v.dot(eye) < 1.02) return;
       const size = n.km / radius * pixels(eye.distanceTo(n.v));
       if (!chosen && (size < 13 * important(n) || size > h * 2.5)) return;
       v.copy(n.v).multiplyScalar(1 + ground(n.lat, n.lon)).project(camera);
-      const x = (v.x + 1) / 2 * w, y = chosen ? Math.max(14, ringTop(h) - 14) : (1 - v.y) / 2 * h, wide = n.name.length * 6.3 + 14;
+      const x = (v.x + 1) / 2 * w, y = chosen ? Math.max(14, ringTop(h) - 14) : (1 - v.y) / 2 * h, wide = n.name.length * 7.6 + 14;
       if (x < 0 || y < 0 || x > w || y > h) return;
       const box = [x - wide / 2 - 3, y - 11, x + wide / 2 + 3, y + 11];
       if (boxes.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) return;
@@ -488,7 +491,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
       if (!n?.site || !n.v || (n !== state.selected && !state.landings) || n.v.dot(eye) < 1.02) continue;
       if (n === state.selected && out.length) continue;
       v.copy(n.v).multiplyScalar(1 + ground(n.lat, n.lon)).project(camera);
-      const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h, wide = n.name.length * 6.3 + 14;
+      const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h, wide = n.name.length * 7.6 + 14;
       if (x < 0 || y < 0 || x > w || y > h) continue;
       dots.push(`<i class="${n.landed ? "is-landed" : "is-impact"}" style="transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)${n.landed ? "" : " rotate(45deg)"}"></i>`);
       const box = [x - wide / 2 - 3, y - 28, x + wide / 2 + 3, y - 6];
@@ -619,7 +622,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
     for (const c of moonmap.cells.values()) c.mesh.visible = false;
     if (state.world === "moon") { dressMoon(); startMoon(); }
     panel.querySelector('[data-toggle="sharp"]').hidden = state.world !== "moon";
-    $("[data-note]").textContent = [!w.map && "No global map in the Studio yet: a plain ball with lines every 15°.", w.odd && "Drawn as a ball; its real shape is irregular.", w.note,
+    $("[data-note]").textContent = [!w.map && "No map of this world yet: a plain ball with lines every 15°.", w.odd && "Drawn as a ball; its real shape is irregular.", w.note,
       state.world === "moon" && "Colour and heights: NASA's Scientific Visualization Studio, LRO. Relief is not exaggerated."].filter(Boolean).join(" ");
     hud();
   }
@@ -667,7 +670,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
       if (mine !== asked) return;
       list.innerHTML = d.landings.filter((s) => ALL[s.world]).map((s) => siteRow(s, s.site, s.world, false)).join("") + d.hits.filter((h) => ALL[h.world]).map((h) => row(h, h.index, h.world, false)).join("");
       if (!list.innerHTML) list.innerHTML = `<li><p class="studio-note">Nothing matches on any of the ${Object.keys(ALL).length} worlds.</p></li>`;
-    } catch { if (mine === asked) list.innerHTML = `<li><p class="studio-note">The search did not answer. Is the Studio still running?</p></li>`; }
+    } catch { if (mine === asked) list.innerHTML = `<li><p class="studio-note">The search did not answer. Is Antariksha still running?</p></li>`; }
   }
   function renderCard() {
     const card = $("[data-card]"), n = state.selected;
@@ -716,10 +719,16 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
   function frame(now) {
     raf = requestAnimationFrame(frame);
     stepFlight(now);
-    if (dirty && state.world) {
+    if (scaleWas !== glass.scale) { scaleWas = glass.scale; resize(); }
+    if (state.world && (dirty || glass.moved())) {
       dirty = false;
       placeCamera();
+      const sky = window.__antariksha?.scene?.studio?.();
+      renderer.autoClear = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = sky?.exposure ?? 1;
+      sky?.drawSky?.(renderer, camera, { figures: false });
+      renderer.autoClear = false; renderer.clearDepth(); renderer.toneMapping = THREE.NoToneMapping;
       renderer.render(scene, camera);
+      lens.draw();
       drawLabels();
       $("[data-tilt]").value = cam.tilt;
     } else if (moved && now - moved > 220) { moved = 0; wantCells(); }
@@ -730,6 +739,8 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
   return {
     element: panel,
     cam, state, moonmap,
+    zoom(f) { flight = null; cam.range = clamp(cam.range * f, nearest(), homeRange() * 1.6); touch(); },
+    fit: () => flyTo({ lat: 0, lon: cam.lon, range: homeRange() }),
     async open(world, index, site) {
       initThree();
       openOverlay(panel, $("[data-search]"));

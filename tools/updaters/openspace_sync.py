@@ -114,7 +114,7 @@ def check(src, ctx):
                     f"{ident} v{version}->v{target}" if target != version else ident)
     items.sort(key=lambda i: (i["action"] != "remove", i["path"]))
     if errors and not items:
-        return {"status": "error", "summary": f"sync server: {errors[0]}", "items": []}
+        return {"status": "error", "summary": f"no answer from the data server: {errors[0]}", "items": []}
     note = f"; {skipped} file(s) over {src.get('max_file_mb')} MB left out" if skipped else ""
     if not items:
         return {"status": "current", "summary": f"all {len(versions)} sets at their newest version{note}", "items": []}

@@ -1657,7 +1657,7 @@ body.studio-has-scrubber .hud-bottom { padding-block-end: calc((12px + var(--stu
 .studio-almanac-filters .studio-chip small { color: var(--soft); font: 10px var(--mono); }
 .studio-inline { display: inline-flex; align-items: center; gap: 5px; color: var(--soft); font-size: 12px; }
 .studio-inline .studio-input { inline-size: 76px; padding-block: 3px; }
-.studio-events tr.is-star th::before { content: "★ "; color: var(--studio-accent); }
+.studio-events tr.is-star th::before { content: ""; color: var(--studio-accent); }
 
 /* ── Safe exit (top bar): confirm popover, end screen, "continue where you left off" chip ── */
 .studio-exit-btn .ux-icon { inline-size: 16px; block-size: 16px; }

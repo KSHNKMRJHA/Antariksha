@@ -41,7 +41,7 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
     </div>
     <div class="studio-missions-list" data-list role="list"><p class="studio-note">Loading missions…</p></div>`;
   document.body.append(panel);
-  const guide = createGuide({ openOverlay, closeOverlay, announce, showInAtlas });
+  const guide = createGuide({ openOverlay, closeOverlay, announce, showInAtlas, missions: () => state.list });
   const $ = (s) => panel.querySelector(s);
   // Master "all trajectories" switch, shared with the Options menu (app.js owns the same key).
   const TRAJ_KEY = "antariksha.trajectoryPrefs.v1";
@@ -80,10 +80,10 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
         <h3><i aria-hidden="true"></i>${m.name}</h3>
         ${m.agency ? `<small>${m.agency}</small>` : ""}
         <p>${m.blurb}</p>
-        ${m.steps?.length ? `<button type="button" class="studio-btn is-primary studio-mission-watch" data-guide="${m.id}|0">▶ Follow it step by step</button>
+        ${m.steps?.length ? `<button type="button" class="studio-btn is-primary studio-mission-watch" data-guide="${m.id}|0" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12l10-6z" fill="currentColor"/></svg>Follow it step by step</button>
         <div class="studio-mission-dates">${m.steps.map((s, i) => `<button type="button" class="studio-chip" data-guide="${m.id}|${i}">${s.title} <span>${s.date.slice(0, 4)}</span></button>`).join("")}</div>` : ""}
         <div class="studio-mission-atlas"><label class="studio-mission-toggle"><input type="checkbox" data-toggle="${m.id}" ${state.on.has(m.id) ? "checked" : ""}>Path in the Solar System view</label>
-          ${state.on.has(m.id) && d?.points?.length ? `<button type="button" class="studio-chip" data-fly="${m.id}">◎ Find ${m.id === "didymos" ? "the asteroids" : "spacecraft"}</button>` : ""}</div>
+          ${state.on.has(m.id) && d?.points?.length ? `<button type="button" class="studio-chip" data-fly="${m.id}">Find ${m.id === "didymos" ? "the asteroids" : "spacecraft"}</button>` : ""}</div>
         ${span && state.on.has(m.id) ? `<small>${span}${where ? ` · at the atlas date: ${where}` : ""}</small>` : ""}
         ${d?.center === "earth" && state.on.has(m.id) ? `<small>Earth is drawn far too large in that view, so the path and its Moon are drawn ${CISLUNAR} times larger too. The step by step view shows the true distances.</small>` : ""}
         ${m.closeup && state.on.has(m.id) ? `<div data-closeup="${m.id}"></div>` : ""}

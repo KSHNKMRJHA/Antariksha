@@ -1,13 +1,13 @@
 {
  "_about": "Source registry for tools/update.py. One entry per upstream. 'mode': auto = may update without a preview (update.py apply --auto), preview = shows the plan and needs an explicit apply. Versions here are the baseline; once a newer version is applied, MANIFEST.json 'sources' records it.",
  "studio": {
-  "label": "Studio program and files",
+  "label": "Antariksha itself",
   "adapter": "studio_release",
   "mode": "preview",
   "repo": "KSHNKMRJHA/Antariksha"
  },
  "satellites": {
-  "label": "Satellites (TLE orbits)",
+  "label": "Satellite orbits",
   "adapter": "celestrak",
   "mode": "auto",
   "root": "data/openspace-0.22.1/sync/url",
@@ -101,7 +101,7 @@
   "api": "https://science.nasa.gov/wp-json/wp/v2/image-article"
  },
  "missions": {
-  "label": "Mission trajectories (SPICE + Horizons)",
+  "label": "Spacecraft paths",
   "adapter": "openspace_sync",
   "mode": "preview",
   "root": "missions",

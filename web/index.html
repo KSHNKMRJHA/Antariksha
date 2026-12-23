@@ -14,8 +14,6 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="studio.css">
   <link rel="stylesheet" href="/ui/ux.css">
-  <link rel="stylesheet" href="/ui/spatial.css">
-  <link rel="stylesheet" href="/ui/touch.css">
   <link rel="stylesheet" href="/ui/fit.css">
   <link rel="stylesheet" href="/ui/voiceover.css">
   <link rel="stylesheet" href="/ui/gallery.css">
@@ -23,15 +21,15 @@
   <script>
     /* Studio: apply saved theme before first paint (no flash). */
     (function(){try{var p=JSON.parse(localStorage.getItem("antariksha.studio.prefs")||"{}"),r=document.documentElement;
-      if(p._v!==2)p={};/* defaults v2: see DEFAULTS in studio.js */
+      if(!(p._v>=2))p={};/* see DEFAULTS in studio.js */
       r.dataset.studioTheme=p.theme||"deep";r.dataset.labelStyle=p.labelStyle||"minimal";r.dataset.labelSubtitles=p.labelSubtitles?"on":"off";
-      r.style.setProperty("--ui-scale",p.uiScale||0.8);r.style.setProperty("--label-scale",p.labelScale||0.75);
-      r.style.setProperty("--glass-alpha",p.glassAlpha||0.45);
-      var q={auto:2,battery:1,balanced:1.5,high:2,ultra:2.5}[p.quality||"ultra"];window.__antarikshaStudio={pixelRatioCap:q};}catch(e){}})();
+      r.style.setProperty("--ui",p.uiSize||1);r.style.setProperty("--label-scale",p.labelScale||0.75);
+      }catch(e){}})();
   </script>
   <script type="importmap">
     {"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}
   </script>
+  <link rel="stylesheet" href="/ui/glass/shell.css">
 </head>
 <body>
   <main class="experience" id="experience">
@@ -296,15 +294,15 @@
               </label>
 
               <label id="universeObjectWrap" class="object-choice-wrap" hidden>
-                <span>SELECT OBJECT NAME</span>
+                <span>Name</span>
                 <select id="universeObjectSelect" aria-label="Choose an object name in the selected Universe catalog">
                   <option value="">Choose object name…</option>
                 </select>
               </label>
-              <button type="button" id="loadMoreCatalog" class="btn-subtle" hidden>+ 50K Records</button>
+              <button type="button" id="loadMoreCatalog" class="btn-subtle" hidden>Load 50,000 more</button>
 
               <label id="satelliteFeedWrap" hidden>
-                <span>ORBIT GROUP</span>
+                <span>Group</span>
                 <select id="satelliteFeed">
                   <option value="all">All feeds</option>
                   <option value="iss">ISS</option>
@@ -318,25 +316,25 @@
                 </select>
               </label>
               <label id="satelliteCountryWrap" hidden>
-                <span>COUNTRY</span>
+                <span>Country</span>
                 <select id="satelliteCountry" aria-label="Show only the satellites of one country or organisation">
                   <option value="">All countries</option>
                 </select>
               </label>
               <label id="satelliteObjectWrap" class="object-choice-wrap" hidden>
-                <span>SELECT SATELLITE NAME</span>
+                <span>Name</span>
                 <select id="satelliteObjectSelect" aria-label="Choose a satellite by name">
                   <option value="">Choose satellite…</option>
                 </select>
               </label>
               <label id="spacecraftChoiceWrap" hidden>
-                <span>REAL OPENSPACE MODEL (NO OPACITY)</span>
+                <span>Station in 3D</span>
                 <select id="spacecraftChoice" aria-label="Choose a real OpenSpace satellite model rendered fully opaque">
-                  <option value="iss-model">ISS · International Space Station (FBX · 24 MB)</option>
-                  <option value="tiangong-model">Tiangong Space Station (GLB · 138 MB)</option>
+                  <option value="iss-model">ISS · International Space Station</option>
+                  <option value="tiangong-model">Tiangong Space Station</option>
                 </select>
               </label>
-              <button type="button" id="spacecraftModels" class="btn-accent" hidden>Load Opaque Craft</button>
+              <button type="button" id="spacecraftModels" class="btn-accent" hidden>Show it in 3D</button>
               <small id="spacecraftModelStatus" hidden></small>
 
               <label id="modelAssetWrap" hidden>
@@ -528,8 +526,8 @@
                 <div class="option-field" role="group" aria-label="Interface theme">
                   <span class="option-label">Interface Theme</span>
                   <div class="segmented-control">
-                    <button type="button" class="seg-btn is-active" data-theme-choice="night" aria-pressed="true">☾ Night</button>
-                    <button type="button" class="seg-btn" data-theme-choice="day" aria-pressed="false">☀ Daylight</button>
+                    <button type="button" class="seg-btn is-active" data-theme-choice="night" aria-pressed="true">Night</button>
+                    <button type="button" class="seg-btn" data-theme-choice="day" aria-pressed="false">Daylight</button>
                   </div>
                   <select id="sceneTheme" class="sr-only" tabindex="-1" aria-hidden="true">
                     <option value="night" selected>Night observatory</option>
@@ -755,7 +753,7 @@
               <button id="recalculateButton" class="recalculate" type="button">Apply ✓</button>
             </div>
             <div class="timeline-sim">
-              <button type="button" id="timeLapseToggle" aria-pressed="false">▶ Play</button>
+              <button type="button" id="timeLapseToggle" aria-pressed="false">Play</button>
               <label><span>END EPOCH</span><input id="timeLapseEnd" type="datetime-local" aria-label="Time-lapse end date"></label>
               <label>
                 <span>RATE</span>
@@ -779,16 +777,17 @@
     </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <dialog id="dataLibrary" class="data-library"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><div class="section-kicker">LOCAL OPENSPACE DATA · 0.22.1</div><h2>Data library</h2><p id="dataLibrarySummary">Loading local datasets…</p><input id="dataLibrarySearch" type="search" placeholder="Search datasets and asset definitions" aria-label="Search the local data library"><div id="dataLibraryGroups" class="data-library-groups"></div><small class="data-license-note">Source data is stored locally. Catalog and imagery licenses vary; see the bundled OpenSpace attribution files before redistributing.</small></dialog>
+    <dialog id="dataLibrary" class="data-library"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><div class="section-kicker">LOCAL OPENSPACE DATA · 0.22.1</div><h2>Data library</h2><p id="dataLibrarySummary">Loading local datasets…</p><input id="dataLibrarySearch" type="search" placeholder="Search the files" aria-label="Search the local data library"><div id="dataLibraryGroups" class="data-library-groups"></div><small class="data-license-note">Source data is stored locally. Catalog and imagery licenses vary; see the bundled OpenSpace attribution files before redistributing.</small></dialog>
 
     <dialog id="aboutDialog" class="about-dialog"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><img src="/brand-icon-192.png" alt="" class="dialog-emblem" width="44" height="44"><div class="section-kicker">ANTARIKSHA STUDIO <span data-studio-version></span> · ENGINE <span data-studio-version></span></div><h2>Deep-space observatory, offline.</h2><p>Antariksha unifies local OpenSpace 0.22.1 assets, star distances from ESA's Gaia DR4 and Hipparcos, AMNH Digital Universe catalogs, SPICE DE430 planetary kernels, SGP4 satellite telemetry, GLB/FBX spacecraft geometry, and 354 public-domain NASA &amp; IAU encyclopedia cards with 3,188 J2000 bright stars in a single WebGL2 observatory.</p><p>By default, worlds, stars, and models render in 95% optical Glass mode with high-detail 1× maps, Jupiter Trojans, Constellations, and the Oort Cloud active, while real OpenSpace spacecraft models in Satellites mode render completely opaque.</p><a class="dialog-link" href="https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/spk.html" target="_blank" rel="noopener noreferrer">NAIF SPK documentation ↗</a></dialog>
   </main>
   <script type="module" src="app.js"></script>
 <script type="module" src="studio.js"></script>
-<script type="module">import { initSpatial } from "/ui/spatial.js"; import { initTouch } from "/ui/touch.js"; import { initVoiceover } from "/ui/voiceover.js"; import { initGallery } from "/ui/gallery.js"; initSpatial(); initTouch(); initVoiceover(); initGallery();</script>
+<script type="module">import { initVoiceover } from "/ui/voiceover.js"; import { initGallery } from "/ui/gallery.js";   initVoiceover(); initGallery();</script>
 <script type="module">import { initFileCheck } from "/ui/filecheck.js"; initFileCheck();</script>
 <script type="module">import { initUpdates } from "/ui/updates.js"; initUpdates();</script>
 <script type="module">import { initSkyArt } from "/ui/skyart.js"; initSkyArt();</script>
 <script type="module">import { initDaylight } from "/ui/daylight.js"; initDaylight();</script>
+<script type="module" src="/ui/glass/shell.js"></script>
 </body>
 </html>

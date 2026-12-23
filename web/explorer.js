@@ -14,30 +14,33 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { ringTransparency } from "./scene.js";
+import { WORLD_MAPS } from "./worlds.js";
 import { pluck, audioReady, pentatonic } from "./sonify.js";
+import { createLens, glass } from "/ui/glass/lens.js";
+import { clock } from "/ui/glass/clock.js";
 import { exportCsv } from "./instruments.js";
 
 const OS = "/data/openspace-0.22.1/sync/http";
 const SYSTEMS = [
-  { id: "earth", name: "Earth", glyph: "🜨", tex: `${OS}/earth_textures/2/earth_bluemarble.jpg` },
-  { id: "mars", name: "Mars", glyph: "♂", tex: `${OS}/mars_textures/3/mars.png` },
-  { id: "jupiter", name: "Jupiter", glyph: "♃", tex: `${OS}/userinterface_maps/1/jupiter.jpg` },
-  { id: "saturn", name: "Saturn", glyph: "♄", tex: `${OS}/saturn_textures/4/saturn.jpg`, rings: [1.239, 2.27] },
-  { id: "uranus", name: "Uranus", glyph: "⛢", tex: `${OS}/uranus_textures/1/uranus.jpg`, rings: [1.64, 2.01], faintRings: true },
-  { id: "neptune", name: "Neptune", glyph: "♆", tex: `${OS}/neptune_textures/1/neptune.jpg` },
-  { id: "pluto", name: "Pluto", glyph: "♇", tex: `${OS}/userinterface_maps/1/pluto.jpg` },
+  { id: "earth", name: "Earth", glyph: "", tex: `${OS}/earth_textures/2/earth_bluemarble.jpg` },
+  { id: "mars", name: "Mars", glyph: "", tex: `${OS}/mars_textures/3/mars.png` },
+  { id: "jupiter", name: "Jupiter", glyph: "", tex: `${OS}/userinterface_maps/1/jupiter.jpg` },
+  { id: "saturn", name: "Saturn", glyph: "", tex: `${OS}/saturn_textures/4/saturn.jpg`, rings: [1.239, 2.27] },
+  { id: "uranus", name: "Uranus", glyph: "", tex: `${OS}/uranus_textures/1/uranus.jpg`, rings: [1.64, 2.01], faintRings: true },
+  { id: "neptune", name: "Neptune", glyph: "", tex: `${OS}/neptune_textures/1/neptune.jpg` },
+  { id: "pluto", name: "Pluto", glyph: "", tex: `${OS}/userinterface_maps/1/pluto.jpg` },
 ];
 const RING_TEX = { color: `${OS}/saturn_textures/4/color_original_single.png`, alpha: `${OS}/saturn_textures/4/trans_original_single.png` };
 const FAMILY = {
-  regular: { name: "Regular", color: "#9fd8ff" },
-  "irregular-pro": { name: "Irregular · prograde", color: "#ffc46b" },
-  "irregular-retro": { name: "Irregular · retrograde", color: "#ff6f9f" },
+  regular: { name: "Close in", color: "#9fd8ff" },
+  "irregular-pro": { name: "Far out, forwards", color: "#ffc46b" },
+  "irregular-retro": { name: "Far out, backwards", color: "#ff6f9f" },
 };
 const GM_SUN = 132712440018; // km^3 s^-2
 const KM_AU = 149597870.7;
 const DAY = 86400e3;
-const RATES = [["1 h/s", 3600e3], ["6 h/s", 6 * 3600e3], ["1 day/s", DAY], ["5 days/s", 5 * DAY], ["30 days/s", 30 * DAY]];
 const D2R = Math.PI / 180;
+const BALL = new THREE.SphereGeometry(1, 48, 32);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const app = () => window.__antariksha;
 const familyOf = (m) => (m.elements?.group === "regular" ? "regular" : m.elements?.retrograde ? "irregular-retro" : "irregular-pro");
@@ -100,24 +103,19 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
         <div class="studio-explorer-stats" data-stats></div>
         <div class="studio-explorer-filters" role="group" aria-label="Families">${Object.entries(FAMILY).map(([k, f]) => `<button type="button" class="studio-chip is-on" data-fam="${k}" aria-pressed="true"><i style="background:${f.color}"></i>${f.name}</button>`).join("")}</div>
         <svg class="studio-families" data-chart viewBox="0 0 320 170" role="img" aria-label="Families chart: distance against inclination"></svg>
-        <input class="studio-input" type="search" data-search placeholder="Search moons…" aria-label="Search moons">
+        <input class="studio-input" type="search" data-search placeholder="Search the moons" aria-label="Search moons">
         <ol class="studio-explorer-list" data-list></ol>
         <div class="studio-explorer-card" data-card hidden></div>
       </aside>
     </div>
     <footer class="studio-explorer-foot">
-      <button type="button" class="studio-btn" data-sync title="Return to the main atlas time">⟲ Atlas time</button>
-      <button type="button" class="studio-btn is-primary" data-play aria-pressed="false">▶ Play</button>
-      <select class="studio-input" data-rate aria-label="Time rate">${RATES.map(([n], i) => `<option value="${i}"${i === 2 ? " selected" : ""}>${n}</option>`).join("")}</select>
-      <span class="studio-explorer-epoch" data-epoch></span>
-      <span class="studio-explorer-spacer"></span>
-      <div class="studio-seg" role="group" aria-label="Scale"><button type="button" data-scale="true" aria-pressed="true">True scale</button><button type="button" data-scale="log" aria-pressed="false">Compressed</button></div>
+      <div class="studio-seg" role="group" aria-label="Scale"><button type="button" data-scale="true" aria-pressed="true">True distances</button><button type="button" data-scale="log" aria-pressed="false">Pulled together</button></div>
       <button type="button" class="studio-chip is-on" data-toggle="orbits" aria-pressed="true">Orbits</button>
       <button type="button" class="studio-chip" data-toggle="allLabels" aria-pressed="false">All names</button>
-      <button type="button" class="studio-chip is-on" data-toggle="hill" aria-pressed="true">Hill sphere</button>
-      <button type="button" class="studio-chip" data-toggle="sound" aria-pressed="false" title="Each large regular moon plucks a note when it passes the Sun-line">♪ Resonance</button>
-      <button type="button" class="studio-btn" data-fit>Fit</button>
-      <button type="button" class="studio-btn" data-csv>CSV</button>
+      <button type="button" class="studio-chip is-on" data-toggle="hill" aria-pressed="true">Edge of its pull</button>
+      <button type="button" class="studio-chip" data-toggle="sound" aria-pressed="false" title="Each large regular moon plucks a note when it passes the Sun-line">Play notes</button>
+      <button type="button" class="studio-btn" data-fit>All moons</button>
+      <button type="button" class="studio-btn" data-csv>Save table</button>
     </footer>`;
   document.body.append(panel);
   const $ = (sel) => panel.querySelector(sel);
@@ -130,7 +128,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
   };
 
   // ── three.js ──
-  let renderer, scene, camera, controls, sunLight, planetGroup, orbitLines, moonPoints, hillRing, selRing, sunArrow;
+  let moonBalls, lens, renderer, scene, camera, controls, sunLight, planetGroup, orbitLines, moonPoints, hillRing, selRing, sunArrow;
   let raf = 0, lastFrame = 0;
   const loader = new THREE.TextureLoader();
   const texCache = new Map();
@@ -141,8 +139,8 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
 
   function initThree() {
     if (renderer) return;
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, logarithmicDepthBuffer: true, preserveDrawingBuffer: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, preserveDrawingBuffer: true });
+    lens = createLens(renderer, { sun: sunOnScreen });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     view.prepend(renderer.domElement);
@@ -155,15 +153,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     scene.add(new THREE.AmbientLight(0x8090b8, 0.35));
     sunLight = new THREE.DirectionalLight(0xfff2dd, 2.6);
     scene.add(sunLight, sunLight.target);
-    // starfield backdrop
-    const g = new THREE.BufferGeometry();
-    const pts = new Float32Array(3000 * 3);
-    for (let i = 0; i < 3000; i++) {
-      const v = new THREE.Vector3().randomDirection().multiplyScalar(4e6);
-      pts.set([v.x, v.y, v.z], i * 3);
-    }
-    g.setAttribute("position", new THREE.BufferAttribute(pts, 3));
-    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x9aa6c8, size: 1.2, sizeAttenuation: false, transparent: true, opacity: 0.55 })));
+    // the sky behind comes from the main picture (drawSky)
     selRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false }));
     selRing.renderOrder = 10;
     selRing.visible = false;
@@ -180,6 +170,8 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
   function resize() {
     if (!renderer) return;
     const w = Math.max(1, view.clientWidth), h = Math.max(1, view.clientHeight);
+    renderer.setPixelRatio(glass.pixelRatio(w, h));
+    if (moonPoints) moonPoints.material.uniforms.pr.value = renderer.getPixelRatio();
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -273,6 +265,13 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
       fragmentShader: `varying vec3 vC; void main(){ vec2 p=gl_PointCoord-.5; float d=length(p); if(d>.5) discard; float a=smoothstep(.5,.18,d); gl_FragColor=vec4(vC*(1.15-d),a); }`,
     }));
     moonPoints.userData.list = list;
+    if (moonBalls) { scene.remove(moonBalls); moonBalls.children.forEach((b) => b.material.dispose()); }
+    moonBalls = new THREE.Group();
+    for (const m of list) if (m.radiusKm > 100) {          // at its true size, with its own map where there is one
+      const w = WORLD_MAPS[m.name.toLowerCase()], ball = new THREE.Mesh(BALL, new THREE.MeshStandardMaterial({ map: w?.map ? tex(w.map) : null, color: w?.map ? 0xffffff : 0x9a9aa0, roughness: 0.95 }));
+      ball.scale.setScalar(m.radiusKm / state.data.planetRadiusKm); ball.userData.moon = m; moonBalls.add(ball);
+    }
+    scene.add(moonBalls);
     moonPoints.renderOrder = 5;
     scene.add(moonPoints);
     renderList();
@@ -329,14 +328,14 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     camera.near = Math.max(0.005, dist / 1e5);
     camera.far = dist * 200;
     camera.updateProjectionMatrix();
-    controls.minDistance = 1.3;
+    controls.minDistance = 0.002;
     controls.maxDistance = dist * 20;
   }
 
   // ── data ──
   async function load(system, epoch) {
     state.loading = true;
-    renderHud("Loading SPICE states…");
+    renderHud("Reading the orbits…");
     const params = new URLSearchParams({ systems: system, set: "all", elements: "1", epoch: new Date(epoch).toISOString() });
     try {
       const r = await fetch(`/api/moons?${params}`);
@@ -383,7 +382,8 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0;
     lastFrame = now;
     if (!state.data) return;
-    if (state.playing) state.simTime += dt * RATES[state.rate][1];
+    if (scaleWas !== glass.scale) { scaleWas = glass.scale; resize(); }
+    state.simTime = clock.t; state.playing = clock.playing && Math.abs(clock.rate) > 60;
     // resync from SPICE every 20 simulated days (irregular orbits are perturbed by the Sun)
     if (!state.loading && Math.abs(state.simTime - state.lastSync) > 20 * DAY) {
       state.lastSync = state.simTime;
@@ -415,18 +415,32 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
       }
     }
     if (attr) attr.needsUpdate = true;
+    moonBalls?.children.forEach((b) => { const at = b.userData.moon._scene; if (at) { b.position.copy(at); b.rotation.y = Math.atan2(at.z, -at.x); } });   // the same side to the planet
     if (state.selected?._scene) {
       selRing.visible = true;
       selRing.position.copy(state.selected._scene);
       selRing.quaternion.copy(camera.quaternion);
       selRing.scale.setScalar(camera.position.distanceTo(state.selected._scene) * 0.022);
     } else selRing.visible = false;
+    controls.minDistance = visit ? 0.002 : 1.3;
     followVisit(now);
     controls.update();
+    const sky = app()?.scene?.studio?.();
+    renderer.toneMappingExposure = sky?.exposure ?? 1;
+    renderer.autoClear = true;
+    sky?.drawSky?.(renderer, camera);
+    renderer.autoClear = false; renderer.clearDepth();
     renderer.render(scene, camera);
+    renderer.autoClear = true;
+    lens.draw();
     updateLabels(list);
-    $("[data-epoch]").textContent = `${new Date(state.simTime).toISOString().slice(0, 16).replace("T", " ")} UTC`;
     updateScaleBar();
+  }
+
+  let scaleWas = 0;
+  function sunOnScreen(out) {
+    v3.copy(sunDirection()).multiplyScalar(1e5).add(camera.position).project(camera);
+    return v3.z < 1 ? out.set(v3.x * 0.5 + 0.5, v3.y * 0.5 + 0.5) : out.set(0.5 - v3.x * 4, 0.5 - v3.y * 4);
   }
 
   const labelPool = [];
@@ -439,7 +453,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
       v3.copy(m._scene).project(camera);
       if (v3.z > 1) continue;
       const x = (v3.x * 0.5 + 0.5) * w, y = (-v3.y * 0.5 + 0.5) * h;
-      if (x < 0 || y < 0 || x > w || y > h) continue;
+      if (x < 0 || y < 0 || x > w || y > h || glass.rects.some((r) => x + 8 < r.right && x + 90 > r.left && y - 10 < r.bottom && y + 12 > r.top)) continue;
       if (m !== state.selected && taken.some(([tx, ty]) => Math.abs(tx - x) < 70 && Math.abs(ty - y) < 14)) continue;
       taken.push([x, y]);
       const el = labelPool[n] || labelsEl.appendChild(document.createElement("span"));
@@ -489,7 +503,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
   function goTo(m) {
     if (!m?._scene) return;
     const offset = camera.position.clone().sub(controls.target);
-    const to = Math.max(1.5, Math.min(offset.length(), m._scene.length() * 0.5));
+    const to = m.radiusKm > 100 && state.scale === "true" ? m.radiusKm / state.data.planetRadiusKm * 7 : Math.max(1.5, Math.min(offset.length(), m._scene.length() * 0.5));
     visit = { moon: m, last: m._scene.clone(), flight: { started: performance.now(), target: controls.target.clone(), direction: offset.clone().normalize(), from: offset.length(), to } };
   }
 
@@ -531,12 +545,12 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     const fam = (k) => all.filter((m) => familyOf(m) === k).length;
     const rh = hillRadiusKm();
     $("[data-stats]").innerHTML = `
-      <div><b>${state.data.moonCount}</b><span>moons in kernels</span></div>
-      <div><b>${fam("regular")}</b><span>regular</span></div>
-      <div><b>${fam("irregular-pro")}</b><span>irregular prograde</span></div>
-      <div><b>${fam("irregular-retro")}</b><span>irregular retrograde</span></div>
-      <p>Kernels: ${esc(state.data.kernels.join(", "))}${rh ? ` · Hill sphere ${fmtKm(rh)}` : ""}</p>`;
-    renderHud(state.data.moons.length < state.data.moonCount ? `${state.data.moonCount - state.data.moons.length} moons outside kernel coverage at this date` : "");
+      <div><b>${state.data.moonCount}</b><span>moons</span></div>
+      <div><b>${fam("regular")}</b><span>close in</span></div>
+      <div><b>${fam("irregular-pro")}</b><span>far out, forwards</span></div>
+      <div><b>${fam("irregular-retro")}</b><span>far out, backwards</span></div>
+      <p>${rh ? `Moons can hold on up to ${fmtKm(rh)} from the planet. ` : ""}Orbits from the JPL files ${esc(state.data.kernels.join(", "))}.</p>`;
+    renderHud(state.data.moons.length < state.data.moonCount ? `${state.data.moonCount - state.data.moons.length} moons have no known position on this date` : "");
   }
 
   function renderChart() {
@@ -552,8 +566,8 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     let ticks = "";
     for (let k = x0; k <= x1; k++) { const x = 34 + ((k - x0) / Math.max(1e-6, x1 - x0)) * 276; ticks += `<line x1="${x}" y1="10" x2="${x}" y2="146" class="grid"/><text x="${x}" y="160" text-anchor="middle">${10 ** k}</text>`; }
     for (const d of [0, 90, 180]) { const y = 10 + (d / 180) * 136; ticks += `<line x1="34" y1="${y}" x2="310" y2="${y}" class="grid${d === 90 ? " mid" : ""}"/><text x="30" y="${y + 3}" text-anchor="end">${d}°</text>`; }
-    svg.innerHTML = `${ticks}<text x="172" y="169" text-anchor="middle" class="axis">semi-major axis (planet radii, log)</text>
-      <text x="8" y="78" class="axis" transform="rotate(-90 8 78)" text-anchor="middle">inclination</text>
+    svg.innerHTML = `${ticks}<text x="172" y="169" text-anchor="middle" class="axis">distance, in radii of the planet</text>
+      <text x="8" y="78" class="axis" transform="rotate(-90 8 78)" text-anchor="middle">tilt</text>
       ${list.map((m) => `<circle data-moon="${m.naif}" cx="${X(m).toFixed(1)}" cy="${Y(m).toFixed(1)}" r="${m === state.selected ? 4.5 : m.major ? 3 : 2}" fill="${FAMILY[familyOf(m)].color}" class="${m === state.selected ? "is-sel" : ""}"><title>${esc(m.name)} · ${incl(m).toFixed(1)}°</title></circle>`).join("")}`;
   }
 
@@ -563,17 +577,17 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     if (!m) { card.hidden = true; return; }
     const el = m.elements, R = state.data.planetRadiusKm;
     card.hidden = false;
-    card.innerHTML = `<header><i style="background:${FAMILY[familyOf(m)].color}"></i><div><h3>${esc(m.name)}</h3><small>NAIF ${m.naif} · ${FAMILY[familyOf(m)].name}</small></div><button type="button" class="studio-close" data-deselect aria-label="Clear selection">×</button></header>
+    card.innerHTML = `<header><i style="background:${FAMILY[familyOf(m)].color}"></i><div><h3>${esc(m.name)}</h3><small>${FAMILY[familyOf(m)].name}</small></div><button type="button" class="studio-close" data-deselect aria-label="Clear selection">×</button></header>
       <dl>
         <dt>Distance now</dt><dd>${fmtKm(m.distanceKm)} · ${(m.distanceKm / R).toFixed(1)} R</dd>
         <dt>Speed</dt><dd>${m.speedKmS.toFixed(3)} km/s</dd>
-        <dt>Semi-major axis</dt><dd>${fmtKm(el.aKm)}</dd>
-        <dt>Period</dt><dd>${fmtDays(el.periodDays)}${el.retrograde ? " · retrograde" : ""}</dd>
-        <dt>Eccentricity</dt><dd>${el.e.toFixed(4)}</dd>
-        <dt>Inclination</dt><dd>${el.incEquatorDeg.toFixed(2)}° to equator · ${el.iDeg.toFixed(2)}° to ecliptic</dd>
+        <dt>Mean distance</dt><dd>${fmtKm(el.aKm)}</dd>
+        <dt>Once around</dt><dd>${fmtDays(el.periodDays)}${el.retrograde ? ", backwards" : ""}</dd>
+        <dt>How stretched (0 is a circle)</dt><dd>${el.e.toFixed(4)}</dd>
+        <dt>Tilt of the orbit</dt><dd>${el.incEquatorDeg.toFixed(2)}° to equator · ${el.iDeg.toFixed(2)}° to ecliptic</dd>
         ${m.radiusKm ? `<dt>Mean radius</dt><dd>${m.radiusKm.toLocaleString()} km</dd>` : ""}
       </dl>
-      <p class="studio-note">Osculating elements at the last SPICE sync; irregular orbits drift under solar tides.</p>`;
+      <p class="studio-note">The orbit fits this date. The Sun slowly changes the orbits of the far moons, so it is read again every 20 days.</p>`;
   }
 
   // ── events ──
@@ -601,39 +615,36 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
       t.classList.toggle("is-on", state[k]); t.setAttribute("aria-pressed", String(state[k]));
       if (k === "orbits" && orbitLines) orbitLines.visible = state.orbits;
       if (k === "hill" && hillRing) hillRing.visible = state.hill;
-      if (k === "sound" && state.sound) { audioReady(); if (!state.playing) togglePlay(); announce?.("Resonance sound on: each large regular moon plays a note as it passes the Sun-line"); }
+      if (k === "sound" && state.sound) { audioReady(); if (!state.playing) clock.play(DAY / 1000); announce?.("Resonance sound on: each large regular moon plays a note as it passes the Sun-line"); }
       return;
     }
-    if (t.hasAttribute("data-play")) return togglePlay();
-    if (t.hasAttribute("data-sync")) { state.simTime = app()?.getEpoch?.()?.getTime() || Date.now(); state.lastSync = 0; return; }
     if (t.hasAttribute("data-fit")) return fit();
     if (t.hasAttribute("data-csv")) {
       const rows = state.moons.map((m) => [m.name, m.naif, familyOf(m), m.distanceKm, m.speedKmS, m.elements.aKm, m.elements.e, m.elements.iDeg, m.elements.incEquatorDeg, m.elements.periodDays, ...m.positionKm]);
       return exportCsv(`moons-${state.system}`, ["Name", "NAIF", "Family", "Distance km", "Speed km/s", "a km", "e", "i ecliptic deg", "i equator deg", "Period days", "x km", "y km", "z km"], rows);
     }
   });
-  $("[data-rate]").addEventListener("change", (e) => { state.rate = Number(e.target.value); });
   $("[data-search]").addEventListener("input", (e) => { state.query = e.target.value; renderList(); });
-
-  function togglePlay() {
-    state.playing = !state.playing;
-    const b = $("[data-play]");
-    b.textContent = state.playing ? "❚❚ Pause" : "▶ Play";
-    b.setAttribute("aria-pressed", String(state.playing));
-  }
 
   function close() {
     closeOverlay(panel);
   }
   // stop rendering when hidden
   new MutationObserver(() => {
-    if (!panel.classList.contains("is-open")) { cancelAnimationFrame(raf); raf = 0; lastFrame = 0; }
+    if (panel.classList.contains("is-open")) return;
+    cancelAnimationFrame(raf); raf = 0; lastFrame = 0;
+    // time goes on as it did before, unless the speed was changed in here
+    if (before && clock.rate === before.gave) before.live ? clock.now() : (clock.play(before.rate), before.playing || clock.toggle());
+    before = null;
   }).observe(panel, { attributes: true, attributeFilter: ["class"] });
 
+  let before = null;
   return {
     element: panel,
+    zoom(f) { camera.position.sub(controls.target).multiplyScalar(f).clampLength(controls.minDistance, controls.maxDistance).add(controls.target); },
+    fit: () => fit(),
     // transport (Space) — see transport.js
-    togglePlay,
+    togglePlay: () => clock.toggle(),
     get playing() { return state.playing; },
     async open(system) {
       initThree();
@@ -641,7 +652,9 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
       const target = system || (SYSTEMS.some((s) => s.id === sel) ? sel : state.system);
       openOverlay(panel, panel.querySelector(`[data-sys="${target}"]`));
       resize();
-      state.simTime = app()?.getEpoch?.()?.getTime() || Date.now();
+      // moons need hours for their way: let time run so that they can be seen moving
+      if (!before && Math.abs(clock.rate) < 3600) { before = { live: clock.live, rate: clock.rate, playing: clock.playing, gave: 21600 }; clock.play(21600); }
+      state.simTime = clock.t;
       if (!raf) raf = requestAnimationFrame(frame);
       await switchSystem(target);
     },

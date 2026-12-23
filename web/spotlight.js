@@ -11,15 +11,15 @@
 const app = () => window.__antariksha;
 
 export const CATALOG_ICONS = {
-  "galaxies": ["🌌", "Tully galaxies"], "nearby-galaxies": ["🧭", "Local Group"], "galaxy-groups": ["👥", "Galaxy groups"],
-  "galaxy-clusters": ["🫐", "Galaxy clusters"], "abell-clusters": ["🍇", "Abell clusters"], "superclusters": ["🏔", "Superclusters"],
-  "cosmic-voids": ["🫧", "Cosmic voids"], "quasars": ["💫", "Quasars"], "sloan-dss": ["🕸", "Cosmic web · SDSS"],
-  "2mass": ["🌐", "2MASS galaxies"], "6df": ["🗺", "6dF survey"], "2df": ["🧵", "2dF survey"],
-  "pulsars": ["🔆", "Pulsars"], "exoplanets": ["🪐", "Exoplanet systems"], "globular-clusters": ["✨", "Globular clusters"],
-  "open-clusters": ["💎", "Open clusters"], "nebulae": ["🌫", "Nebulae"], "supernova-remnants": ["💥", "Supernova remnants"],
-  "h2-regions": ["🔥", "Star-forming regions"], "ob-associations": ["🔵", "OB associations"], "milky-way": ["🌀", "Milky Way 3D"],
-  "named-stars": ["⭐", "Named stars"], "white-dwarfs": ["⚪", "White dwarfs"], "brown-dwarfs": ["🟤", "Brown dwarfs"],
-  "stars": ["✦", "Star catalogue"], "sun-neighborhood": ["🏡", "Solar neighbourhood"],
+  "galaxies": ["", "Tully galaxies"], "nearby-galaxies": ["", "Local Group"], "galaxy-groups": ["", "Galaxy groups"],
+  "galaxy-clusters": ["", "Galaxy clusters"], "abell-clusters": ["", "Abell clusters"], "superclusters": ["", "Superclusters"],
+  "cosmic-voids": ["", "Cosmic voids"], "quasars": ["", "Quasars"], "sloan-dss": ["", "Cosmic web · SDSS"],
+  "2mass": ["", "2MASS galaxies"], "6df": ["", "6dF survey"], "2df": ["", "2dF survey"],
+  "pulsars": ["", "Pulsars"], "exoplanets": ["", "Exoplanet systems"], "globular-clusters": ["", "Globular clusters"],
+  "open-clusters": ["", "Open clusters"], "nebulae": ["", "Nebulae"], "supernova-remnants": ["", "Supernova remnants"],
+  "h2-regions": ["", "Star-forming regions"], "ob-associations": ["", "OB associations"], "milky-way": ["", "Milky Way 3D"],
+  "named-stars": ["", "Named stars"], "white-dwarfs": ["", "White dwarfs"], "brown-dwarfs": ["", "Brown dwarfs"],
+  "stars": ["", "Star catalogue"], "sun-neighborhood": ["", "Solar neighbourhood"],
 };
 
 const FEATURED = [
@@ -66,8 +66,8 @@ export function createSpotlight({ announce }) {
   card.setAttribute("aria-label", "Universe spotlight");
   card.hidden = true;
   card.innerHTML = `
-    <div class="studio-spotlight-head"><span class="studio-kicker">✦ Spotlight</span>
-      <button type="button" class="studio-icon-btn" data-shuffle title="Another highlight" aria-label="Another highlight">🎲</button>
+    <div class="studio-spotlight-head"><span class="studio-kicker">Worth a look</span>
+      <button type="button" class="studio-icon-btn" data-shuffle title="Another highlight" aria-label="Another highlight"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c5 0 5-10 10-10h3M17 4l3 3-3 3M17 14l3 3-3 3"/></svg></button>
       <button type="button" class="studio-icon-btn" data-min title="Minimise" aria-label="Minimise spotlight">–</button></div>
     <div class="studio-spotlight-body" data-body></div>
     <div class="studio-spotlight-chips" data-chips role="toolbar" aria-label="Catalogues">${Object.entries(CATALOG_ICONS).map(([id, [icon, name]]) => `<button type="button" data-cat="${id}" title="${name}" aria-label="${name}">${icon}</button>`).join("")}</div>`;
@@ -106,12 +106,12 @@ export function createSpotlight({ announce }) {
 
   async function shuffle() {
     current = await pick();
-    const [icon, catName] = CATALOG_ICONS[current.cat] || ["✦", current.cat];
+    const [icon, catName] = CATALOG_ICONS[current.cat] || ["", current.cat];
     $("[data-body]").innerHTML = `
       <div class="studio-spotlight-icon" aria-hidden="true">${icon}</div>
       <div><b>${current.title}</b><p>${current.text}</p>
-        <small>${current.discovery ? "🎲 Random discovery" : "★ Highlight"} · ${catName}</small>
-        <button type="button" class="studio-btn is-primary" data-show>Show me ↗</button></div>`;
+        <small>${current.discovery ? "A random pick" : "Picked for you"} · ${catName}</small>
+        <button type="button" class="studio-btn is-primary" data-show>Show me</button></div>`;
   }
 
   async function showCurrent() {

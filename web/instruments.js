@@ -65,7 +65,7 @@ function epochLabel() {
 }
 function provenance() {
   return [
-    ["# Antariksha Studio instruments export"],
+    ["# Antariksha"],
     [`# epoch: ${epochLabel()}`],
     [`# ephemeris: ${app()?.getModel?.() === "kepler" ? "Keplerian elements" : "JPL DE430 SPICE (Kepler fallback for small bodies)"}`],
     ["# frame: heliocentric J2000 ecliptic; distances geometric (no light-time correction)"],
@@ -75,14 +75,14 @@ function provenance() {
 
 // ── Tool definitions ───────────────────────────────────────────────────────
 const TOOLS = [
-  { id: "distance", name: "Distance", glyph: "↔" },
-  { id: "sky", name: "Sky view", glyph: "◐" },
-  { id: "worlds", name: "Worlds", glyph: "⚖" },
-  { id: "orbits", name: "Orbits", glyph: "⟳" },
-  { id: "units", name: "Units", glyph: "⇄" },
-  { id: "events", name: "Events", glyph: "◑" },
-  { id: "almanac", name: "Almanac 1850–2150", glyph: "📜" },
-  { id: "panchang", name: "Panchang", glyph: "☸" },
+  { id: "distance", name: "Distance", glyph: "" },
+  { id: "sky", name: "Sky view", glyph: "" },
+  { id: "worlds", name: "Worlds", glyph: "" },
+  { id: "orbits", name: "Orbits", glyph: "" },
+  { id: "units", name: "Units", glyph: "" },
+  { id: "events", name: "Events", glyph: "" },
+  { id: "almanac", name: "Almanac 1850–2150", glyph: "" },
+  { id: "panchang", name: "Panchang", glyph: "" },
 ];
 
 // ── Panchang (Indian luni-solar calendar elements) ─────────────────────────
@@ -90,7 +90,7 @@ const TOOLS = [
 // Because the J2000 frame does not precess, sidereal longitude = λ(J2000) − 23.853°.
 const AYANAMSA_J2000 = 23.853;
 const NAKSHATRAS = ["Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra", "Punarvasu", "Pushya", "Ashlesha", "Magha", "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha", "Anuradha", "Jyeshtha", "Mula", "Purva Ashadha", "Uttara Ashadha", "Shravana", "Dhanishtha", "Shatabhisha", "Purva Bhadrapada", "Uttara Bhadrapada", "Revati"];
-const RASHIS = ["Mesha ♈", "Vrishabha ♉", "Mithuna ♊", "Karka ♋", "Simha ♌", "Kanya ♍", "Tula ♎", "Vrishchika ♏", "Dhanu ♐", "Makara ♑", "Kumbha ♒", "Meena ♓"];
+const RASHIS = ["Mesha", "Vrishabha", "Mithuna", "Karka", "Simha", "Kanya", "Tula", "Vrishchika", "Dhanu", "Makara", "Kumbha", "Meena"];
 const TITHIS = ["Pratipada", "Dwitiya", "Tritiya", "Chaturthi", "Panchami", "Shashthi", "Saptami", "Ashtami", "Navami", "Dashami", "Ekadashi", "Dwadashi", "Trayodashi", "Chaturdashi"];
 const YOGAS = ["Vishkambha", "Priti", "Ayushman", "Saubhagya", "Shobhana", "Atiganda", "Sukarma", "Dhriti", "Shula", "Ganda", "Vriddhi", "Dhruva", "Vyaghata", "Harshana", "Vajra", "Siddhi", "Vyatipata", "Variyana", "Parigha", "Shiva", "Siddha", "Sadhya", "Shubha", "Shukla", "Brahma", "Indra", "Vaidhriti"];
 const KARANAS = ["Bava", "Balava", "Kaulava", "Taitila", "Garaja", "Vanija", "Vishti"];
@@ -159,7 +159,7 @@ function loadEvents() {
     .finally(() => { eventsCache.key = key; eventsCache.loading = false; rerender(); });
 }
 // ── Almanac: every event in the DE430 window (1850–2150), served in pages ────
-const ALMANAC_TYPES = [["solar", "☀ Solar eclipses"], ["lunar", "☾ Lunar eclipses"], ["transit", "● Transits"], ["conjunction", "☌ Conjunctions"], ["opposition", "☍ Oppositions"]];
+const ALMANAC_TYPES = [["solar", "Solar eclipses"], ["lunar", "Lunar eclipses"], ["transit", "Transits"], ["conjunction", "Conjunctions"], ["opposition", "Oppositions"]];
 const almanac = { key: "", data: null, error: "", loading: false, building: null };
 function almanacParams(extra = {}) {
   const obs = app()?.getObserver?.() || { lat: 0, lon: 0 };
@@ -216,7 +216,7 @@ function eclipseLocal(e) {
 function bodyOptions(selected, { includeSun = true } = {}) {
   return bodies()
     .filter((b) => includeSun || b.id !== "sun")
-    .map((b) => `<option value="${esc(b.id)}"${b.id === selected ? " selected" : ""}>${esc(b.symbol || "")} ${esc(b.name)}</option>`)
+    .map((b) => `<option value="${esc(b.id)}"${b.id === selected ? " selected" : ""}>${esc(b.name)}</option>`)
     .join("");
 }
 
@@ -237,7 +237,7 @@ const RENDER = {
     if (eventsCache.error && !eventsCache.eclipses) return `<p class="studio-note">Events unavailable: ${esc(eventsCache.error)}</p>`;
     const ecl = eventsCache.eclipses?.events || [];
     const gal = eventsCache.galilean?.events || [];
-    const eclRows = ecl.map((e) => [when(e.maximum).slice(0, 10), `${e.type === "solar" ? "☉ Solar" : "☾ Lunar"} ${e.kind}`, eclipseLocal(e)]);
+    const eclRows = ecl.map((e) => [when(e.maximum).slice(0, 10), `${e.type === "solar" ? "Solar" : "Lunar"} ${e.kind}`, eclipseLocal(e)]);
     lastExport = {
       headers: ["Maximum (UTC)", "Type", "Kind", "Magnitude/gamma", "Greatest eclipse / sub-lunar point", `Local (${obs?.name || "site"})`],
       rows: ecl.map((e) => [e.maximum, e.type, e.kind, e.type === "lunar" ? e.umbralMagnitude : e.gamma,
@@ -248,11 +248,11 @@ const RENDER = {
       <table class="studio-table studio-events"><thead><tr><th>Date</th><th>Eclipse</th><th>From your site</th><th></th></tr></thead><tbody>
       ${eclRows.map((r, i) => `<tr class="${ecl[i].local?.visible ? "is-visible" : ""}"><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td><button type="button" class="studio-chip" data-goto="${esc(ecl[i].maximum)}" title="Set time to maximum eclipse">Go</button></td></tr>`).join("")}
       </tbody></table>
-      <p class="studio-note">Shadow-cone geometry from JPL DE430; times ±1 min. Highlighted rows are visible from your site. Change the site in Options → Observer. For every event from 1850 to 2150 open <button type="button" class="studio-chip" data-tool="almanac">📜 Almanac</button>.</p>
+      <p class="studio-note">Worked out from the JPL positions, right to about a minute. Highlighted rows can be seen from your place. Change it in Settings, Your place. For every event from 1850 to 2150 open <button type="button" class="studio-chip" data-tool="almanac">Almanac</button>.</p>
       <h3 class="studio-subhead">Jupiter's moons · next 3 days</h3>
       ${gal.length ? `<table class="studio-table studio-events"><thead><tr><th>UTC</th><th>Moon</th><th>Event</th><th></th></tr></thead><tbody>
       ${gal.map((g) => `<tr><th scope="row">${esc(g.utc.slice(5, 16).replace("T", " "))}</th><td>${esc(g.moon)}</td><td>${esc(g.event)} ${g.phase === "start" ? "begins" : "ends"}${g.jupiterElongationDeg < 15 ? " · near Sun" : ""}</td><td><button type="button" class="studio-chip" data-goto="${esc(g.utc)}" data-focus="jupiter" title="Jump there">Go</button></td></tr>`).join("")}
-      </tbody></table>` : `<p class="studio-note">No Galilean events in this window (or the kernel does not cover this date).</p>`}
+      </tbody></table>` : `<p class="studio-note">None of Jupiter's four big moons does anything in this time.</p>`}
       <p class="studio-note">Transit = moon crosses Jupiter's disc · Shadow transit = its shadow does · Occultation = hidden behind Jupiter · Eclipse = in Jupiter's shadow.</p>`;
   },
 
@@ -269,8 +269,8 @@ const RENDER = {
           ${centuries.map(([a, b]) => `<button type="button" class="studio-chip" data-al-range="${a}-${b}" aria-pressed="${state.alY0 === a && state.alY1 === b}">${a === 1850 && b === 2150 ? "All 300 years" : `${a}–${b}`}</button>`).join("")}
         </div>
         <div class="studio-actions">
-          <button type="button" class="studio-chip" data-al-total aria-pressed="${state.alTotal}">★ Only the big ones (total/annular, transits, great conjunctions)</button>
-          <button type="button" class="studio-chip" data-al-local aria-pressed="${state.alLocal}">📍 Visibility from my site</button>
+          <button type="button" class="studio-chip" data-al-total aria-pressed="${state.alTotal}">Only the big ones (total/annular, transits, great conjunctions)</button>
+          <button type="button" class="studio-chip" data-al-local aria-pressed="${state.alLocal}">Visibility from my site</button>
         </div>
       </div>`;
     if (almanac.building) return `${head}<p class="studio-note">Building the 1850–2150 almanac with DE430 (one time, cached on disk): reached ${almanac.building}…</p>`;
@@ -307,7 +307,7 @@ const RENDER = {
     const mark = (deg, cls, label) => { const a = deg - 90; return `<g class="${cls}"><circle cx="${110 + 81 * Math.cos(a / DEG)}" cy="${110 + 81 * Math.sin(a / DEG)}" r="7"/><text x="${110 + 52 * Math.cos(a / DEG)}" y="${114 + 52 * Math.sin(a / DEG)}" text-anchor="middle">${label}</text></g>`; };
     return `
       <figure class="studio-panchang"><svg viewBox="0 0 220 220" role="img" aria-label="Nakshatra wheel with the Sun and Moon">
-        <g class="ring">${ring}</g>${mark(p.sunSid, "sun", "☉")}${mark(p.moonSid, "moon", "☾")}
+        <g class="ring">${ring}</g>${mark(p.sunSid, "sun", "Sun")}${mark(p.moonSid, "moon", "Moon")}
         <text x="110" y="106" text-anchor="middle" class="big">${esc(p.rows[0][1].split(" · ")[0])}</text>
         <text x="110" y="124" text-anchor="middle">${esc(NAKSHATRAS[p.nakIndex])}</text>
       </svg><figcaption>27 nakshatras of 13°20′ on the sidereal ecliptic</figcaption></figure>
@@ -478,8 +478,8 @@ export function createInstruments({ openOverlay, closeOverlay, announce }) {
   panel.setAttribute("inert", "");
   panel.innerHTML = `
     <header class="studio-sheet-head">
-      <span class="studio-ins-emblem" aria-hidden="true">⌖</span>
-      <div><span class="studio-kicker">Observatory instruments</span><h2 id="studioInstrumentsTitle">Measure &amp; calculate</h2></div>
+      <span class="studio-ins-emblem" aria-hidden="true"></span>
+      <div><span class="studio-kicker">Observatory instruments</span><h2 id="studioInstrumentsTitle">Compare and measure</h2></div>
       <button type="button" class="studio-close" data-close aria-label="Close instruments">×</button>
     </header>
     <nav class="studio-tabs" role="tablist" aria-label="Instrument">${TOOLS.map((t) => `<button type="button" role="tab" data-tool="${t.id}" aria-selected="false"><span aria-hidden="true">${t.glyph}</span>${t.name}</button>`).join("")}</nav>
@@ -488,7 +488,7 @@ export function createInstruments({ openOverlay, closeOverlay, announce }) {
       <span data-epoch></span>
       <span class="studio-actions" style="margin:0">
         <button type="button" class="studio-btn" data-copy>Copy</button>
-        <button type="button" class="studio-btn is-primary" data-export>Export CSV</button>
+        <button type="button" class="studio-btn is-primary" data-export>Save as table</button>
       </span>
     </footer>`;
   document.body.append(panel);

@@ -62,7 +62,7 @@ function build() {
   row.innerHTML = `
     <span>Brightness</span><input type="range" min="0.05" max="1" step="0.01" aria-label="Sky art brightness"><output></output>
     <div class="skyart-modes" role="group" aria-label="Which plates">${MODES.map(([id, t]) => `<button type="button" data-mode="${id}">${t}</button>`).join("")}</div>
-    <div class="skyart-chip" hidden>Focus: <b></b><button type="button" title="Clear focus" aria-label="Clear focus">✕</button></div>
+    <div class="skyart-chip" hidden>Focus: <b></b><button type="button" title="Clear focus" aria-label="Clear focus"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
     <div class="skyart-credit">Art: OpenSpace / AMNH (J. Hedberg), CC BY. Click a constellation name to focus it.</div>`;
   label.parentElement.appendChild(row);   // full-width row under the toggles
   const range = row.querySelector("input"), out = row.querySelector("output");

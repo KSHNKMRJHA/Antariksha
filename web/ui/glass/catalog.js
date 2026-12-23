@@ -1,0 +1,194 @@
+// Every place, button and option of the Studio, once. The rail, the View card, Settings and search are
+// all drawn from these lists, so an option has one home and can't be missing from search.
+//   was: the name it had before the new layout, so that search still finds it by its old name
+//   get / set: where the value really lives (studio settings, the 3D picture, or a control of the program)
+import { LANGUAGES } from "/ui/i18n.js";
+
+const A = () => window.__antariksha, S = () => window.__antarikshaStudio, $ = (id) => document.getElementById(id);
+const pref = (key) => ({ get: () => S().prefs[key], set: (v) => S().setPref(key, v) });
+const layer = (id) => ({ keep: true, get: () => Boolean(A().getLayer(id)), set: (v) => A().setLayer(id, v) });
+const orbit = (id) => ({ get: () => (id === "all" ? A().getOrbits().all : A().getOrbits().categories[id] !== false), set: (v) => A().setOrbits(id, v) });
+const fire = (el, type = "change") => el?.dispatchEvent(new Event(type, { bubbles: true }));
+const tickbox = (id) => ({ keep: true, get: () => Boolean($(id)?.checked), set: (v) => { const n = $(id); if (n && n.checked !== v) { n.checked = v; fire(n); } } });
+const choice = (id) => ({ keep: true, get: () => $(id)?.value, set: (v) => { const n = $(id); if (n) { n.value = v; fire(n); } } });
+const range = (id, type = "input") => ({ keep: true, get: () => Number($(id)?.value), set: (v) => { const n = $(id); if (n) { n.value = v; fire(n, type); } } });
+const pc = (v) => `${Math.round(v * 100)}%`;
+
+export const TABS = [
+  ["worlds", "Worlds", "Planets, moons and spacecraft"],
+  ["sky", "Sky", "Satellites, constellations, eclipses"],
+  ["universe", "Universe", "Stars, galaxies and beyond"],
+  ["history", "History", "From the Big Bang to the far future"],
+  ["library", "Library", "Pictures, films and what you saved"],
+];
+
+// run: "act:x" starts something, "win:x" opens a window, "uni:x" a catalogue
+export const PLACES = {
+  worlds: [
+    { n: "Solar System", key: "Home", was: "Solar System tab, reset camera", run: "act:home" },
+    { n: "Moon explorer", key: "M", was: "Moons tab, moon systems", run: "act:explorer", h: "423 moons on their real orbits" },
+    { n: "Spacecraft missions", key: "V", was: "Spectacle: missions, trajectories", run: "act:missions", h: "Fly along, step by step" },
+    { n: "Place names on worlds", key: "K", was: "Names on other worlds, sharp Moon", run: "act:worlds", h: "Craters, seas and mountains on 50 worlds" },
+    { n: "Spacecraft in 3D", was: "3D Models tab, model gallery", run: "act:models", h: "Turn them around, close up" },
+    { n: "Compare and measure", key: "I", was: "Instruments: distance, worlds, orbits, units", run: "act:instruments" },
+    { n: "List of all worlds", was: "Selected objects, filter, object types, encyclopedia", run: "win:list" },
+  ],
+  sky: [
+    { n: "Earth and its satellites", was: "Satellites tab, Earth Orbit", run: "act:satellites", h: "17,000 of them, where they are now" },
+    { n: "Find a satellite", was: "Orbit group, country, satellite name, ISS, Starlink", run: "win:satellites" },
+    { n: "Constellations", was: "Constellation overlay, encyclopedia", run: "win:constellations", h: "All 88, with their stars" },
+    { n: "Space right now", key: "W", was: "Spectacle: live data, solar wind, aurora", run: "act:spacenow" },
+    { n: "Eclipses and events", key: "E", was: "Instruments: events", run: "tool:events" },
+    { n: "Panchang", was: "Instruments: panchang", run: "tool:panchang" },
+    { n: "Almanac, 1850 to 2150", was: "Instruments: almanac", run: "tool:almanac" },
+    { n: "When does it rise?", was: "Instruments: sky view, rise and set", run: "tool:sky" },
+  ],
+  universe: [
+    { n: "Stars around us", was: "Catalogue dataset: nearby stars, Gaia, Hipparcos", run: "uni:stars" },
+    { n: "Milky Way", was: "Volumetric Milky Way, galaxy", run: "act:galaxy" },
+    { n: "Planets of other stars", was: "Exoplanets", run: "uni:exoplanets" },
+    { n: "Neighbour galaxies", was: "Catalogue dataset: Tully galaxies", run: "uni:galaxies" },
+    { n: "The far universe", was: "Catalogue dataset: quasars, SDSS", run: "uni:quasars" },
+    { n: "All 34 catalogues", was: "Explore panel: catalog dataset, select object name", run: "win:catalogues" },
+    { n: "Zoom journey", key: "J", was: "Cosmic zoom journey, scale jump, travel", run: "act:journey" },
+    { n: "Follow the light", key: "R", was: "Light-travel sphere", run: "act:light" },
+  ],
+  history: [
+    { n: "Cosmic History", key: "B", was: "Cosmos tab, documentary, Big Bang", run: "act:cosmos", h: "From the Big Bang to the far future" },
+  ],
+  library: [
+    { n: "NASA picture of the day", key: "G", was: "APOD gallery", run: "act:gallery", h: "One for each day since 1995" },
+    { n: "Films, music and sound", key: "P", was: "Media panel, YouTube", run: "act:media" },
+    { n: "My pictures", was: "Snapshots folder", run: "act:open-captures" },
+    { n: "Saved views", was: "Settings: save view, bookmarks", run: "win:saved" },
+    { n: "Record a film", was: "REC, record canvas, WebM", run: "act:record" },
+    { n: "Sources and data", was: "Data library", run: "win:sources" },
+  ],
+};
+
+// Controls. t: sw switch, seg one of a few, sel one of many, sl slider, btn button. on: views where it does something.
+const SOLAR = ["solar"], UNI = ["universe"], SAT = ["satellites"], SPACE = ["solar", "universe", "satellites"];
+export const VIEW = [
+  ["Show", [
+    { id: "names", n: "Names", t: "sw", key: "L", was: "Names and labels", ...layer("labels") },
+    { id: "orbits", n: "Orbits", t: "sw", on: ["solar", "satellites"], was: "Show orbits (all)", ...orbit("all"), more: [
+      { id: "o-planets", n: "Planets", t: "sw", ...orbit("planets") }, { id: "o-dwarfs", n: "Dwarf planets", t: "sw", ...orbit("dwarfs") },
+      { id: "o-small", n: "Asteroids and comets", t: "sw", ...orbit("smallBodies") }, { id: "o-moons", n: "Moons", t: "sw", ...orbit("moons") }, { id: "o-sat", n: "Satellites", t: "sw", ...orbit("satellites") }] },
+    { id: "paths", n: "Spacecraft paths", t: "sw", on: SOLAR, was: "Show trajectories (all)", ...tickbox("trajectoryAll"), more: [
+      { id: "p-sel", n: "Path of the world I picked", t: "sw", was: "Selected object's path", ...tickbox("trajectorySelected") },
+      { id: "p-win", n: "Length of that path", t: "seg", o: [["30", "30 days"], ["365", "1 year"], ["3650", "10 years"]], was: "Trajectory history", ...choice("trajectoryWindow") }] },
+    { id: "belt", n: "Asteroid belt", t: "sw", on: SOLAR, was: "Main asteroid belt", ...layer("asteroidBelt") },
+    { id: "trojans", n: "Jupiter's Trojans", t: "sw", on: SOLAR, was: "Trojans L4 L5", ...layer("trojans") },
+    { id: "kuiper", n: "Kuiper belt", t: "sw", on: SOLAR, ...layer("kuiperBelt") },
+    { id: "oort", n: "Oort cloud", t: "sw", on: SOLAR, was: "Oort cloud envelope", ...layer("oortCloud") },
+    { id: "points", n: "Stars and galaxies of the catalogue", t: "sw", on: UNI, was: "Catalog objects", ...layer("catalogPoints") },
+    { id: "gridlines", n: "Distance grid", t: "sw", on: UNI, was: "Coordinate grid", ...layer("referenceGrid") },
+    { id: "earth", n: "Earth", t: "sw", on: SAT, was: "Earth globe", ...layer("earth") },
+    { id: "clouds", n: "Clouds on Earth", t: "sw", on: SAT, was: "Cloud layer", ...layer("clouds") },
+    { id: "sats", n: "Satellites", t: "sw", on: SAT, was: "Satellite markers", ...layer("satellitePoints") },
+    { id: "craft", n: "Space stations in 3D", t: "sw", on: SAT, was: "ISS / Tiangong models", ...layer("spacecraft"), keep: false },
+    { id: "stage", n: "Floor under the model", t: "sw", on: ["models"], was: "Inspection stage", ...layer("modelGrid") },
+  ]],
+  ["Sky", [
+    { id: "stars", n: "Stars", t: "sw", on: SPACE, was: "3D starfield", ...layer("starfield") },
+    { id: "figures", n: "Constellations", t: "sw", on: SPACE, was: "Constellation overlay", ...layer("constellations"), more: [
+      { id: "c-lines", n: "Lines", t: "sw", was: "3D stick figures", ...tickbox("constellationFigures") }, { id: "c-names", n: "Names", t: "sw", ...layer("constellationLabels") },
+      { id: "c-stars", n: "Star names", t: "sw", ...layer("constellationStars") }, { id: "c-art", n: "Drawings", t: "sw", was: "Sky artwork plates", ...tickbox("constellationArtwork") },
+      { id: "c-bound", n: "Borders", t: "sw", was: "IAU 88 boundaries", ...tickbox("constellationBoundaries") }, { id: "c-zod", n: "Only the zodiac", t: "sw", was: "Zodiac belt highlight", ...tickbox("constellationZodiacOnly") }] },
+    { id: "zodiac", n: "Zodiac band", t: "sw", on: SPACE, was: "Ecliptic zodiac band, 12 signs", ...layer("eclipticBand") },
+    { id: "nak", n: "27 nakshatras", t: "sw", on: SOLAR, was: "Nakshatra ring, lunar mansions", ...pref("nakshatraRing") },
+    { id: "meteors", n: "Meteor shower", t: "sel", on: SPACE, was: "Meteor radiant", o: [["off", "Off"], ["quadrantids", "Quadrantids, January"], ["lyrids", "Lyrids, April"], ["eta-aquariids", "Eta Aquariids, May"], ["delta-aquariids", "Delta Aquariids, July"], ["perseids", "Perseids, August"], ["orionids", "Orionids, October"], ["leonids", "Leonids, November"], ["puppid-velids", "Puppid-Velids, December"], ["geminids", "Geminids, December"], ["ursids", "Ursids, December"]], ...choice("meteorShower") },
+    { id: "skymap", n: "Sky picture", t: "sel", on: SPACE, was: "Local universe sky background, survey", o: [["visible", "Milky Way, as the eye sees it"], ["milkyway", "Milky Way in hydrogen light"], ["planck", "Afterglow of the Big Bang, Planck"], ["cobe", "Afterglow of the Big Bang, COBE"], ["stars", "Only stars"]], ...choice("skyBackground") },
+    { id: "skybright", n: "Brightness of the sky", t: "sl", on: SPACE, min: 0.2, max: 1.6, step: 0.05, f: pc, was: "Sky brightness", ...range("skyBrightness") },
+    { id: "skytone", n: "Colour of the sky", t: "sel", on: SPACE, was: "Sky tone, backdrop", o: [["night", "Deep night"], ["midnight", "Midnight blue"], ["violet", "Violet"], ["warm", "Warm"], ["daylight", "Daylight blue"]], ...choice("skyMood") },
+  ]],
+  ["Surface", [
+    { id: "surface", n: "Planets look", t: "seg", o: [["reference", "Real"], ["transparent", "See-through"], ["solid", "Plain"]], was: "Glass, Solid, OpenSpace, transparent cutaway", keep: true, get: () => $("renderMode")?.value, set: (v) => { const n = $("renderMode"); n.value = v; fire(n); } },
+    { id: "opacity", n: "How solid", t: "sl", min: 0.2, max: 1, step: 0.05, f: pc, h: "Below 100% you look inside", was: "Object opacity", ...range("modelOpacity"), keep: false },
+    { id: "detail", n: "Sharp surface maps", t: "sw", was: "Surface detail 1x, texture", keep: true, get: () => $("textureDetail")?.value !== "base", set: (v) => { const n = $("textureDetail"); n.value = v ? "high" : "base"; fire(n); } },
+    { id: "catstyle", n: "Stars and galaxies look", t: "seg", o: [["illustrated", "Pictures"], ["simple", "Dots"]], was: "Marker style, wider-space object rendering", ...choice("catalogStyle") },
+  ]],
+  ["Names", [
+    { id: "n-style", n: "Style", t: "seg", o: [["minimal", "Plain"], ["pill", "Pill"], ["bracket", "Corners"]], was: "Label style: minimal, pill, reticle", ...pref("labelStyle") },
+    { id: "n-size", n: "Size", t: "sl", min: 0.75, max: 1.5, step: 0.05, f: pc, was: "Label size", ...pref("labelScale") },
+    { id: "n-many", n: "How many", t: "seg", o: [["minimal", "Few"], ["balanced", "Some"], ["all", "All"]], was: "Label density, declutter", ...pref("labelDensity") },
+    { id: "n-sub", n: "Type and distance under the name", t: "sw", was: "Subtitles", ...pref("labelSubtitles") },
+  ]],
+];
+
+const lab = (n) => String(n || "").split("·")[0].trim();
+export const SETTINGS = [
+  ["Look", [
+    { id: "theme", n: "Colour", t: "swatch", key: "T", h: "Also colours the space behind", was: "Theme", o: [["deep", "Night sky", "#ffc457", "#0a1020"], ["saffron", "Saffron", "#ff9f45", "#3a1a08"], ["aurora", "Aurora", "#63e0bd", "#063a33"], ["graphite", "Graphite", "#e8eaee", "#2a2c31"], ["nightvision", "Red light", "#ff6a58", "#330705"]], ...pref("theme") },
+    { id: "glass", n: "Glass", t: "seg", o: [["full", "Full glass"], ["light", "Light glass"]], h: "Light glass uses less power", was: "Glass opacity, transparent", ...pref("glassMode") },
+    { id: "clear", n: "How clear the glass is", t: "sl", min: 0, max: 1, step: 0.05, f: pc, was: "Panel opacity, transparency", ...pref("glassClear") },
+    { id: "day", n: "Daylight", t: "sw", h: "A light screen for a bright room", was: "Daylight atlas, daylight sky", get: () => document.body.dataset.theme === "day", set: (v) => { const n = $("sceneTheme"); n.value = v ? "day" : "night"; fire(n); } },
+    { id: "ui", n: "Size of buttons and text", t: "seg", o: [[0.88, "Small"], [1, "Normal"], [1.16, "Large"]], was: "Interface scale", ...pref("uiSize") },
+    { id: "zen", n: "Hide the controls when I stop moving", t: "sw", key: "Z", was: "Zen mode, HUD", ...pref("zen") },
+    { id: "zend", n: "Hide them after", t: "seg", o: [[3, "3 s"], [6, "6 s"], [15, "15 s"], [30, "30 s"]], was: "Zen idle delay", ...pref("zenDelay") },
+    { id: "calm", n: "Less movement", t: "sw", h: "Cards fade instead of sliding", was: "Reduce motion", ...pref("reduceMotion") },
+    { id: "drift", n: "Space turns slowly by itself", t: "sw", was: "Scene motion, manual orbit, camera drift", get: () => Boolean($("motionToggle")?.classList.contains("active")), set: () => $("motionToggle")?.click() },
+    { id: "spot", n: "Suggest something to see in Universe", t: "sw", was: "Universe spotlight", ...pref("spotlight") },
+  ]],
+  ["Picture", [
+    { id: "quality", n: "Quality", t: "sel", was: "Render quality, pixel ratio", live: () => S().pictureNow?.(), o: [["auto", "Automatic"], ["battery", "Save battery"], ["balanced", "Balanced"], ["high", "High"], ["ultra", "Highest"]], ...pref("quality") },
+    { id: "exposure", n: "Brightness", t: "sl", min: 0.4, max: 2, step: 0.05, f: pc, was: "Exposure", ...pref("exposure") },
+    { id: "moonpos", n: "Exact positions of moons", t: "sw", h: "From the JPL files on this PC", was: "True moon positions, satellite kernels", get: () => S().prefs.moonEphemeris, set: (v) => { S().setPref("moonEphemeris", v); S().refreshMoons(); } },
+    { id: "mwon", n: "Milky Way in 3D", t: "sw", was: "Volumetric Milky Way", ...pref("mwVolume") },
+    { id: "mwlevel", n: "Milky Way detail", t: "seg", o: [["low", "8 MB"], ["medium", "64 MB"], ["full", "512 MB"]], was: "Volume detail", ...pref("mwLevel") },
+    { id: "mwb", n: "Milky Way brightness", t: "sl", min: 0.3, max: 3, step: 0.05, f: pc, was: "Galaxy brightness", ...pref("mwBrightness") },
+    { id: "lfrom", n: "Follow the light, start at", t: "seg", o: [["sun", "Sun"], ["earth", "Earth"]], was: "Light sphere starts at", ...pref("lightOrigin") },
+    { id: "lspeed", n: "Follow the light, speed", t: "seg", o: [[1, "Real"], [60, "60 x"], [600, "600 x"], [6000, "6,000 x"]], was: "Light sphere speed", ...pref("lightSpeed") },
+  ]],
+  ["Sound", [
+    { id: "vol", n: "Volume", t: "sl", min: 0, max: 1, step: 0.05, f: pc, was: "Master volume", ...pref("mediaVolume") },
+    { id: "vvoice", n: "Voice", t: "sl", min: 0, max: 1, step: 0.05, f: pc, was: "Narration volume", ...pref("voiceVolume") },
+    { id: "vmusic", n: "Music", t: "sl", min: 0, max: 1, step: 0.05, f: pc, ...pref("musicVolume") },
+    { id: "vfx", n: "Effects", t: "sl", min: 0, max: 1, step: 0.05, f: pc, was: "Sound effects", ...pref("sfxVolume") },
+    { id: "duck", n: "Lower the music when someone speaks", t: "sw", was: "Lower music under narration", ...pref("duckMusic") },
+    { id: "spheres", n: "Planets play notes as time runs", t: "sw", key: "S", was: "Music of the spheres", ...pref("spheresMusic") },
+  ]],
+  ["Voice on cards", [{ id: "voice", n: "Voice on cards", t: "node", node: () => document.querySelector('[data-sheet-sec="voice"]'), was: "Voiceover, read aloud, tone, speed" }]],
+  ["Cosmic History", [
+    { id: "langui", n: "Language on the screen", t: "sel", o: LANGUAGES.map((l) => [l.code, l.code === "en" ? l.name : `${l.name} (${l.english})`]), was: "Cosmic History screen language", ...pref("docUiLang") },
+    { id: "langv", n: "Spoken language", t: "seg", o: [["en", "English"], ["hi", "हिन्दी"]], was: "Narration language", ...pref("docLang") },
+    { id: "narr", n: "Spoken story", t: "sw", was: "Narration", ...pref("docVoice") },
+    { id: "fmus", n: "Music", t: "sw", was: "Documentary music", ...pref("docMusic") },
+    { id: "cap", n: "Captions", t: "sw", ...pref("docCaptions") },
+    { id: "pace", n: "Pace", t: "seg", o: [["documentary", "Calm"], ["quick", "Quick"]], was: "Documentary pace", ...pref("docPace") },
+    { id: "pcv", n: "Use the PC's voice when there is no recording", t: "sw", was: "Preview voice, system speech", ...pref("docTts") },
+  ]],
+  ["Your place", [
+    { id: "place", n: "Place on Earth", t: "sel", h: "Used for rising times, eclipses and Panchang. It stays on this PC.", was: "Observer city, observatory preset", get o() { return [...($("observerPreset")?.options || [])].map((x) => [x.value, x.value === "custom" ? "Other coordinates" : lab(x.textContent)]); }, ...choice("observerPreset") },
+    { id: "lat", n: "Latitude", t: "num", min: -89.5, max: 89.5, h: "Degrees, south is minus", ...range("observerLat", "change") },
+    { id: "lon", n: "Longitude", t: "num", min: -180, max: 180, h: "Degrees, west is minus", ...range("observerLon", "change") },
+    { id: "solver", n: "Positions from", t: "seg", o: [["spice", "JPL files"], ["kepler", "Quick formula"]], h: "The JPL files (DE430) are the exact ones", was: "Position model, DE430 or Kepler", ...choice("positionModel") },
+  ]],
+  ["Pictures and files", [
+    { id: "pscale", n: "Picture size", t: "seg", o: [[1, "Screen"], [2, "2 x"], [4, "4 x"]], was: "Snapshot resolution", ...pref("captureScale") },
+    { id: "pnames", n: "Names in pictures", t: "sw", was: "Include labels in snapshots", ...pref("captureLabels") },
+    { id: "pmark", n: "Antariksha mark in the corner", t: "sw", was: "Watermark", ...pref("captureWatermark") },
+    { id: "fold", n: "My pictures", t: "btn", b: "Open the folder", run: "act:open-captures", was: "Snapshots folder" },
+    { id: "csv", n: "Positions as a table", t: "btn", b: "Save CSV", run: "act:export-positions-csv", was: "Export positions CSV" },
+    { id: "json", n: "Positions for programs", t: "btn", b: "Save JSON", run: "act:export-positions-json", was: "Export JSON" },
+    { id: "xview", n: "This view as a file", t: "btn", b: "Save", run: "act:export-view", was: "Export view" },
+  ]],
+  ["Updates and help", [
+    { id: "upd", n: "Updates", t: "btn", b: "Check now", run: "act:update", was: "File menu: check for updates" },
+    { id: "back", n: "Earlier versions", t: "btn", b: "Show", run: "act:update-history", was: "Update history and roll back" },
+    { id: "files", n: "The program's files", t: "btn", b: "Check", run: "act:file-check", was: "Verify program files" },
+    { id: "tour", n: "Show me around", t: "btn", b: "Start", key: "F2", run: "act:tour", was: "Guided tour" },
+    { id: "keys", n: "Keys", t: "btn", b: "Show", key: "?", run: "win:keys", was: "Keyboard shortcuts" },
+    { id: "about", n: "About, credits and licences", t: "btn", b: "Open", run: "win:about", was: "About" },
+    { id: "reset", n: "Put all settings back", t: "btn", b: "Put back", run: "act:reset", was: "Reset to defaults" },
+  ]],
+];
+
+export const KEYS = [
+  ["1 to 5", "Worlds, Sky, Universe, History, Library. Also while a window is open"], ["Alt 1 to 5", "The same, while you type in a box"],
+  ["Ctrl K", "Search"], ["Space", "Stop time or let it run. Twice quickly: also stop the slow turning"], ["[ and ]", "One day back or on"], ["N", "Now"],
+  ["Home", "Whole view"], ["O", "Free camera"], ["+ and −", "Closer, further away"], ["Esc", "Back one step"], ["C", "Save a picture"], ["H", "Hide or show the controls"],
+  ["L", "Names on or off"], ["F", "Full screen"], ["M", "Moon explorer"], ["V", "Spacecraft missions"], ["K", "Place names on worlds"], ["I", "Compare and measure"],
+  ["E", "Eclipses and events"], ["W", "Space right now"], ["J", "Zoom journey"], ["R", "Follow the light"], ["B", "Cosmic History"], ["G", "NASA picture of the day"],
+  ["P", "Films, music and sound"], ["A", "Read the card aloud"], ["T", "Next colour"], ["S", "Planets play notes"], ["Z", "Hide the controls when still"], ["Ctrl ,", "Settings"], ["Ctrl Q", "Save and close"], ["F2", "Show me around"], ["?", "This list"],
+];

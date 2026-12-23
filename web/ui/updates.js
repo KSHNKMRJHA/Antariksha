@@ -83,7 +83,7 @@ function build() {
   panel.tabIndex = -1;
   panel.innerHTML = `
     <header><h2>Updates</h2>
-      <button data-check>Check now</button><button data-all>Update all</button><button data-min title="Minimise (the work goes on)" aria-label="Minimise, the work goes on" hidden>–</button><button data-close aria-label="Close">✕</button></header>
+      <button data-check>Check now</button><button data-all>Update all</button><button data-min title="Minimise (the work goes on)" aria-label="Minimise, the work goes on" hidden>–</button><button data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></header>
     <div class="up-now" hidden>${PROGRESS}</div>
     <div class="up-body"></div>`;
   body = panel.querySelector(".up-body");
@@ -106,7 +106,7 @@ function build() {
   pill = document.createElement("div");
   pill.className = "up-pill studio-surface";
   pill.hidden = true;
-  pill.innerHTML = `<button type="button" data-open title="Open the Updates panel">${PROGRESS}</button><button type="button" data-hide aria-label="Hide" hidden>✕</button>`;
+  pill.innerHTML = `<button type="button" data-open title="Open the Updates panel">${PROGRESS}</button><button type="button" data-hide aria-label="Hide" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>`;
   pill.querySelector("[data-open]").addEventListener("click", () => open());
   pill.querySelector("[data-hide]").addEventListener("click", () => { ended = null; showPill(); });
   document.body.append(panel, pill);
@@ -167,7 +167,7 @@ function row(id, src, st, running) {
   const btn = s.status === "update" ? `<button data-apply="${esc(id)}" ${running ? "disabled" : ""}>Update${s.download ? ` · ${size(s.download)}` : ""}</button>` : "";
   return `<div class="up-row"><div><b>${esc(src.label)}</b>${badge}
     <small>${esc(s.summary || "Press Check now to ask the source what's new.")}</small>
-    <small class="up-muted">Checked ${esc(when(s.checked))} · last updated ${esc(when(s.lastApplied))}${src.mode === "auto" ? " · small, safe daily source" : ""}</small></div>${btn}</div>`;
+    <small class="up-muted">Checked ${esc(when(s.checked))} · last updated ${esc(when(s.lastApplied))}${src.mode === "auto" ? " · small, once a day" : ""}</small></div>${btn}</div>`;
 }
 
 function render(st) {
@@ -189,7 +189,7 @@ function render(st) {
   }
   if (restartNote) html += `<div class="up-note">${esc(restartNote)}</div>`;
   html += Object.entries(st.sources || {}).map(([id, src]) => row(id, src, st.state?.sources?.[id], running)).join("");
-  html += `<label class="up-toggle"><input type="checkbox" data-auto ${st.settings?.auto ? "checked" : ""}> Keep satellites and APOD updated (once a day while the Studio is open)</label>
+  html += `<label class="up-toggle"><input type="checkbox" data-auto ${st.settings?.auto ? "checked" : ""}> Keep satellites and the picture of the day up to date (once a day, while Antariksha is open)</label>
     <p class="up-muted">Downloads are checked before they replace anything, the old files are kept, and every update can be rolled back. All files stay inside the Studio folder.</p>`;
   const hist = st.history || [];
   if (hist.length) {

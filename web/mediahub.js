@@ -37,7 +37,7 @@ export function createMediaHub({ openOverlay, closeOverlay, announce, getPrefs, 
   const range = (key, label, id) => `<div class="studio-row studio-row-stack"><div class="studio-row-line"><label for="${id}">${label}</label><output data-out="${key}"></output></div><input id="${id}" class="studio-range" type="range" min="0" max="1" step="0.05" data-level="${key}"></div>`;
   panel.innerHTML = `
     <header class="studio-media-head">
-      <div><span class="studio-kicker">Studio · media</span><h2 id="studioMediaTitle">Video &amp; audio</h2></div>
+      <div><span class="studio-kicker">Library</span><h2 id="studioMediaTitle">Video &amp; audio</h2></div>
       <button type="button" class="studio-close" data-close aria-label="Close media panel">${icon("close")}</button>
     </header>
     <div class="studio-media-body">
@@ -335,7 +335,7 @@ export function createMediaHub({ openOverlay, closeOverlay, announce, getPrefs, 
     lib = res.files.filter((f) => ["video", "audio"].includes(kindOfPath(f.path)));
     const sep = res.root?.includes("\\") ? "\\" : "/";
     $("[data-lib-note]").textContent = res.root == null
-      ? "The media folder needs the desktop server."
+      ? "The media folder is not within reach."
       : `${lib.length ? `${lib.length} file${lib.length === 1 ? "" : "s"} in` : "Put videos and music in"} ${res.root}${sep}library`;
     $("[data-lib-search]").hidden = !lib.length;
     renderLibrary();
@@ -428,7 +428,7 @@ export function createMediaHub({ openOverlay, closeOverlay, announce, getPrefs, 
     g.ready.then(() => {
       const list = g.onThisDay(8);
       $("[data-apod]").innerHTML = list.map((d) => `<button type="button" data-apod-date="${esc(d.date)}" title="${esc(d.title)}"><img src="${esc(d.thumb)}" alt="" loading="lazy" decoding="async"><small>${esc(d.date.slice(0, 4))}</small></button>`).join("");
-      if (!g.index) $("[data-apod-note]").textContent = "No APOD archive found: see docs/GALLERY.md.";
+      if (!g.index) $("[data-apod-note]").textContent = "The picture archive is not on this PC yet.";
     });
   }
 

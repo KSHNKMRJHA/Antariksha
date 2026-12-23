@@ -52,7 +52,7 @@ function build() {
   panel.innerHTML = `
     <header><h2>File check · program files</h2>
       <button data-run="quick">Quick check</button><button data-run="deep" title="Hash every file listed in MANIFEST.json (several minutes)">Deep (SHA-256)</button>
-      <button data-copy>Copy report</button><button data-close aria-label="Close">✕</button></header>
+      <button data-copy>Copy report</button><button data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></header>
     <div class="fc-body"></div>`;
   body = panel.querySelector(".fc-body");
   panel.addEventListener("click", (e) => {

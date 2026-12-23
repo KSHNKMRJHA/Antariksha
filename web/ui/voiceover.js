@@ -455,7 +455,7 @@ async function buildSettings() {
     <div class="studio-row"><label for="voLang">${esc(ui("language"))} <small class="studio-muted">${esc(ui("languageHint"))}</small></label>
       <select id="voLang" class="studio-input" data-vo-lang>${LANGUAGES.filter((l) => avail.has(l.code)).map((l) => `<option value="${l.code}" lang="${l.code}"${l.code === lang ? " selected" : ""}>${esc(l.code === "en" ? l.name : `${l.name} (${l.english})`)}${pct(l.code) < 100 ? ` · ${pct(l.code)}%` : ""}</option>`).join("")}</select></div>
     <div class="studio-row"><label for="voVoice">${esc(ui("defaultVoice"))} <small class="studio-muted">${esc(list.length ? ui("voiceHint") : ui("noVoiceLang"))}</small></label>
-      <select id="voVoice" class="studio-input" data-vo-voice${list.length ? "" : " disabled"}>${list.map((v) => `<option value="${esc(v.voiceURI)}"${v === current ? " selected" : ""}>${esc(v.name.replace(/^(Microsoft|Google)\s+/, ""))} · ${esc(v.lang)}${v.localService ? "" : " ☁"}</option>`).join("")}</select></div>
+      <select id="voVoice" class="studio-input" data-vo-voice${list.length ? "" : " disabled"}>${list.map((v) => `<option value="${esc(v.voiceURI)}"${v === current ? " selected" : ""}>${esc(v.name.replace(/^(Microsoft|Google)\s+/, ""))} · ${esc(v.lang)}${v.localService ? "" : " (online)"}</option>`).join("")}</select></div>
     <div class="studio-row"><span>${esc(ui("tone"))}</span>
       <div class="studio-seg" role="group" aria-label="${esc(ui("tone"))}">${Object.keys(TONES).map((t) => `<button type="button" data-vo-tone="${t}" aria-pressed="${prefs.tone === t}">${esc(ui(`tone_${t}`))}</button>`).join("")}</div></div>
     <div class="studio-row"><span>${esc(ui("speed"))}</span>

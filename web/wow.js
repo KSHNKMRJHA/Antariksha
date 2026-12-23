@@ -177,7 +177,7 @@ export function createWow({ announce }) {
     // Built once; lightFrame only updates the text, so the buttons stay clickable while it runs.
     hud.className = "studio-wow-hud";
     hud.innerHTML = `<b data-l-title></b><span data-l-time></span><small data-l-order></small>
-      <button type="button" data-wow-pause aria-label="Pause light sphere" title="Pause (Space)">❚❚</button><button type="button" data-wow-stop aria-label="Stop light sphere">×</button>`;
+      <button type="button" data-wow-pause aria-label="Pause light sphere" title="Pause (Space)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button><button type="button" data-wow-stop aria-label="Stop light sphere">×</button>`;
     hud.hidden = false;
     announce(`Light leaves ${origin === "sun" ? "the Sun" : "Earth"} · ${speed === 1 ? "real speed" : `${speed}× light speed`}`);
   }
@@ -196,7 +196,7 @@ export function createWow({ announce }) {
     if (light.paused) { light.startedAt += now - light.pausedAt; light.paused = false; }
     else { light.pausedAt = now; light.paused = true; }
     const b = hud.querySelector("[data-wow-pause]");
-    if (b) { b.textContent = light.paused ? "▶" : "❚❚"; b.setAttribute("aria-label", light.paused ? "Resume light sphere" : "Pause light sphere"); }
+    if (b) { b.innerHTML = light.paused ? `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12l10-6z" fill="currentColor"/></svg>` : `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>`; b.setAttribute("aria-label", light.paused ? "Resume light sphere" : "Pause light sphere"); }
     lightFrame(now);   // show the state at once, not on the next frame
   }
 
@@ -221,9 +221,9 @@ export function createWow({ announce }) {
     }
     if (last) announce(`Light reached ${last}`);
     if (!hud.querySelector("[data-l-time]")) return;  // the journey took the HUD over
-    setText("[data-l-title]", light.origin === "sun" ? "☀ Sunlight" : "📡 Signal from Earth");
+    setText("[data-l-title]", light.origin === "sun" ? "Sunlight" : "Signal from Earth");
     setText("[data-l-time]", `${fmtLight(seconds)} · ${r.toFixed(r < 1 ? 3 : 1)} AU${light.paused ? " · paused" : ""}`);
-    setText("[data-l-order]", light.order.map(([, id]) => NAMES[id]).join(" → ") || "leaving…");
+    setText("[data-l-order]", light.order.map(([, id]) => NAMES[id]).join(", ") || "leaving…");
     if (r > 55) stopLight();
   }
 
@@ -234,7 +234,7 @@ export function createWow({ announce }) {
     { log: 5.6, title: "Earth & Moon", text: "The Moon orbits 384,400 km away · 1.3 light-seconds", run: (S) => orbitOut(S, "earth", 0.35) },
     { log: 8.4, title: "Inner Solar System", text: "Sunlight takes 8 min 20 s to reach us · 1 AU = 149.6 million km", run: (S) => frame(S, 0, 3.2, 0.9) },
     { log: 9.7, title: "The planets", text: "Neptune is 4.2 light-hours from the Sun", run: (S) => frame(S, 0, 72, 0.7) },
-    { log: 11.3, title: "Kuiper belt & beyond", text: "Icy worlds to 50 AU; the Oort cloud reaches ~100,000 AU", run: (S) => frame(S, 0, 1300, 0.55) },
+    { log: 11.3, title: "Kuiper belt and beyond", text: "Icy worlds to 50 AU; the Oort cloud reaches ~100,000 AU", run: (S) => frame(S, 0, 1300, 0.55) },
     { log: 17.4, title: "The Milky Way", text: "26,000 light-years to the galactic centre · 100–400 billion stars", run: () => toUniverse("milky-way", { pos: [-14, 26, 30], target: [8, 0, 0] }) },
     { log: 19.4, title: "Local Group", text: "Andromeda is 2.5 million light-years away", run: () => toUniverse("nearby-galaxies") },
     { log: 21.5, title: "Galaxy clusters", text: "Virgo cluster · 54 million light-years · ~1,500 galaxies", run: () => toUniverse("galaxy-clusters") },
@@ -304,9 +304,9 @@ export function createWow({ announce }) {
     const pct = ((s.log - 3) / (24 - 3)) * 100;
     hud.hidden = false;
     hud.className = "studio-wow-hud is-journey";
-    hud.innerHTML = `<span class="studio-kicker">Cosmic zoom · ${journey.step + 1} / ${STEPS.length}${journey.loading ? " · loading catalogue…" : ""}</span><b>${s.title}</b><span>${s.text}</span>
+    hud.innerHTML = `<span class="studio-kicker">Zoom journey · ${journey.step + 1} / ${STEPS.length}${journey.loading ? ", loading" : ""}</span><b>${s.title}</b><span>${s.text}</span>
       <div class="studio-ruler" aria-hidden="true"><i style="left:${pct}%"></i>${[4, 8, 12, 16, 20, 24].map((k) => `<em style="left:${((k - 3) / 21) * 100}%">10<sup>${k}</sup> km</em>`).join("")}</div>
-      <div class="studio-actions"><button type="button" class="studio-btn" data-journey="prev">‹</button><button type="button" class="studio-btn" data-journey="pause">${journey.timer ? "❚❚" : "▶"}</button><button type="button" class="studio-btn" data-journey="next">›</button><button type="button" class="studio-btn" data-journey="stop">Back home</button></div>`;
+      <div class="studio-actions"><button type="button" class="studio-btn" data-journey="prev">‹</button><button type="button" class="studio-btn" data-journey="pause">${journey.timer ? `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>` : `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12l10-6z" fill="currentColor"/></svg>`}</button><button type="button" class="studio-btn" data-journey="next">›</button><button type="button" class="studio-btn" data-journey="stop">Back home</button></div>`;
   }
   function goStep(i) {
     journey.step = Math.max(0, Math.min(STEPS.length - 1, i));
@@ -333,7 +333,7 @@ export function createWow({ announce }) {
     document.body.classList.add("studio-cinematic");
     goStep(0);
     schedule();
-    announce("Cosmic zoom journey: Earth to the cosmic web");
+    announce("Zoom journey, from Earth to the cosmic web");
   }
   function stopJourney(home = true) {
     journey.active = false;

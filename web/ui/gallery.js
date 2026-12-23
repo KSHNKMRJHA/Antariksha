@@ -613,7 +613,7 @@ async function open(opts = {}) {
   pill?.setAttribute("aria-pressed", "true");
   if (!idx) {
     setStatus("Loading the APOD archive…");
-    if (!(await loadIndex())) { setStatus("No APOD archive found. Run <code>tools/apod_link.py</code>, <code>apod_thumbs.py</code> and <code>apod_pack.py</code> (see docs/GALLERY.md)."); return; }
+    if (!(await loadIndex())) { setStatus("The NASA picture archive is not on this PC yet. You can add it with Antariksha Helper: choose the option with the picture archive."); return; }
   }
   if (opts.cardId !== undefined) { f.obj = opts.cardId || null; f.md = null; f.q = ""; panel.querySelector("[data-q]").value = ""; }
   if (opts.today) { const t = new Date(); f.md = `${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; f.obj = null; }

@@ -70,6 +70,7 @@ import guide
 import live
 import missions
 import landings
+import track
 import version
 import worlds
 
@@ -417,6 +418,13 @@ class StudioHandler(core.AtlasHandler):
             with_elements = query.get("elements", ["0"])[0] in ("1", "true")
             try:
                 return self.send_json(moons.moon_states(epoch, systems, everything=everything, elements=with_elements))
+            except (ValueError, OverflowError) as exc:
+                return self.send_json({"error": str(exc)}, 400)
+        if path == "/api/track":
+            query = parse_qs(urlparse(self.path).query)
+            try:
+                return self.send_json(track.track(float(query.get("start", [""])[0]), float(query.get("step", ["0"])[0]),
+                                                  int(query.get("count", ["1"])[0]), query.get("model", ["spice"])[0]))
             except (ValueError, OverflowError) as exc:
                 return self.send_json({"error": str(exc)}, 400)
         if path == "/api/live":

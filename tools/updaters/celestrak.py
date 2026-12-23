@@ -97,7 +97,7 @@ def check(src, ctx):
     age = "no local orbits" if oldest is None else (
         f"oldest feed is {oldest / 24:.1f} days old" if oldest >= 48 else f"oldest feed is {oldest:.0f} h old")
     if items:
-        return {"status": "update", "summary": f"{len(items)} of {len(src['feeds'])} feeds stale ({age})",
+        return {"status": "update", "summary": f"{len(items)} of {len(src['feeds'])} lists are old ({age})",
                 "items": items, "upstream": "CelesTrak GP"}
     if waiting:
         local = next_ok.astimezone().strftime("%H:%M")

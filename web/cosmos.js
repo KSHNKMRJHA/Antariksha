@@ -87,30 +87,30 @@ const LOG_A_NOW = logA(LOG_NOW);
 // English text here is the built-in source; keep it identical to packs/i18n/cosmos/en.json.
 const E = (yr) => Math.log10(yr * YEAR);
 const ERAS = [
-  { id: "planck", t: -43, icon: "✺", name: "Planck epoch", text: "The first 10⁻⁴³ s. Gravity and quantum physics merge; known physics stops here." },
-  { id: "inflation", t: -36, icon: "⇱", name: "Inflation", text: "In about 10⁻³² s space expands by ~10²⁶, smoothing the universe and stretching quantum ripples into the seeds of galaxies. (Theory, strongly supported by the CMB.)" },
-  { id: "quark-gluon-plasma", t: -12, icon: "◍", name: "Quark–gluon plasma", text: "A trillion-kelvin soup of quarks and gluons. The Higgs field has given particles mass." },
-  { id: "hadrons", t: -6, icon: "⚛", name: "Protons & neutrons", text: "Quarks bind into hadrons. Matter beats antimatter by about one part in a billion, and that tiny excess is why anything exists." },
-  { id: "neutrinos", t: 0, icon: "ν", name: "Neutrinos decouple", text: "At one second the universe becomes transparent to neutrinos, leaving a cosmic neutrino background." },
-  { id: "nucleosynthesis", t: 1.3, icon: "He", name: "First nuclei", text: "Big Bang nucleosynthesis (10 s to 20 min): about 75% hydrogen, 25% helium and a trace of lithium, exactly what we measure today." },
-  { id: "matter-era", t: E(4.7e4), icon: "⚖", name: "Matter takes over", text: "About 47,000 years: matter's density overtakes radiation and gravity can begin to gather dark matter." },
-  { id: "cmb", t: E(3.8e5), icon: "◎", name: "First light: the CMB", text: "At 380,000 years and 3,000 K, electrons join nuclei and light runs free. That light, stretched 1,100×, is the cosmic microwave background, shown here as the real Planck map.", atlas: "cmb" },
-  { id: "dark-ages", t: E(1e6), icon: "◌", name: "Dark ages", text: "No stars yet. Neutral hydrogen fills space while dark-matter clumps grow under gravity." },
-  { id: "cosmic-dawn", t: E(1.5e8), icon: "✦", name: "Cosmic dawn", text: "100–200 million years: the first stars ignite in the densest knots. They are huge, hot, short-lived, and made only of hydrogen and helium." },
-  { id: "reionization", t: E(5e8), icon: "☼", name: "Reionization", text: "Starlight and early quasars re-ionize the hydrogen; the universe becomes transparent to ultraviolet. JWST sees galaxies from this time." },
-  { id: "quasars", t: E(1.5e9), icon: "✸", name: "Quasars & young galaxies", text: "Black holes of billions of suns power quasars. Galaxies merge and grow along the cosmic web.", atlas: "quasars" },
-  { id: "cosmic-noon", t: E(3.5e9), icon: "✹", name: "Cosmic noon", text: "Star formation peaks (redshift ~2). Most of today's stars are born around now." },
-  { id: "milky-way-disc", t: E(5e9), icon: "⊛", name: "The Milky Way's disc", text: "Our galaxy's thin spiral disc settles; its oldest stars are already over 13 billion years old.", atlas: "milkyway" },
-  { id: "dark-energy", t: E(7.7e9), icon: "⇢", name: "Dark energy wins", text: "Expansion stops slowing and starts accelerating, driven by dark energy (discovered 1998, Nobel 2011)." },
-  { id: "sun-earth", t: E(9.2e9), icon: "☉", name: "Sun and Earth form", text: "4.57 billion years ago a gas cloud collapses into the Sun and its planets.", atlas: "solar" },
-  { id: "life", t: E(1e10), icon: "✿", name: "Life on Earth", text: "Microbial life appears within a few hundred million years; complex life only in the last 600 million." },
-  { id: "today", t: E(13.787e9), icon: "◉", name: "Today", text: "13.787 billion years after the Big Bang. The light we see from the cosmic web spans most of that history.", atlas: "web" },
-  { id: "milkomeda", t: E(13.787e9 + 4.5e9), icon: "⚭", name: "Milky Way meets Andromeda", text: "In roughly 4–10 billion years the two galaxies may merge into 'Milkomeda' (recent studies give about even odds within 10 billion years).", atlas: "local" },
-  { id: "red-giant", t: E(13.787e9 + 5e9), icon: "⬤", name: "The Sun becomes a red giant", text: "The Sun swells, probably engulfing Mercury and Venus, then shrinks to a white dwarf about 7.6 billion years from now." },
-  { id: "alone", t: E(1.5e11), icon: "◐", name: "Alone in the dark", text: "Accelerating expansion carries every galaxy beyond the Local Group out of sight. Astronomers then would never see the cosmic web." },
-  { id: "last-stars", t: E(1e14), icon: "✧", name: "The last stars", text: "Around 100 trillion years, gas runs out and the last red dwarfs fade. The Degenerate Era begins: white dwarfs, neutron stars, black holes." },
-  { id: "black-hole-era", t: E(1e40), icon: "●", name: "Black-hole era", text: "If protons decay (unproven, >10³⁴ years), only black holes remain, slowly evaporating by Hawking radiation." },
-  { id: "heat-death", t: E(1e100), icon: "·", name: "Heat death", text: "Even supermassive black holes evaporate by ~10¹⁰⁰ years. What remains is a cold, dilute, nearly featureless universe, as far as physics can see." },
+  { id: "planck", t: -43, name: "Planck epoch", text: "The first 10⁻⁴³ s. Gravity and quantum physics merge; known physics stops here." },
+  { id: "inflation", t: -36, name: "Inflation", text: "In about 10⁻³² s space expands by ~10²⁶, smoothing the universe and stretching quantum ripples into the seeds of galaxies. (Theory, strongly supported by the CMB.)" },
+  { id: "quark-gluon-plasma", t: -12, name: "Quark–gluon plasma", text: "A trillion-kelvin soup of quarks and gluons. The Higgs field has given particles mass." },
+  { id: "hadrons", t: -6, name: "Protons & neutrons", text: "Quarks bind into hadrons. Matter beats antimatter by about one part in a billion, and that tiny excess is why anything exists." },
+  { id: "neutrinos", t: 0, name: "Neutrinos decouple", text: "At one second the universe becomes transparent to neutrinos, leaving a cosmic neutrino background." },
+  { id: "nucleosynthesis", t: 1.3, name: "First nuclei", text: "Big Bang nucleosynthesis (10 s to 20 min): about 75% hydrogen, 25% helium and a trace of lithium, exactly what we measure today." },
+  { id: "matter-era", t: E(4.7e4), name: "Matter takes over", text: "About 47,000 years: matter's density overtakes radiation and gravity can begin to gather dark matter." },
+  { id: "cmb", t: E(3.8e5), name: "First light: the CMB", text: "At 380,000 years and 3,000 K, electrons join nuclei and light runs free. That light, stretched 1,100×, is the cosmic microwave background, shown here as the real Planck map.", atlas: "cmb" },
+  { id: "dark-ages", t: E(1e6), name: "Dark ages", text: "No stars yet. Neutral hydrogen fills space while dark-matter clumps grow under gravity." },
+  { id: "cosmic-dawn", t: E(1.5e8), name: "Cosmic dawn", text: "100–200 million years: the first stars ignite in the densest knots. They are huge, hot, short-lived, and made only of hydrogen and helium." },
+  { id: "reionization", t: E(5e8), name: "Reionization", text: "Starlight and early quasars re-ionize the hydrogen; the universe becomes transparent to ultraviolet. JWST sees galaxies from this time." },
+  { id: "quasars", t: E(1.5e9), name: "Quasars & young galaxies", text: "Black holes of billions of suns power quasars. Galaxies merge and grow along the cosmic web.", atlas: "quasars" },
+  { id: "cosmic-noon", t: E(3.5e9), name: "Cosmic noon", text: "Star formation peaks (redshift ~2). Most of today's stars are born around now." },
+  { id: "milky-way-disc", t: E(5e9), name: "The Milky Way's disc", text: "Our galaxy's thin spiral disc settles; its oldest stars are already over 13 billion years old.", atlas: "milkyway" },
+  { id: "dark-energy", t: E(7.7e9), name: "Dark energy wins", text: "Expansion stops slowing and starts accelerating, driven by dark energy (discovered 1998, Nobel 2011)." },
+  { id: "sun-earth", t: E(9.2e9), name: "Sun and Earth form", text: "4.57 billion years ago a gas cloud collapses into the Sun and its planets.", atlas: "solar" },
+  { id: "life", t: E(1e10), name: "Life on Earth", text: "Microbial life appears within a few hundred million years; complex life only in the last 600 million." },
+  { id: "today", t: E(13.787e9), name: "Today", text: "13.787 billion years after the Big Bang. The light we see from the cosmic web spans most of that history.", atlas: "web" },
+  { id: "milkomeda", t: E(13.787e9 + 4.5e9), name: "Milky Way meets Andromeda", text: "In roughly 4–10 billion years the two galaxies may merge into 'Milkomeda' (recent studies give about even odds within 10 billion years).", atlas: "local" },
+  { id: "red-giant", t: E(13.787e9 + 5e9), name: "The Sun becomes a red giant", text: "The Sun swells, probably engulfing Mercury and Venus, then shrinks to a white dwarf about 7.6 billion years from now." },
+  { id: "alone", t: E(1.5e11), name: "Alone in the dark", text: "Accelerating expansion carries every galaxy beyond the Local Group out of sight. Astronomers then would never see the cosmic web." },
+  { id: "last-stars", t: E(1e14), name: "The last stars", text: "Around 100 trillion years, gas runs out and the last red dwarfs fade. The Degenerate Era begins: white dwarfs, neutron stars, black holes." },
+  { id: "black-hole-era", t: E(1e40), name: "Black-hole era", text: "If protons decay (unproven, >10³⁴ years), only black holes remain, slowly evaporating by Hawking radiation." },
+  { id: "heat-death", t: E(1e100), name: "Heat death", text: "Even supermassive black holes evaporate by ~10¹⁰⁰ years. What remains is a cold, dilute, nearly featureless universe, as far as physics can see." },
 ];
 const N_CH = ERAS.length;
 const eraEnd = (i) => (i + 1 < N_CH ? ERAS[i + 1].t : LOG_T1);
@@ -186,8 +186,8 @@ function blackbody(T) {
 // English is built in (the same keys as packs/i18n/cosmos/en.json); other languages
 // load from packs/i18n/cosmos/<code>.json, and a key a file lacks falls back to this.
 const UI_EN = {
-  kicker: "Cosmic history · ΛCDM, Planck 2018", play: "Play history", pause: "Pause", again: "Play again",
-  atlas: "See it in the atlas", journey: "Cosmic zoom journey", since: "Since the Big Bang", fromNow: "Time from now",
+  kicker: "Cosmic History", play: "Play history", pause: "Pause", again: "Play again",
+  atlas: "See it in the atlas", journey: "Zoom journey", since: "Since the Big Bang", fromNow: "Time from now",
   now: "13.79 billion years · now", temp: "Temperature", scale: "Scale factor a", z: "Redshift z",
   video: "Video", stars: "Stars", documentary: "Documentary", quick: "Quick", today: "today", gyr30: "30 Gyr",
   eras: "Eras", settings: "Settings", close: "Close",
@@ -297,7 +297,7 @@ export function createCosmos({ openOverlay, closeOverlay, announce, onJourney, g
       const x = fracOf(e.t) * 100;
       if (x - last < 2.2 || (Math.abs(x - 70) < 2.5 && e.id !== "today")) return "";
       last = x;
-      return `<i data-i="${i}" style="left:${x.toFixed(2)}%" title="${esc(e.name)}">${e.icon}</i>`;
+      return `<i data-i="${i}" style="left:${x.toFixed(2)}%" title="${esc(e.name)}"></i>`;
     }).join("");
   })();
   const sizeBtns = TEXT_SIZES.map((v) => `<button type="button" data-text-scale="${v}" aria-pressed="${v === 1}"><span style="font-size:${(11 + (v - 0.9) * 11).toFixed(1)}px">A</span></button>`).join("");
@@ -311,7 +311,7 @@ export function createCosmos({ openOverlay, closeOverlay, announce, onJourney, g
         <button type="button" class="studio-close" data-close aria-label="Close" title="Close">${icon("close")}</button>
       </div>
     </header>
-    <aside class="studio-cosmos-eras" data-eras aria-label="Eras">${ERAS.map((e, i) => `<button type="button" data-era-i="${i}"><span aria-hidden="true">${e.icon}</span><em>${esc(e.name)}</em></button>`).join("")}</aside>
+    <aside class="studio-cosmos-eras" data-eras aria-label="Eras">${ERAS.map((e, i) => `<button type="button" data-era-i="${i}"><span aria-hidden="true"></span><em>${esc(e.name)}</em></button>`).join("")}</aside>
     <p class="studio-cosmos-captions" data-captions aria-hidden="true"></p>
     <footer class="studio-cosmos-foot" data-foot>
       <div class="studio-cosmos-resume" data-resume role="status" hidden>${icon("check")}<span data-resume-text></span><b data-resume-era></b><button type="button" class="studio-btn is-mini" data-start-over>${icon("replay")}<span data-ui="startOver">Start over</span></button></div>
@@ -345,7 +345,7 @@ export function createCosmos({ openOverlay, closeOverlay, announce, onJourney, g
       <div class="studio-cosmos-actions">
         <button type="button" class="studio-btn is-primary ux-progress-line" data-play data-ux="magnetic" aria-pressed="false">${swapHtml(["play", "pause", "replay"], "play")}<span data-play-label>Play history</span></button>
         <button type="button" class="studio-btn" data-atlas hidden>${icon("external")}<span data-ui="atlas">See it in the atlas</span></button>
-        <button type="button" class="studio-btn" data-journey>${icon("zoom")}<span data-ui="journey">Cosmic zoom journey</span></button>
+        <button type="button" class="studio-btn" data-journey>${icon("zoom")}<span data-ui="journey">Zoom journey</span></button>
         <button type="button" class="studio-chip studio-cosmos-frozen" data-frozen hidden>${icon("freeze")}<span data-ui="motionPaused">3D motion frozen</span><kbd>Space</kbd></button>
         <svg class="studio-cosmos-chart" data-chart viewBox="0 0 220 60" role="img" aria-label="Scale factor of the universe over time"></svg>
       </div>
@@ -630,7 +630,7 @@ export function createCosmos({ openOverlay, closeOverlay, announce, onJourney, g
       state.headKey = `${era}|${lang}`;
       const e = ERAS[era], title = eraTitle(era);
       const h = $("[data-era]"), text = $("[data-text]"), head = $("[data-head]");
-      h.innerHTML = `<span class="studio-cosmos-glyph" aria-hidden="true">${e.icon}</span><span>${esc(title)}</span>`;
+      h.innerHTML = `<span class="studio-cosmos-glyph" aria-hidden="true"></span><span>${esc(title)}</span>`;
       text.textContent = eraText(era);
       if (eraColor[era]) head.style.setProperty("--era-c", eraColor[era]); else head.style.removeProperty("--era-c");
       panel.querySelectorAll("[data-era-i]").forEach((btn, i) => {

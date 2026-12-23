@@ -13,25 +13,28 @@ import { createMissions } from "./missions.js";
 import { createSpaceNow } from "./spacenow.js";
 import { createWorlds } from "./worlds.js";
 import { createSpotlight } from "./spotlight.js";
-import { createScrubber } from "./scrubber.js";
 import { createMediaHub } from "./mediahub.js";
 import { registerTransport, activeTransport, spaceIsNative, createSpaceGesture, motion } from "./transport.js";
 import { initUx, icon, swapHtml, swap, frecency, createTabbar, progressButton } from "./ui/ux.js";
 import { LANGUAGES } from "./ui/i18n.js";
+import { glass } from "/ui/glass/lens.js";
+
+const shell = () => window.__antarikshaShell;
 
 // Defaults v2 (requested 2026-12-18): Deep Space, 80% UI, 45% glass, minimal 75% labels
 // without subtitles, Ultra quality, exposure 2.0, true moons on.
-const PREFS_VERSION = 2;
+const PREFS_VERSION = 3;
 const DEFAULTS = Object.freeze({
   _v: PREFS_VERSION,
   theme: "deep",
   labelStyle: "minimal",
   labelScale: 0.75,
   labelSubtitles: false,
-  uiScale: 0.8,
-  glassAlpha: 0.45,
+  uiSize: 1,
+  glassMode: "full",        // full: clear glass that shows and bends the sky behind it | light: plain and saves power
+  glassClear: 0.8,
   quality: "ultra",
-  exposure: 2,
+  exposure: 1,
   reduceMotion: false,
   zen: false,
   zenDelay: 6,
@@ -47,7 +50,6 @@ const DEFAULTS = Object.freeze({
   lightOrigin: "sun",
   lightSpeed: 600,
   labelDensity: "balanced",
-  scrubber: true,
   spotlight: true,
   // Media & documentary (2026-12-19). New keys fill in from here; no version bump needed.
   mediaVolume: 0.9,
@@ -75,12 +77,13 @@ const DEFAULTS = Object.freeze({
   lastSession: null,          // written by Safe exit: { mode, objectId, epoch, cosmos, savedAt }, offered once at the next start
 });
 
+// tint: the dark between the stars, the glow of the Milky Way and how strongly both take the colour
 const THEMES = [
-  { id: "deep", name: "Deep Space", swatch: "radial-gradient(circle at 35% 35%, #c9b8ff, #4b3c8f 60%, #0b0f1f)" },
-  { id: "saffron", name: "Saffron", swatch: "radial-gradient(circle at 35% 35%, #ffd98a, #e98a2c 55%, #1a110b)" },
-  { id: "aurora", name: "Aurora", swatch: "radial-gradient(circle at 35% 35%, #9ad8ff, #2fbf9c 55%, #061416)" },
-  { id: "graphite", name: "Graphite", swatch: "radial-gradient(circle at 35% 35%, #ffffff, #7a808a 55%, #101114)" },
-  { id: "nightvision", name: "Red Light", swatch: "radial-gradient(circle at 35% 35%, #ff6b5a, #8a1a12 55%, #140302)" },
+  { id: "deep", name: "Night sky", accent: "#ffc457", glass: [0.35, 0.42, 0.62], tint: null },
+  { id: "saffron", name: "Saffron", accent: "#ff9f45", glass: [0.72, 0.42, 0.22], tint: { color: "#2a1206", glow: "#ffb673", amount: 0.75 } },
+  { id: "aurora", name: "Aurora", accent: "#63e0bd", glass: [0.16, 0.56, 0.52], tint: { color: "#04231f", glow: "#7dffd9", amount: 0.7 } },
+  { id: "graphite", name: "Graphite", accent: "#e8eaee", glass: [0.46, 0.47, 0.5], tint: { color: "#15161a", glow: "#c9ccd4", amount: 0.8 } },
+  { id: "nightvision", name: "Red light", accent: "#ff6a58", glass: [0.62, 0.14, 0.1], tint: { color: "#1c0302", glow: "#ff3a28", amount: 1 } },
 ];
 
 const LABEL_STYLES = [
@@ -89,19 +92,20 @@ const LABEL_STYLES = [
   { id: "bracket", name: "Reticle" },
 ];
 
+// scale: pixels drawn against the pixels of the screen. gap: the least time between two pictures, ms
 const QUALITY = [
-  { id: "auto", name: "Auto", cap: 2 },
-  { id: "battery", name: "Battery", cap: 1 },
-  { id: "balanced", name: "Balanced", cap: 1.5 },
-  { id: "high", name: "High", cap: 2 },
-  { id: "ultra", name: "Ultra", cap: 2.5 },
+  { id: "auto", name: "Automatic", scale: 1, gap: 0 },
+  { id: "battery", name: "Save battery", scale: 0.6, gap: 30, plain: true },
+  { id: "balanced", name: "Balanced", scale: 0.8, gap: 0 },
+  { id: "high", name: "High", scale: 1, gap: 0 },
+  { id: "ultra", name: "Highest", scale: 1.5, gap: 0 },
 ];
 
 const MODES = [
-  { id: "solar", name: "Solar System", key: "1", glyph: "☉" },
-  { id: "universe", name: "Wider Universe", key: "2", glyph: "✺" },
-  { id: "satellites", name: "Earth Orbit", key: "3", glyph: "🛰" },
-  { id: "models", name: "3D Models", key: "4", glyph: "◇" },
+  { id: "solar", name: "Solar System", key: "1", glyph: "" },
+  { id: "universe", name: "Wider Universe", key: "2", glyph: "" },
+  { id: "satellites", name: "Earth Orbit", key: "3", glyph: "" },
+  { id: "models", name: "3D Models", key: "4", glyph: "" },
 ];
 
 const CREATOR = {
@@ -164,7 +168,13 @@ const upgrade = (p) => {
   if (p.docUiLang === undefined && typeof p.docLang === "string") p.docUiLang = p.docLang;
   return p;
 };
-const migrate = (p) => (p && p._v === PREFS_VERSION ? upgrade(p) : {});
+const migrate = (p) => {
+  if (p?._v === 2) {   // before the glass layout: brightness was another scale, size and glass had other names
+    const { uiScale, glassAlpha, exposure, ...rest } = p;
+    p = { ...rest, _v: PREFS_VERSION };
+  }
+  return p && p._v === PREFS_VERSION ? upgrade(p) : {};
+};
 function readLocalPrefs() {
   try { return migrate(JSON.parse(localStorage.getItem(LS_KEY) || "{}")); } catch { return {}; }
 }
@@ -187,48 +197,55 @@ function applyPrefs() {
   root.dataset.labelStyle = prefs.labelStyle;
   root.dataset.labelSubtitles = prefs.labelSubtitles ? "on" : "off";
   root.dataset.reduceMotion = prefs.reduceMotion ? "on" : "off";
-  root.style.setProperty("--ui-scale", String(prefs.uiScale));
+  root.style.setProperty("--ui-scale", String(0.9 * prefs.uiSize));
+  root.style.setProperty("--ui", String(prefs.uiSize));
   root.style.setProperty("--label-scale", String(prefs.labelScale));
-  root.style.setProperty("--glass-alpha", String(prefs.glassAlpha));
+  const theme = THEMES.find((t) => t.id === prefs.theme) || THEMES[0];
+  root.dataset.glassMode = prefs.glassMode;
+  root.style.setProperty("--accent", theme.accent);
+  Object.assign(glass, { mode: prefs.glassMode, clear: prefs.glassClear, tint: theme.glass });
+  scene()?.setSpaceTint?.(theme.tint);
   const meta = $('meta[name="theme-color"]');
   if (meta) meta.content = { saffron: "#160e0a", aurora: "#061416", graphite: "#101114", nightvision: "#140302" }[prefs.theme] || "#070914";
   applySceneQuality();
   armZen();
   wow?.applyPrefs(prefs);
   scene()?.studio?.()?.setLabelDensity?.(prefs.labelDensity);
-  scrubber?.toggle(prefs.scrubber);
   spotlight?.toggle(prefs.spotlight);
   cosmos?.refreshPrefs?.();
   mediahub?.refreshPrefs?.();
 }
 
-let autoCap = 2;
+let autoScale = 1;
 let fpsNow = 0;
-function effectiveCap() {
-  const q = QUALITY.find((x) => x.id === prefs.quality) || QUALITY[0];
-  return q.id === "auto" ? autoCap : q.cap;
-}
+const quality = () => QUALITY.find((x) => x.id === prefs.quality) || QUALITY[0];
 
 function applySceneQuality() {
-  const cap = effectiveCap();
-  window.__antarikshaStudio = { ...(window.__antarikshaStudio || {}), pixelRatioCap: cap };
-  scene()?.setPixelRatioCap?.(cap);
+  const q = quality();
+  glass.frameGap = q.gap;
+  scene()?.setPictureScale?.(q.id === "auto" ? autoScale : q.scale);
   scene()?.setExposure?.(prefs.exposure);
 }
 
-// Auto quality: start at full (2x) resolution and step down only while the
-// frame rate is genuinely struggling; climb back when there is headroom.
+/** What is being drawn right now, for Settings. */
+function pictureNow() {
+  const c = document.querySelector("#sceneCanvas canvas");
+  return c ? `${c.width} × ${c.height} pixels${fpsNow ? `, ${Math.round(fpsNow)} pictures a second` : ""}` : "";
+}
+
+// Automatic: start at the full size of the screen, go down only while the picture is slow, and come back.
 (function monitorFrameRate() {
-  let frames = 0, windowStart = performance.now(), good = 0;
+  let frames = 0, windowStart = performance.now(), good = 0, last = -1;
   const tick = (now) => {
-    frames++;
+    const drawn = scene()?.studio?.().renderer.info.render.frame ?? 0;   // pictures drawn, not screen refreshes
+    if (drawn !== last) { frames++; last = drawn; }
     if (now - windowStart >= 2000) {
       fpsNow = (frames * 1000) / (now - windowStart);
       frames = 0;
       windowStart = now;
-      if (prefs.quality === "auto" && document.visibilityState === "visible" && scene()) {
-        if (fpsNow < 28 && autoCap > 1) { autoCap = Math.max(1, autoCap - 0.25); good = 0; applySceneQuality(); }
-        else if (fpsNow > 55 && autoCap < 2 && ++good >= 3) { autoCap = Math.min(2, autoCap + 0.25); good = 0; applySceneQuality(); }
+      if (prefs.quality === "auto" && document.visibilityState === "visible" && scene() && !overlays.size) {
+        if (fpsNow < 28 && autoScale > 0.5) { autoScale = Math.max(0.5, autoScale - 0.125); good = 0; applySceneQuality(); }
+        else if (fpsNow > 55 && autoScale < 1 && ++good >= 3) { autoScale = Math.min(1, autoScale + 0.125); good = 0; applySceneQuality(); }
       }
     }
     requestAnimationFrame(tick);
@@ -279,7 +296,7 @@ async function refreshMoons() {
     if (moonFetch === key) moonFetch = null;
   }
 }
-window.addEventListener("antariksha:positions", () => { refreshMoons(); });
+window.addEventListener("antariksha:positions", () => { const c = window.__antarikshaClock; if (!c?.playing && !c?.dragging) refreshMoons(); });
 
 // ── Overlay management ─────────────────────────────────────────────────────
 const overlays = new Set();
@@ -297,9 +314,12 @@ function openOverlay(node, focusTarget) {
   requestAnimationFrame(() => (focusTarget || node).focus?.());
 }
 
+/** Overlays that take the whole window and have keys of their own. */
+const coversAll = (n) => ["studio-cosmos", "studio-guide", "studio-explorer"].some((c) => n.classList.contains(c));
+
 // The map stops drawing while Cosmic History or the mission guide covers it (opaque and full-window).
 function syncSceneHold() {
-  scene()?.studio?.()?.holdRender?.([...overlays].some((n) => n.classList.contains("studio-cosmos") || n.classList.contains("studio-guide")));
+  scene()?.studio?.()?.holdRender?.([...overlays].some(coversAll));
 }
 
 function closeOverlay(node) {
@@ -312,6 +332,7 @@ function closeOverlay(node) {
   }
   syncSceneHold();
 }
+
 
 const closeAll = () => [...overlays].forEach(closeOverlay);
 
@@ -398,7 +419,7 @@ function buildSheet() {
       <section class="studio-section" data-sheet-sec="spectacle">
         <span class="studio-kicker">Spectacle</span>
         <div class="studio-actions">
-          <button type="button" class="studio-btn is-primary" data-action="journey">${icon("zoom")}Cosmic zoom journey</button>
+          <button type="button" class="studio-btn is-primary" data-action="journey">${icon("zoom")}Zoom journey</button>
           <button type="button" class="studio-btn" data-action="explorer">${icon("moon")}Moon explorer</button>
           <button type="button" class="studio-btn" data-action="worlds">${icon("planet")}Names on other worlds</button>
           <button type="button" class="studio-btn" data-action="light">${icon("rings")}Light-travel sphere</button>
@@ -557,7 +578,7 @@ function syncSheet() {
   sheet.querySelectorAll("[data-select]").forEach((s) => { const v = String(prefs[s.dataset.select] ?? ""); if (s.value !== v) s.value = v; });
   const pc = (v) => `${Math.round(v * 100)}%`;
   const fmt = { uiScale: pc, labelScale: pc, glassAlpha: pc, exposure: (v) => v.toFixed(2), zenDelay: (v) => `${v}s`, mwBrightness: pc, mediaVolume: pc, voiceVolume: pc, musicVolume: pc, sfxVolume: pc };
-  sheet.querySelectorAll("[data-out]").forEach((o) => { o.textContent = fmt[o.dataset.out](prefs[o.dataset.out]); });
+  sheet.querySelectorAll("[data-out]").forEach((o) => { o.textContent = prefs[o.dataset.out] === undefined ? "" : fmt[o.dataset.out](prefs[o.dataset.out]); });
   sheet.querySelector("[data-zen-delay-row]").hidden = !prefs.zen;
   const list = sheet.querySelector("[data-bookmark-list]");
   list.innerHTML = bookmarks.length
@@ -570,7 +591,7 @@ async function refreshEngineStatus() {
   try {
     const info = await fetch("/api/studio/info").then((r) => r.json());
     const c = info.capabilities || {};
-    const items = [["DE430 SPICE", c.de430 && c.spice], ["SGP4 satellites", c.sgp4], ["OpenSpace pack", c.openSpaceData], ["Encyclopedia", c.v2Cards], ["Sky catalog", c.skyCatalog], [`Moon systems ${(c.moonSystems || []).length}/7 · 423 moons`, (c.moonSystems || []).length > 0], ["Milky Way volume", c.milkyWayVolume], ["Eclipse & event finders", c.eventFinders], ["Almanac 1850–2150", c.almanac], [`Missions ${c.missions || 0} · craft models ${c.missionModels || 0}`, c.missions > 0], ["Media folder", c.mediaFolder], [`Python ${info.python}`, true], [`${Math.round(fpsNow)} fps · ${effectiveCap()}× res`, fpsNow >= 28]];
+    const items = [["DE430 SPICE", c.de430 && c.spice], ["SGP4 satellites", c.sgp4], ["OpenSpace pack", c.openSpaceData], ["Encyclopedia", c.v2Cards], ["Sky catalog", c.skyCatalog], [`Moon systems ${(c.moonSystems || []).length}/7 · 423 moons`, (c.moonSystems || []).length > 0], ["Milky Way volume", c.milkyWayVolume], ["Eclipse & event finders", c.eventFinders], ["Almanac 1850–2150", c.almanac], [`Missions ${c.missions || 0} · craft models ${c.missionModels || 0}`, c.missions > 0], ["Media folder", c.mediaFolder], [`Python ${info.python}`, true], [`${Math.round(fpsNow)} fps · ${Math.round(glass.scale * 100)}% picture size`, fpsNow >= 28]];
     box.innerHTML = items.map(([n, ok]) => `<span class="${ok ? "is-ok" : ""}">${esc(n)}</span>`).join("");
     sheet.querySelector("[data-paths]").textContent = `${info.edition} ${info.version} · data ${info.paths?.data}`;
     sheet.querySelector("[data-media-path]").textContent = info.paths?.media
@@ -583,6 +604,7 @@ async function refreshEngineStatus() {
 }
 
 function openSheet() {
+  if (shell()) return shell().settings();
   syncSheet();
   refreshEngineStatus();
   openOverlay(sheet, sheet.querySelector(".studio-close"));
@@ -604,7 +626,7 @@ const SHORTCUTS = [
   ["Sky events: eclipses & Jupiter's moons", ["E"]],
   ["Moon system explorer (423 moons)", ["M"]],
   ["Names on other worlds, and the sharp Moon", ["K"]],
-  ["Cosmic zoom journey", ["J"]],
+  ["Zoom journey", ["J"]],
   ["Cosmic history: Big Bang to far future", ["B"]],
   ["Play / pause: history, moons, journey, light, screen, time-lapse", ["Space"]],
   ["Stop (or start) time and 3D motion together: press twice quickly", ["Space", "Space"]],
@@ -638,7 +660,7 @@ let palette, paletteInput, paletteList;
 let instruments;
 let explorer;
 let wow;
-let cosmos, missions, spacenow, worlds, spotlight, scrubber, mediahub;
+let cosmos, missions, spacenow, worlds, spotlight, mediahub;
 let bodies = [];
 
 function showGalaxy() {
@@ -653,33 +675,33 @@ let activeIndex = 0;
 function commands() {
   const list = [];
   for (const m of MODES) list.push({ group: "Workspace", glyph: m.glyph, title: `Go to ${m.name}`, hint: m.key, run: () => switchMode(m.id) });
-  for (const b of bodies) list.push({ group: "Objects", glyph: b.symbol || "●", title: b.name, sub: b.kind, run: () => goToBody(b.id) });
-  bookmarks.forEach((b, i) => list.push({ group: "Saved views", glyph: "★", title: b.name, sub: b.mode, run: () => applyBookmark(i) }));
+  for (const b of bodies) list.push({ group: "Objects", glyph: "", title: b.name, sub: b.kind, run: () => goToBody(b.id) });
+  bookmarks.forEach((b, i) => list.push({ group: "Saved views", glyph: "", title: b.name, sub: b.mode, run: () => applyBookmark(i) }));
   list.push(
-    { group: "Time", glyph: "◷", title: "Jump to now", hint: "N", run: () => clickId("nowButton") },
-    { group: "Time", glyph: "‹", title: "Epoch −1 day", hint: "[", run: () => clickId("dateBack") },
-    { group: "Time", glyph: "›", title: "Epoch +1 day", hint: "]", run: () => clickId("dateForward") },
-    { group: "Time", glyph: "▶", title: "Play / pause time-lapse", run: () => clickId("timeLapseToggle") },
-    { group: "View", glyph: "✥", title: "Free camera on / off", hint: "O", run: () => clickId("freeCamera") },
-    { group: "View", glyph: "⌂", title: "Reset camera", hint: "Home", run: () => clickId("viewHome") },
-    { group: "View", glyph: "▦", title: "Toggle all panels", hint: "H", run: () => clickId("hudCollapseAll") },
-    { group: "View", glyph: "◌", title: prefs.zen ? "Turn zen mode off" : "Turn zen mode on", hint: "Z", run: () => setPref("zen", !prefs.zen) },
-    { group: "View", glyph: "⛶", title: "Toggle full screen", hint: "F", run: () => clickId("fullscreenButton") },
-    { group: "View", glyph: "☀", title: "Toggle daylight sky", run: toggleDaylight },
-    { group: "Capture", glyph: "◉", title: "Save snapshot of the 3D view", hint: "C", run: captureSnapshot },
-    { group: "Capture", glyph: "●", title: "Start / stop video recording", run: () => clickId("recordToggle") },
+    { group: "Time", glyph: "", title: "Jump to now", hint: "N", run: () => clickId("nowButton") },
+    { group: "Time", glyph: "", title: "Epoch −1 day", hint: "[", run: () => clickId("dateBack") },
+    { group: "Time", glyph: "", title: "Epoch +1 day", hint: "]", run: () => clickId("dateForward") },
+    { group: "Time", glyph: "", title: "Play / pause time-lapse", run: () => clickId("timeLapseToggle") },
+    { group: "View", glyph: "", title: "Free camera on / off", hint: "O", run: () => clickId("freeCamera") },
+    { group: "View", glyph: "", title: "Reset camera", hint: "Home", run: () => clickId("viewHome") },
+    { group: "View", glyph: "", title: "Toggle all panels", hint: "H", run: () => clickId("hudCollapseAll") },
+    { group: "View", glyph: "", title: prefs.zen ? "Turn zen mode off" : "Turn zen mode on", hint: "Z", run: () => setPref("zen", !prefs.zen) },
+    { group: "View", glyph: "", title: "Toggle full screen", hint: "F", run: () => clickId("fullscreenButton") },
+    { group: "View", glyph: "", title: "Toggle daylight sky", run: toggleDaylight },
+    { group: "Capture", glyph: "", title: "Save snapshot of the 3D view", hint: "C", run: captureSnapshot },
+    { group: "Capture", glyph: "", title: "Start / stop video recording", run: () => clickId("recordToggle") },
     { group: "Capture", ic: "folder", title: "Open snapshots folder", run: () => runAction("open-captures") },
-    { group: "Capture", glyph: "★", title: "Save current view…", run: () => runAction("save-view") },
-    { group: "Export", glyph: "⇩", title: "Export positions as CSV", run: () => exportPositions("csv") },
-    { group: "Export", glyph: "⇩", title: "Export positions + moons as JSON", run: () => exportPositions("json") },
-    { group: "Export", glyph: "⇩", title: "Export current view (JSON)", run: exportView },
+    { group: "Capture", glyph: "", title: "Save current view…", run: () => runAction("save-view") },
+    { group: "Export", glyph: "", title: "Export positions as CSV", run: () => exportPositions("csv") },
+    { group: "Export", glyph: "", title: "Export positions + moons as JSON", run: () => exportPositions("json") },
+    { group: "Export", glyph: "", title: "Export current view (JSON)", run: exportView },
   );
   list.push(
-    { group: "Spectacle", glyph: "✦", title: "Cosmic zoom journey: Earth to the cosmic web", hint: "J", run: () => wow.startJourney() },
-    { group: "Spectacle", glyph: "☾", title: "Moon system explorer (423 moons, true scale)", hint: "M", run: () => explorer.open() },
-    { group: "Spectacle", glyph: "☾", title: "Names on other worlds: craters, mountains and valleys of 50 worlds", hint: "K", run: () => worlds.open() },
-    ...["moon", "mars", "venus", "mercury", "titan", "pluto"].map((id) => ({ group: "Spectacle", glyph: "☾", title: `Names on ${id === "moon" ? "the Moon" : `${id[0].toUpperCase()}${id.slice(1)}`}`, run: () => worlds.open(id) })),
-    ...["jupiter", "saturn", "uranus", "neptune", "mars", "pluto", "earth"].map((id) => ({ group: "Spectacle", glyph: "☾", title: `Explore the moons of ${id[0].toUpperCase()}${id.slice(1)}`, run: () => explorer.open(id) })),
+    { group: "Spectacle", glyph: "", title: "Zoom journey: Earth to the cosmic web", hint: "J", run: () => wow.startJourney() },
+    { group: "Spectacle", glyph: "", title: "Moon system explorer (423 moons, true scale)", hint: "M", run: () => explorer.open() },
+    { group: "Spectacle", glyph: "", title: "Names on other worlds: craters, mountains and valleys of 50 worlds", hint: "K", run: () => worlds.open() },
+    ...["moon", "mars", "venus", "mercury", "titan", "pluto"].map((id) => ({ group: "Spectacle", glyph: "", title: `Names on ${id === "moon" ? "the Moon" : `${id[0].toUpperCase()}${id.slice(1)}`}`, run: () => worlds.open(id) })),
+    ...["jupiter", "saturn", "uranus", "neptune", "mars", "pluto", "earth"].map((id) => ({ group: "Spectacle", glyph: "", title: `Explore the moons of ${id[0].toUpperCase()}${id.slice(1)}`, run: () => explorer.open(id) })),
     { group: "Spectacle", ic: "burst", title: "Cosmic history: from the Big Bang to the far future", hint: "B", run: () => cosmos.open() },
     { group: "Spectacle", ic: "replay", title: "Cosmic history: start over from the Big Bang", run: () => cosmos.open({ fresh: true }) },
     { group: "Spectacle", ic: "globe", title: "Cosmic history: screen language (24 languages)…", run: () => { cosmos.open(); setTimeout(() => cosmos.openSettings("lang"), 120); } },
@@ -689,35 +711,35 @@ function commands() {
       .map(([id, n]) => ({ group: "Missions", ic: "satellite", title: `Follow ${n} step by step`, run: () => missions.follow(id) })),
     ...[["IN", "India"], ["US", "United States"], ["CN", "China"], ["RU", "Russia"], ["JP", "Japan"], ["ESA", "European Space Agency"], ["GB", "United Kingdom"], ["FR", "France"], ["DE", "Germany"], ["IT", "Italy"], ["KR", "South Korea"], ["CA", "Canada"], ["AE", "United Arab Emirates"]]
       .map(([id, n]) => ({ group: "Satellites", ic: "satellite", title: `Satellites of ${n}`, run: () => app()?.showSatellitesOf?.(id, n) })),
-    { group: "Spectacle", glyph: "◎", title: "Light-travel sphere from the Sun", hint: "R", run: () => wow.startLight("sun", prefs.lightSpeed) },
+    { group: "Spectacle", glyph: "", title: "Light-travel sphere from the Sun", hint: "R", run: () => wow.startLight("sun", prefs.lightSpeed) },
     { group: "Spectacle", ic: "rings", title: "Light-travel sphere from Earth (radio signal)", run: () => wow.startLight("earth", prefs.lightSpeed) },
     { group: "Spectacle", ic: "galaxy", title: "Volumetric Milky Way (go to Universe, Milky Way 3D)", run: showGalaxy },
-    { group: "Spectacle", glyph: "☸", title: prefs.nakshatraRing ? "Hide nakshatra ring" : "Show nakshatra ring (27 lunar mansions)", run: () => setPref("nakshatraRing", !prefs.nakshatraRing) },
-    { group: "Spectacle", glyph: "♪", title: prefs.spheresMusic ? "Music of the spheres: off" : "Music of the spheres: on", hint: "S", run: () => setPref("spheresMusic", !prefs.spheresMusic) },
+    { group: "Spectacle", glyph: "", title: prefs.nakshatraRing ? "Hide nakshatra ring" : "Show nakshatra ring (27 lunar mansions)", run: () => setPref("nakshatraRing", !prefs.nakshatraRing) },
+    { group: "Spectacle", glyph: "", title: prefs.spheresMusic ? "Music of the spheres: off" : "Music of the spheres: on", hint: "S", run: () => setPref("spheresMusic", !prefs.spheresMusic) },
   );
   list.push(
-    { group: "Media", glyph: "▶", title: "Media panel: play video, audio, YouTube or a music bed", hint: "P", run: () => mediahub.open() },
+    { group: "Media", glyph: "", title: "Media panel: play video, audio, YouTube or a music bed", hint: "P", run: () => mediahub.open() },
     { group: "Media", ic: "play", title: "Play / pause what is in front", hint: "Space", run: () => toggleTransport() },
     { group: "Media", ic: "freeze", title: motion.frozen ? "Let 3D motion move again" : "Freeze 3D motion (drift, rotation, twinkle)", hint: "Space ×2", run: () => { motion.toggle("palette"); showHud({ kind: "motion", time: null, frozen: motion.frozen, motionApplies: true, label: "" }); } },
     { group: "Media", ic: "burst", title: "Cosmic history documentary, English narration", run: () => { setPref("docLang", "en"); setPref("docVoice", true); setPref("docPace", "documentary"); cosmos.open({ fresh: true }); } },
     { group: "Media", ic: "burst", title: "ब्रह्मांड का इतिहास: हिन्दी डॉक्यूमेंट्री (Cosmic history, Hindi narration)", run: () => { setPref("docLang", "hi"); setPref("docVoice", true); setPref("docPace", "documentary"); cosmos.open({ fresh: true }); } },
     { group: "Media", ic: "captions", title: prefs.docCaptions ? "Documentary captions: off" : "Documentary captions: on", run: () => setPref("docCaptions", !prefs.docCaptions) },
     { group: "Media", ic: "refresh", title: "Rescan the media folder", run: () => cosmos.rescanMedia().then(() => announce("Media folder rescanned.")) },
-    { group: "Media", glyph: "■", title: "Stop all media (screen, sky video, music bed)", run: () => mediahub.stopAll() },
+    { group: "Media", glyph: "", title: "Stop all media (screen, sky video, music bed)", run: () => mediahub.stopAll() },
   );
-  for (const t of [["distance", "Distance & light-time", "↔"], ["sky", "Sky view from Earth (phase, elongation, size)", "◐"], ["worlds", "Compare worlds (weight, age, gravity)", "⚖"], ["orbits", "Orbits & Hohmann transfer planner", "⟳"], ["units", "Unit & magnitude converter", "⇄"], ["events", "Eclipses & Jupiter-moon events (from your site)", "◑"], ["panchang", "Panchang: tithi, nakshatra, yoga, karana", "☸"]])
+  for (const t of [["distance", "Distance & light-time", "↔"], ["sky", "Sky view from Earth (phase, elongation, size)", ""], ["worlds", "Compare worlds (weight, age, gravity)", ""], ["orbits", "Orbits & Hohmann transfer planner", "⟳"], ["units", "Unit & magnitude converter", "⇄"], ["events", "Eclipses & Jupiter-moon events (from your site)", "◑"], ["panchang", "Panchang: tithi, nakshatra, yoga, karana", "☸"]])
     list.push({ group: "Instruments", glyph: t[2], title: t[1], hint: t[0] === "distance" ? "I" : "", run: () => instruments.open(t[0]) });
-  list.push({ group: "View", glyph: "☾", title: prefs.moonEphemeris ? "Moons: switch to illustrative motion" : "Moons: true JPL positions", run: () => setPref("moonEphemeris", !prefs.moonEphemeris) });
-  for (const t of THEMES) list.push({ group: "Theme", glyph: "◐", title: `Theme: ${t.name}`, run: () => setPref("theme", t.id) });
-  for (const s of LABEL_STYLES) list.push({ group: "Labels", glyph: "⌖", title: `Label style: ${s.name}`, run: () => setPref("labelStyle", s.id) });
-  for (const q of QUALITY) list.push({ group: "Rendering", glyph: "◆", title: `Quality: ${q.name}`, sub: `${q.cap}× pixel ratio`, run: () => setPref("quality", q.id) });
+  list.push({ group: "View", glyph: "", title: prefs.moonEphemeris ? "Moons: switch to illustrative motion" : "Moons: true JPL positions", run: () => setPref("moonEphemeris", !prefs.moonEphemeris) });
+  for (const t of THEMES) list.push({ group: "Theme", glyph: "", title: `Theme: ${t.name}`, run: () => setPref("theme", t.id) });
+  for (const s of LABEL_STYLES) list.push({ group: "Labels", glyph: "", title: `Label style: ${s.name}`, run: () => setPref("labelStyle", s.id) });
+  for (const q of QUALITY) list.push({ group: "Rendering", glyph: "", title: `Quality: ${q.name}`, sub: `${q.cap}× pixel ratio`, run: () => setPref("quality", q.id) });
   list.push(
     { group: "Studio", ic: "gear", title: "Studio settings", hint: "Ctrl ,", run: openSheet },
-    { group: "Studio", glyph: "✦", title: "Start guided tour", run: startTour },
+    { group: "Studio", glyph: "", title: "Start guided tour", run: startTour },
     { group: "Studio", ic: "heart", title: "Credits", run: () => { openSheet(); setTimeout(() => sheet.querySelector(".studio-credit-card")?.scrollIntoView({ behavior: "smooth" }), 350); } },
-    { group: "Studio", glyph: "⌨", title: "Keyboard shortcuts", hint: "?", run: () => openOverlay(shortcuts) },
-    { group: "Studio", glyph: "▤", title: "Open data library", run: () => clickId("libraryButton") },
-    { group: "Studio", glyph: "ⓘ", title: "About Antariksha", run: () => clickId("aboutButton") },
+    { group: "Studio", glyph: "", title: "Keyboard shortcuts", hint: "?", run: () => openOverlay(shortcuts) },
+    { group: "Studio", glyph: "", title: "Open data library", run: () => clickId("libraryButton") },
+    { group: "Studio", glyph: "", title: "About Antariksha", run: () => clickId("aboutButton") },
     { group: "Studio", ic: "power", title: "Safe exit: save settings, view and Cosmic History place, then close", hint: "Ctrl Q", run: () => openExitPop() },
   );
   // modules booted from index.html (APOD gallery…) add their own commands here
@@ -751,7 +773,7 @@ function highlight(text, hits) {
 }
 
 // Frequency of use: commands people run often rank higher, and lead the list as "Frequent".
-const PALETTE_ICONS = { "🛰": "satellite" };
+const PALETTE_ICONS = {};
 function renderPalette() {
   const q = paletteInput.value.trim().toLowerCase();
   let ranked = [];
@@ -855,12 +877,12 @@ function cycle(list, key) {
   const i = list.findIndex((x) => x.id === prefs[key]);
   const next = list[(i + 1) % list.length];
   setPref(key, next.id);
-  announce(`${key === "theme" ? "Theme" : "Labels"}: ${next.name}`);
+  announce(`Colour: ${next.name}`);
 }
 
 async function runAction(action) {
   if (action === "capture") return captureSnapshot();
-  if (action === "shortcuts") return openOverlay(shortcuts);
+  if (action === "shortcuts") return shell()?.keys();
   if (action === "open-captures") {
     try { await fetch("/api/studio/open-captures", { method: "POST" }); } catch { announce("Snapshots folder is available in the desktop edition only."); }
     return;
@@ -883,7 +905,7 @@ async function runAction(action) {
   if (action === "reset") {
     prefs = { ...DEFAULTS };
     setPref("theme", DEFAULTS.theme);
-    announce("Studio settings reset.");
+    announce("All settings are back to how they came");
   }
 }
 
@@ -893,14 +915,14 @@ function persistBookmarks() {
   return fetch("/api/studio/bookmarks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(bookmarks) }).catch(() => {});
 }
 
-function saveBookmark() {
+async function saveBookmark() {
   const mode = currentMode();
   const objectId = mode === "solar" ? $(".world-card.is-selected")?.dataset.id || null : null;
   const epoch = app()?.getEpoch?.();
   const modeName = MODES.find((m) => m.id === mode)?.name || mode;
   const objName = objectId ? bodies.find((b) => b.id === objectId)?.name : null;
   const suggested = `${objName || modeName} · ${epoch ? epoch.toISOString().slice(0, 10) : "now"}`;
-  const name = window.prompt("Name this view", suggested);
+  const name = await shell().ask("Save this view", "Name", suggested, "Save");
   if (!name) return;
   bookmarks.unshift({ name: name.slice(0, 60), mode, objectId, epoch: epoch?.toISOString() || null, theme: prefs.theme, savedAt: new Date().toISOString() });
   bookmarks = bookmarks.slice(0, 200);
@@ -956,12 +978,12 @@ function mountSafeExit() {
   exitBtn = el("button", { type: "button", class: "glass-icon studio-exit-btn", id: "studioExitButton", "aria-label": "Safe exit: save and close (Ctrl+Q)", title: "Safe exit: save and close (Ctrl+Q)", "aria-haspopup": "dialog", "aria-expanded": "false" }, icon("power"));
   after.after(exitBtn);
   exitPop = el("div", { class: "studio-exit-pop studio-surface", role: "dialog", "aria-labelledby": "studioExitTitle", "aria-describedby": "studioExitText", hidden: true }, `
-    <strong id="studioExitTitle">${icon("power")}Safe exit</strong>
-    <p id="studioExitText">Saves your settings, this view and your place in Cosmic History, then stops the app's server and closes the window.</p>
-    <p class="studio-exit-note">Next time, the app offers to continue from here. Any other open window of the app stops working too.</p>
+    <strong id="studioExitTitle">${icon("power")}Save and close</strong>
+    <p id="studioExitText">Keeps your settings, this view and your place in Cosmic History, then closes Antariksha.</p>
+    <p class="studio-exit-note">Next time you can go on from here. Other open windows of Antariksha close too.</p>
     <div class="studio-exit-actions">
       <button type="button" class="studio-btn" data-exit-cancel>Cancel</button>
-      <button type="button" class="studio-btn is-primary" data-exit-go>${icon("power")}<span>Save &amp; exit</span></button>
+      <button type="button" class="studio-btn is-primary" data-exit-go>${icon("power")}<span>Save and close</span></button>
     </div>`);
   document.body.append(exitPop);
   exitBtn.addEventListener("click", (e) => { e.stopPropagation(); exitPop.hidden ? openExitPop() : closeExitPop(true); });
@@ -1037,9 +1059,9 @@ function showEndScreen(stopped, logo) {
   const view = [MODES.find((m) => m.id === s.mode)?.name, s.objectId, s.epoch?.slice(0, 10)].filter(Boolean).join(" · ");
   const end = el("div", { class: "studio-end", role: "alertdialog", "aria-modal": "true", "aria-labelledby": "studioEndTitle", tabindex: "-1" }, `
     <div class="studio-end-card studio-surface">
-      <h2 id="studioEndTitle">${stopped ? "Antariksha Studio closed safely" : "Your settings are saved"}</h2>
+      <h2 id="studioEndTitle">${stopped ? "Saved. See you soon" : "Your settings are saved"}</h2>
       <p>Saved: settings${view ? `, the view (${esc(view)})` : ""}${prefs.cosmosResume ? ", your place in Cosmic History" : ""}.</p>
-      <p class="studio-end-note">${stopped ? "The app's server has stopped. You can close this window." : "The server did not answer the stop request. Close its console window to stop it, then close this window."}</p>
+      <p class="studio-end-note">${stopped ? "You can close this window now." : "Antariksha is still running in the background. Close its small text window, then this one."}</p>
     </div>`);
   if (logo) end.querySelector(".studio-end-card").prepend(logo);
   document.body.append(end);
@@ -1260,95 +1282,7 @@ function exportView() {
   announce("View exported.");
 }
 
-// ── Guided tour ────────────────────────────────────────────────────────────
-const TOUR = [
-  { sel: ".brand", title: "Welcome to Antariksha Studio", text: "A desktop observatory running real NASA/JPL ephemerides. This short tour shows the essentials. Use → / Enter to continue, Esc to skip.", touch: "An observatory running real NASA/JPL ephemerides. This short tour shows the essentials: tap Next to continue or Skip to close." },
-  { sel: ".mode-tabs", title: "Six workspaces", text: "Solar System, Wider Universe (34 catalogs), Earth Orbit (live SGP4 satellites) and 3D Models (keys 1–4), plus Moons (423 moons, M) and Cosmos: the history of the universe from the Big Bang (B).", touch: "Solar System, Wider Universe (34 catalogs), Earth Orbit (live SGP4 satellites) and 3D Models, plus Moons (423 moons) and Cosmos: the history of the universe from the Big Bang. Swipe the row for more." },
-  { sel: "#sceneCanvas", title: "Fly the 3D view", text: "Drag to orbit, scroll to zoom, click any world or label to inspect it, double-click to fly there. Click empty space to let go of it, Home resets the camera.", touch: "One finger orbits, pinch zooms, two fingers pan. Tap any world or label to inspect it, double-tap to fly there. Tap empty space to let go of it." },
-  { sel: '[data-orb-trigger="search"]', title: "Explore & search", text: "Find objects and filter the catalog. Ctrl+K jumps straight into search.", touch: "Find objects and filter the catalog. Panels open from the bottom; drag one down to close it." },
-  { sel: ".studio-scrubber", title: "Time scrubber", text: "Drag along 1850–2150 to move the clock; scroll on it to zoom from 300 years to a day. Marks show eclipses, transits and great conjunctions — click one to jump there. N is now, [ and ] step a day.", touch: "Drag along 1850–2150 to move the clock; − and + zoom from 300 years to a day, ‹ and › step a day. Marks show eclipses, transits and great conjunctions: tap one to jump there." },
-  { sel: "#studioWowButton", title: "Explore the spectacular", text: "Cosmic zoom from Earth to the cosmic web (J), all 423 moons at true scale (M), a light-speed sphere (R), the volumetric Milky Way, eclipses from your site (E) and today's panchang.", touch: "Cosmic zoom from Earth to the cosmic web, all 423 moons at true scale, a light-speed sphere, the volumetric Milky Way, eclipses from your site and today's panchang." },
-  { sel: "#studioInstrumentsButton", title: "Instruments", text: "Distance and light-time, sky geometry, world comparison, Hohmann transfers, units, eclipses and panchang, all exportable as CSV (key I).", touch: "Distance and light-time, sky geometry, world comparison, Hohmann transfers, units, eclipses and panchang, all exportable as CSV." },
-  { sel: "#studioPaletteButton", title: "Command palette", text: "F1 opens every command: planets, themes, exports, saved views. Just start typing.", touch: "Every command in one list: planets, themes, exports, saved views. Just start typing." },
-  { sel: "#studioFileButton", title: "File menu", text: "Save and export, check for updates, and open Settings (Ctrl+,): themes including astronomer red light, label styles, quality and zen mode. Exit is here too.", touch: "Save and export, check for updates, and open Settings: themes including astronomer red light, label styles, quality and zen mode. Exit is here too." },
-];
-let tourIndex = -1, tourBox, tourRing;
-
-function startTour() {
-  closeAll();
-  if (!tourBox) {
-    tourRing = el("div", { class: "studio-tour-ring", "aria-hidden": "true" });
-    tourBox = el("section", { class: "studio-tour studio-surface", role: "dialog", "aria-live": "polite", "aria-label": "Guided tour" });
-    document.body.append(tourRing, tourBox);
-    tourBox.addEventListener("click", (e) => {
-      const b = e.target.closest("button");
-      if (!b) return;
-      if (b.dataset.tour === "next") stepTour(1);
-      else if (b.dataset.tour === "prev") stepTour(-1);
-      else endTour();
-    });
-  }
-  tourIndex = 0;
-  document.body.classList.add("studio-touring");
-  renderTour();
-}
-
-function stepTour(d) {
-  tourIndex += d;
-  if (tourIndex >= TOUR.length) return endTour(true);
-  tourIndex = Math.max(0, tourIndex);
-  renderTour();
-}
-
-function endTour(done) {
-  tourIndex = -1;
-  document.body.classList.remove("studio-touring");
-  tourBox?.classList.remove("is-open");
-  tourRing?.classList.remove("is-open");
-  localStorage.setItem("antariksha.studio.tourSeen", "1");
-  if (done) announce("Tour complete. Press F1 any time for every command.");
-}
-
-function renderTour() {
-  const step = TOUR[tourIndex];
-  const target = document.querySelector(step.sel);
-  const r = target?.getBoundingClientRect();
-  const visible = r && r.width > 0 && r.height > 0;
-  if (visible) {
-    const pad = 8;
-    Object.assign(tourRing.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
-  }
-  tourRing.classList.toggle("is-open", !!visible && step.sel !== "#sceneCanvas");
-  tourBox.innerHTML = `
-    <span class="studio-kicker">Step ${tourIndex + 1} of ${TOUR.length}</span>
-    <h2>${esc(step.title)}</h2>
-    <p>${esc(matchMedia("(pointer: coarse)").matches && step.touch ? step.touch : step.text)}</p>
-    <div class="studio-tour-dots" aria-hidden="true">${TOUR.map((_, i) => `<i class="${i === tourIndex ? "is-on" : ""}"></i>`).join("")}</div>
-    <div class="studio-actions" style="margin:0;justify-content:flex-end">
-      <button type="button" class="studio-btn" data-tour="skip">Skip</button>
-      ${tourIndex ? `<button type="button" class="studio-btn" data-tour="prev">Back</button>` : ""}
-      <button type="button" class="studio-btn is-primary" data-tour="next">${tourIndex === TOUR.length - 1 ? "Finish" : "Next"}</button>
-    </div>`;
-  // Place the card beside the target, clamped to the viewport.
-  const bw = 340, bh = tourBox.offsetHeight || 190, m = 16;
-  let left = innerWidth / 2 - bw / 2, top = innerHeight / 2 - bh / 2;
-  if (visible && step.sel !== "#sceneCanvas") {
-    left = Math.min(innerWidth - bw - m, Math.max(m, r.left + r.width / 2 - bw / 2));
-    top = r.bottom + 18 + bh < innerHeight ? r.bottom + 18 : Math.max(m, r.top - bh - 18);
-    if (r.left < 140 && r.height > 40) { left = r.right + 18; top = Math.min(innerHeight - bh - m, Math.max(m, r.top)); }
-    if (r.right > innerWidth - 140 && r.height > 40) { left = r.left - bw - 18; top = Math.min(innerHeight - bh - m, Math.max(m, r.top)); }
-  }
-  Object.assign(tourBox.style, { left: `${left}px`, top: `${top}px`, width: `${bw}px` });
-  tourBox.classList.add("is-open");
-  tourBox.querySelector('[data-tour="next"]').focus();
-}
-
-window.addEventListener("keydown", (e) => {
-  if (tourIndex < 0) return;
-  if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); endTour(); }
-  else if (e.key === "ArrowRight") { e.preventDefault(); e.stopImmediatePropagation(); stepTour(1); }
-  else if (e.key === "ArrowLeft") { e.preventDefault(); e.stopImmediatePropagation(); stepTour(-1); }
-}, true);
+const startTour = () => { closeAll(); shell()?.tour(); };
 
 // ── Zen mode (idle HUD fade) ───────────────────────────────────────────────
 let zenTimer = 0;
@@ -1459,15 +1393,13 @@ function registerTransports() {
   registerTransport("cosmos", { label: "Cosmic history", owners: [cosmos.element], motion: true, toggle: () => cosmos.togglePlay(), playing: () => cosmos.playing });
   registerTransport("explorer", { label: "Moon explorer", owners: [explorer.element], toggle: () => explorer.togglePlay(), playing: () => explorer.playing });
   registerTransport("mediahub", { label: "Media", owners: [mediahub.element], toggle: () => mediahub.togglePlay(), playing: () => mediahub.playing });
-  registerTransport("journey", { label: "Cosmic zoom journey", priority: 50, active: () => wow.journeyActive, toggle: () => wow.toggleJourneyPause(), playing: () => wow.journeyPlaying });
+  registerTransport("journey", { label: "Zoom journey", priority: 50, active: () => wow.journeyActive, toggle: () => wow.toggleJourneyPause(), playing: () => wow.journeyPlaying });
   registerTransport("light", { label: "Light sphere", priority: 40, active: () => wow.lightActive, toggle: () => wow.toggleLightPause(), playing: () => wow.lightPlaying });
   registerTransport("screen", { label: "Media screen", priority: 30, active: () => mediahub.screenOpen, toggle: () => mediahub.screenToggle(), playing: () => mediahub.screenPlaying });
-  // Atlas fallback: the time-lapse; in the Universe and 3D Models workspaces, the scene's automatic drift.
-  const driftMode = () => ["universe", "models"].includes(app()?.getMode?.() || currentMode());
   registerTransport("atlas", {
-    label: "Time-lapse", priority: 0, motion: () => !driftMode(),   // in drift workspaces time already is the scene motion
-    toggle() { this.label = driftMode() ? "Scene motion" : "Time-lapse"; clickId(driftMode() ? "motionToggle" : "timeLapseToggle"); },
-    playing: () => (driftMode() ? !!document.getElementById("motionToggle")?.classList.contains("active") : pressed("timeLapseToggle")),
+    label: "Time", priority: 0, motion: () => true,
+    toggle: () => window.__antarikshaClock?.toggle(),
+    playing: () => Boolean(window.__antarikshaClock?.playing),
   });
   // Hardware / system media keys follow the same rule while the app has an active media session.
   if ("mediaSession" in navigator) for (const a of ["play", "pause"]) { try { navigator.mediaSession.setActionHandler(a, () => toggleTransport()); } catch { /* unsupported action */ } }
@@ -1475,12 +1407,12 @@ function registerTransports() {
 
 window.addEventListener("keydown", (e) => {
   const k = e.key;
-  if ((e.ctrlKey || e.metaKey) && e.shiftKey && k.toLowerCase() === "p") { e.preventDefault(); return palette.classList.contains("is-open") ? closeOverlay(palette) : openPalette(); }
-  if (k === "F1") { e.preventDefault(); return openPalette(); }
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && k.toLowerCase() === "p") { e.preventDefault(); return shell()?.search(true); }
+  if (k === "F1") { e.preventDefault(); return shell()?.search(true); }
   if (k === "F2") { e.preventDefault(); return startTour(); }
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && k.toLowerCase() === "q") { e.preventDefault(); e.stopImmediatePropagation(); return openExitPop(); }
   if (k === "Escape" && exitPop && !exitPop.hidden) { e.preventDefault(); e.stopImmediatePropagation(); return closeExitPop(true); }
-  if ((e.ctrlKey || e.metaKey) && k === ",") { e.preventDefault(); return sheet.classList.contains("is-open") ? closeOverlay(sheet) : openSheet(); }
+  if ((e.ctrlKey || e.metaKey) && k === ",") { e.preventDefault(); return shell()?.settings(); }
   if (k === "Escape" && overlays.size) {
     e.preventDefault(); e.stopImmediatePropagation();
     if (cosmos?.element.classList.contains("is-open") && cosmos.dismiss()) return;  // close the media popover first
@@ -1489,21 +1421,18 @@ window.addEventListener("keydown", (e) => {
   }
   // Space: play/pause (twice quickly: time and 3D motion together), unless the focused control
   // uses Space itself (typing, switches, menus). With nothing to play, Space can still lift a freeze.
-  if (k === " " && !e.ctrlKey && !e.metaKey && !e.altKey && tourIndex < 0 && !spaceIsNative(e.target)) {
+  if (k === " " && !e.ctrlKey && !e.metaKey && !e.altKey && !spaceIsNative(e.target)) {
     if (activeTransport(topOverlay()) || (motion.frozen && !overlays.size)) {
       e.preventDefault(); e.stopImmediatePropagation();   // also stops a focused button from "clicking"
       if (!e.repeat) spacePress();
       return;
     }
   }
-  if (overlays.size || isTyping() || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ([...overlays].some(coversAll) || isTyping() || e.ctrlKey || e.metaKey || e.altKey) return;
   const lower = k.toLowerCase();
-  const mode = MODES.find((m) => m.key === k);
-  if (mode) return switchMode(mode.id);
-  if (k === "?") return openOverlay(shortcuts);
-  if (lower === "z") { setPref("zen", !prefs.zen); return announce(prefs.zen ? "Zen mode on: HUD hides when idle" : "Zen mode off"); }
+  if (k === "?") return shell()?.keys();
+  if (lower === "z") { setPref("zen", !prefs.zen); return announce(prefs.zen ? "The controls hide when you stop moving" : "The controls stay on the screen"); }
   if (lower === "t") return cycle(THEMES, "theme");
-  if (lower === "l") return cycle(LABEL_STYLES, "labelStyle");
   if (lower === "c") return captureSnapshot();
   if (lower === "i") return instruments.open();
   if (lower === "e") return instruments.open("events");
@@ -1516,12 +1445,12 @@ window.addEventListener("keydown", (e) => {
   if (lower === "j") return wow.journeyActive ? wow.stopJourney(true) : wow.startJourney();
   if (lower === "r") return wow.toggleLight(prefs.lightOrigin, prefs.lightSpeed);
   if (lower === "s") { setPref("spheresMusic", !prefs.spheresMusic); return announce(prefs.spheresMusic ? "Music of the spheres on: play the time-lapse to hear the planets" : "Music of the spheres off"); }
-  if (lower === "n") return clickId("nowButton");
+  if (lower === "n") return window.__antarikshaClock?.now();
   if (lower === "f") return clickId("fullscreenButton");
-  if (lower === "o") return clickId("freeCamera");
-  if (k === "[") return clickId("dateBack");
-  if (k === "]") return clickId("dateForward");
-  if (k === "Home") return clickId("viewHome");
+  if (lower === "o") return shell()?.freeCamera();
+  if (k === "[") return window.__antarikshaClock?.set(window.__antarikshaClock.t - 864e5);
+  if (k === "]") return window.__antarikshaClock?.set(window.__antarikshaClock.t + 864e5);
+  if (k === "Home") return shell()?.home();
 }, true);
 
 // ── Menus that drop from a top-bar button ─────────────────────────────────
@@ -1606,7 +1535,7 @@ function mountTopBar() {
   const wowBtn = el("button", { type: "button", class: "top-pill studio-top-btn", id: "studioWowButton", title: "Spectacle: cosmic journey, moon explorer, light sphere, galaxy", "aria-haspopup": "menu", "aria-expanded": "false" },
     `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z" stroke-linejoin="round"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg><span>Explore</span>`);
   const menu = el("div", { class: "studio-menu studio-surface", role: "menu", "aria-label": "Spectacle", hidden: true },
-    [["cosmos", "burst", "Cosmic history (Big Bang)", "B"], ["journey", "zoom", "Cosmic zoom journey", "J"], ["explorer", "moon", "Moon system explorer", "M"], ["worlds", "planet", "Names on other worlds", "K"], ["spacenow", "globe", "Space right now", "W"], ["missions", "satellite", "Spacecraft missions", "V"], ["light", "rings", "Light-travel sphere", "R"], ["galaxy", "galaxy", "Volumetric Milky Way", ""], ["media", "media", "Media: video & audio", "P"], ["events", "eclipse", "Events 1850–2150", "E"], ["panchang", "wheel", "Panchang today", ""]]
+    [["cosmos", "burst", "Cosmic history (Big Bang)", "B"], ["journey", "zoom", "Zoom journey", "J"], ["explorer", "moon", "Moon system explorer", "M"], ["worlds", "planet", "Names on other worlds", "K"], ["spacenow", "globe", "Space right now", "W"], ["missions", "satellite", "Spacecraft missions", "V"], ["light", "rings", "Light-travel sphere", "R"], ["galaxy", "galaxy", "Volumetric Milky Way", ""], ["media", "media", "Media: video & audio", "P"], ["events", "eclipse", "Events 1850–2150", "E"], ["panchang", "wheel", "Panchang today", ""]]
       .map(([a, ic, n, k]) => `<button type="button" role="menuitem" data-menu="${a}">${icon(ic)}${n}${k ? `<kbd>${k}</kbd>` : ""}</button>`).join(""));
   mountMenu(wowBtn, menu, (a) => (a === "events" || a === "panchang" ? instruments.open(a) : runAction(a)));
   cmd.addEventListener("click", openPalette);
@@ -1657,7 +1586,7 @@ function mountModelPicker() {
   const wrap = el("div", { class: "studio-model-picker studio-surface", role: "toolbar", "aria-label": "3D model chooser", hidden: true },
     `<span class="studio-kicker">3D model</span>
      <button type="button" class="studio-icon-btn" data-step="-1" aria-label="Previous model" title="Previous model">‹</button>
-     <button type="button" class="studio-model-current" data-open aria-haspopup="listbox" aria-expanded="false"><span data-name>Choose a model</span><span aria-hidden="true">▾</span></button>
+     <button type="button" class="studio-model-current" data-open aria-haspopup="listbox" aria-expanded="false"><span data-name>Choose a model</span><span aria-hidden="true"></span></button>
      <button type="button" class="studio-icon-btn" data-step="1" aria-label="Next model" title="Next model">›</button>
      <small class="studio-model-meta" data-meta></small>
      <div class="studio-model-pop studio-surface" data-pop hidden>
@@ -1672,7 +1601,7 @@ function mountModelPicker() {
   const q = (sel) => wrap.querySelector(sel);
   const models = () => [...(app()?.getModels?.() || [])].sort((a, b) => (a.group || "").localeCompare(b.group || "") || a.name.localeCompare(b.name));
   const current = () => document.getElementById("modelAsset")?.value;
-  const ICON = { Spacecraft: "🛰", "Small bodies": "☄", "Moons & stations": "🌑", "Space stations": "🏗" };
+  
   function draw() {
     const term = q("[data-q]").value.trim().toLowerCase();
     const groups = new Map();
@@ -1680,7 +1609,7 @@ function mountModelPicker() {
       if (term && !`${m.name} ${m.group} ${m.format}`.toLowerCase().includes(term)) continue;
       (groups.get(m.group || "Models") || groups.set(m.group || "Models", []).get(m.group || "Models")).push(m);
     }
-    q("[data-list]").innerHTML = [...groups].map(([g, items]) => `<div class="studio-model-group">${ICON[g] || "◇"} ${esc(g)} <small>${items.length}</small></div>` +
+    q("[data-list]").innerHTML = [...groups].map(([g, items]) => `<div class="studio-model-group">${esc(g)} <small>${items.length}</small></div>` +
       items.map((m) => `<button type="button" role="option" aria-selected="${m.id === current()}" data-id="${esc(m.id)}"><b>${esc(m.name)}</b><small>${esc(m.format)} · ${(m.bytes / 1e6).toFixed(1)} MB</small></button>`).join("")).join("")
       || `<p class="studio-note">No model matches.</p>`;
   }
@@ -1738,9 +1667,11 @@ function boot() {
   registerTransports();
   mountTransportHud();
   // automation / deep links (tests, future plugins)
-  window.__antarikshaStudio = { ...(window.__antarikshaStudio || {}), cosmos, mediahub, worlds, toggleTransport, spacePress, motion, openOverlay, closeOverlay };
+  window.__antarikshaStudio = { ...(window.__antarikshaStudio || {}), cosmos, mediahub, worlds, toggleTransport, spacePress, motion, openOverlay, closeOverlay,
+    // what the glass shell (ui/glass/shell.js) builds on
+    instruments, explorer, wow, missions, spacenow, overlays, closeAll, runAction, setPref, saveBookmark, applyBookmark, deleteBookmark, pictureNow, refreshMoons,
+    exit: openExitPop, credits: CREDITS_HTML, get prefs() { return prefs; }, get bookmarks() { return bookmarks; }, DEFAULTS, sheet };
   spotlight = createSpotlight({ announce });
-  scrubber = createScrubber({ announce, onHide: () => setPref("scrubber", false) });
   mountTopBar();
   mountWorkspaceTabs();
   mountModelPicker();
@@ -1752,10 +1683,10 @@ function boot() {
   // Scene is created asynchronously by app.js; re-apply quality once it exists.
   let tries = 0;
   const waitScene = setInterval(() => {
-    if (scene()?.setPixelRatioCap || ++tries > 120) {
+    if (scene()?.setPictureScale || ++tries > 120) {
       clearInterval(waitScene);
       syncAtlasMotion();
-      applySceneQuality();
+      applyPrefs();
       refreshMoons();
       wow.applyPrefs(prefs);
       if (!localStorage.getItem("antariksha.studio.tourSeen")) setTimeout(() => { if (!overlays.size) startTour(); }, 2500);

@@ -423,34 +423,34 @@ button {
 }
 
 .extra-label b::before {
-  content: "✦ ";
-  color: #cdbbff;
+  content: ""; display: inline-block; width: .42em; height: .42em; margin-right: .45em; border-radius: 50%; vertical-align: .1em;
+  background: #cdbbff;
 }
 
 .extra-label.constellation b::before,
 .extra-label[data-kind="constellation"] b::before {
-  content: "⌖ ";
-  color: #a8b5ff;
+  content: ""; display: inline-block; width: .42em; height: .42em; margin-right: .45em; border-radius: 50%; vertical-align: .1em;
+  background: #a8b5ff;
 }
 
 .extra-label.meteor b::before {
-  content: "☄ ";
-  color: #bfe8ff;
+  content: ""; display: inline-block; width: .42em; height: .42em; margin-right: .45em; border-radius: 50%; vertical-align: .1em;
+  background: #bfe8ff;
 }
 
 .extra-label.model b::before {
-  content: "◇ ";
-  color: #ffd184;
+  content: ""; display: inline-block; width: .42em; height: .42em; margin-right: .45em; border-radius: 50%; vertical-align: .1em;
+  background: #ffd184;
 }
 
 .extra-label.satellite b::before {
-  content: "▣ ";
-  color: #8ff0d0;
+  content: ""; display: inline-block; width: .42em; height: .42em; margin-right: .45em; border-radius: 50%; vertical-align: .1em;
+  background: #8ff0d0;
 }
 
 .extra-label.ecliptic b::before {
-  content: "◎ ";
-  color: #ffd57a;
+  content: ""; display: inline-block; width: .42em; height: .42em; margin-right: .45em; border-radius: 50%; vertical-align: .1em;
+  background: #ffd57a;
 }
 
 /* ── HUD Layout Shell ──────────────────────────────────────────────────── */
