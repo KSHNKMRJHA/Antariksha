@@ -203,6 +203,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   // Selecting and flying are separate: one click selects and leaves the camera alone; a second
   // click at the same place flies to what the first one chose (an opening card may cover it by then).
   const DOUBLE_CLICK_MS = 420, DOUBLE_CLICK_PX = 12;
+  const VISIBLE_DOT_PX = 4;
   let firstTap = null, secondTap = false, tapDown = null;
   const windowListeners = new AbortController();
   let selectMark = null;       // ring on a selected point or star the camera has not flown to
@@ -420,7 +421,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
         return;
       }
       if(atlasMode==="universe"&&universePickAttribute){
-        const index = pickScreenPoint(pointRecords,universePickAttribute,event,18,null);
+        const index = pickScreenPoint(pointRecords,universePickAttribute,event,18,null,pointRecords.length>20000 ? visibleReach(event) : null);
         if(index>=0&&pointRecords[index])tapUniverseRecord(event,pointRecords[index]);
         else clickEmptySpace(event);
       }else if(atlasMode==="satellites"&&satelliteCloud){
@@ -718,7 +719,22 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     if (labelName) onSelectInfo?.(`Centered toward ${labelName}`);
   }
 
-  function pickScreenPoint(records, attribute, event, threshold = 16, localParent = null){
+  /**
+   * Tens of thousands of stars leave no empty space 18 px wide. There a click has to land on a dot that
+   * is large enough to see; the faint rest can be picked after zooming in, when their dots have grown.
+   * Same size as in the vertex shader of the points.
+   */
+  function visibleReach(event){
+    const sizes = universeMesh?.geometry?.getAttribute("aSize"), scale = universeMesh?.material?.uniforms?.uPerspectiveScale?.value;
+    if(!sizes||!scale)return null;
+    const margin = event.pointerType==="touch" ? 9 : 4;
+    return (index,depth) => {
+      const size = sizes.getX(index)*scale/Math.max(.02,depth);
+      return size<VISIBLE_DOT_PX ? 0 : Math.min(18,size*.3+margin);
+    };
+  }
+
+  function pickScreenPoint(records, attribute, event, threshold = 16, localParent = null, reachOf = null){
     if(!attribute||!camera||!records.length)return -1;
     const rect = renderer.domElement.getBoundingClientRect();
     const px = event.clientX-rect.left, py = event.clientY-rect.top;
@@ -733,7 +749,13 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       if(vector.z<-1||vector.z>1)continue;
       const x = (vector.x*.5+.5)*rect.width, y = (-vector.y*.5+.5)*rect.height;
       const distance = (x-px)**2+(y-py)**2;
-      if(distance<bestDistance){bestDistance=distance;best=index;}
+      if(distance<bestDistance){
+        if(reachOf){
+          const depth = vector.fromBufferAttribute(attribute,index).applyMatrix4(camera.matrixWorldInverse).z*-1;
+          if(distance>reachOf(index,depth)**2)continue;
+        }
+        bestDistance=distance;best=index;
+      }
     }
     return best;
   }

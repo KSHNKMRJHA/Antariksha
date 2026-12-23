@@ -57,5 +57,8 @@ A fix never needs the big zips again. Every update zip holds all changes since v
    (from the newest *Antariksha Helper* workflow run on `main`).
 4. Check the draft, then publish it as **Latest**. Installed helpers offer the update the next time they open.
 
+The version number needs no editing: `release_update.py` writes it into the file `VERSION`, and the window title, the
+brand, Settings, the About page and the engine all read it from there.
+
 Never delete the v2.0.0 release: newer ones use its zips. A new set of big zips is only worth it when large data
 files change; `tools/release_pack.py` builds those (see its header).
