@@ -1767,3 +1767,19 @@ body[data-theme="day"] .studio-spacenow { --sn-data: #257de0; --sn-storm: #d4551
 .sn-list.is-fireballs li { align-items: center; }
 .sn-reach { align-self: center; block-size: 4px; border-radius: 2px; background: color-mix(in srgb, var(--sn-data) 22%, transparent); }
 .sn-reach u { display: block; block-size: 100%; border-radius: 2px; background: var(--sn-data); }
+
+/* Names on other worlds */
+.studio-worlds .studio-explorer-head .studio-input { inline-size: auto; max-inline-size: 240px; }
+.studio-worlds .studio-explorer-side .studio-input { inline-size: 100%; max-inline-size: none; flex: none; }
+.studio-worlds .studio-explorer-view canvas { touch-action: none; cursor: grab; outline-offset: -2px; }
+.studio-worlds .studio-explorer-view canvas:active { cursor: grabbing; }
+.studio-worlds .studio-explorer-hud, .studio-worlds .studio-explorer-scalebar { color: #c9d3ea; pointer-events: none; text-shadow: 0 1px 3px #000; }
+.studio-worlds .studio-explorer-scalebar i { border-color: #c9d3ea; }
+.studio-worlds .studio-explorer-list button { grid-template-columns: 1fr; }
+.studio-worlds .studio-explorer-list i { display: none; }
+.studio-worlds .studio-explorer-card dd { overflow-wrap: anywhere; }
+.studio-worlds .studio-explorer-card .studio-actions { margin-block-start: 10px; }
+.studio-worlds .studio-explorer-labels span.is-sel { background: rgb(74 56 150 / 0.92); }
+.studio-worlds-range { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font: 12px var(--sans); }
+.studio-worlds-range input { inline-size: 110px; }
+.studio-worlds-note { color: var(--soft); font: 11px/1.4 var(--sans); max-inline-size: 60ch; }

@@ -11,6 +11,7 @@ import { createWow } from "./wow.js";
 import { createCosmos } from "./cosmos.js";
 import { createMissions } from "./missions.js";
 import { createSpaceNow } from "./spacenow.js";
+import { createWorlds } from "./worlds.js";
 import { createSpotlight } from "./spotlight.js";
 import { createScrubber } from "./scrubber.js";
 import { createMediaHub } from "./mediahub.js";
@@ -388,6 +389,7 @@ function buildSheet() {
         <div class="studio-actions">
           <button type="button" class="studio-btn is-primary" data-action="journey">${icon("zoom")}Cosmic zoom journey</button>
           <button type="button" class="studio-btn" data-action="explorer">${icon("moon")}Moon explorer</button>
+          <button type="button" class="studio-btn" data-action="worlds">${icon("planet")}Names on other worlds</button>
           <button type="button" class="studio-btn" data-action="light">${icon("rings")}Light-travel sphere</button>
           <button type="button" class="studio-btn" data-action="cosmos">${icon("burst")}Cosmic history</button>
           <button type="button" class="studio-btn" data-action="missions">${icon("satellite")}Spacecraft missions</button>
@@ -590,6 +592,7 @@ const SHORTCUTS = [
   ["Instruments (measure & calculate)", ["I"]],
   ["Sky events: eclipses & Jupiter's moons", ["E"]],
   ["Moon system explorer (423 moons)", ["M"]],
+  ["Names on other worlds, and the sharp Moon", ["K"]],
   ["Cosmic zoom journey", ["J"]],
   ["Cosmic history: Big Bang to far future", ["B"]],
   ["Play / pause: history, moons, journey, light, screen, time-lapse", ["Space"]],
@@ -624,7 +627,7 @@ let palette, paletteInput, paletteList;
 let instruments;
 let explorer;
 let wow;
-let cosmos, missions, spacenow, spotlight, scrubber, mediahub;
+let cosmos, missions, spacenow, worlds, spotlight, scrubber, mediahub;
 let bodies = [];
 
 function showGalaxy() {
@@ -663,6 +666,8 @@ function commands() {
   list.push(
     { group: "Spectacle", glyph: "✦", title: "Cosmic zoom journey: Earth to the cosmic web", hint: "J", run: () => wow.startJourney() },
     { group: "Spectacle", glyph: "☾", title: "Moon system explorer (423 moons, true scale)", hint: "M", run: () => explorer.open() },
+    { group: "Spectacle", glyph: "☾", title: "Names on other worlds: craters, mountains and valleys of 50 worlds", hint: "K", run: () => worlds.open() },
+    ...["moon", "mars", "venus", "mercury", "titan", "pluto"].map((id) => ({ group: "Spectacle", glyph: "☾", title: `Names on ${id === "moon" ? "the Moon" : `${id[0].toUpperCase()}${id.slice(1)}`}`, run: () => worlds.open(id) })),
     ...["jupiter", "saturn", "uranus", "neptune", "mars", "pluto", "earth"].map((id) => ({ group: "Spectacle", glyph: "☾", title: `Explore the moons of ${id[0].toUpperCase()}${id.slice(1)}`, run: () => explorer.open(id) })),
     { group: "Spectacle", ic: "burst", title: "Cosmic history: from the Big Bang to the far future", hint: "B", run: () => cosmos.open() },
     { group: "Spectacle", ic: "replay", title: "Cosmic history: start over from the Big Bang", run: () => cosmos.open({ fresh: true }) },
@@ -854,6 +859,7 @@ async function runAction(action) {
   if (action === "instruments") return instruments.open();
   if (action === "journey") { closeAll(); return wow.startJourney(); }
   if (action === "explorer") return explorer.open();
+  if (action === "worlds") { closeAll(); return worlds.open(); }
   if (action === "light") { closeAll(); return wow.toggleLight(prefs.lightOrigin, prefs.lightSpeed); }
   if (action === "galaxy") { closeAll(); return showGalaxy(); }
   if (action === "cosmos") { closeAll(); return cosmos.open(); }
@@ -1491,6 +1497,7 @@ window.addEventListener("keydown", (e) => {
   if (lower === "i") return instruments.open();
   if (lower === "e") return instruments.open("events");
   if (lower === "m") return explorer.open();
+  if (lower === "k") return worlds.open();
   if (lower === "b") return cosmos.open();
   if (lower === "v") return missions.open();
   if (lower === "w") return spacenow.open();
@@ -1588,7 +1595,7 @@ function mountTopBar() {
   const wowBtn = el("button", { type: "button", class: "top-pill studio-top-btn", id: "studioWowButton", title: "Spectacle: cosmic journey, moon explorer, light sphere, galaxy", "aria-haspopup": "menu", "aria-expanded": "false" },
     `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z" stroke-linejoin="round"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg><span>Explore</span>`);
   const menu = el("div", { class: "studio-menu studio-surface", role: "menu", "aria-label": "Spectacle", hidden: true },
-    [["cosmos", "burst", "Cosmic history (Big Bang)", "B"], ["journey", "zoom", "Cosmic zoom journey", "J"], ["explorer", "moon", "Moon system explorer", "M"], ["spacenow", "globe", "Space right now", "W"], ["missions", "satellite", "Spacecraft missions", "V"], ["light", "rings", "Light-travel sphere", "R"], ["galaxy", "galaxy", "Volumetric Milky Way", ""], ["media", "media", "Media: video & audio", "P"], ["events", "eclipse", "Events 1850–2150", "E"], ["panchang", "wheel", "Panchang today", ""]]
+    [["cosmos", "burst", "Cosmic history (Big Bang)", "B"], ["journey", "zoom", "Cosmic zoom journey", "J"], ["explorer", "moon", "Moon system explorer", "M"], ["worlds", "planet", "Names on other worlds", "K"], ["spacenow", "globe", "Space right now", "W"], ["missions", "satellite", "Spacecraft missions", "V"], ["light", "rings", "Light-travel sphere", "R"], ["galaxy", "galaxy", "Volumetric Milky Way", ""], ["media", "media", "Media: video & audio", "P"], ["events", "eclipse", "Events 1850–2150", "E"], ["panchang", "wheel", "Panchang today", ""]]
       .map(([a, ic, n, k]) => `<button type="button" role="menuitem" data-menu="${a}">${icon(ic)}${n}${k ? `<kbd>${k}</kbd>` : ""}</button>`).join(""));
   mountMenu(wowBtn, menu, (a) => (a === "events" || a === "panchang" ? instruments.open(a) : runAction(a)));
   cmd.addEventListener("click", openPalette);
@@ -1714,11 +1721,12 @@ function boot() {
   cosmos = createCosmos({ openOverlay, closeOverlay, announce, onJourney: () => wow.startJourney(), getPrefs: () => prefs, setPref, defaults: DEFAULTS });
   missions = createMissions({ openOverlay, closeOverlay, announce });
   spacenow = createSpaceNow({ openOverlay, closeOverlay, announce });
+  worlds = createWorlds({ openOverlay, closeOverlay, announce });
   mediahub = createMediaHub({ openOverlay, closeOverlay, announce, getPrefs: () => prefs, setPref, cosmos });
   registerTransports();
   mountTransportHud();
   // automation / deep links (tests, future plugins)
-  window.__antarikshaStudio = { ...(window.__antarikshaStudio || {}), cosmos, mediahub, toggleTransport, spacePress, motion, openOverlay, closeOverlay };
+  window.__antarikshaStudio = { ...(window.__antarikshaStudio || {}), cosmos, mediahub, worlds, toggleTransport, spacePress, motion, openOverlay, closeOverlay };
   spotlight = createSpotlight({ announce });
   scrubber = createScrubber({ announce, onHide: () => setPref("scrubber", false) });
   mountTopBar();
