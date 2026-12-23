@@ -8,12 +8,14 @@ bytes) into ``claude/missions/``:
   sampled heliocentric in J2000-ecliptic AU across its full kernel coverage,
   with adaptive density around planetary flybys.
 * JPL Horizons tables (.hrz) cover spans with no SPK (Voyager, Pioneer and
-  New Horizons beyond their kernels, plus the interstellar objects).
+  New Horizons beyond their kernels, plus the interstellar objects), and the
+  missions of India, Japan, Korea, the UAE and China (``data/horizons/``).
 * 3D models (GLB/FBX/OBJ+MTL) are added to the 3D Models gallery.
 """
 
 from __future__ import annotations
 
+import gzip
 import math
 import re
 import threading
@@ -23,11 +25,37 @@ from pathlib import Path
 import atlas_core as core
 import moons
 
+try:
+    import numpy as np
+except ImportError:
+    np = None
+
 MISSIONS_ROOT = Path(__file__).resolve().parents[1] / "missions"
+HORIZONS_ROOT = Path(__file__).resolve().parents[1] / "data" / "horizons"   # tools/fetch_horizons.py
 KM_PER_AU = 149597870.7
 
 # id -> display, NAIF id, kernel sets, Horizons file stem, colour, one-line story
 MISSIONS: dict[str, dict] = {
+    "mangalyaan": {"name": "Mangalyaan (Mars Orbiter Mission)", "naif": -3, "sets": [], "hrz": "mangalyaan", "color": "#ff9933", "agency": "ISRO · India",
+                   "blurb": "India's first mission to another planet. Launched 5 November 2013, it entered Mars orbit on 24 September 2014 at the first attempt and worked there until 2022."},
+    "chandrayaan2": {"name": "Chandrayaan-2", "naif": -152, "sets": [], "hrz": "chandrayaan2", "center": "EARTH", "color": "#ffc46b", "agency": "ISRO · India",
+                     "blurb": "Raised its orbit step by step and reached the Moon in August 2019. The Vikram lander was lost on 6 September 2019; the orbiter still maps the Moon. The path ends at the landing attempt."},
+    "chandrayaan3": {"name": "Chandrayaan-3", "naif": -158, "sets": [], "hrz": "chandrayaan3", "center": "EARTH", "color": "#ffa94d", "agency": "ISRO · India",
+                     "blurb": "On 23 August 2023 Vikram made the first landing near the Moon's south pole, and the Pragyan rover drove out. India became the fourth country to land softly on the Moon."},
+    "aditya": {"name": "Aditya-L1", "naif": -156, "sets": [], "hrz": "aditya", "center": "EARTH", "moon": False, "color": "#ffe066", "agency": "ISRO · India",
+               "blurb": "India's first solar observatory. Since January 2024 it has circled the L1 point, 1.5 million km from Earth towards the Sun, so its view of the Sun is never blocked."},
+    "hayabusa2": {"name": "Hayabusa2", "naif": -37, "sets": [], "hrz": "hayabusa2", "color": "#ff8fa3", "agency": "JAXA · Japan",
+                  "blurb": "Took samples from asteroid Ryugu in 2019 and dropped them to Earth in December 2020. It flew past asteroid Torifune in July 2026 and is on its way to a tiny asteroid, 1998 KY26."},
+    "akatsuki": {"name": "Akatsuki", "naif": -5, "sets": [], "hrz": "akatsuki", "color": "#f7b2ff", "agency": "JAXA · Japan",
+                 "blurb": "Missed Venus in December 2010 when its main engine failed, circled the Sun for five years, then entered Venus orbit on small thrusters in December 2015 and studied its clouds until 2024."},
+    "slim": {"name": "SLIM (Moon Sniper)", "naif": -240, "sets": [], "hrz": "slim", "center": "EARTH", "color": "#ffd6e0", "agency": "JAXA · Japan",
+             "blurb": "Took a slow, fuel-saving route to the Moon and landed on 19 January 2024 within about 100 m of its target, tipped on its nose. Japan's first soft landing on the Moon."},
+    "danuri": {"name": "Danuri", "naif": -155, "sets": [], "hrz": "danuri", "center": "EARTH", "color": "#7be0d6", "agency": "KARI · South Korea",
+               "blurb": "South Korea's first Moon orbiter. It flew about 1.5 million km out towards the Sun before falling back to the Moon in December 2022, which saves fuel."},
+    "hope": {"name": "Hope (Al-Amal)", "naif": -62, "sets": [], "hrz": "hope", "color": "#ff7a6b", "agency": "UAE Space Agency",
+             "blurb": "The first mission of an Arab country to another planet. In Mars orbit since 9 February 2021, high enough to see the weather of the whole planet."},
+    "tianwen1": {"name": "Tianwen-1", "naif": -9901491, "sets": [], "hrz": "tianwen1", "color": "#ff5c5c", "agency": "CNSA · China",
+                 "blurb": "China's first Mars mission. Arrived on 10 February 2021 and landed the Zhurong rover that May. This path to Mars was worked out by volunteers who tracked its signal; it is not an official one."},
     "voyager1": {"name": "Voyager 1", "naif": -31, "sets": ["voyager1_spice"], "hrz": "voyager_1", "color": "#ffd27a",
                  "blurb": "Launched 1977; Jupiter 1979, Saturn/Titan 1980; crossed the heliopause in 2012, now the farthest human-made object."},
     "voyager2": {"name": "Voyager 2", "naif": -32, "sets": ["voyager2_spice"], "hrz": "voyager_2", "color": "#ffb45c",
@@ -219,15 +247,64 @@ _HRZ_JD = re.compile(r"^\s*(\d{7}\.\d+)\s*=")
 _NUM = re.compile(r"[-+]?\d+\.\d+(?:[Ee][-+]?\d+)?")
 
 
+def _hrz_files(stem: str) -> list[Path]:
+    return sorted(HORIZONS_ROOT.glob(f"{stem}-*.txt.gz")) or sorted(MISSIONS_ROOT.rglob(f"*{stem}*.hrz"))
+
+
+def _horizons_csv(path: Path) -> list[list[float]]:
+    """Every row of an unchanged Horizons answer (CSV vectors, km) as et, x, y, z in AU."""
+    text = gzip.decompress(path.read_bytes()).decode("utf-8", "replace")
+    rows = []
+    for line in text.partition("$$SOE")[2].split("$$EOE", 1)[0].splitlines():
+        f = line.split(",")
+        if len(f) >= 5:
+            rows.append([(float(f[0]) - 2451545.0) * 86400.0] + [float(v) / KM_PER_AU for v in f[2:5]])
+    return rows
+
+
+def _thin(rows: list, limit: int) -> list:
+    """The rows to draw: those a straight line between their neighbours cannot replace.
+
+    Keeps the tight turns near a planet that evenly spaced picking would cut off. The data on disk
+    stays complete; the error starts at 15 km and grows only until the path fits the limit.
+    """
+    if len(rows) <= limit:
+        return rows
+    if np is None:
+        return rows[::len(rows) // limit + 1] + [rows[-1]]
+    a = np.array(rows)
+    t, xyz = a[:, 0], a[:, 1:4]
+    tol = 15 / KM_PER_AU
+    while True:
+        keep, stack = {0, len(rows) - 1}, [(0, len(rows) - 1)]
+        while stack and len(keep) <= limit:
+            i, j = stack.pop()
+            if j - i < 2:
+                continue
+            f = ((t[i + 1:j] - t[i]) / (t[j] - t[i]))[:, None]
+            off = ((xyz[i + 1:j] - xyz[i] - f * (xyz[j] - xyz[i])) ** 2).sum(axis=1)
+            k = int(off.argmax())
+            if off[k] > tol * tol:
+                k += i + 1
+                keep.add(k)
+                stack += [(i, k), (k, j)]
+        if len(keep) <= limit:
+            return [rows[i] for i in sorted(keep)]
+        tol *= 1.5
+
+
 @lru_cache(maxsize=32)
 def _horizons(stem: str) -> tuple:
-    """Rows (et, x, y, z) heliocentric J2000-ecliptic AU from OpenSpace's JPL Horizons tables.
+    """Rows (et, x, y, z) in J2000-ecliptic AU from JPL Horizons tables, seen from the Sun or, if the header says so, Earth.
 
     The tables are 'vector' exports: a JD line, then an X Y Z line in km, ecliptic J2000.
     The centre is read from the header; barycentric rows are shifted to the Sun with DE430.
     """
-    rows = []
-    for f in sorted(MISSIONS_ROOT.rglob(f"*{stem}*.hrz")):
+    rows, barycentric = [], False
+    for f in _hrz_files(stem):
+        if f.suffix == ".gz":
+            rows += _horizons_csv(f)
+            continue
         text = f.read_text(encoding="utf-8", errors="ignore")
         header, _, rest = text.partition("$$SOE")
         body = rest.split("$$EOE", 1)[0]
@@ -248,6 +325,7 @@ def _horizons(stem: str) -> tuple:
                 rows.append([(jd - 2451545.0) * 86400.0, x * k, y * k, z * k])
                 jd = None
     rows.sort()
+    rows = [r for i, r in enumerate(rows) if not i or r[0] > rows[i - 1][0]]   # spans share their end
     if rows and core.spice is not None:
         # barycentre -> Sun (DE430 Sun offset, < 0.01 AU); outside DE430 keep barycentric
         with core.SPICE_LOCK:
@@ -304,12 +382,20 @@ def trajectory(mission_id: str, max_points: int = 6000) -> dict:
     if mission.get("hrz"):
         rows = _horizons(mission["hrz"])
         if rows:
-            stride = max(1, len(rows) // max_points)
+            own = _hrz_files(mission["hrz"])[0].suffix == ".gz"
+            picked = _thin(rows, max_points) if own else rows[::max(1, len(rows) // max_points)]
             hz = []
-            for et, x, y, z in rows[::stride]:
+            for et, x, y, z in picked:
                 if span[0] is not None and span[0] <= et <= span[1]:
                     continue  # SPK already covers this time
-                hz.append([round(et, 1), round(x, 6), round(y, 6), round(z, 6)])
+                nd = 6 if center == "SUN" else 8
+                hz.append([round(et, 1), round(x, nd), round(y, nd), round(z, nd)])
+            if center == "EARTH" and mission.get("moon", True) and core.spice is not None:
+                with core.SPICE_LOCK:
+                    core._ensure_spice_loaded()
+                    for p in hz:
+                        mv, _ = core.spice.spkpos("MOON", p[0], "J2000", "NONE", "EARTH")
+                        p += [round(c, 8) for c in _ecl(mv)]
             if hz:
                 points = sorted([p for p in points if p[0] is not None] + hz, key=lambda p: p[0])
                 sources.append(f"JPL Horizons table ({len(rows)} rows)")
@@ -321,18 +407,18 @@ def trajectory(mission_id: str, max_points: int = 6000) -> dict:
         idx = sorted({int(i * k) for i in range(max_points)} | {len(clean) - 1})
         clean = [clean[i] for i in idx]
     if center == "EARTH":
-        moon_track = [p[4:7] for p in clean]
+        moon_track = [p[4:7] for p in clean if len(p) == 7]
         clean = [p[:4] for p in clean]
 
     def utc(et):
         return None if et is None else core.spice.et2utc(et, "ISOC", 0) + "Z" if core.spice else None
 
     return {
-        "id": mission_id, "name": mission["name"], "color": mission["color"], "blurb": mission["blurb"],
+        "id": mission_id, "name": mission["name"], "color": mission["color"], "blurb": mission["blurb"], "agency": mission.get("agency"),
         "naif": mission["naif"], "sources": sources, "points": clean,
         "center": center.lower(), "moon": moon_track or None,
         "start": utc(span[0]), "end": utc(span[1]),
-        "frame": "heliocentric J2000 ecliptic, AU; t = TDB seconds past J2000",
+        "frame": f"{'geocentric' if center == 'EARTH' else 'heliocentric'} J2000 ecliptic, AU; t = TDB seconds past J2000",
     }
 
 
@@ -340,9 +426,9 @@ def available() -> list[dict]:
     out = []
     for mid, m in MISSIONS.items():
         has_spk = any((MISSIONS_ROOT / s).is_dir() for s in m["sets"])
-        has_hrz = bool(m.get("hrz")) and any(MISSIONS_ROOT.rglob(f"*{m['hrz']}*.hrz"))
+        has_hrz = bool(m.get("hrz")) and bool(_hrz_files(m["hrz"]))
         if has_spk or has_hrz:
-            out.append({"id": mid, "name": m["name"], "color": m["color"], "blurb": m["blurb"]})
+            out.append({"id": mid, "name": m["name"], "color": m["color"], "blurb": m["blurb"], "agency": m.get("agency")})
     return out
 
 

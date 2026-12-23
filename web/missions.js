@@ -17,7 +17,18 @@ const dateOf = (et) => new Date((et + J2000_UNIX) * 1000);
 const CISLUNAR = 33;
 
 // Milestones: date, label, body to frame (atlas id) — public mission timelines.
+// A date may carry a time of day; without one the clock goes to noon UTC.
 const KEY_DATES = {
+  mangalyaan: [["2013-11-05", "Launch", "earth"], ["2013-12-01", "Leaves Earth", "earth"], ["2014-09-24", "Mars orbit", "mars"]],
+  chandrayaan2: [["2019-07-22", "Launch", "earth"], ["2019-08-20", "Lunar orbit", "earth"], ["2019-09-06", "Vikram landing attempt", "earth"]],
+  chandrayaan3: [["2023-07-14", "Launch", "earth"], ["2023-08-05T15:00:00Z", "Lunar orbit", "earth"], ["2023-08-23", "Vikram lands", "earth"]],
+  aditya: [["2023-09-02", "Launch", "earth"], ["2024-01-06", "Reaches L1", "earth"]],
+  hayabusa2: [["2014-12-03", "Launch", "earth"], ["2018-06-27", "Arrives at Ryugu", "sun"], ["2019-02-22", "First sample", "sun"], ["2020-12-05", "Sample returns", "earth"], ["2026-07-05", "Torifune flyby", "sun"]],
+  akatsuki: [["2010-05-21", "Launch", "earth"], ["2010-12-07", "Misses Venus orbit", "venus"], ["2015-12-07", "Venus orbit", "venus"]],
+  slim: [["2023-09-07", "Launch", "earth"], ["2023-12-25", "Lunar orbit", "earth"], ["2024-01-19", "Lands on the Moon", "earth"]],
+  danuri: [["2022-08-05", "Launch", "earth"], ["2022-12-27", "Lunar orbit", "earth"]],
+  hope: [["2020-07-20", "Launch", "earth"], ["2021-02-09T16:00:00Z", "Mars orbit", "mars"]],
+  tianwen1: [["2020-07-23T12:05:00Z", "Launch", "earth"], ["2021-02-10T10:00:00Z", "Arrives at Mars", "mars"]],
   voyager1: [["1977-09-05", "Launch", "earth"], ["1979-03-05", "Jupiter flyby", "jupiter"], ["1980-11-12", "Saturn & Titan", "saturn"], ["1990-02-14", "Pale Blue Dot", "earth"], ["2012-08-25", "Interstellar space", "sun"]],
   voyager2: [["1977-08-20", "Launch", "earth"], ["1979-07-09", "Jupiter", "jupiter"], ["1981-08-25", "Saturn", "saturn"], ["1986-01-24", "Uranus", "uranus"], ["1989-08-25", "Neptune", "neptune"], ["2018-11-05", "Interstellar space", "sun"]],
   pioneer10: [["1972-03-03", "Launch", "earth"], ["1973-12-04", "Jupiter", "jupiter"]],
@@ -93,12 +104,13 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
       return;
     }
     const epoch = app()?.getEpoch?.() || new Date();
-    $("[data-list]").innerHTML = state.list.filter((m) => !q || `${m.name} ${m.blurb}`.toLowerCase().includes(q)).map((m) => {
+    $("[data-list]").innerHTML = state.list.filter((m) => !q || `${m.name} ${m.agency || ""} ${m.blurb}`.toLowerCase().includes(q)).map((m) => {
       const d = state.data.get(m.id);
       const span = d?.start ? `${d.start.slice(0, 10)} → ${d.end.slice(0, 10)}` : "";
       const where = d ? whereAt(d, epoch) : null;
       return `<article class="studio-mission${state.on.has(m.id) ? " is-on" : ""}" role="listitem" style="--mc:${m.color}">
         <label class="studio-mission-toggle"><input type="checkbox" data-toggle="${m.id}" ${state.on.has(m.id) ? "checked" : ""}><i aria-hidden="true"></i><b>${m.name}</b></label>
+        ${m.agency ? `<small>${m.agency}</small>` : ""}
         <p>${m.blurb}</p>
         ${span ? `<small>${span}${where ? ` · at the atlas date: ${where}` : ""}</small>` : ""}
         <div class="studio-mission-dates">${(KEY_DATES[m.id] || []).map(([date, label, body]) => `<button type="button" class="studio-chip" data-jump="${m.id}|${date}|${body}">${label} <span>${date.slice(0, 4)}</span></button>`).join("")}
@@ -264,7 +276,8 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
     if (d.center === "earth") {
       const earth = S.meshFor("earth");
       const c = earth ? earth.position.clone() : new THREE.Vector3();
-      const r = 0.16;
+      // far enough back for the whole path: the Moon missions need 0.16, those that go on to L1 more
+      const r = Math.max(0.16, 1.7 * CISLUNAR * Math.max(...d.points.map((q) => Math.hypot(q[1], q[2], q[3]))));
       S.setLimits(0.002, 1400);
       S.flyTo(c.clone().add(new THREE.Vector3(r * 0.4, r * 0.7, r)), c, 2400);
       return;
@@ -293,9 +306,9 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
       const [id, date, body] = b.dataset.jump.split("|");
       if (!state.on.has(id)) { wake(); state.on.add(id); save(); show(id, false); }
       if (app().getMode?.() !== "solar") app().setAtlasMode("solar", false);
-      app().setEpoch(new Date(`${date}T12:00:00Z`));
+      app().setEpoch(new Date(date.includes("T") ? date : `${date}T12:00:00Z`));
       setTimeout(() => { if (body) app().selectObject(body); }, 700);
-      announce?.(`${date}: ${b.textContent.trim()}`);
+      announce?.(`${date.slice(0, 10)}: ${b.textContent.trim()}`);
     }
   });
 
