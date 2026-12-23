@@ -342,10 +342,21 @@ class StudioHandler(core.AtlasHandler):
 
     def end_headers(self):
         # Studio UI files change often during development; never cache them.
-        path = urlparse(self.path).path
-        if path in ("/", "/index.html", "/app.js", "/scene.js", "/styles.css") or path in STUDIO_STATIC_FILES or path.startswith(("/packs/", "/ui/")):
+        if self._is_ui_file():
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
+
+    def _is_ui_file(self) -> bool:
+        path = urlparse(self.path).path
+        return (path in ("/", "/index.html", "/app.js", "/scene.js", "/styles.css") or path in STUDIO_STATIC_FILES
+                or path.startswith(("/packs/", "/ui/")))
+
+    def send_head(self):
+        # An update can bring files with an older date than the ones they replace. By date alone the
+        # window would be told "not modified" and keep showing the old Studio, so always send these.
+        if self._is_ui_file():
+            del self.headers["If-Modified-Since"]
+        return super().send_head()
 
     # ── HEAD ──────────────────────────────────────────────────────────────
     def do_HEAD(self):

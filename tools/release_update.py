@@ -32,6 +32,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 import urllib.request
 import zipfile
 import zlib
@@ -185,9 +186,12 @@ def main(argv=None) -> None:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     name = f"Antariksha-{a.version}-update-01.zip"
+    # Date the files by their commit: the same input still gives the same zip, and an updated file is
+    # never older than the one it replaces (the Studio's window tells old from new files by date).
+    dated = time.gmtime(int(git("log", "-1", "--format=%ct", a.ref)))[:6]
     with zipfile.ZipFile(out / name, "w") as z:
         for path in sorted(update):
-            info = zipfile.ZipInfo(ROOT + path, (2026, 1, 1, 0, 0, 0))      # same input, same zip
+            info = zipfile.ZipInfo(ROOT + path, dated)
             info.external_attr = (0o755 if path.endswith((".sh", ".command")) else 0o644) << 16
             info.compress_type = zipfile.ZIP_STORED if Path(path).suffix.lower() in STORED else zipfile.ZIP_DEFLATED
             z.writestr(info, update[path])
