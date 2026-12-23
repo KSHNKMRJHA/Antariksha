@@ -1560,6 +1560,10 @@ body.studio-cinematic #sceneLabels .extra-label { opacity: 0 !important; pointer
 .studio-spotlight-chips button.is-on { border-color: var(--line-strong); background: var(--surface-hover); }
 .studio-spotlight.is-min .studio-spotlight-body { display: none; }
 body.studio-cinematic .studio-spotlight, body.studio-cinematic .studio-scrubber { display: none; }
+@media (max-width: 760px) {
+  .studio-spotlight { inline-size: calc(100vw - 20px); inset-block-end: 78px; }
+  body:has(.detail-panel-body.open) .studio-spotlight { display: none; }
+}
 
 /* Time scrubber */
 .studio-scrubber {
