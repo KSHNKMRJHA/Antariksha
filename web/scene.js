@@ -2635,8 +2635,10 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       const parts=asset.parts?.length?asset.parts:[{url:asset.url,mtl:asset.mtl}];
       const loadPart=part=>new Promise((resolve,reject)=>{
         const base=part.url.slice(0,part.url.lastIndexOf("/")+1);
-        const loadObj=materials=>{const loader=new OBJLoader();if(materials)loader.setMaterials(materials);loader.load(part.url,resolve,parts.length===1?progress:undefined,reject);};
-        if(part.mtl){const mtl=new MTLLoader();mtl.setResourcePath(base);mtl.load(part.mtl,materials=>{materials.preload();loadObj(materials);},undefined,()=>loadObj(null));}
+        // Loose edges ("l" lines) in a file make OBJLoader draw the whole object they belong to as
+        // bare lines, so half of Perseverance and Juno was missing. Only the faces are wanted.
+        const loadObj=materials=>{const loader=new OBJLoader();if(materials)loader.setMaterials(materials);new THREE.FileLoader().load(part.url,text=>{try{resolve(loader.parse(text.replace(/^l .*$/gm,"")));}catch(error){reject(error);}},parts.length===1?progress:undefined,reject);};
+        if(part.mtl){const mtl=new MTLLoader();mtl.setResourcePath(base);mtl.load(part.mtl,materials=>{materials.preload();for(const m of Object.values(materials.materials))if(m.opacity===0)m.visible=false;loadObj(materials);},undefined,()=>loadObj(null));}
         else loadObj(null);
       });
       let done=0;
