@@ -57,6 +57,21 @@
     "id": "starlink",
     "query": "GROUP=starlink",
     "file": "satellite_csv_data_starlink(15120895087744267922)/files/starlink.txt"
+   },
+   {
+    "id": "active",
+    "query": "GROUP=active",
+    "path": "data/satellites/current/active.csv",
+    "shipped": "data/satellites/active.csv.gz"
+   },
+   {
+    "id": "satcat",
+    "kind": "catalogue",
+    "url": "https://celestrak.org/pub/satcat.csv",
+    "path": "data/satellites/current/satcat.csv",
+    "shipped": "data/satellites/satcat.csv.gz",
+    "stale_hours": 168,
+    "min_interval_hours": 24
    }
   ]
  },

@@ -2322,7 +2322,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   function satelliteColorForGroup(sat) {
     const group = (sat.group || "").toLowerCase();
     const starlink = group.includes("starlink");
-    const station = /iss|tiangong|station/.test(group) || /ISS|TIANGONG/i.test(sat.name || "");
+    const station = /^iss$|tiangong|space station/.test(group) || /^(ISS|CSS) \(|TIANGONG/i.test(sat.name || "");
     const gps = /gps|galileo|glonass|beidou/.test(group);
     const geo = /geo/.test(group);
     if (station) return [1, .84, .42];
@@ -2341,7 +2341,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       satelliteLocalPosition(sat).toArray(positions,index*3);
       const color = satelliteColorForGroup(sat);
       colors[index*3]=color[0];colors[index*3+1]=color[1];colors[index*3+2]=color[2];
-      const station = /ISS|TIANGONG|CSS|HUBBLE/i.test(sat.name||"");
+      const station = /^(ISS|CSS) \(|TIANGONG|^HST$/i.test(sat.name||"");
       sizes[index] = station ? 5.2 : 2.8;
     });
     satelliteCloud.geometry.dispose();
@@ -2355,7 +2355,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       const limit = Math.min(360, records.length);
       const fleetIndices = [];
       for (let i = 0; i < records.length && fleetIndices.length < limit; i++) {
-        if (/ISS|TIANGONG|CSS|HUBBLE/i.test(records[i].name || "")) fleetIndices.push(i);
+        if (/^(ISS|CSS) \(|TIANGONG|^HST$/i.test(records[i].name || "")) fleetIndices.push(i);
       }
       if (fleetIndices.length < limit && records.length > 0) {
         const stride = Math.max(1, Math.floor(records.length / (limit - fleetIndices.length)));
@@ -2376,7 +2376,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
         const orthoUp = new THREE.Vector3().crossVectors(fwd, right).normalize();
         tmpDummy.position.copy(tmpVecA);
         tmpDummy.quaternion.setFromRotationMatrix(tmpMat4.makeBasis(right, orthoUp, fwd));
-        const station = /ISS|TIANGONG|CSS|HUBBLE/i.test(sat.name || "");
+        const station = /^(ISS|CSS) \(|TIANGONG|^HST$/i.test(sat.name || "");
         const altScale = sat.altitudeKm > 15000 ? 0.085 : station ? 0.062 : 0.038;
         tmpDummy.scale.setScalar(altScale);
         tmpDummy.updateMatrix();
@@ -2403,7 +2403,9 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       setExtraLabels("satellite:selected",[]);
     }
     if(spacecraftEnabled)placeSpacecraft();
-    const featured=records.filter(sat=>/ISS|TIANGONG|HUBBLE|CSS/i.test(sat.name||"")).slice(0,4);
+    // Names on screen: the two stations and Hubble; a selection without them (one country, say) names ten of its own.
+    const known=records.filter(sat=>/^(ISS \(ZARYA|CSS \(TIANHE)|TIANGONG|^HST$/i.test(sat.name||""));
+    const featured=known.length?known.slice(0,4):records.length<=2000?records.filter((sat,index)=>index%Math.max(1,Math.ceil(records.length/10))===0):[];
     featuredSatelliteLabels=featured.map((sat,index)=>({
       key:`satellite:${sat.id}`,name:sat.name,type:`${sat.group} · ${sat.altitudeKm.toFixed(0)} km`,
       position:satelliteLocalPosition(sat),parent:earthGroup,priority:index,record:sat
@@ -2459,7 +2461,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     clearGroupMeshes(satelliteOrbitsGroup);
     for (const item of orbits || []) {
       if (!item?.points || item.points.length < 3) continue;
-      const featured = /ISS|TIANGONG|CSS|HUBBLE/i.test(item.name || "");
+      const featured = /^(ISS|CSS) \(|TIANGONG|^HST$/i.test(item.name || "");
       const [r, g, b] = satelliteColorForGroup(item);
       const color = new THREE.Color(r, g, b);
       const line = buildFadeOrbitLine(item.points, color.getHex(), featured ? .78 : .34, featured);

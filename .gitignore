@@ -1,6 +1,7 @@
 # Data ships on the GitHub release (see DOWNLOAD_V2.md), not in git
 user/
 data/openspace-0.22.1/
+data/satellites/current/
 media/apod/
 media/cosmos/video/
 media/cosmos/voice/

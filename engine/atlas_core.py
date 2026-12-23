@@ -17,6 +17,8 @@ from urllib.parse import urlparse, parse_qs, unquote
 
 import sys
 
+import satcat
+
 # ── Antariksha Studio (claude edition) path model ─────────────────────────
 # Engine code lives in claude/engine/. Heavy data (14 GB OpenSpace pack) and
 # vendored runtimes are SHARED with the workspace root rather than copied.
@@ -46,6 +48,7 @@ ORBIT_DATA = json.loads(
 OPENSPACE_ROOT = DATA_ROOT / "openspace-0.22.1"
 OPENSPACE_HTTP = OPENSPACE_ROOT / "sync" / "http"
 OPENSPACE_URL = OPENSPACE_ROOT / "sync" / "url"
+SATELLITE_DATA = DATA_ROOT / "satellites"
 OPENSPACE_ASSETS = OPENSPACE_ROOT / "assets"
 _VENDOR_PY = VENDOR_ROOT / "python"
 # Prepend bundled Windows cp314 wheels only on matching offline Windows hosts;
@@ -124,6 +127,8 @@ SATELLITE_FEEDS = {
         "Visible satellites",
         "satellite_csv_data_visual(14860697665364177022)/files/visual.txt",
     ),
+    # Every active satellite of every country: data/satellites/ (engine/satcat.py)
+    "active": ("Active satellites", ""),
 }
 POINT_CATALOGS = {
     "stars": OPENSPACE_HTTP / "stars_du" / "7" / "stars.speck",
@@ -2014,63 +2019,86 @@ def universe_object_names(catalog_id: str, query: str = "", limit: int = 2500) -
     }
 
 
+def _active_group(name: str, mean_motion: float) -> str:
+    """Orbit group of a satellite that only the "all active satellites" list has."""
+    if name.startswith("STARLINK"):
+        return "Starlink"
+    if name.startswith("NAVSTAR"):
+        return "GPS satellites"
+    if 0.99 < mean_motion < 1.01:
+        return "Geostationary"
+    return "Active satellites"
+
+
 def _load_satellite_feed(feed_id: str) -> list[dict]:
     label, relative_path = SATELLITE_FEEDS[feed_id]
-    path = OPENSPACE_URL / relative_path
-    if not path.is_file():
-        return []
-    cache_key = (feed_id, path.stat().st_mtime_ns)
+    if feed_id == "active":
+        mark = satcat.stamp(SATELLITE_DATA, "active")
+        if not mark:
+            return []
+        cache_key = (feed_id, mark)
+    else:
+        path = OPENSPACE_URL / relative_path
+        if not path.is_file():
+            return []
+        cache_key = (feed_id, path.stat().st_mtime_ns)
     with TLE_LOCK:
         cached = TLE_CACHE.get(cache_key)
         if cached is not None:
             return cached
     records = []
-    with path.open("r", encoding="utf-8-sig", newline="") as source:
-        for row in csv.DictReader(source):
-            try:
-                satrec = Satrec()
-                omm.initialize(satrec, row)
-                identity = (
-                    row.get("NORAD_CAT_ID")
-                    or row.get("OBJECT_ID")
-                    or row.get("OBJECT_NAME")
-                )
-                epoch_dt = datetime.fromisoformat(
-                    row["EPOCH"].replace("Z", "+00:00")
-                ).replace(tzinfo=timezone.utc)
-                mean_motion = float(row.get("MEAN_MOTION") or 0.0)
-                eccentricity = float(row.get("ECCENTRICITY") or 0.0)
-                inclination = float(row.get("INCLINATION") or 0.0)
-                raan = float(row.get("RA_OF_ASC_NODE") or 0.0)
-                argp = float(row.get("ARG_OF_PERICENTER") or 0.0)
-                period_min = 1440.0 / mean_motion if mean_motion > 0.0 else 95.0
-                if mean_motion > 0.0:
-                    n_rad = mean_motion * 2.0 * math.pi / 86400.0
-                    semi_major = (398600.4418 / (n_rad * n_rad)) ** (1.0 / 3.0)
-                    perigee_km = semi_major * (1.0 - eccentricity) - 6371.0
-                    apogee_km = semi_major * (1.0 + eccentricity) - 6371.0
-                else:
-                    perigee_km = apogee_km = 0.0
-                records.append(
-                    {
-                        "name": row.get("OBJECT_NAME", "Satellite"),
-                        "id": str(identity),
-                        "objectId": row.get("OBJECT_ID") or "",
-                        "feed": label,
-                        "epoch": epoch_dt,
-                        "satrec": satrec,
-                        "inclinationDeg": inclination,
-                        "eccentricity": eccentricity,
-                        "raanDeg": raan,
-                        "argPerigeeDeg": argp,
-                        "meanMotion": mean_motion,
-                        "periodMinutes": period_min,
-                        "perigeeKm": perigee_km,
-                        "apogeeKm": apogee_km,
-                    }
-                )
-            except (KeyError, TypeError, ValueError):
-                continue
+    if feed_id == "active":
+        rows = satcat.active_rows(SATELLITE_DATA)
+    else:
+        with path.open("r", encoding="utf-8-sig", newline="") as source:
+            rows = list(csv.DictReader(source))
+    for row in rows:
+        try:
+            satrec = Satrec()
+            omm.initialize(satrec, row)
+            identity = (
+                row.get("NORAD_CAT_ID")
+                or row.get("OBJECT_ID")
+                or row.get("OBJECT_NAME")
+            )
+            epoch_dt = datetime.fromisoformat(
+                row["EPOCH"].replace("Z", "+00:00")
+            ).replace(tzinfo=timezone.utc)
+            mean_motion = float(row.get("MEAN_MOTION") or 0.0)
+            eccentricity = float(row.get("ECCENTRICITY") or 0.0)
+            inclination = float(row.get("INCLINATION") or 0.0)
+            raan = float(row.get("RA_OF_ASC_NODE") or 0.0)
+            argp = float(row.get("ARG_OF_PERICENTER") or 0.0)
+            period_min = 1440.0 / mean_motion if mean_motion > 0.0 else 95.0
+            if mean_motion > 0.0:
+                n_rad = mean_motion * 2.0 * math.pi / 86400.0
+                semi_major = (398600.4418 / (n_rad * n_rad)) ** (1.0 / 3.0)
+                perigee_km = semi_major * (1.0 - eccentricity) - 6371.0
+                apogee_km = semi_major * (1.0 + eccentricity) - 6371.0
+            else:
+                perigee_km = apogee_km = 0.0
+            records.append(
+                {
+                    "name": row.get("OBJECT_NAME", "Satellite"),
+                    "id": str(identity),
+                    "objectId": row.get("OBJECT_ID") or "",
+                    "feed": _active_group(row.get("OBJECT_NAME") or "", mean_motion)
+                    if feed_id == "active"
+                    else label,
+                    "epoch": epoch_dt,
+                    "satrec": satrec,
+                    "inclinationDeg": inclination,
+                    "eccentricity": eccentricity,
+                    "raanDeg": raan,
+                    "argPerigeeDeg": argp,
+                    "meanMotion": mean_motion,
+                    "periodMinutes": period_min,
+                    "perigeeKm": perigee_km,
+                    "apogeeKm": apogee_km,
+                }
+            )
+        except (KeyError, TypeError, ValueError):
+            continue
     with TLE_LOCK:
         for old_key in [k for k in TLE_CACHE if k[0] == feed_id and k != cache_key]:
             TLE_CACHE.pop(old_key, None)
@@ -2078,22 +2106,52 @@ def _load_satellite_feed(feed_id: str) -> list[dict]:
     return records
 
 
-def satellite_positions(
-    epoch: str, selected_feed: str = "all", query: str = ""
-) -> dict:
-    if Satrec is None:
-        raise ValueError("The bundled SGP4 runtime is unavailable.")
-    when = datetime.fromisoformat(epoch).replace(tzinfo=timezone.utc)
+def _select_satellites(
+    selected_feed: str, query: str, country: str = ""
+) -> tuple[dict[str, dict], list[dict], dict[str, int]]:
+    """Newest elements of every satellite in the group, the ones that match, and how many each country has.
+
+    The counts ignore the chosen country, so the country menu can always show all of them.
+    """
     feed_ids = (
         [selected_feed] if selected_feed in SATELLITE_FEEDS else list(SATELLITE_FEEDS)
     )
-    latest_by_id = {}
+    latest_by_id: dict[str, dict] = {}
     for feed_id in feed_ids:
         for item in _load_satellite_feed(feed_id):
             existing = latest_by_id.get(item["id"])
             if existing and existing["epoch"] >= item["epoch"]:
                 continue
+            if existing and feed_id == "active":
+                item = {**item, "feed": existing["feed"]}
             latest_by_id[item["id"]] = item
+    owners = satcat.catalogue(SATELLITE_DATA)
+    needle = query.strip().casefold()
+    chosen = []
+    counts: dict[str, int] = {}
+    for item in latest_by_id.values():
+        record = owners.get(item["id"], {})
+        if needle and not any(
+            needle in text.casefold()
+            for text in (item["name"], item["id"], item["feed"], record.get("owner", ""))
+        ):
+            continue
+        places = record.get("places") or (satcat.NOT_GIVEN,)
+        for place in places:
+            counts[place] = counts.get(place, 0) + 1
+        if not country or country in places:
+            chosen.append(item)
+    return latest_by_id, chosen, counts
+
+
+def satellite_positions(
+    epoch: str, selected_feed: str = "all", query: str = "", country: str = ""
+) -> dict:
+    if Satrec is None:
+        raise ValueError("The bundled SGP4 runtime is unavailable.")
+    when = datetime.fromisoformat(epoch).replace(tzinfo=timezone.utc)
+    _, candidates, counts = _select_satellites(selected_feed, query, country)
+    owners = satcat.catalogue(SATELLITE_DATA)
     jd, fr = jday(
         when.year,
         when.month,
@@ -2105,16 +2163,8 @@ def satellite_positions(
     theta = greenwich_sidereal(jd + fr)
     satellites = []
     errors = 0
-    needle = query.casefold()
     with TLE_LOCK:
-        for item in latest_by_id.values():
-            if (
-                needle
-                and needle not in item["name"].casefold()
-                and needle not in item["id"].casefold()
-                and needle not in item["feed"].casefold()
-            ):
-                continue
+        for item in candidates:
             error, position, velocity = item["satrec"].sgp4(jd, fr)
             if error:
                 errors += 1
@@ -2139,12 +2189,16 @@ def satellite_positions(
             n = 6378.137 / math.sqrt(1.0 - 6.69437999014e-3 * math.sin(lat) ** 2)
             alt = p / max(1e-12, math.cos(lat)) - n
             age_hours = (when - item["epoch"]).total_seconds() / 3600.0
+            record = owners.get(item["id"], {})
             satellites.append(
                 {
                     "id": item["id"],
                     "objectId": item["objectId"],
                     "name": item["name"],
                     "group": item["feed"],
+                    "owner": record.get("owner") or satcat.NOT_GIVEN_NAME,
+                    "launched": record.get("launched", ""),
+                    "status": record.get("status", ""),
                     "latitude": math.degrees(lat),
                     "longitude": math.degrees(math.atan2(y, x)),
                     "altitudeKm": alt,
@@ -2163,18 +2217,19 @@ def satellite_positions(
                     "argPerigeeDeg": round(item["argPerigeeDeg"], 2),
                 }
             )
-    latest_element_epoch = max(
-        (item["epoch"] for item in latest_by_id.values()), default=None
-    )
+    # The middle one: some elements are predictions dated a day or two ahead, a few are weeks old.
+    element_epochs = sorted(item["epoch"] for item in candidates)
+    typical_epoch = element_epochs[len(element_epochs) // 2] if element_epochs else None
+    ages = sorted(abs(item["ageHours"]) for item in satellites)
     return {
         "epoch": when.isoformat(),
         "source": "OpenSpace TLE/OMM snapshot propagated with SGP4",
-        "tleSnapshotDate": latest_element_epoch.date().isoformat()
-        if latest_element_epoch
-        else None,
+        "tleSnapshotDate": typical_epoch.date().isoformat() if typical_epoch else None,
         "count": len(satellites),
         "propagationErrors": errors,
-        "stale": any(abs(item["ageHours"]) > 72 for item in satellites),
+        # A few satellites always wait days for new elements, so the typical age decides.
+        "stale": bool(ages) and ages[len(ages) // 2] > 72,
+        "countries": satcat.place_list(SATELLITE_DATA, counts),
         "satellites": satellites,
     }
 
@@ -2222,29 +2277,12 @@ def satellite_orbit_tracks(
     target_id: str = "",
     max_orbits: int = 72,
     samples: int = 64,
+    country: str = "",
 ) -> dict:
     if Satrec is None:
         raise ValueError("The bundled SGP4 runtime is unavailable.")
     when = datetime.fromisoformat(epoch).replace(tzinfo=timezone.utc)
-    feed_ids = (
-        [selected_feed] if selected_feed in SATELLITE_FEEDS else list(SATELLITE_FEEDS)
-    )
-    latest_by_id = {}
-    for feed_id in feed_ids:
-        for item in _load_satellite_feed(feed_id):
-            existing = latest_by_id.get(item["id"])
-            if existing and existing["epoch"] >= item["epoch"]:
-                continue
-            latest_by_id[item["id"]] = item
-    needle = query.casefold()
-    candidates = [
-        item
-        for item in latest_by_id.values()
-        if not needle
-        or needle in item["name"].casefold()
-        or needle in item["id"].casefold()
-        or needle in item["feed"].casefold()
-    ]
+    latest_by_id, candidates, _ = _select_satellites(selected_feed, query, country)
     if target_id:
         match = latest_by_id.get(target_id)
         chosen = [match] if match else []
@@ -2252,7 +2290,7 @@ def satellite_orbit_tracks(
         featured = []
         rest = []
         for item in candidates:
-            if any(k in item["name"].upper() for k in ("ISS", "TIANGONG", "CSS", "HUBBLE")):
+            if item["name"].startswith(("ISS (", "CSS (", "HST", "TIANGONG")):
                 featured.append(item)
             else:
                 rest.append(item)
@@ -2366,7 +2404,9 @@ def openspace_inventory() -> dict:
             {
                 "id": key,
                 "name": value[0],
-                "available": (OPENSPACE_URL / value[1]).is_file(),
+                "available": bool(satcat.stamp(SATELLITE_DATA, "active"))
+                if key == "active"
+                else (OPENSPACE_URL / value[1]).is_file(),
             }
             for key, value in SATELLITE_FEEDS.items()
         ],
@@ -2849,7 +2889,9 @@ class AtlasHandler(SimpleHTTPRequestHandler):
                     parsed_epoch = parsed_epoch.replace(tzinfo=timezone.utc)
                 epoch = parsed_epoch.astimezone(timezone.utc).isoformat()
                 return self.send_json(
-                    satellite_positions(epoch, feed, query.get("q", [""])[0])
+                    satellite_positions(
+                        epoch, feed, query.get("q", [""])[0], query.get("country", [""])[0]
+                    )
                 )
             except (ValueError, OverflowError) as exc:
                 return self.send_json({"error": str(exc)}, 400)
@@ -2867,7 +2909,8 @@ class AtlasHandler(SimpleHTTPRequestHandler):
                 samples = max(24, min(180, int(query.get("samples", ["64"])[0])))
                 return self.send_json(
                     satellite_orbit_tracks(
-                        epoch, feed, query.get("q", [""])[0], target_id, max_orbits, samples
+                        epoch, feed, query.get("q", [""])[0], target_id, max_orbits, samples,
+                        query.get("country", [""])[0],
                     )
                 )
             except (ValueError, OverflowError) as exc:

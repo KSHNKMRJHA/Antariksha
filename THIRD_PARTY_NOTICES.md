@@ -29,7 +29,7 @@ texts appear in the app under **Studio → Open source**, in `vendor/` and here.
 | Digital Universe catalogs (stars, galaxies, SDSS, 2MASS …) | AMNH Hayden Planetarium, via OpenSpace | Attribution required; non-commercial and educational use. Check the AMNH terms before any commercial use. |
 | Milky Way RGBA volume and points | National Astronomical Observatory of Japan (NAOJ) simulation, via OpenSpace | Attribution "NAOJ / OpenSpace" |
 | Planet and moon textures, imagery | NASA, JPL, USGS, ESA, STScI, ESO (eso9845d) via OpenSpace | NASA media is public domain. ESO images are CC BY 4.0 (credit ESO). |
-| Satellite element sets | CelesTrak (T.S. Kelso) | Free use with attribution |
+| Satellite element sets and satellite catalogue (owners, launch dates) | CelesTrak (T.S. Kelso) | Free use with attribution |
 | Constellation boundaries | IAU (Delporte 1930) | Public domain |
 | Nakshatra / rashi / tithi definitions | Classical Indian astronomy (Surya Siddhanta tradition) | Public domain knowledge; Lahiri ayanamsa per the Indian Calendar Reform Committee (1955) |
 

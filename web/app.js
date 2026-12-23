@@ -314,7 +314,7 @@ function renderExploreCards(records,kind){
   const rail=$("#objectRail"),title=$("#railTitle");
   title.textContent=kind==="satellite"?"Earth orbit · local collection":`Explore ${$("#universeDataset").selectedOptions[0]?.textContent||"the catalog"}`;
   const sorted=kind==="satellite"
-    ?[...records].sort((a,b)=>(/ISS|TIANGONG|CSS|HUBBLE/i.test(b.name||"")?1:0)-(/ISS|TIANGONG|CSS|HUBBLE/i.test(a.name||"")?1:0))
+    ?[...records].sort((a,b)=>(/^(ISS|CSS) \(|TIANGONG|^HST$/i.test(b.name||"")?1:0)-(/^(ISS|CSS) \(|TIANGONG|^HST$/i.test(a.name||"")?1:0))
     :[...records].sort((a,b)=>(b.properName?1:0)-(a.properName?1:0));
   const cards=sorted.slice(0,120);
   $("#objectGrid").innerHTML=cards.map((point,index)=>{
@@ -352,10 +352,26 @@ function populateUniverseObjectSelector(records){
 
 function populateSatelliteSelector(records){
   const select=$("#satelliteObjectSelect");if(!select)return;
-  const sorted=[...records].sort((a,b)=>(/ISS|TIANGONG|CSS|HUBBLE/i.test(b.name||"")?1:0)-(/ISS|TIANGONG|CSS|HUBBLE/i.test(a.name||"")?1:0));
+  const sorted=[...records].sort((a,b)=>(/^(ISS|CSS) \(|TIANGONG|^HST$/i.test(b.name||"")?1:0)-(/^(ISS|CSS) \(|TIANGONG|^HST$/i.test(a.name||"")?1:0));
   const list=sorted.slice(0,500);
   select.innerHTML=`<option value="">Choose satellite (${records.length.toLocaleString()})…</option>`+
     list.map(sat=>`<option value="${esc(sat.id)}">${esc(sat.name)} · ${sat.altitudeKm.toFixed(0)} km</option>`).join("");
+}
+
+function satelliteCountryName(){
+  const select=$("#satelliteCountry");
+  return select?.value?select.selectedOptions[0]?.dataset.name||"":"";
+}
+
+// The counts follow the chosen orbit group and search; a chosen country stays listed even with none in it.
+function populateSatelliteCountries(places=[]){
+  const select=$("#satelliteCountry");if(!select)return;
+  const chosen=select.value,chosenName=satelliteCountryName();
+  if(chosen&&!places.some(place=>place.id===chosen))places=[...places,{id:chosen,name:chosenName||chosen,kind:"country",count:0}];
+  const option=place=>`<option value="${esc(place.id)}" data-name="${esc(place.name)}">${esc(place.name)} (${place.count.toLocaleString()})</option>`;
+  const group=(label,kind)=>{const list=places.filter(place=>place.kind===kind);return list.length?`<optgroup label="${label}">${list.map(option).join("")}</optgroup>`:"";};
+  select.innerHTML=`<option value="">All countries</option>`+group("Countries","country")+group("Organisations and companies","organisation")+places.filter(place=>place.kind==="none").map(option).join("");
+  select.value=chosen;
 }
 
 async function loadUniverseNames(catalog=currentUniverseCatalog,query=""){
@@ -708,6 +724,9 @@ function selectPoint(point){
     ["Distance · parsecs",!Number.isFinite(point.distanceMpc)&&Number.isFinite(point.distancePc)?`${formatNumber(point.distancePc,2)} pc`:null],
     ["Right ascension",Number.isFinite(ra)?`${formatRa(ra)} · ${ra.toFixed(2)}°`:null],
     ["Declination",Number.isFinite(dec)?`${dec>=0?"+":""}${dec.toFixed(2)}°`:null],
+    ["Country or owner",isSatellite?point.owner||null:null],
+    ["Launched",isSatellite&&point.launched?point.launched:null],
+    ["Status",isSatellite&&point.status?point.status:null],
     ["Orbit group",isSatellite?point.group:null],
     ["COSPAR / Object ID",isSatellite&&point.objectId?point.objectId:null],
     ["Sub-satellite point",isSatellite?`${point.latitude.toFixed(2)}°, ${point.longitude.toFixed(2)}°`:null],
@@ -809,7 +828,7 @@ async function loadSatelliteOrbits(query=$("#searchInput").value,signal=null){
   const generation=++satOrbitBatchGeneration;
   if(!layerPreferences.satelliteOrbits){sceneView?.setSatelliteOrbits([]);return;}
   const epoch=readEpochDate().toISOString().slice(0,16);
-  const params=new URLSearchParams({epoch,feed:$("#satelliteFeed").value||"all",limit:"72",samples:"64"});
+  const params=new URLSearchParams({epoch,feed:$("#satelliteFeed").value||"all",country:$("#satelliteCountry")?.value||"",limit:"72",samples:"64"});
   if(query.trim())params.set("q",query.trim());
   try{
     const response=await fetch(`/api/openspace/satellite-orbits?${params}`,signal?{signal}:{});
@@ -828,12 +847,12 @@ async function loadSatellites(query="",preserveCamera=true){
   const status=$("#dataStatus");status.className="top-live loading";status.innerHTML="<i></i> PROPAGATING LOCAL ORBITS";
   const epoch=readEpochDate().toISOString().slice(0,16);
   try{
-    const params=new URLSearchParams({epoch,feed:$("#satelliteFeed").value||"all"});if(query.trim())params.set("q",query.trim());
+    const params=new URLSearchParams({epoch,feed:$("#satelliteFeed").value||"all",country:$("#satelliteCountry")?.value||""});if(query.trim())params.set("q",query.trim());
     const response=await fetch(`/api/openspace/satellites?${params}`,{signal:controller.signal});const payload=await response.json();if(!response.ok)throw new Error(payload.error||"Satellite data could not be loaded.");
     if(controller!==satelliteAbortController)return;
-    sceneView?.setSatellites(payload.satellites,preserveCamera);exploreRecords=payload.satellites;renderExploreCards(exploreRecords,"satellite");populateSatelliteSelector(exploreRecords);$("#objectCount").textContent=`${payload.count.toLocaleString()} SATELLITES`;
-    status.className=`top-live${payload.stale?" partial":" ready"}`;status.innerHTML=`<i></i> ${payload.count.toLocaleString()} LOCAL SATELLITES`;
-    $("#retrievedCaption").textContent=`SGP4 3D ORBITS · TLE ${payload.tleSnapshotDate}${payload.stale?" · AGED ELEMENTS":""}`;
+    sceneView?.setSatellites(payload.satellites,preserveCamera);exploreRecords=payload.satellites;renderExploreCards(exploreRecords,"satellite");populateSatelliteSelector(exploreRecords);populateSatelliteCountries(payload.countries);$("#objectCount").textContent=`${payload.count.toLocaleString()} SATELLITES`;
+    status.className=`top-live${payload.stale?" partial":" ready"}`;status.innerHTML=`<i></i> ${payload.count.toLocaleString()} ${satelliteCountryName()?`SATELLITES · ${esc(satelliteCountryName()).toUpperCase()}`:"LOCAL SATELLITES"}`;
+    $("#retrievedCaption").textContent=`SGP4 3D ORBITS · TLE ${payload.tleSnapshotDate||"none"}${payload.stale?" · AGED ELEMENTS":""}`;
     loadSatelliteOrbits(query,controller.signal);
   }catch(error){
     if(error?.name==="AbortError")return;
@@ -892,7 +911,9 @@ async function toggleSpacecraftModel(enabling){
     const matchRegex=model.startsWith("iss")?/(ISS \(ZARYA\)|INTERNATIONAL SPACE STATION)/i:/TIANGONG/i;
     if(!exploreRecords.some(item=>matchRegex.test(item.name||""))){
       const targetFeed=model.startsWith("iss")?"iss":"tiangong";
-      if($("#satelliteFeed")&&$("#satelliteFeed").value!=="all"){
+      const country=$("#satelliteCountry"),oneCountry=!!country?.value;
+      if(oneCountry)country.value="";
+      if($("#satelliteFeed")&&($("#satelliteFeed").value!=="all"||oneCountry)){
         $("#satelliteFeed").value="all";
         await loadSatellites("",true);
       }
@@ -988,6 +1009,7 @@ function setAtlasMode(mode,travel=false){
   $("#universeDatasetWrap").hidden=!universe;
   const uObjWrap=$("#universeObjectWrap");if(uObjWrap)uObjWrap.hidden=!universe;
   $("#satelliteFeedWrap").hidden=!satellites;
+  $("#satelliteCountryWrap").hidden=!satellites;
   const sObjWrap=$("#satelliteObjectWrap");if(sObjWrap)sObjWrap.hidden=!satellites;
   $("#modelAssetWrap").hidden=!models;
   $("#loadModelAsset").hidden=!models;
@@ -1315,6 +1337,7 @@ $("#universeObjectSelect")?.addEventListener("change",event=>{
   selectPoint(record);
 });
 $("#satelliteFeed").addEventListener("change",()=>loadSatellites($("#searchInput").value));
+$("#satelliteCountry")?.addEventListener("change",()=>loadSatellites($("#searchInput").value));
 $("#satelliteObjectSelect")?.addEventListener("change",event=>{
   const id=event.target.value;if(!id)return;
   const record=exploreRecords.find(item=>item.id===id);
@@ -1485,6 +1508,7 @@ window.__antariksha={
   getModels:()=>localModels,
   focusUniverse:record=>{sceneView?.focusUniverseRecord(record);selectPoint(record);},
   loadModel:id=>{const sel=$("#modelAsset");if(!localModels.some(m=>m.id===id))return false;if(![...sel.options].some(o=>o.value===id)){$("#searchInput").value="";drawModelOptions();}sel.value=id;loadSelectedModel();window.dispatchEvent(new CustomEvent("antariksha:model-selected",{detail:localModels.find(m=>m.id===id)}));return true;},
+  showSatellitesOf:(id,name)=>{populateSatelliteCountries([{id,name,kind:"country",count:0}]);$("#satelliteCountry").value=id;$("#satelliteFeed").value="all";$("#searchInput").value="";if(currentMode==="satellites")loadSatellites("");else setAtlasMode("satellites",true);},
   getUniverseCatalog:()=>currentUniverseCatalog,
   loadUniverse:catalog=>{const sel=$("#universeDataset");if(sel)sel.value=catalog;return loadUniverse(catalog);},
 };

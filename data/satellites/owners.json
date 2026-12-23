@@ -1,0 +1,545 @@
+{
+ "_about": "Owner codes of the CelesTrak satellite catalogue (https://celestrak.org/satcat/sources.php). A code maps to one or more countries (ISO 3166 letters) or organisations; a joint satellite counts for each partner. Codes not listed here, and TBD and UNK, are shown as 'Country not given'.",
+ "countries": {
+  "DZ": "Algeria",
+  "AO": "Angola",
+  "AR": "Argentina",
+  "AM": "Armenia",
+  "AU": "Australia",
+  "AT": "Austria",
+  "AZ": "Azerbaijan",
+  "BH": "Bahrain",
+  "BD": "Bangladesh",
+  "BY": "Belarus",
+  "BE": "Belgium",
+  "BM": "Bermuda",
+  "BT": "Bhutan",
+  "BO": "Bolivia",
+  "BW": "Botswana",
+  "BR": "Brazil",
+  "BG": "Bulgaria",
+  "CA": "Canada",
+  "CL": "Chile",
+  "CN": "China",
+  "CO": "Colombia",
+  "CR": "Costa Rica",
+  "HR": "Croatia",
+  "CZ": "Czechia",
+  "DK": "Denmark",
+  "DJ": "Djibouti",
+  "EC": "Ecuador",
+  "EG": "Egypt",
+  "EE": "Estonia",
+  "ET": "Ethiopia",
+  "FI": "Finland",
+  "FR": "France",
+  "DE": "Germany",
+  "GH": "Ghana",
+  "GR": "Greece",
+  "GT": "Guatemala",
+  "HU": "Hungary",
+  "IN": "India",
+  "ID": "Indonesia",
+  "IR": "Iran",
+  "IQ": "Iraq",
+  "IE": "Ireland",
+  "IL": "Israel",
+  "IT": "Italy",
+  "JP": "Japan",
+  "JO": "Jordan",
+  "KZ": "Kazakhstan",
+  "KE": "Kenya",
+  "KW": "Kuwait",
+  "LA": "Laos",
+  "LT": "Lithuania",
+  "LU": "Luxembourg",
+  "MY": "Malaysia",
+  "MU": "Mauritius",
+  "MX": "Mexico",
+  "MD": "Moldova",
+  "MC": "Monaco",
+  "MN": "Mongolia",
+  "ME": "Montenegro",
+  "MA": "Morocco",
+  "MM": "Myanmar",
+  "NP": "Nepal",
+  "NL": "Netherlands",
+  "NZ": "New Zealand",
+  "NG": "Nigeria",
+  "KP": "North Korea",
+  "NO": "Norway",
+  "PK": "Pakistan",
+  "PY": "Paraguay",
+  "PE": "Peru",
+  "PH": "Philippines",
+  "PL": "Poland",
+  "PT": "Portugal",
+  "QA": "Qatar",
+  "RO": "Romania",
+  "RU": "Russia and the former USSR",
+  "RW": "Rwanda",
+  "SA": "Saudi Arabia",
+  "SN": "Senegal",
+  "SG": "Singapore",
+  "SK": "Slovakia",
+  "SI": "Slovenia",
+  "SB": "Solomon Islands",
+  "ZA": "South Africa",
+  "KR": "South Korea",
+  "ES": "Spain",
+  "LK": "Sri Lanka",
+  "SD": "Sudan",
+  "SE": "Sweden",
+  "CH": "Switzerland",
+  "TW": "Taiwan",
+  "TH": "Thailand",
+  "TN": "Tunisia",
+  "TM": "Turkmenistan",
+  "TR": "Türkiye",
+  "UG": "Uganda",
+  "UA": "Ukraine",
+  "AE": "United Arab Emirates",
+  "GB": "United Kingdom",
+  "US": "United States",
+  "UY": "Uruguay",
+  "VA": "Vatican City",
+  "VE": "Venezuela",
+  "VN": "Vietnam",
+  "ZW": "Zimbabwe"
+ },
+ "organisations": {
+  "AB": "Arabsat",
+  "ABS": "ABS",
+  "AC": "AsiaSat",
+  "ESA": "European Space Agency",
+  "ESRO": "European Space Research Organisation",
+  "EUME": "EUMETSAT",
+  "EUTE": "Eutelsat",
+  "GLOB": "Globalstar",
+  "IM": "Inmarsat",
+  "IRID": "Iridium",
+  "ISS": "International Space Station",
+  "ITSO": "Intelsat",
+  "NATO": "NATO",
+  "NICO": "New ICO",
+  "O3B": "O3b Networks",
+  "ORB": "ORBCOMM",
+  "RASC": "RascomStar-QAF",
+  "SEAL": "Sea Launch",
+  "SES": "SES"
+ },
+ "owners": {
+  "AB": [
+   "AB"
+  ],
+  "ABS": [
+   "ABS"
+  ],
+  "AC": [
+   "AC"
+  ],
+  "ALG": [
+   "DZ"
+  ],
+  "ANG": [
+   "AO"
+  ],
+  "ARGN": [
+   "AR"
+  ],
+  "ARM": [
+   "AM"
+  ],
+  "ASRA": [
+   "AT"
+  ],
+  "AUS": [
+   "AU"
+  ],
+  "AZER": [
+   "AZ"
+  ],
+  "BEL": [
+   "BE"
+  ],
+  "BELA": [
+   "BY"
+  ],
+  "BERM": [
+   "BM"
+  ],
+  "BGD": [
+   "BD"
+  ],
+  "BHR": [
+   "BH"
+  ],
+  "BHUT": [
+   "BT"
+  ],
+  "BOL": [
+   "BO"
+  ],
+  "BRAZ": [
+   "BR"
+  ],
+  "BUL": [
+   "BG"
+  ],
+  "BWA": [
+   "BW"
+  ],
+  "CA": [
+   "CA"
+  ],
+  "CHBZ": [
+   "CN",
+   "BR"
+  ],
+  "CHLE": [
+   "CL"
+  ],
+  "CHTU": [
+   "CN",
+   "TR"
+  ],
+  "CIS": [
+   "RU"
+  ],
+  "COL": [
+   "CO"
+  ],
+  "CRI": [
+   "CR"
+  ],
+  "CZCH": [
+   "CZ"
+  ],
+  "DEN": [
+   "DK"
+  ],
+  "DJI": [
+   "DJ"
+  ],
+  "ECU": [
+   "EC"
+  ],
+  "EGYP": [
+   "EG"
+  ],
+  "ESA": [
+   "ESA"
+  ],
+  "ESRO": [
+   "ESRO"
+  ],
+  "EST": [
+   "EE"
+  ],
+  "ETH": [
+   "ET"
+  ],
+  "EUME": [
+   "EUME"
+  ],
+  "EUTE": [
+   "EUTE"
+  ],
+  "FGER": [
+   "FR",
+   "DE"
+  ],
+  "FIN": [
+   "FI"
+  ],
+  "FR": [
+   "FR"
+  ],
+  "FRIT": [
+   "FR",
+   "IT"
+  ],
+  "GER": [
+   "DE"
+  ],
+  "GHA": [
+   "GH"
+  ],
+  "GLOB": [
+   "GLOB"
+  ],
+  "GREC": [
+   "GR"
+  ],
+  "GRSA": [
+   "GR",
+   "SA"
+  ],
+  "GUAT": [
+   "GT"
+  ],
+  "HRV": [
+   "HR"
+  ],
+  "HUN": [
+   "HU"
+  ],
+  "IM": [
+   "IM"
+  ],
+  "IND": [
+   "IN"
+  ],
+  "INDO": [
+   "ID"
+  ],
+  "IRAN": [
+   "IR"
+  ],
+  "IRAQ": [
+   "IQ"
+  ],
+  "IRID": [
+   "IRID"
+  ],
+  "IRL": [
+   "IE"
+  ],
+  "ISRA": [
+   "IL"
+  ],
+  "ISRO": [
+   "IN"
+  ],
+  "ISS": [
+   "ISS"
+  ],
+  "IT": [
+   "IT"
+  ],
+  "ITSO": [
+   "ITSO"
+  ],
+  "JOR": [
+   "JO"
+  ],
+  "JPN": [
+   "JP"
+  ],
+  "KAZ": [
+   "KZ"
+  ],
+  "KEN": [
+   "KE"
+  ],
+  "KWT": [
+   "KW"
+  ],
+  "LAOS": [
+   "LA"
+  ],
+  "LKA": [
+   "LK"
+  ],
+  "LTU": [
+   "LT"
+  ],
+  "LUXE": [
+   "LU"
+  ],
+  "MA": [
+   "MA"
+  ],
+  "MALA": [
+   "MY"
+  ],
+  "MCO": [
+   "MC"
+  ],
+  "MDA": [
+   "MD"
+  ],
+  "MEX": [
+   "MX"
+  ],
+  "MMR": [
+   "MM"
+  ],
+  "MNE": [
+   "ME"
+  ],
+  "MNG": [
+   "MN"
+  ],
+  "MUS": [
+   "MU"
+  ],
+  "NATO": [
+   "NATO"
+  ],
+  "NETH": [
+   "NL"
+  ],
+  "NICO": [
+   "NICO"
+  ],
+  "NIG": [
+   "NG"
+  ],
+  "NKOR": [
+   "KP"
+  ],
+  "NOR": [
+   "NO"
+  ],
+  "NPL": [
+   "NP"
+  ],
+  "NZ": [
+   "NZ"
+  ],
+  "O3B": [
+   "O3B"
+  ],
+  "ORB": [
+   "ORB"
+  ],
+  "PAKI": [
+   "PK"
+  ],
+  "PERU": [
+   "PE"
+  ],
+  "POL": [
+   "PL"
+  ],
+  "POR": [
+   "PT"
+  ],
+  "PRC": [
+   "CN"
+  ],
+  "PRES": [
+   "CN",
+   "ESA"
+  ],
+  "PRY": [
+   "PY"
+  ],
+  "QAT": [
+   "QA"
+  ],
+  "RASC": [
+   "RASC"
+  ],
+  "ROC": [
+   "TW"
+  ],
+  "ROM": [
+   "RO"
+  ],
+  "RP": [
+   "PH"
+  ],
+  "RWA": [
+   "RW"
+  ],
+  "SAFR": [
+   "ZA"
+  ],
+  "SAUD": [
+   "SA"
+  ],
+  "SDN": [
+   "SD"
+  ],
+  "SEAL": [
+   "SEAL"
+  ],
+  "SEN": [
+   "SN"
+  ],
+  "SES": [
+   "SES"
+  ],
+  "SGJP": [
+   "SG",
+   "JP"
+  ],
+  "SING": [
+   "SG"
+  ],
+  "SKOR": [
+   "KR"
+  ],
+  "SLB": [
+   "SB"
+  ],
+  "SPN": [
+   "ES"
+  ],
+  "STCT": [
+   "SG",
+   "TW"
+  ],
+  "SVK": [
+   "SK"
+  ],
+  "SVN": [
+   "SI"
+  ],
+  "SWED": [
+   "SE"
+  ],
+  "SWTZ": [
+   "CH"
+  ],
+  "THAI": [
+   "TH"
+  ],
+  "TMMC": [
+   "TM",
+   "MC"
+  ],
+  "TUN": [
+   "TN"
+  ],
+  "TURK": [
+   "TR"
+  ],
+  "UAE": [
+   "AE"
+  ],
+  "UGA": [
+   "UG"
+  ],
+  "UK": [
+   "GB"
+  ],
+  "UKR": [
+   "UA"
+  ],
+  "URY": [
+   "UY"
+  ],
+  "US": [
+   "US"
+  ],
+  "USBZ": [
+   "US",
+   "BR"
+  ],
+  "VAT": [
+   "VA"
+  ],
+  "VENZ": [
+   "VE"
+  ],
+  "VTNM": [
+   "VN"
+  ],
+  "ZWE": [
+   "ZW"
+  ]
+ }
+}

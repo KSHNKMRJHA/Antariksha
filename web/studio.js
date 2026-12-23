@@ -671,6 +671,8 @@ function commands() {
     { group: "Spectacle", ic: "globe", title: "Space right now: solar wind, aurora, Sun, asteroids, fireballs", hint: "W", run: () => spacenow.open() },
     ...[["mangalyaan", "Mangalyaan"], ["chandrayaan2", "Chandrayaan-2"], ["chandrayaan3", "Chandrayaan-3"], ["aditya", "Aditya-L1"], ["hayabusa2", "Hayabusa2"], ["akatsuki", "Akatsuki"], ["slim", "SLIM"], ["danuri", "Danuri"], ["hope", "Hope"], ["tianwen1", "Tianwen-1"], ["voyager1", "Voyager 1"], ["voyager2", "Voyager 2"], ["newhorizons", "New Horizons"], ["juno", "Juno"], ["pioneer10", "Pioneer 10"], ["pioneer11", "Pioneer 11"], ["dawn", "Dawn"], ["rosetta", "Rosetta"], ["messenger", "MESSENGER"], ["osirisrex", "OSIRIS-REx"], ["juice", "JUICE"], ["bepicolombo", "BepiColombo"], ["oumuamua", "1I/'Oumuamua"]]
       .map(([id, n]) => ({ group: "Missions", ic: "satellite", title: `Show ${n} trajectory`, run: () => missions.show(id) })),
+    ...[["IN", "India"], ["US", "United States"], ["CN", "China"], ["RU", "Russia"], ["JP", "Japan"], ["ESA", "European Space Agency"], ["GB", "United Kingdom"], ["FR", "France"], ["DE", "Germany"], ["IT", "Italy"], ["KR", "South Korea"], ["CA", "Canada"], ["AE", "United Arab Emirates"]]
+      .map(([id, n]) => ({ group: "Satellites", ic: "satellite", title: `Satellites of ${n}`, run: () => app()?.showSatellitesOf?.(id, n) })),
     { group: "Spectacle", glyph: "◎", title: "Light-travel sphere from the Sun", hint: "R", run: () => wow.startLight("sun", prefs.lightSpeed) },
     { group: "Spectacle", ic: "rings", title: "Light-travel sphere from Earth (radio signal)", run: () => wow.startLight("earth", prefs.lightSpeed) },
     { group: "Spectacle", ic: "galaxy", title: "Volumetric Milky Way (go to Universe, Milky Way 3D)", run: showGalaxy },
