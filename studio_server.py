@@ -22,6 +22,8 @@ on top:
   "settings", ...} runs tools/update.py in the background (localhost only);
 * ``/api/live``             Space right now: ``?part=wind|aurora|sun|asteroids|fireballs|earth`` (asks NOAA, NASA or JPL);
   ``/api/live/picture?id=`` and ``/api/live/raw?name=`` give the files as the agencies sent them;
+* ``/api/worlds``           names on 50 worlds: ``/names?world=``, ``/search?q=``; ``/moon?name=&from=&length=`` gives a
+  piece of NASA's full-size Moon maps (from ``data/moonmap``, the cache or NASA);
 * ``/media/...``            video, audio and captions from ``media/`` (or ``ANTARIKSHA_MEDIA_DIR``),
   with HTTP Range so players can seek;
 * ``/api/studio/media``     lists the media files under ``?dir=`` (e.g. ``cosmos``, ``library``).
@@ -65,6 +67,7 @@ import moons
 
 import live
 import missions
+import worlds
 
 STUDIO_VERSION = "2.0.0-dev"
 STUDIO_EDITION = "Antariksha Studio"
@@ -78,6 +81,7 @@ MAX_CAPTURE_BODY = 40 * 1024 * 1024
 CACHE_DIR = USER_ROOT / "cache"
 STARTED_AT = time.time()
 live.configure(CACHE_DIR)
+worlds.configure(core.DATA_ROOT, CACHE_DIR)
 
 
 def _code_build() -> str:
@@ -113,6 +117,7 @@ STUDIO_STATIC_FILES = {
     "/studio.css", "/studio.js", "/instruments.js", "/explorer.js", "/wow.js", "/sonify.js",
     "/cosmos.js", "/missions.js", "/spotlight.js", "/scrubber.js", "/brand/wordmark.svg",
     "/transport.js", "/media.js", "/mediahub.js", "/spacenow.js",
+    "/worlds.js", "/worlds-map.js",
 }
 core.ALLOWED_STATIC_FILES = set(core.ALLOWED_STATIC_FILES) | STUDIO_STATIC_FILES
 # /ui/ holds the shared interface kit (web/ui: interaction kit, languages). New files there are
@@ -406,6 +411,14 @@ class StudioHandler(core.AtlasHandler):
             return self.send_json(live.part(name))
         if path in ("/api/live/picture", "/api/live/raw"):
             return self._live_file(path, parse_qs(urlparse(self.path).query))
+        if path == "/api/worlds":
+            return self.send_json({"names": worlds.name_counts(), "moon": worlds.moon_state()})
+        if path == "/api/worlds/names":
+            return self.send_json({"names": worlds.names(parse_qs(urlparse(self.path).query).get("world", [""])[0])})
+        if path == "/api/worlds/search":
+            return self.send_json({"hits": worlds.search(parse_qs(urlparse(self.path).query).get("q", [""])[0])})
+        if path == "/api/worlds/moon":
+            return self._moon_piece(parse_qs(urlparse(self.path).query))
         if path == "/api/missions":
             return self.send_json({"missions": missions.available()})
         if path == "/api/missions/trajectory":
@@ -425,6 +438,25 @@ class StudioHandler(core.AtlasHandler):
         if path == "/api/studio/captures":
             return self.send_json({"captures": self._list_captures(), "folder": str(CAPTURE_DIR)})
         return super().do_GET()
+
+    def _moon_piece(self, query: dict):
+        try:
+            start, length = (int(query.get(k, [""])[0]) for k in ("from", "length"))
+        except ValueError:
+            return self.send_json({"error": "Give from and length."}, 400)
+        data, error = worlds.moon_piece(query.get("name", [""])[0], start, length)
+        if data is None:
+            return self.send_json({"error": error}, 502)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        try:
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass  # the view moved on
+        return None
 
     def _live_file(self, path: str, query: dict):
         if path == "/api/live/raw":

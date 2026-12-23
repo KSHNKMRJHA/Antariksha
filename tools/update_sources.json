@@ -75,6 +75,25 @@
    }
   ]
  },
+ "moonmap": {
+  "label": "Full-size Moon maps (optional)",
+  "adapter": "moonmap",
+  "mode": "preview",
+  "root": "data/moonmap",
+  "url": "https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/",
+  "files": [
+   {
+    "name": "lroc_color_poles.tif",
+    "bytes": 518090428,
+    "sha256": "15a6b44b26dc963123ea6e14c4e1e193daa00162d8b40ac36bf3cc0e0740d287"
+   },
+   {
+    "name": "ldem_64_uint.tif",
+    "bytes": 530934146,
+    "sha256": "0f40bce8b42864deddb6943a38474879e691d5b20647aa5e54c2612b23106499"
+   }
+  ]
+ },
  "apod": {
   "label": "Astronomy Picture of the Day",
   "adapter": "apod",
