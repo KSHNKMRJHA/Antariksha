@@ -17,13 +17,16 @@ from __future__ import annotations
 import gzip
 import json
 import math
+import os
 import re
+import zipfile
 from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1] / "data" / "gaia"
+_kept: Path | None = None  # the joined stars, once configure() has named a folder
 SOURCE = "Gaia DR4 (ESA/Gaia/DPAC) and Hipparcos (ESA)"
 LY = 3.26156
 # rows: galactic x, y, z axes in the ICRS (Hipparcos catalogue, vol. 1, 1.5.11)
@@ -36,6 +39,11 @@ GREEK = dict(zip("αβγδεζηθικλμνξοπρστυφχψω", (
     "Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu Nu Xi Omicron Pi Rho Sigma Tau "
     "Upsilon Phi Chi Psi Omega").split()))
 FIELDS = {"source_id": "i8", "matched_source_id": "i8", "hip": "i8", "hd": "i8"}
+
+
+def configure(cache_dir: Path) -> None:
+    global _kept
+    _kept = Path(cache_dir) / "stars.npz"
 
 
 def available() -> bool:
@@ -170,6 +178,32 @@ def _designation(entry: dict) -> str:
 
 @lru_cache(maxsize=1)
 def stars() -> Stars:
+    """The joined stars. Joining half a million rows takes a while, so the result is kept in user/cache/."""
+    parts = sorted(ROOT.glob("*.gz")) + [Path(__file__)]
+    stamp = "|".join(f"{f.name}:{f.stat().st_size}:{f.stat().st_mtime_ns}" for f in parts)
+    try:
+        if _kept is None:
+            raise OSError
+        with np.load(_kept, allow_pickle=False) as kept:
+            if str(kept["stamp"]) == stamp:
+                c = {k: kept[k] for k in kept.files if k != "stamp"}
+                return Stars(c, _names(c), _spectral_types())
+    except (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile):
+        pass
+    c = _join()
+    try:
+        if _kept is None:
+            raise OSError
+        _kept.parent.mkdir(parents=True, exist_ok=True)
+        new = _kept.with_name(f"stars-{os.getpid()}.npz")
+        np.savez(new, stamp=np.array(stamp), **c)
+        new.replace(_kept)
+    except OSError:
+        pass  # a read-only folder: join again next time
+    return Stars(c, _names(c), _spectral_types())
+
+
+def _join() -> dict[str, np.ndarray]:
     star = ("source_id", "ra", "dec", "parallax", "parallax_error", "tentative_parallax_bias", "radial_velocity", "phot_g_mean_mag", "bp_rp", "teff", "unreliable_astrometry")
     g = _table("stars", star)
     g["plx"] = g["parallax"] - np.nan_to_num(g["tentative_parallax_bias"])
@@ -248,7 +282,7 @@ def stars() -> Stars:
     c["pc"] = 1000.0 / c["plx"]
     place = _unit(c["ra"], c["dec"]) @ TO_GALACTIC.T * c["pc"][:, None]
     c["x"], c["y"], c["z"] = place.T
-    return Stars(c, _names(c), _spectral_types())
+    return c
 
 
 def _colour_index(colour: np.ndarray) -> np.ndarray:

@@ -82,6 +82,7 @@ MAX_CAPTURE_BODY = 40 * 1024 * 1024
 CACHE_DIR = USER_ROOT / "cache"
 STARTED_AT = time.time()
 live.configure(CACHE_DIR)
+core.gaia.configure(CACHE_DIR)
 worlds.configure(core.DATA_ROOT, CACHE_DIR)
 landings.configure(core.DATA_ROOT)
 

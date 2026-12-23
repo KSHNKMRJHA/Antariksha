@@ -353,7 +353,7 @@ def parse_start(value: str | None) -> datetime:
 #   Jupiter–Saturn great conjunctions and the closest Venus–Jupiter conjunctions.
 CATALOG_START = datetime(1850, 1, 1, tzinfo=timezone.utc)
 CATALOG_END = datetime(2150, 1, 1, tzinfo=timezone.utc)
-CATALOG_VERSION = 2
+CATALOG_VERSION = 3
 PLANETS = {"MERCURY": ("Mercury", 2439.7), "VENUS": ("Venus", 6051.8), "MARS BARYCENTER": ("Mars", 3389.5),
            "JUPITER BARYCENTER": ("Jupiter", 69911.0), "SATURN BARYCENTER": ("Saturn", 58232.0),
            "URANUS BARYCENTER": ("Uranus", 25362.0), "NEPTUNE BARYCENTER": ("Neptune", 24622.0)}
