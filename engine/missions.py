@@ -19,6 +19,7 @@ import gzip
 import math
 import re
 import threading
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
@@ -247,6 +248,34 @@ _HRZ_JD = re.compile(r"^\s*(\d{7}\.\d+)\s*=")
 _NUM = re.compile(r"[-+]?\d+\.\d+(?:[Ee][-+]?\d+)?")
 
 
+# Times (TDB) when a source has wrong positions. The raw files keep them; the path is left open there.
+# SLIM: JPL's own header names the first two as "unresolved defects in the JAXA trajectory data"; the
+# third, seven minutes long, jumps 900,000 km and back.
+GAPS = {
+    "slim": (("2023-09-11 02:41:30", "2023-09-11 03:02:00"), ("2023-12-25 23:50:30", "2024-01-09 00:00:30"),
+             ("2024-01-13 15:56:30", "2024-01-13 16:03:30")),
+}
+
+
+def _gaps(mission_id: str) -> list[tuple[float, float]]:
+    j2000 = datetime(2000, 1, 1, 12)
+    return [tuple((datetime.fromisoformat(t) - j2000).total_seconds() for t in span) for span in GAPS.get(mission_id, ())]
+
+
+def _runs(rows, gaps: list) -> list[list]:
+    """The rows outside the gaps, one list per unbroken stretch."""
+    runs, last = [], None
+    for row in rows:
+        if any(a < row[0] < b for a, b in gaps):
+            continue
+        part = sum(row[0] >= b for _, b in gaps)
+        if part != last:
+            runs.append([])
+            last = part
+        runs[-1].append(row)
+    return runs
+
+
 def _hrz_files(stem: str) -> list[Path]:
     return sorted(HORIZONS_ROOT.glob(f"{stem}-*.txt.gz")) or sorted(MISSIONS_ROOT.rglob(f"*{stem}*.hrz"))
 
@@ -383,7 +412,8 @@ def trajectory(mission_id: str, max_points: int = 6000) -> dict:
         rows = _horizons(mission["hrz"])
         if rows:
             own = _hrz_files(mission["hrz"])[0].suffix == ".gz"
-            picked = _thin(rows, max_points) if own else rows[::max(1, len(rows) // max_points)]
+            runs = _runs(rows, _gaps(mission_id))
+            picked = [p for run in runs for p in _thin(run, max(2, max_points * len(run) // len(rows)))] if own else rows[::max(1, len(rows) // max_points)]
             hz = []
             for et, x, y, z in picked:
                 if span[0] is not None and span[0] <= et <= span[1]:
@@ -417,6 +447,7 @@ def trajectory(mission_id: str, max_points: int = 6000) -> dict:
         "id": mission_id, "name": mission["name"], "color": mission["color"], "blurb": mission["blurb"], "agency": mission.get("agency"),
         "naif": mission["naif"], "sources": sources, "points": clean,
         "center": center.lower(), "moon": moon_track or None,
+        "gaps": _gaps(mission_id),
         "start": utc(span[0]), "end": utc(span[1]),
         "frame": f"{'geocentric' if center == 'EARTH' else 'heliocentric'} J2000 ecliptic, AU; t = TDB seconds past J2000",
     }

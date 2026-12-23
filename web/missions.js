@@ -125,9 +125,19 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
     const r = Math.hypot(p[0], p[1], p[2]);
     return r > 2 ? `${r.toFixed(1)} AU from the Sun · ${(r * 499.005 / 3600).toFixed(1)} light-hours` : `${r.toFixed(3)} AU from the Sun`;
   }
+  // Where the source's positions are wrong (engine/missions.py GAPS) the path stays open and the craft is hidden.
+  const inGap = (d, et) => (d.gaps || []).some(([a, b]) => et > a && et < b);
+  function pairs(d) {
+    const out = [];
+    for (let i = 1; i < d.points.length; i++) {
+      const [a, b] = [d.points[i - 1][0], d.points[i][0]];
+      if (!(d.gaps || []).some(([from, to]) => a <= from && b >= to)) out.push(i - 1, i);
+    }
+    return out;
+  }
   function interp(d, et) {
     const pts = d.points;
-    if (!pts?.length || et < pts[0][0] || et > pts[pts.length - 1][0]) return null;
+    if (!pts?.length || et < pts[0][0] || et > pts[pts.length - 1][0] || inGap(d, et)) return null;
     let lo = 0, hi = pts.length - 1;
     while (hi - lo > 1) { const m = (lo + hi) >> 1; pts[m][0] <= et ? (lo = m) : (hi = m); }
     const a = pts[lo], b = pts[hi], f = (et - a[0]) / Math.max(1, b[0] - a[0]);
@@ -175,8 +185,10 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
     d.points.forEach(([, x, y, z], i) => pos.set([x * k, z * k, -y * k], i * 3));
     const full = new THREE.BufferGeometry();
     full.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    const ghost = new THREE.Line(full, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.28, depthWrite: false, toneMapped: false }));
-    const flown = new THREE.Line(full.clone(), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false }));
+    const index = pairs(d);
+    full.setIndex(index);
+    const ghost = new THREE.LineSegments(full, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.28, depthWrite: false, toneMapped: false }));
+    const flown = new THREE.LineSegments(full.clone(), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false }));
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 64;
     const g = canvas.getContext("2d");
@@ -188,16 +200,19 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
     const root = new THREE.Group();
     root.add(ghost, flown, marker);
     root.userData.mission = d.id;
-    d.obj = { root, flown, marker, k };
+    d.obj = { root, flown, marker, k, index };
     if (geo && d.moon?.length) {
-      const mp = new Float32Array(d.moon.length * 3);
-      d.moon.forEach(([x, y, z], i) => mp.set([x * k, z * k, -y * k], i * 3));
-      const mg = new THREE.BufferGeometry();
-      mg.setAttribute("position", new THREE.BufferAttribute(mp, 3));
-      const moonLine = new THREE.Line(mg, new THREE.LineDashedMaterial({ color: 0x9aa3b8, dashSize: 0.004, gapSize: 0.003, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false }));
-      moonLine.computeLineDistances();
+      const dashes = new THREE.LineDashedMaterial({ color: 0x9aa3b8, dashSize: 0.004, gapSize: 0.003, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false });
+      const at = ([x, y, z]) => new THREE.Vector3(x * k, z * k, -y * k);
+      for (let i = 0; i < index.length;) {
+        const run = [at(d.moon[index[i]])];
+        do { run.push(at(d.moon[index[i + 1]])); i += 2; } while (index[i] === index[i - 1]);
+        const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(run), dashes);
+        line.computeLineDistances();
+        root.add(line);
+      }
       const moonDot = new THREE.Mesh(new THREE.SphereGeometry(0.0056, 24, 16), new THREE.MeshBasicMaterial({ color: 0xc9ccd6, toneMapped: false }));
-      root.add(moonLine, moonDot);
+      root.add(moonDot);
       d.obj.moonDot = moonDot;
     }
     state.group.add(root);
@@ -223,9 +238,10 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
       const d = state.data.get(id);
       if (!d?.obj) continue;
       const pts = d.points;
+      const { index } = d.obj;
       let n = 0;
-      while (n < pts.length && pts[n][0] <= et) n++;
-      d.obj.flown.geometry.setDrawRange(0, Math.max(0, n));
+      while (n < index.length && pts[index[n + 1]][0] <= et) n += 2;
+      d.obj.flown.geometry.setDrawRange(0, n);
       const p = interp(d, et);
       const k = d.obj.k;
       d.obj.marker.visible = Boolean(p);
@@ -246,7 +262,7 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
 
   function interpMoon(d, et) {
     const pts = d.points, m = d.moon;
-    if (!m?.length || et < pts[0][0] || et > pts[pts.length - 1][0]) return null;
+    if (!m?.length || et < pts[0][0] || et > pts[pts.length - 1][0] || inGap(d, et)) return null;
     let lo = 0, hi = pts.length - 1;
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; pts[mid][0] <= et ? (lo = mid) : (hi = mid); }
     const f = (et - pts[lo][0]) / Math.max(1, pts[hi][0] - pts[lo][0]);
