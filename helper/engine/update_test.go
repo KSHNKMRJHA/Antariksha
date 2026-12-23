@@ -158,3 +158,59 @@ func TestSmallUpdateWinsInAFirstInstallation(t *testing.T) {
 		})
 	}
 }
+
+// A finished helper window that is still open must not keep the Studio's own updater out.
+func TestFinishedHelperLetsOthersIn(t *testing.T) {
+	g := gitHubWithCode(t)
+	o := Options{Dir: filepath.Join(t.TempDir(), "Antariksha"), Core: true, Downloads: 4, Unpacks: 2, Zips: ZipsKeep}
+	open := New("")
+	open.SevenZip = installed(t, g, o).SevenZip
+	run(t, open, g.release(t), o)
+	other := New(open.SevenZip)
+	run(t, other, smallUpdate(t, g), o)
+	wantFiles(t, o.Dir, updated)
+
+	// While another copy works, the open window neither starts nor deletes zips.
+	other.mu.Lock()
+	err := other.hold(o.Dir)
+	other.mu.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := open.Start(smallUpdateAgain(g, t), o); err == nil || !strings.Contains(err.Error(), "close its window first") {
+		t.Errorf("a second copy started, or the message does not help: %v", err)
+	}
+	other.Close()
+	run(t, open, smallUpdateAgain(g, t), o)
+}
+
+// Zips that are deleted after the end are only touched while no other copy works, and the folder is free again afterwards.
+func TestLateZipDeletionTakesTurns(t *testing.T) {
+	g := gitHubWithCode(t)
+	o := Options{Dir: filepath.Join(t.TempDir(), "Antariksha"), Core: true, Downloads: 4, Unpacks: 2, Zips: ZipsKeep}
+	e := installed(t, g, o)
+	zips := func() int { l, _ := os.ReadDir(work(o.Dir, "zips")); return len(l) }
+	before := zips()
+	if before == 0 {
+		t.Fatal("no zips to delete")
+	}
+	unlock, err := lockFile(work(o.Dir, "lock"))
+	if err != nil {
+		t.Fatalf("the finished helper still holds the folder: %v", err)
+	}
+	e.DeleteZips()
+	e.wg.Wait()
+	if zips() != before {
+		t.Error("zips were deleted under another copy")
+	}
+	unlock()
+	e.DeleteZips()
+	e.wg.Wait()
+	if zips() != 0 {
+		t.Error("the zips are still there")
+	}
+	if unlock, err = lockFile(work(o.Dir, "lock")); err != nil {
+		t.Fatalf("the folder was not released after deleting: %v", err)
+	}
+	unlock()
+}

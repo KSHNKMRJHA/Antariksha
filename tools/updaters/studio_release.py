@@ -188,9 +188,9 @@ def _run(cmd: list[str], run: str, engine) -> list[str]:
                 return [s["error"]]
             total, done = s.get("total") or 0, s.get("done") or 0
             if s.get("checking"):
-                engine.progress("Comparing the Studio's files with the release", 0.05, run=run)
+                engine.progress("Comparing the Studio's files with the release", None, run=run)
             elif done < total:
-                engine.progress(f"Downloading {engine.human(done)} of {engine.human(total)}", 0.05 + 0.85 * done / total, run=run)
+                engine.progress("Downloading the files that changed", 0.9 * done / total, run=run, done=done, total=total)
             else:
                 engine.progress("Putting files in place", 0.95, run=run)
             if s.get("blocked") != "space":

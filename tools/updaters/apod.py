@@ -87,7 +87,7 @@ def apply(src, result, run_id, ctx, engine):
 
     with logfile.open("w", encoding="utf-8") as log:
         for n, step in enumerate(STEPS, 1):
-            engine.progress(f"APOD: {step[0]}", n / (len(STEPS) + 1), run=run_id)
+            engine.progress(f"APOD: {step[0]}", (n - 1) / len(STEPS), run=run_id)
             ctx.log(f"  running {' '.join(step)}")
             log.write(f"\n== {' '.join(step)}\n")
             log.flush()

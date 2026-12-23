@@ -135,6 +135,9 @@ def http_get(url: str, timeout: int = 60) -> bytes:
         return r.read()
 
 
+received = None      # apply_source() sets this while it fetches a file: called with the bytes so far and in all
+
+
 def download(url: str, dst: Path, expect: int | None = None, max_bytes: int = 0) -> int:
     """Stream url into dst (a staging path). Retries; raises OSError on failure."""
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -147,9 +150,13 @@ def download(url: str, dst: Path, expect: int | None = None, max_bytes: int = 0)
                 if max_bytes and size > max_bytes:
                     raise OSError(f"{human(size)} is over the {human(max_bytes)} limit")
                 tmp = dst.with_name(dst.name + ".part")
+                have = 0
                 with tmp.open("wb") as fh:
-                    while chunk := r.read(1 << 20):
+                    while chunk := r.read(1 << 18):
                         fh.write(chunk)
+                        have += len(chunk)
+                        if received:
+                            received(have, expect or size)
                 got = tmp.stat().st_size
                 if size and got != size:
                     raise OSError(f"short read {got}/{size}")
@@ -310,10 +317,14 @@ def run_lock():
         patiently(lambda: LOCK.unlink(missing_ok=True))
 
 
+job_step: dict = {}  # which of several sources is being updated; the panel shows it with every progress note
+
+
 def progress(text: str, frac: float | None = None, **extra) -> None:
-    """Only what the panel shows meanwhile: never a reason to stop a check or an update."""
+    """Only what the panel shows meanwhile: never a reason to stop a check or an update.
+    Without a fraction the panel shows that work is going on, but no percentage. Bytes go in done and total."""
     try:
-        write_json(PROGRESS, {"text": text, "fraction": frac, "time": now_iso(), **extra}, tries=4)
+        write_json(PROGRESS, {"text": text, "fraction": frac, "time": now_iso(), **job_step, **extra}, tries=4)
     except OSError:
         pass
 
@@ -347,9 +358,10 @@ def check_sources(ids: list[str], quiet=False) -> dict[str, dict]:
     ctx = Ctx(m, log=(lambda *a: None) if quiet else print)
     state = read_json(STATE, {})
     results = {}
-    for sid in ids or list(reg):
+    ids = ids or list(reg)
+    for n, sid in enumerate(ids):
         src = reg[sid]
-        progress(f"Checking {src['label']}")
+        progress(f"Checking {src['label']}", n / len(ids) if len(ids) > 1 else None)
         try:
             res = adapter(src).check(src, ctx)
         except Exception as exc:                    # one broken upstream must not stop the others
@@ -386,8 +398,30 @@ def verify_staged(item: dict, staged: Path, src: dict, mod) -> str | None:
     return None
 
 
+def _download_note(path: str, n: int, files: int, before: int | None, need: int, run_id: str):
+    """Reports a download about twice a second. The download is the first nine tenths of the bar; before is None when
+    upstream does not say how big all files are, and then every file counts the same."""
+    last = 0.0
+
+    def note(have: int, size: int) -> None:
+        nonlocal last
+        now = time.monotonic()
+        if have and have != size and now - last < 0.5:
+            return
+        last = now
+        share = min(1.0, have / size) if size else 0.0
+        if before is None:
+            frac, amount = (n - 1 + share) / files, {"done": have, "total": size}
+        else:
+            frac, amount = min(1.0, (before + have) / need), {"done": before + have, "total": need}
+        progress(f"Downloading {path}", 0.9 * frac, run=run_id, file=n, files=files, **amount)
+
+    return note
+
+
 def apply_source(src: dict, items: list[dict], run_id: str, log=print) -> dict:
     """Generic stage -> verify -> swap for file items. Returns the history record."""
+    global received
     mod = adapter(src)
     m = Manifests()
     ctx = Ctx(m, log)
@@ -404,10 +438,14 @@ def apply_source(src: dict, items: list[dict], run_id: str, log=print) -> dict:
 
     # 1. download into staging
     staged: dict[str, Path] = {}
+    known = bool(fetch_items) and all(i.get("bytes") for i in fetch_items)   # then the whole download can be measured
+    before = 0
     for n, item in enumerate(fetch_items, 1):
         dst = stage_root / item["path"]
-        progress(f"Downloading {item['path']}", n / max(1, len(fetch_items)), run=run_id)
+        note = _download_note(item["path"], n, len(fetch_items), before if known else None, need, run_id)
+        note(0, item.get("bytes") or 0)
         try:
+            received = note
             if hasattr(mod, "fetch"):
                 mod.fetch(item, dst, src, ctx)
             else:
@@ -416,8 +454,13 @@ def apply_source(src: dict, items: list[dict], run_id: str, log=print) -> dict:
         except Exception as exc:
             record["errors"].append(f"{item['path']}: {exc}")
             log(f"  ! {item['path']}: {exc}")
+        finally:
+            received = None
+        before += int(item.get("bytes") or 0)
 
     # 2. verify; a set-level adapter can reject the whole batch (e.g. half a kernel set)
+    if fetch_items:
+        progress("Checking the downloaded files", 0.92, run=run_id)
     good = []
     for item in fetch_items:
         dst = staged.get(item["path"])
@@ -433,6 +476,8 @@ def apply_source(src: dict, items: list[dict], run_id: str, log=print) -> dict:
         good, removes = mod.accept(good, [i for i in items if i["action"] == "remove"], record["errors"], src)
     else:
         removes = [i for i in items if i["action"] == "remove"] if not record["errors"] else []
+
+    progress("Putting files in place", 0.96, run=run_id)
 
     # 3. swap: old file -> backup, staged -> live (os.replace never writes into a hard-linked file)
     done = []
@@ -516,9 +561,13 @@ def run_apply(ids: list[str], yes: bool, auto: bool, log=print) -> list[dict]:
     results = check_sources(ids, quiet=True)
     history = read_json(HISTORY, [])
     records = []
+    wanted = [sid for sid in ids if results[sid]["status"] == "update"]
     with run_lock():
         for sid in ids:
             src, res = reg[sid], results[sid]
+            job_step.clear()
+            if sid in wanted:
+                job_step.update(label=src["label"], step=wanted.index(sid) + 1, steps=len(wanted))
             if res["status"] != "update":
                 log(f"{src['label']}: {res['summary']}")
                 continue
@@ -542,6 +591,7 @@ def run_apply(ids: list[str], yes: bool, auto: bool, log=print) -> list[dict]:
             records.append(rec)
             history.append(rec)
             write_json(HISTORY, history)
+        job_step.clear()
         clear_progress()
     if records:
         check_sources([r["source"] for r in records], quiet=True)   # refresh the panel's state

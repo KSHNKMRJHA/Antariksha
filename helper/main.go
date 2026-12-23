@@ -23,7 +23,7 @@ import (
 	"github.com/KSHNKMRJHA/Antariksha/helper/engine"
 )
 
-var version = "1.1.0"
+var version = "1.1.1"
 
 func main() {
 	fs := flag.NewFlagSet("AntarikshaHelper", flag.ContinueOnError)

@@ -186,15 +186,10 @@ func (e *Engine) Start(rel *Release, o Options) error {
 			return fmt.Errorf("the helper is not allowed to write to this folder; choose another one (%w)", err)
 		}
 	}
-	if e.unlock != nil {
-		e.unlock()
-		e.unlock = nil
+	e.release()
+	if err := e.hold(o.Dir); err != nil {
+		return err
 	}
-	unlock, err := lockFile(work(o.Dir, "lock"))
-	if err != nil {
-		return errors.New("another copy of the helper is already working in this folder")
-	}
-	e.unlock = unlock
 	// Half-unpacked files of an interrupted run; their zips are still there.
 	if err := os.RemoveAll(work(o.Dir, "stage")); err != nil {
 		return err
@@ -227,6 +222,36 @@ func (e *Engine) Start(rel *Release, o Options) error {
 	}
 	e.run()
 	return nil
+}
+
+// hold keeps other copies of the helper out of the folder while this one changes it.
+func (e *Engine) hold(dir string) error {
+	unlock, err := lockFile(work(dir, "lock"))
+	if err != nil {
+		return errors.New("the Antariksha Helper is already open for this folder; close its window first, then try again")
+	}
+	e.unlock = unlock
+	return nil
+}
+
+func (e *Engine) release() {
+	if e.unlock != nil {
+		e.unlock()
+		e.unlock = nil
+	}
+}
+
+// releaseIfIdle lets other copies in once the work is over, even while this window stays open.
+func (e *Engine) releaseIfIdle() {
+	if e.state != "done" && e.state != "planned" {
+		return
+	}
+	for _, t := range e.tasks {
+		if t.zip == "deleting" {
+			return
+		}
+	}
+	e.release()
 }
 
 func (e *Engine) run() {
@@ -317,6 +342,7 @@ func (e *Engine) schedule() {
 			e.halt("failed")
 		default:
 			e.halt("planned")
+			e.releaseIfIdle()
 		}
 		return
 	}
@@ -424,6 +450,7 @@ func (e *Engine) finish() {
 	_ = os.RemoveAll(work(e.dir, "stage"))
 	_ = os.Remove(work(e.dir, "zips")) // only succeeds when it is empty
 	e.halt("done")
+	e.releaseIfIdle()
 }
 
 // Pause stops all transfers and unpacking; nothing verified is lost.
@@ -476,10 +503,7 @@ func (e *Engine) Close() {
 	e.Pause()
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if e.unlock != nil {
-		e.unlock()
-		e.unlock = nil
-	}
+	e.release()
 	e.state, e.tasks = "idle", nil
 }
 
@@ -522,8 +546,17 @@ func (e *Engine) DeleteZips() {
 }
 
 func (e *Engine) deleteWaiting() {
+	var held error
+	if e.state == "done" && e.unlock == nil {
+		held = e.hold(e.dir) // another copy may be reading these zips by now
+		defer e.releaseIfIdle()
+	}
 	for _, t := range e.tasks {
 		if t.phase == Installed && t.zip == "present" {
+			if held != nil {
+				t.note = "The zip was kept: " + held.Error()
+				continue
+			}
 			e.deleteZip(t)
 		}
 	}
@@ -539,6 +572,7 @@ func (e *Engine) deleteZip(t *task) {
 		err := os.Remove(path)
 		e.mu.Lock()
 		defer e.mu.Unlock()
+		defer e.releaseIfIdle()
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			t.zip, t.note = "present", "The zip could not be deleted: "+err.Error()
 			return

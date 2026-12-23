@@ -9,6 +9,9 @@
 //            POST /api/studio/updates {action:"apply", sources:[…]}
 //            POST /api/studio/updates {action:"rollback", run}
 //            POST /api/studio/updates {action:"settings", auto}   daily satellites + APOD (opt-in)
+// Progress shows a percentage and the MB done (user/updates/progress.json); the sheen on the bar keeps moving while one
+// big file or a step without a known length takes its time. The panel can be minimised (or closed) meanwhile: a small
+// indicator shows the same, says when the work is done, and opens the panel again. The work itself runs in the server.
 //   UI       command palette: "Check for updates" and "Updates: history and roll back".
 // The same engine runs from a terminal: python tools/update.py check | apply | history | rollback.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -16,10 +19,13 @@ const API = "/api/studio/updates";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const size = (n) => !n ? "" : n >= 1e9 ? `${(n / 1e9).toFixed(2)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
 const when = (iso) => { if (!iso) return "never"; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); };
+const VERBS = { check: "Checking sources", apply: "Updating", rollback: "Rolling back" };
+const PROGRESS = `<span class="up-line"><i class="up-orbit" aria-hidden="true"></i><span><b role="status"></b><small></small></span><strong></strong></span>
+  <span class="up-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></span>`;
 const AFTER = { studio: "Close the Studio and start it again to use the updated files.", satellites: "Live now, no restart needed.", apod: "Press F5 to see the new pictures.",
   missions: "Restart the Studio to load the new trajectories.", models: "Restart the Studio to load the new models." };
 
-let panel, body, timer, last = null, restartNote = "";
+let panel, now, body, pill, timer, last = null, restartNote = "", ended = null, shown = "";
 
 function css() {
   const s = document.createElement("style");
@@ -35,8 +41,31 @@ function css() {
   .up-row{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;padding:10px 0;border-bottom:1px solid rgb(255 255 255/.06)}
   .up-row b{font-size:13px}.up-row small{display:block;opacity:.75}
   .up-badge{font-weight:600;font-size:11px;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:1px}
-  .up-ok{background:rgb(80 200 140/.18);color:#8ff0bf}.up-new{background:rgb(155 140 255/.22);color:#cfc6ff}.up-err{background:rgb(240 90 90/.2);color:#ff9d9d}.up-idle{background:rgb(255 255 255/.08)}
-  .up-bar{height:4px;border-radius:2px;background:rgb(255 255 255/.08);overflow:hidden;margin:6px 0 10px}.up-bar i{display:block;height:100%;background:var(--studio-accent,#9b8cff);transition:width .3s}
+  .up-ok{background:rgb(80 200 140/.25)}.up-new{background:rgb(155 140 255/.3)}.up-err{background:rgb(240 90 90/.28)}.up-idle{background:rgb(255 255 255/.08)}
+  .up-now{padding:12px 18px;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.45}.up-now[hidden]{display:none}
+  .up-line{display:flex;align-items:center;gap:12px}.up-line>span{flex:1;min-width:0}
+  .up-line b,.up-line small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.up-line small{opacity:.75}
+  .up-line strong{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+  .up-orbit{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid rgb(155 140 255/.45);background:radial-gradient(circle,var(--studio-accent,#9b8cff) 0 3.5px,transparent 4px);animation:up-orbit 2.4s linear infinite}
+  .up-orbit::before{content:"";display:block;width:6px;height:6px;border-radius:50%;margin:-4px auto 0;background:currentColor}
+  .up-bar{display:block;position:relative;height:6px;border-radius:3px;background:rgb(140 140 160/.22);overflow:hidden;margin:10px 0 2px}
+  .up-bar i{position:relative;display:block;height:100%;border-radius:3px;overflow:hidden;background:var(--studio-accent,#9b8cff);transition:width .8s linear}
+  .up-bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgb(255 255 255/.6),transparent);transform:translateX(-100%);animation:up-sheen 1.6s ease-in-out infinite}
+  .up-bar.is-open-ended i{width:35%!important;transition:none;animation:up-slide 1.8s ease-in-out infinite alternate}
+  @keyframes up-orbit{to{transform:rotate(1turn)}}
+  @keyframes up-sheen{to{transform:translateX(100%)}}
+  @keyframes up-slide{from{transform:translateX(-20%)}to{transform:translateX(205%)}}
+  @media (prefers-reduced-motion:reduce){.up-orbit,.up-bar i::after,.up-bar.is-open-ended i{animation:none}.up-bar.is-open-ended i{width:100%!important;opacity:.45}}
+  .up-pill{position:fixed;right:14px;top:68px;z-index:60;width:min(290px,calc(100vw - 28px));display:flex;align-items:stretch;border-radius:14px;overflow:hidden;font-size:12px}
+  .up-pill[hidden]{display:none}
+  .up-pill button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+  .up-pill button:hover{background:rgb(140 140 160/.15)}
+  .up-pill button:focus-visible{outline:2px solid var(--studio-accent,#9b8cff);outline-offset:-3px}
+  .up-pill [data-open]{flex:1;min-width:0;text-align:left;padding:9px 12px}
+  .up-pill [data-hide]{width:40px;border-left:1px solid var(--line)}
+  .up-pill strong{font-size:15px}
+  .up-now [hidden],.up-pill [hidden]{display:none}
+  @media (max-width:760px){.up-pill{top:112px}.studio-updates header{flex-wrap:wrap}.studio-updates header [data-check],.studio-updates header [data-all]{order:1}}
   .up-note{padding:8px 10px;border-radius:8px;background:rgb(155 140 255/.12);margin:8px 0}
   .up-hist{list-style:none;margin:6px 0 0;padding:0}.up-hist li{display:flex;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid rgb(255 255 255/.05)}
   .up-hist li span{flex:1}.up-muted{opacity:.7}
@@ -54,9 +83,11 @@ function build() {
   panel.tabIndex = -1;
   panel.innerHTML = `
     <header><h2>Updates</h2>
-      <button data-check>Check now</button><button data-all>Update all</button><button data-close aria-label="Close">✕</button></header>
+      <button data-check>Check now</button><button data-all>Update all</button><button data-min title="Minimise (the work goes on)" aria-label="Minimise, the work goes on" hidden>–</button><button data-close aria-label="Close">✕</button></header>
+    <div class="up-now" hidden>${PROGRESS}</div>
     <div class="up-body"></div>`;
   body = panel.querySelector(".up-body");
+  now = panel.querySelector(".up-now");
   panel.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -66,13 +97,64 @@ function build() {
     else if (b.dataset.rollback) {
       if (confirm(`Roll back ${b.dataset.rollback}? The files it replaced are put back; its new files are set aside in user/updates/backup.`))
         post({ action: "rollback", run: b.dataset.rollback });
-    } else if (b.hasAttribute("data-close")) close();
+    } else if (b.hasAttribute("data-min") || b.hasAttribute("data-close")) close();
   });
   panel.addEventListener("change", (e) => {
     if (e.target.matches("[data-auto]")) post({ action: "settings", auto: e.target.checked }, false);
   });
   panel.__dismiss = () => { close(); return true; };
-  document.body.append(panel);
+  pill = document.createElement("div");
+  pill.className = "up-pill studio-surface";
+  pill.hidden = true;
+  pill.innerHTML = `<button type="button" data-open title="Open the Updates panel">${PROGRESS}</button><button type="button" data-hide aria-label="Hide" hidden>✕</button>`;
+  pill.querySelector("[data-open]").addEventListener("click", () => open());
+  pill.querySelector("[data-hide]").addEventListener("click", () => { ended = null; showPill(); });
+  document.body.append(panel, pill);
+}
+
+const isOpen = () => panel.classList.contains("is-open");
+
+/** What a running job is doing: heading, detail and how far it is (null when nobody can say). */
+function progressOf(st) {
+  const p = st.progress || {}, job = st.job || {};
+  const title = p.steps > 1 ? `${VERBS[job.action] || "Working"} ${p.step} of ${p.steps}: ${p.label}` : `${VERBS[job.action] || "Working"}…`;
+  const amount = p.total ? `${size(p.done) || "0 MB"} of ${size(p.total)}` : "";
+  const files = p.files > 1 ? `file ${p.file} of ${p.files}` : "";
+  const part = typeof p.fraction === "number" ? Math.min(100, Math.max(0, Math.floor(p.fraction * 100))) : null;
+  return { title, part, amount: [amount, files].filter(Boolean).join(" · "), text: p.text || "Starting" };
+}
+
+/** Changes one progress display in place, so that its animations run on. */
+function fill(box, { title, text, part }, running = true) {
+  const set = (sel, value) => { const n = box.querySelector(sel); if (n.textContent !== value) n.textContent = value; };
+  set("b", title);
+  set("small", text);
+  set("strong", running && part !== null ? `${part}%` : "");
+  box.querySelector(".up-orbit").hidden = !running;
+  const bar = box.querySelector(".up-bar");
+  bar.hidden = !running;
+  bar.classList.toggle("is-open-ended", part === null);
+  bar.firstElementChild.style.width = `${part ?? 35}%`;
+  if (part === null) bar.removeAttribute("aria-valuenow"); else bar.setAttribute("aria-valuenow", part);
+}
+
+/** The small indicator: there while the panel is not, for running work and for how it ended. */
+function showPill() {
+  const running = last?.job?.state === "running";
+  pill.hidden = isOpen() || !(running || ended);
+  if (pill.hidden) return;
+  const p = running ? progressOf(last) : { ...ended, part: null };
+  fill(pill, { ...p, text: p.amount || p.text }, running);
+  pill.querySelector("[data-hide]").hidden = running;
+}
+
+/** What the indicator says after the work. */
+function ending(st) {
+  const job = st.job || {}, results = job.action === "apply" && Array.isArray(job.result) ? job.result : [];
+  const waiting = Object.values(st.state?.sources || {}).filter((v) => v.status === "update").length;
+  if (job.state === "failed" || results.some((r) => r.errors?.length)) return { title: "That didn't finish", text: "Open to see why" };
+  if (job.action === "check") return { title: "Check finished", text: waiting ? `${waiting} update${waiting > 1 ? "s" : ""} available` : "Everything is up to date" };
+  return { title: job.action === "rollback" ? "Rolled back" : "Update finished", text: restartNote || "Open for details" };
 }
 
 function row(id, src, st, running) {
@@ -96,11 +178,12 @@ function render(st) {
   const all = panel.querySelector("[data-all]"), sum = pending.reduce((n, [, v]) => n + (v.download || 0), 0);
   all.disabled = running || !pending.length;
   all.textContent = `Update all${sum ? ` · ${size(sum)}` : ""}`;
+  panel.querySelector("[data-min]").hidden = !running;
+  now.hidden = !running;
   let html = "";
   if (running) {
-    const p = st.progress || {};
-    const verb = { check: "Checking sources", apply: "Updating", rollback: "Rolling back" }[job.action] || "Working";
-    html += `<div><b>${verb}…</b> <span class="up-muted">${esc(p.text || "")}</span></div><div class="up-bar"><i style="width:${Math.round((p.fraction ?? 0.08) * 100)}%"></i></div>`;
+    const p = progressOf(st);
+    fill(now, { ...p, text: [p.text, p.amount].filter(Boolean).join(" · ") });
   } else if (job.state === "failed") {
     html += `<div class="up-note"><b>That didn't finish.</b> <code>${esc(job.error)}</code></div>`;
   }
@@ -117,7 +200,7 @@ function render(st) {
         ${canUndo ? `<button data-rollback="${esc(h.run)}">Roll back</button>` : ""}</li>`;
     }).join("") + `</ul>`;
   }
-  body.innerHTML = html;
+  if (html !== shown) body.innerHTML = shown = html;
 }
 
 async function poll() {
@@ -130,14 +213,19 @@ async function poll() {
       restartNote = ids.map((id) => AFTER[id]).filter(Boolean).join(" ");
     }
     render(st);
-    if (st.job?.state === "running" && panel.classList.contains("is-open")) timer = setTimeout(poll, 800);
+    if (was === "running" && st.job?.state !== "running" && !isOpen()) ended = ending(st);
+    showPill();
+    if (st.job?.state === "running") timer = setTimeout(poll, 800);
   } catch (err) {
+    shown = "";
+    if (last?.job?.state === "running") timer = setTimeout(poll, 4000); // the work may well go on
     body.innerHTML = `<p>Could not reach the update service (${esc(err.message)}). Close the server window and relaunch the Studio once after an update.</p>`;
   }
 }
 
 async function post(payload, refresh = true) {
   restartNote = "";
+  ended = null;
   try {
     await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
   } catch { /* poll() reports it */ }
@@ -154,14 +242,16 @@ export function open(opts = {}) {
   const S = window.__antarikshaStudio;
   if (S?.openOverlay) S.openOverlay(panel, panel);
   else { panel.classList.add("is-open"); panel.removeAttribute("inert"); }
+  ended = null;
+  showPill();
   if (opts.check) post({ action: "check" }); else poll();
 }
 
 export function close() {
-  clearTimeout(timer);
   const S = window.__antarikshaStudio;
   if (S?.closeOverlay) S.closeOverlay(panel);
   else { panel.classList.remove("is-open"); panel.setAttribute("inert", ""); }
+  showPill();
 }
 
 export function initUpdates() {
