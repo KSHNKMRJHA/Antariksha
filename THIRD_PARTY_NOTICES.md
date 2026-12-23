@@ -30,7 +30,9 @@ texts appear in the app under **Studio → Open source**, in `vendor/` and here.
 | Space right now: asteroid flybys and fireballs (asked live, not included) | NASA/JPL Center for Near Earth Object Studies | US Government service. Credit NASA/JPL. |
 | Space right now: pictures of the Sun (asked live, not included) | NASA/SDO and the AIA, EVE, and HMI science teams | Free to use with this credit. |
 | Space right now: pictures of the Earth and yesterday's clouds (asked live, not included) | NASA EPIC team; NASA Global Imagery Browse Services (GIBS), VIIRS on NOAA-20 | Open NASA data. Credit as shown. |
-| Digital Universe catalogs (stars, galaxies, SDSS, 2MASS …) | AMNH Hayden Planetarium, via OpenSpace | Attribution required; non-commercial and educational use. Check the AMNH terms before any commercial use. |
+| Stars (`data/gaia/`) | ESA/Gaia/DPAC, Gaia Data Release 4 (2026); ESA, The Hipparcos and Tycho Catalogues (1997) and the new Hipparcos reduction (F. van Leeuwen, 2007), all from ESA's Gaia Archive | CC BY-NC 3.0 IGO: credit ESA/Gaia/DPAC, non-commercial use only. The Studio works out V and B-V for stars that only Gaia measured, and distances from the parallaxes. This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC). |
+| Star names and designations (`data/gaia/names.json.gz`) | d3-celestial, © 2015 Olaf Frohn | BSD 3-Clause, text below |
+| Digital Universe catalogs (galaxies, SDSS, 2MASS, white dwarfs …; stars only as a fallback) | AMNH Hayden Planetarium, via OpenSpace | Attribution required; non-commercial and educational use. Check the AMNH terms before any commercial use. |
 | Milky Way RGBA volume and points | National Astronomical Observatory of Japan (NAOJ) simulation, via OpenSpace | Attribution "NAOJ / OpenSpace" |
 | Planet and moon textures, imagery | NASA, JPL, USGS, ESA, STScI, ESO (eso9845d) via OpenSpace | NASA media is public domain. ESO images are CC BY 4.0 (credit ESO). |
 | Satellite element sets and satellite catalogue (owners, launch dates) | CelesTrak (T.S. Kelso) | Free use with attribution |
@@ -64,6 +66,23 @@ OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 The three.js, NumPy, sgp4 and SpiceyPy licence texts ship unchanged in `vendor/three/LICENSE` and
 `vendor/python/*.dist-info/licenses/`. The Studio serves them at `/api/studio/licenses`.
+
+## d3-celestial licence (BSD 3-Clause), for the star names
+
+```
+Copyright (c) 2015, Olaf Frohn
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
 
 ## 7-Zip 26.06 (Antariksha Helper only)
 

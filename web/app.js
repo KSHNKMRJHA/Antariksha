@@ -713,6 +713,11 @@ function selectPoint(point){
   const stats=[
     ["Catalog",typeLabel],
     ["Distance",distance],
+    ["Catalogue numbers",point.identifiers||null],
+    ["Parallax",Number.isFinite(point.parallax)?`${formatNumber(point.parallax,3)} ± ${formatNumber(point.parallaxError,3)} mas`:null],
+    ["Spectral type",point.spectralType||null],
+    ["Surface temperature",Number.isFinite(point.temperature)?`${formatNumber(point.temperature,0)} K`:null],
+    ["Speed away from us",Number.isFinite(point.radialVelocity)?`${formatNumber(point.radialVelocity,1)} km/s`:null],
     ["Catalog ID",isSatellite?(point.id?`NORAD ${point.id}`:null):(point.catalogId||currentUniverseCatalog)],
     ["Coordinate frame",!isSatellite?(point.frame||"Galactic"):null],
     ["Apparent magnitude",Number.isFinite(point.apparentMagnitude)?formatNumber(point.apparentMagnitude,2):null],
@@ -745,7 +750,7 @@ function selectPoint(point){
   ].filter(([,value])=>value!==null);
   const statsMarkup=stats.map(([label,value])=>`<div class="detail-stat"><span>${esc(label)}</span><b>${esc(value)}</b></div>`).join("");
   const epochSummary=readEpochDate().toISOString().slice(0,16).replace("T"," ");
-  const summary=isSatellite?`3D SGP4 orbit & velocity state propagated from local ${point.group||"orbital"} OMM/TLE elements at ${epochSummary} UTC.`:typeLabel==="Star"?`A catalogued star in the local Digital Universe/Gaia neighborhood. Coordinates and luminosity come from the bundled catalog.`:`A ${typeLabel.toLowerCase()} record in the local OpenSpace Digital Universe catalogs.`;
+  const summary=isSatellite?`3D SGP4 orbit & velocity state propagated from local ${point.group||"orbital"} OMM/TLE elements at ${epochSummary} UTC.`:typeLabel==="Star"?`${point.distanceFrom?`Measured by ESA's ${point.distanceFrom==="Gaia DR4"?"Gaia space telescope (data release 4, December 2026)":"Hipparcos space telescope"}. Its distance is good to about ${formatNumber(100*point.parallaxError/point.parallax,1)}%.`:"A catalogued star near the Sun. Its place and luminosity come from the bundled catalogue."}`:`A ${typeLabel.toLowerCase()} record in the local OpenSpace Digital Universe catalogs.`;
   const funFact=point.planetCount?`This system has ${point.planetCount} known planet${point.planetCount===1?"":"s"} in the local catalog.`:Number.isFinite(point.apparentMagnitude)?`The catalog apparent magnitude is ${point.apparentMagnitude.toFixed(2)}; lower values are brighter.` : isSatellite?`SGP4 velocity ${Number.isFinite(point.speedKmS)?point.speedKmS.toFixed(2)+" km/s":"propagated"} · inclination ${Number.isFinite(point.inclinationDeg)?point.inclinationDeg.toFixed(1)+"°":"—"} · full 3D track, nadir beam & footprint active.`:"Use the catalogue labels in the 3D view to compare this object with nearby stars, galaxies, and survey points.";
   const riseSetNote=isSatellite
     ?"3D Kepler/SGP4 orbital track, nadir footprint, and tangent velocity vector are displayed in Earth Orbit view."
@@ -758,7 +763,7 @@ function selectPoint(point){
     <div class="detail-funfact"><b>FIELD NOTE</b>${esc(funFact)}</div>
     <div class="detail-section"><h3>OBJECT CARD · LOCAL DATA</h3><div class="detail-stats">${statsMarkup}</div></div>
     <div class="detail-section"><h3>${isSatellite?"3D ORBITAL STATE":"RISE · SET · TRANSIT"} <span>${esc(isSatellite?point.group||"SGP4":observerLabel())}</span></h3><div id="pointRiseSet"><p class="detail-note">${riseSetNote}</p></div></div>
-    <div class="detail-section"><h3>SOURCE</h3><div class="vector-box">OpenSpace 0.22.1 local data snapshot. See the Data Library for catalog files and attribution.</div></div>`;
+    <div class="detail-section"><h3>SOURCE</h3><div class="vector-box">${point.distanceFrom?"ESA/Gaia/DPAC, Gaia DR4, and ESA, Hipparcos (CC BY-NC 3.0 IGO). Files: data/gaia.":"OpenSpace 0.22.1 local data snapshot. See the Data Library for catalog files and attribution."}</div></div>`;
   window.dispatchEvent(new CustomEvent("antariksha:select",{detail:{kind:"point",name:title,typeLabel,satellite:isSatellite,point}}));
   detailPanel.classList.add("open");detailPanel.setAttribute("aria-hidden","false");
   openOrbWindow("inspector");
@@ -1089,7 +1094,7 @@ async function loadPositions(){
     $("#observerNote").textContent=`Rise, set, transit, and altitude use ${observerLabel()} in UTC.`;
     const usesSpice=payload.model?.startsWith("JPL DE430 SPICE ephemeris");
     const isFallback=payload.fallbackFrom==="spice";
-    $("#retrievedCaption").textContent=usesSpice?"SPICE KERNEL · DE430 · 1850–2150 · SMALL-BODY FALLBACK":isFallback?`KEPLER FALLBACK · ${parameterSnapshotDate} · 1800–2050`:`KEPLER PARAMETERS · ${parameterSnapshotDate} · 1800–2050`;
+    $("#retrievedCaption").textContent=usesSpice?"SPICE KERNEL · DE430 · 1850–2150 · JPL HORIZONS":isFallback?`KEPLER FALLBACK · ${parameterSnapshotDate} · 1800–2050`:`KEPLER PARAMETERS · ${parameterSnapshotDate} · 1800–2050`;
     const missing=payload.errors?.length||0;
     status.className=`top-live${missing?" partial":" ready"}`;
     status.innerHTML=`<i></i> ${missing?`${positions.size} POSITIONS · ${missing} UNAVAILABLE`:usesSpice?"LOCAL JPL DE430 SPICE":isFallback?"KEPLER FALLBACK MODE":"LOCAL KEPLER MODEL"}`;

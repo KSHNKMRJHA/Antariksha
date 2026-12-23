@@ -17,6 +17,7 @@ from urllib.parse import urlparse, parse_qs, unquote
 
 import sys
 
+import gaia
 import satcat
 import smallbodies
 
@@ -226,6 +227,10 @@ for _speck_path in OPENSPACE_HTTP.rglob("*.speck") if OPENSPACE_HTTP.is_dir() el
     _relative_speck = _speck_path.relative_to(OPENSPACE_HTTP).as_posix()
     if _speck_path not in POINT_CATALOGS.values():
         POINT_CATALOGS[f"speck:{_relative_speck}"] = _speck_path
+# our own star data (engine/gaia.py); the older files stay as a fallback
+if gaia.available():
+    for _star_layer in ("stars", "named-stars", "star-uncertainty"):
+        POINT_CATALOGS[_star_layer] = gaia.ROOT / "stars.csv.gz"
 POINT_CACHE: OrderedDict[tuple[str, int], list[dict]] = OrderedDict()
 MAX_POINT_CACHE = 4
 POINT_CACHE_LOCK = threading.Lock()
@@ -1724,6 +1729,11 @@ def _parse_catalog_cached(catalog_id: str) -> tuple[list, float]:
         if cached is not None:
             POINT_CACHE.move_to_end(cache_key)
             return cached
+    if path.parent == gaia.ROOT:
+        result = gaia.points(catalog_id)
+        with POINT_CACHE_LOCK:
+            POINT_CACHE[cache_key] = result
+        return result
     rows: list = []
     max_radius = 0.0
     texture_map: dict[int, str] = {}
@@ -1920,7 +1930,12 @@ def universe_points(catalog_id: str, offset: int, limit: int, query: str = "") -
     label, unit, raw_frame = _catalog_frame_and_unit(catalog_id)
     needle = query.casefold()
     rows, cached_max_radius = _parse_catalog_cached(catalog_id)
-    if needle:
+    if needle and isinstance(rows, gaia.Stars):
+        found = rows.search(needle)
+        total = len(found)
+        max_radius = max((float(rows.c["pc"][i]) for i in found), default=0.0)
+        raw_page = [rows.record(i) for i in found[offset : offset + limit]]
+    elif needle:
         filtered = []
         max_radius = 0.0
         for row in rows:
@@ -1974,6 +1989,8 @@ def universe_points(catalog_id: str, offset: int, limit: int, query: str = "") -
         else raw_frame,
         "source": "OpenSpace local 3D Milky Way OFF point model"
         if catalog_id == "milky-way"
+        else gaia.SOURCE
+        if path.parent == gaia.ROOT
         else "OpenSpace Digital Universe local SPECK catalog",
     }
 
@@ -1989,6 +2006,10 @@ def universe_object_names(catalog_id: str, query: str = "", limit: int = 2500) -
     needle = query.casefold()
     seen: set[str] = set()
     items: list[dict] = []
+    if isinstance(rows, gaia.Stars):
+        found = rows.search(needle) if needle else rows.named()
+        rows = [rows.record(i) for i in found]
+        needle = ""
     for index, row in enumerate(rows):
         if isinstance(row, tuple):
             raw_name = row[3] or ""
@@ -2390,8 +2411,10 @@ def openspace_inventory() -> dict:
                 "id": key,
                 "name": "Milky Way 3D structure"
                 if key == "milky-way"
+                else f"Gaia DR4 {key.replace('-', ' ')}"
+                if value.parent == gaia.ROOT
                 else value.stem.replace("_", " "),
-                "path": value.relative_to(OPENSPACE_ROOT).as_posix(),
+                "path": value.relative_to(OPENSPACE_ROOT if value.is_relative_to(OPENSPACE_ROOT) else gaia.ROOT.parents[1]).as_posix(),
                 "available": value.is_file(),
                 "curated": key in CATALOG_META,
                 "bytes": value.stat().st_size if value.is_file() else 0,

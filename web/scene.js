@@ -1963,7 +1963,8 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     const sizes = new Float32Array(points.length);
     let maxDistance = 1;
     for(const p of points) maxDistance = Math.max(maxDistance, Math.hypot(p.x, p.y, p.z));
-    const sceneExtent = Math.max(maxDistance, catalogMaxRadius || 0, 1);
+    // A few stars lie ten times farther than the rest: the view opens on the sphere that holds 99 of 100.
+    const sceneExtent = catalogId === "stars" && catalogMaxRadius ? catalogMaxRadius : Math.max(maxDistance, catalogMaxRadius || 0, 1);
 
     for(let index=0; index<points.length; index++){
       const p = points[index];
@@ -2088,7 +2089,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     applyLayerVisibility();
     if(camera && controls){
       const distance = Math.max(12, sceneExtent * 2.55);
-      camera.far = Math.max(8500, distance * 3.4);
+      camera.far = Math.max(8500, distance * 3.4, distance + maxDistance * 1.2);
       camera.updateProjectionMatrix();
       controls.maxDistance = Math.max(1000000, distance * 4);
       controls.minDistance = Math.max(.0005, sceneExtent * .0002);

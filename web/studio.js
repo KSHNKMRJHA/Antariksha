@@ -130,6 +130,7 @@ const CREDITS_HTML = `
     <li><b>Milky Way volume</b> NAOJ simulation via OpenSpace · ray-cast method after OpenSpace (MIT)</li>
     <li><b>Satellites</b> CelesTrak element sets · python-sgp4 (MIT)</li>
     <li><b>Universe</b> OpenSpace 0.22.1 (MIT) · AMNH Digital Universe catalogs</li>
+    <li><b>Stars</b> ESA/Gaia/DPAC, Gaia DR4 · ESA, Hipparcos (CC BY-NC 3.0 IGO) · star names: d3-celestial, O. Frohn (BSD)</li>
     <li><b>Imagery</b> NASA, JPL, STScI, CXC public-domain media · IAU constellation boundaries (Delporte 1930)</li>
     <li><b>Rendering</b> Three.js r172 (MIT)</li>
   </ul>
