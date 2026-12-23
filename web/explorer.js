@@ -368,6 +368,8 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     $("#studioExplorerTitle").textContent = `${SYSTEMS.find((s) => s.id === id).name} system`;
     if (await load(id, state.simTime)) { buildSystem(); renderCard(); }
     updateCounts();
+    // the count widens the tab: in a narrow window keep all of the chosen one in sight
+    if (state.system === id) panel.querySelector(`[data-sys="${id}"]`).scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
   function updateCounts() {

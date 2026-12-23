@@ -361,7 +361,16 @@ export function glide(host) {
     first = false;
   };
   new MutationObserver(() => place()).observe(host, { subtree: true, attributes: true, attributeFilter: ["aria-pressed", "aria-selected", "class"] });
-  new ResizeObserver(() => place()).observe(host);
+  // The buttons are watched too: a label that grows after the click (a count that loads late)
+  // resizes its button but not the host, and moves the buttons after it.
+  const sizes = new ResizeObserver(() => place());
+  const watchItems = () => { for (const c of host.children) if (c !== pill) sizes.observe(c, { box: "border-box" }); };
+  sizes.observe(host);
+  watchItems();
+  new MutationObserver((recs) => {
+    for (const r of recs) for (const n of r.removedNodes) if (n.nodeType === 1) sizes.unobserve(n);
+    watchItems();
+  }).observe(host, { childList: true });
   requestAnimationFrame(() => place());
   placers.set(host, place);
 }
