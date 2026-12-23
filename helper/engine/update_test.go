@@ -163,9 +163,8 @@ func TestSmallUpdateWinsInAFirstInstallation(t *testing.T) {
 func TestFinishedHelperLetsOthersIn(t *testing.T) {
 	g := gitHubWithCode(t)
 	o := Options{Dir: filepath.Join(t.TempDir(), "Antariksha"), Core: true, Downloads: 4, Unpacks: 2, Zips: ZipsKeep}
-	open := New("")
-	open.SevenZip = installed(t, g, o).SevenZip
-	run(t, open, g.release(t), o)
+	open := start(t, g, o)
+	waitFor(t, open, "installation", state("done"))
 	other := New(open.SevenZip)
 	run(t, other, smallUpdate(t, g), o)
 	wantFiles(t, o.Dir, updated)
@@ -188,7 +187,8 @@ func TestFinishedHelperLetsOthersIn(t *testing.T) {
 func TestLateZipDeletionTakesTurns(t *testing.T) {
 	g := gitHubWithCode(t)
 	o := Options{Dir: filepath.Join(t.TempDir(), "Antariksha"), Core: true, Downloads: 4, Unpacks: 2, Zips: ZipsKeep}
-	e := installed(t, g, o)
+	e := start(t, g, o)
+	waitFor(t, e, "installation", state("done"))
 	zips := func() int { l, _ := os.ReadDir(work(o.Dir, "zips")); return len(l) }
 	before := zips()
 	if before == 0 {
