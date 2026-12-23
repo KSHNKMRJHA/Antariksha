@@ -7,6 +7,8 @@
 // atlas date, a marker where the spacecraft is at that date, and key-date
 // chips that jump the clock to flybys.
 // ═══════════════════════════════════════════════════════════════════════════
+import { createCloseup } from "./closeup.js";
+
 const app = () => window.__antariksha;
 const studio = () => app()?.scene?.studio?.();
 const J2000_UNIX = 946727935.816;            // 2000-01-01T11:58:55.816 UTC (TDB epoch J2000, ±1 s)
@@ -29,6 +31,8 @@ const KEY_DATES = {
   danuri: [["2022-08-05", "Launch", "earth"], ["2022-12-27", "Lunar orbit", "earth"]],
   hope: [["2020-07-20", "Launch", "earth"], ["2021-02-09T16:00:00Z", "Mars orbit", "mars"]],
   tianwen1: [["2020-07-23T12:05:00Z", "Launch", "earth"], ["2021-02-10T10:00:00Z", "Arrives at Mars", "mars"]],
+  hera: [["2024-10-07T17:00:00Z", "Launch", "earth"], ["2025-03-12", "Mars flyby", "mars"], ["2026-11-04", "Arrives at Didymos", "sun"]],
+  didymos: [["2022-09-26T23:14:00Z", "DART hits Dimorphos", "sun"]],
   voyager1: [["1977-09-05", "Launch", "earth"], ["1979-03-05", "Jupiter flyby", "jupiter"], ["1980-11-12", "Saturn & Titan", "saturn"], ["1990-02-14", "Pale Blue Dot", "earth"], ["2012-08-25", "Interstellar space", "sun"]],
   voyager2: [["1977-08-20", "Launch", "earth"], ["1979-07-09", "Jupiter", "jupiter"], ["1981-08-25", "Saturn", "saturn"], ["1986-01-24", "Uranus", "uranus"], ["1989-08-25", "Neptune", "neptune"], ["2018-11-05", "Interstellar space", "sun"]],
   pioneer10: [["1972-03-03", "Launch", "earth"], ["1973-12-04", "Jupiter", "jupiter"]],
@@ -114,9 +118,21 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
         <p>${m.blurb}</p>
         ${span ? `<small>${span}${where ? ` · at the atlas date: ${where}` : ""}</small>` : ""}
         <div class="studio-mission-dates">${(KEY_DATES[m.id] || []).map(([date, label, body]) => `<button type="button" class="studio-chip" data-jump="${m.id}|${date}|${body}">${label} <span>${date.slice(0, 4)}</span></button>`).join("")}
-          ${d?.points?.length ? `<button type="button" class="studio-chip" data-fly="${m.id}">◎ Find spacecraft</button>` : ""}</div>
+          ${d?.points?.length ? `<button type="button" class="studio-chip" data-fly="${m.id}">◎ Find ${m.id === "didymos" ? "the asteroids" : "spacecraft"}</button>` : ""}</div>
+        ${m.closeup && state.on.has(m.id) ? `<div data-closeup="${m.id}"></div>` : ""}
       </article>`;
     }).join("") || `<p class="studio-note">No mission matches.</p>`;
+    mountCloseups();
+  }
+
+  // The close view keeps its turn, zoom and data while the list around it is drawn again.
+  const closeups = new Map();
+  function mountCloseups() {
+    panel.querySelectorAll("[data-closeup]").forEach((slot) => {
+      const m = state.list.find((x) => x.id === slot.dataset.closeup);
+      if (!closeups.has(m.id)) closeups.set(m.id, createCloseup({ id: m.id, name: m.name, color: m.color, getEt: () => etOf(app()?.getEpoch?.() || new Date()), goTo: (t) => app().setEpoch(new Date(t)) }));
+      slot.append(closeups.get(m.id));
+    });
   }
 
   function whereAt(d, date) {

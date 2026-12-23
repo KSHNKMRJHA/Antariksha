@@ -57,6 +57,10 @@ MISSIONS: dict[str, dict] = {
              "blurb": "The first mission of an Arab country to another planet. In Mars orbit since 9 February 2021, high enough to see the weather of the whole planet."},
     "tianwen1": {"name": "Tianwen-1", "naif": -9901491, "sets": [], "hrz": "tianwen1", "color": "#ff5c5c", "agency": "CNSA · China",
                  "blurb": "China's first Mars mission. Arrived on 10 February 2021 and landed the Zhurong rover that May. This path to Mars was worked out by volunteers who tracked its signal; it is not an official one."},
+    "hera": {"name": "Hera", "naif": -91, "sets": [], "hrz": "hera", "color": "#5fd0ff", "agency": "ESA · Europe", "closeup": True,
+             "blurb": "On its way since October 2024 to see what NASA's DART did to the small asteroid Dimorphos. It passed Mars in March 2025 and arrived on 4 November 2026. JPL's path is a prediction after 1 November 2026 and ends on 13 January 2027."},
+    "didymos": {"name": "Didymos and Dimorphos", "naif": None, "sets": [], "hrz": "didymos", "color": "#c8b08a", "agency": "Asteroid pair",
+                "blurb": "Hera's target. DART hit the smaller one, Dimorphos, on 26 September 2022 and shortened its orbit by about half an hour: the first time people changed the path of a natural body in space."},
     "voyager1": {"name": "Voyager 1", "naif": -31, "sets": ["voyager1_spice"], "hrz": "voyager_1", "color": "#ffd27a",
                  "blurb": "Launched 1977; Jupiter 1979, Saturn/Titan 1980; crossed the heliopause in 2012, now the farthest human-made object."},
     "voyager2": {"name": "Voyager 2", "naif": -32, "sets": ["voyager2_spice"], "hrz": "voyager_2", "color": "#ffb45c",
@@ -459,8 +463,31 @@ def available() -> list[dict]:
         has_spk = any((MISSIONS_ROOT / s).is_dir() for s in m["sets"])
         has_hrz = bool(m.get("hrz")) and bool(_hrz_files(m["hrz"]))
         if has_spk or has_hrz:
-            out.append({"id": mid, "name": m["name"], "color": m["color"], "blurb": m["blurb"], "agency": m.get("agency")})
+            out.append({"id": mid, "name": m["name"], "color": m["color"], "blurb": m["blurb"], "agency": m.get("agency"), "closeup": m.get("closeup", False)})
     return out
+
+
+@lru_cache(maxsize=2)
+def closeup(mission_id: str) -> dict | None:
+    """A craft at its asteroids: km from the point that both turn around, ecliptic axes, t = TDB seconds past J2000."""
+    if mission_id != "hera":
+        return None
+
+    def table(stem, digits, near=float("inf")):
+        rows = [r for f in _hrz_files(stem) for r in _horizons_csv(f)]
+        rows = [[round(r[0])] + [v * KM_PER_AU for v in r[1:]] for r in rows]
+        return [[r[0]] + [round(v, digits) for v in r[1:]] for r in rows if math.dist(r[1:], (0, 0, 0)) < near]
+
+    craft = table("herascene", 3, 200)
+    if not craft:
+        return None
+    return {
+        "craft": craft, "arrival": "4 November 2026", "arrivalTime": "2026-11-04T12:00:00Z", "end": "13 January 2027",
+        "predictedFrom": (datetime(2026, 11, 1) - datetime(2000, 1, 1, 12)).total_seconds(),
+        # mean diameters after DART's measurements
+        "bodies": [{"name": "Didymos", "km": 0.76, "color": "#b8a88c", "rows": table("didymosbody", 5)},
+                   {"name": "Dimorphos", "km": 0.151, "color": "#d8c8a8", "rows": table("dimorphos", 5), "turnDays": 11.37 / 24}],
+    }
 
 
 def position(mission_id: str, et: float) -> tuple[float, float, float] | None:

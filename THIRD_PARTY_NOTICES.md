@@ -22,6 +22,9 @@ texts appear in the app under **Studio → Open source**, in `vendor/` and here.
 |---|---|---|
 | DE430 planetary ephemeris; satellite kernels jup347/365, sat415/441/454/455, ura111/184, nep095/097/101xl/104, mar097, plu043 | NASA/JPL Solar System Dynamics, NAIF | US Government work, public domain in the US. Credit NASA/JPL. |
 | Paths of Mangalyaan, Chandrayaan-2 and -3, Aditya-L1, Hayabusa2, Akatsuki, SLIM, Danuri, Hope and Tianwen-1 (`data/horizons/`, unchanged answers) | NASA/JPL Horizons, from ISRO, JAXA, KARI, UAE and NASA navigation data; Tianwen-1 from volunteer observers | US Government service, public domain in the US. Credit NASA/JPL Horizons. |
+| Paths of Hera, Didymos and Dimorphos (`data/horizons/`, unchanged answers) | NASA/JPL Horizons, from ESA navigation data | Same as above. |
+| Names on other worlds (`data/names/`, unchanged files, packed again) | IAU Gazetteer of Planetary Nomenclature, USGS Astrogeology Science Center | US Government work, public domain. |
+| Full-size colour and height maps of the Moon (read from NASA, or downloaded into `data/moonmap/`) | NASA's Scientific Visualization Studio, CGI Moon Kit (Ernie Wright, Noah Petro); Lunar Reconnaissance Orbiter LROC and LOLA teams | NASA media, free to use with credit. |
 | Space right now: solar wind, aurora, Kp, flares, sunspots (asked live, not included) | NOAA Space Weather Prediction Center | US Government work, public domain in the US. Credit NOAA SWPC. |
 | Space right now: asteroid flybys and fireballs (asked live, not included) | NASA/JPL Center for Near Earth Object Studies | US Government service. Credit NASA/JPL. |
 | Space right now: pictures of the Sun (asked live, not included) | NASA/SDO and the AIA, EVE, and HMI science teams | Free to use with this credit. |

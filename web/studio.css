@@ -1783,3 +1783,8 @@ body[data-theme="day"] .studio-spacenow { --sn-data: #257de0; --sn-storm: #d4551
 .studio-worlds-range { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font: 12px var(--sans); }
 .studio-worlds-range input { inline-size: 110px; }
 .studio-worlds-note { color: var(--soft); font: 11px/1.4 var(--sans); max-inline-size: 60ch; }
+
+/* Hera at its asteroids */
+.studio-closeup { margin-block-start: 8px; }
+.studio-closeup canvas { display: block; inline-size: 100%; block-size: 230px; border-radius: 10px; background: #05070f; cursor: grab; touch-action: none; }
+.studio-closeup p { min-block-size: 3em; }

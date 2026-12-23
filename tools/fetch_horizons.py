@@ -18,7 +18,7 @@ from pathlib import Path
 
 API = "https://ssd.jpl.nasa.gov/api/horizons.api?"
 OUT = Path(__file__).resolve().parents[1] / "data" / "horizons"
-EARTH, SUN = "500@399", "500@10"
+EARTH, SUN, DIDYMOS = "500@399", "500@10", "500@20065803"      # Didymos: the point its two bodies turn around
 
 # mission id -> Horizons id, centre, [(start, stop, step)] in TDB; one file per span
 PATHS = {
@@ -32,6 +32,12 @@ PATHS = {
     "danuri": ("-155", EARTH, [("2022-08-04 23:52", "2022-12-31", "3m")]),
     "hope": ("-62", SUN, [("2020-07-19 23:08", "2026-04-15", "1h")]),
     "tianwen1": ("-9901491", SUN, [("2020-07-23 12:00", "2021-02-10 11:00", "1h")]),
+    # Hera's file ends on 2027-01-13 and is a prediction after 2026-11-01: fetch it again when JPL has a longer one
+    "hera": ("-91", SUN, [("2024-10-07 16:09", "2024-10-20", "10m"), ("2024-10-20", "2027-01-13", "1h")]),
+    "herascene": ("-91", DIDYMOS, [("2026-10-20", "2027-01-13", "10m")]),
+    "didymos": ("20065803", SUN, [("2021-11-25", "2027-01-13", "6h")]),
+    "didymosbody": ("920065803", DIDYMOS, [("2026-10-20", "2027-01-13", "10m")]),
+    "dimorphos": ("120065803", DIDYMOS, [("2026-10-20", "2027-01-13", "10m")]),
 }
 
 

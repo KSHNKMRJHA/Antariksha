@@ -116,7 +116,7 @@ MEDIA_LIST_LIMIT = 5000
 STUDIO_STATIC_FILES = {
     "/studio.css", "/studio.js", "/instruments.js", "/explorer.js", "/wow.js", "/sonify.js",
     "/cosmos.js", "/missions.js", "/spotlight.js", "/scrubber.js", "/brand/wordmark.svg",
-    "/transport.js", "/media.js", "/mediahub.js", "/spacenow.js",
+    "/transport.js", "/media.js", "/mediahub.js", "/spacenow.js", "/closeup.js",
     "/worlds.js", "/worlds-map.js",
 }
 core.ALLOWED_STATIC_FILES = set(core.ALLOWED_STATIC_FILES) | STUDIO_STATIC_FILES
@@ -429,6 +429,9 @@ class StudioHandler(core.AtlasHandler):
             if core.spice is None:
                 return self.send_json({"error": "Trajectories need the SPICE runtime (spiceypy)."}, 503)
             return self.send_json(missions.trajectory(mid))
+        if path == "/api/missions/closeup":
+            near = missions.closeup(parse_qs(urlparse(self.path).query).get("id", [""])[0])
+            return self.send_json(near or {"error": "No close path for this mission."}, 200 if near else 404)
         if path == "/api/events/catalog":
             return self._events_catalog_page(parse_qs(urlparse(self.path).query))
         if path.startswith("/api/events/"):
