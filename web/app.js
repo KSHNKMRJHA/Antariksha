@@ -177,6 +177,7 @@ function setupScene(){
       onSelect:id=>selectObject(id,false),
       onSelectPoint:selectPoint,
       onSelectCard:(cardId,extra)=>selectCardById(cardId,extra,false),
+      onSelectNone:()=>{if(detailPanel.classList.contains("open"))closeDetails();},
       onFreeCamera:on=>{const button=$("#freeCamera");if(button){button.classList.toggle("active",on);button.setAttribute("aria-pressed",String(on));}},
       onSelectInfo:msg=>announce(msg),
       onModelError:error=>announce(`A spacecraft model could not load: ${error?.message||"file error"}`),
@@ -1454,7 +1455,7 @@ $("#viewHome").addEventListener("click",()=>{closeDetails();sceneView?.reset();}
 $("#detailGo").addEventListener("click",()=>flyToSelected?.());
 $("#freeCamera").addEventListener("click",event=>{
   const on=sceneView?.setFreeCamera(event.currentTarget.getAttribute("aria-pressed")!=="true");
-  announce(on?"Free camera: scroll toward anything, drag to turn, right-drag to move.":currentMode==="models"?"Free camera is not used in 3D Models.":"Free camera off.");
+  announce(on?"Free camera: scroll toward anything, drag the sky to look around, right-drag to move.":currentMode==="models"?"Free camera is not used in 3D Models.":"Free camera off: the view turns around its middle.");
 });
 $("#closePanel").addEventListener("click",closeDetails);
 $("#viewAll").addEventListener("click",()=>{searchText="";selectedType="All";$("#searchInput").value="";drawFilters();drawObjects();closeDetails();});
