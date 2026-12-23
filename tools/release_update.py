@@ -43,6 +43,14 @@ REPO = "KSHNKMRJHA/Antariksha"
 ROOT = "Antariksha/"
 STUDIO = Path(__file__).resolve().parents[1]
 REPO_ONLY = (".github/", "helper/", ".gitignore", ".gitattributes", "MANIFEST.json", "DOWNLOAD_V2.md", "restore_data.py")
+# Files of the v2.0.0 zips that nothing in the Studio uses. The zips stay as they are; every update lists these files as
+# removed, so the helper neither fetches them nor calls them missing, and takes away copies that are still as shipped.
+RETIRED = (
+    "bin/.gitignore",
+    "bin/ElevenLabs_2026-12-19T07_19_20_Tara - Calm & Cinematic Ad_pvc_s50_sim75_v4 (1).mp3",
+    "bin/ElevenLabs_2026-12-19T07_19_20_Tara - Calm & Cinematic Ad_pvc_s50_sim75_v4.mp3",
+    "bin/cosmos-film-preview-960p.mp4",
+)
 STORED = {".mp4", ".m4a", ".mp3", ".webm", ".jpg", ".jpeg", ".png", ".webp", ".gif", ".zip", ".gz", ".glb", ".ktx2", ".bsp"}
 
 
@@ -153,6 +161,8 @@ def main(argv=None) -> None:
     for path in a.remove:
         if path not in shipped:
             sys.exit(f"--remove {path}: the big zips have no such file.")
+    retired = sorted({*a.remove, *(p for p in RETIRED if p in shipped)} - set(removed))
+    for path in retired:
         removed[path] = shipped[path]
 
     update: dict[str, bytes] = {}
@@ -171,12 +181,12 @@ def main(argv=None) -> None:
         if path.endswith((".bat", ".cmd")):     # cmd.exe needs CRLF
             data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
         update[path] = data
-    if not update and not a.remove:
+    if not update and not retired:
         sys.exit(f"Nothing changed since {base}.")
 
     for path in sorted(update):
         print(f"  {'changed' if path in shipped else 'new    '}  {len(update[path]):>10,}  {path}")
-    for path in a.remove:
+    for path in retired:
         print(f"  removed               {path}")
     print(f"{len(update)} files, {sum(map(len, update.values())) / 1e6:.1f} MB "
           f"({endings} files differ only in line endings and were left out)")

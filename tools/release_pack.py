@@ -41,6 +41,7 @@ EXCLUDE_DIRS = {
     "keystore",
 }
 EXCLUDE_PATHS = [
+    "bin/*",                           # personal takes and film previews, see its .gitignore
     "legacy/mobile-v1.2/releases/*",   # the v1.2.0 APK/AAB are already on the v1.2.0 release
     "native/app/build/*", "native/build/*", "native/*/build/*", "native/App/DerivedData/*",  # build output
 ]
