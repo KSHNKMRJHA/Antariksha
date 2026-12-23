@@ -637,11 +637,11 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     get playing() { return state.playing; },
     async open(system) {
       initThree();
-      openOverlay(panel, panel.querySelector(`[data-sys="${system || state.system}"]`));
-      resize();
-      state.simTime = app()?.getEpoch?.()?.getTime() || Date.now();
       const sel = app()?.scene?.studio?.().selectedId;
       const target = system || (SYSTEMS.some((s) => s.id === sel) ? sel : state.system);
+      openOverlay(panel, panel.querySelector(`[data-sys="${target}"]`));
+      resize();
+      state.simTime = app()?.getEpoch?.()?.getTime() || Date.now();
       if (!raf) raf = requestAnimationFrame(frame);
       await switchSystem(target);
     },

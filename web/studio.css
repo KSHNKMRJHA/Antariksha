@@ -1086,6 +1086,7 @@ body[data-theme="day"] .studio-menu-tag { color: #fff; }
 .studio-explorer-head { display: flex; align-items: center; gap: 18px; padding: 12px 16px; border-block-end: 1px solid var(--line); }
 .studio-explorer-head h2 { margin: 2px 0 0; font: 600 20px/1.1 var(--display); }
 .studio-explorer-head .studio-tabs { flex: 1; overflow-x: auto; }
+.studio-explorer-head .studio-tabs button:focus-visible { outline-offset: -2px; border-radius: 7px; }   /* the scrolling row would clip an outer ring */
 .studio-explorer-head .studio-tabs small { margin-inline-start: 5px; color: var(--soft); font: 10px var(--mono); }
 .studio-explorer-main { display: grid; grid-template-columns: 1fr minmax(300px, 340px); min-block-size: 0; }
 .studio-explorer-view { position: relative; min-block-size: 0; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #0b1024, #02030a 70%); }
