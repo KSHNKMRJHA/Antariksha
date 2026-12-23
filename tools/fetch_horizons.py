@@ -34,7 +34,7 @@ PATHS = {
     "tianwen1": ("-9901491", SUN, [("2020-07-23 12:00", "2021-02-10 11:00", "1h")]),
     # flown paths; the kernels in missions/ hold the plans from before the launch for most of the way
     "dawn": ("-203", SUN, [("2007-09-27 13:30", "2018-11-01", "4h")]),
-    "osirisrex": ("-64", SUN, [("2016-09-09 00:10", "2027-12-31", "4h")]),
+    "osirisrex": ("-64", SUN, [("2016-09-08 23:10", "2027-12-31", "2h")]),
     # Hera's file ends on 2027-01-13 and is a prediction after 2026-11-01: fetch it again when JPL has a longer one
     "hera": ("-91", SUN, [("2024-10-07 16:09", "2024-10-20", "10m"), ("2024-10-20", "2027-01-13", "1h")]),
     "herascene": ("-91", DIDYMOS, [("2026-10-20", "2027-01-13", "10m")]),

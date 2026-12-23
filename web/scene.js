@@ -1963,7 +1963,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     const sizes = new Float32Array(points.length);
     let maxDistance = 1;
     for(const p of points) maxDistance = Math.max(maxDistance, Math.hypot(p.x, p.y, p.z));
-    // A few stars lie ten times farther than the rest: the view opens on the sphere that holds 99 of 100.
+    // A few stars lie ten times farther than the rest: the view opens on the sphere that holds nine of ten.
     const sceneExtent = catalogId === "stars" && catalogMaxRadius ? catalogMaxRadius : Math.max(maxDistance, catalogMaxRadius || 0, 1);
 
     for(let index=0; index<points.length; index++){

@@ -102,7 +102,7 @@ class Stars:
         self.c = columns
         self.names = names  # row -> (proper name or designation, every name)
         self.kinds = kinds  # hip -> spectral type
-        self.radius = float(np.percentile(columns["pc"], 99)) if len(columns["pc"]) else 0.0
+        self.radius = float(np.percentile(columns["pc"], 90)) if len(columns["pc"]) else 0.0
 
     def __len__(self) -> int:
         return len(self.c["pc"])
