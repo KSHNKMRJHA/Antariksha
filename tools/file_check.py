@@ -56,7 +56,7 @@ SKIP_DIRS = {"__pycache__", ".git", "node_modules", ".gradle", "intermediates"}
 # Top-level folders that are not part of the desktop Studio program (mobile apps, archived sources).
 NOT_STUDIO_TOP = {"legacy", "android", "ios", "mobile"}
 CODE_PREFIXES = ("web/", "engine/", "tools/", "docs/")
-CODE_FILES = {"studio_server.py", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "requirements.txt",
+CODE_FILES = {"studio_server.py", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "requirements.txt", "VERSION",
               "Launch_Antariksha_Studio.bat", "Launch_Antariksha_Studio.command", "launch_antariksha_studio.sh"}
 TEXT_SCAN_EXT = {".py", ".js", ".mjs", ".html", ".css", ".bat", ".cmd", ".sh", ".command", ".ps1", ".webmanifest"}
 # Big data trees: scanned for integrity, never for text references.

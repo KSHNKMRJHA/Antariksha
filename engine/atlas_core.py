@@ -20,6 +20,7 @@ import sys
 import gaia
 import satcat
 import smallbodies
+from version import VERSION
 
 # ── Antariksha Studio (claude edition) path model ─────────────────────────
 # Engine code lives in claude/engine/. Heavy data (14 GB OpenSpace pack) and
@@ -2822,8 +2823,8 @@ class AtlasHandler(SimpleHTTPRequestHandler):
             return self.send_json(
                 {
                     "status": "ok",
-                    "version": "1.2.0",
-                    "service": "antariksha-v1.2",
+                    "version": VERSION,
+                    "service": "antariksha-engine",
                     "openSpaceData": OPENSPACE_ROOT.is_dir(),
                     "v2Cards": (V2_CARDS_DIR / "cards.json").is_file(),
                     "v2SkyCatalog": (V2_CARDS_DIR / "sky_catalog.json").is_file(),

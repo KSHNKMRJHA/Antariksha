@@ -316,13 +316,22 @@ const closeAll = () => [...overlays].forEach(closeOverlay);
 
 // ── Settings sheet ─────────────────────────────────────────────────────────
 let sheet;
+let studioVersion = "";
+
+/** The version comes from the server (its file VERSION, which every update brings along) and shows wherever
+    the program is named: the window title, the brand, Settings, the About page and exported files. */
+async function showVersion() {
+  try { studioVersion ||= (await (await fetch("/api/studio/info", { cache: "no-store" })).json()).version || ""; } catch { return; }
+  document.title = `Antariksha Studio ${studioVersion}`.trim();
+  document.querySelectorAll("[data-studio-version]").forEach((n) => { n.textContent = studioVersion; });
+}
 
 function buildSheet() {
   sheet = el("aside", { class: "studio-sheet studio-surface", role: "dialog", "aria-modal": "true", "aria-labelledby": "studioSheetTitle", tabindex: "-1", inert: true });
   sheet.innerHTML = `
     <header class="studio-sheet-head">
       <img src="/brand-icon-192.png" alt="">
-      <div><span class="studio-kicker">Studio · v2.0 dev</span><h2 id="studioSheetTitle">Observatory settings</h2></div>
+      <div><span class="studio-kicker">Studio <span data-studio-version></span></span><h2 id="studioSheetTitle">Observatory settings</h2></div>
       <button type="button" class="studio-close" data-close aria-label="Close settings">${icon("close")}</button>
     </header>
     <div class="studio-sheet-body">
@@ -1222,7 +1231,7 @@ async function exportPositions(kind) {
     moonsData = await fetch(`/api/moons?epoch=${encodeURIComponent(epoch.toISOString())}`).then((r) => r.json());
   } catch { /* desktop-only */ }
   const payload = {
-    generator: "Antariksha Studio 2.0-dev",
+    generator: `Antariksha Studio ${studioVersion}`.trim(),
     provenance: provenance().map((r) => r[0].replace(/^# /, "")),
     epoch: epochLabel(),
     frame: "heliocentric J2000 ecliptic",
@@ -1237,7 +1246,7 @@ async function exportPositions(kind) {
 
 function exportView() {
   const view = {
-    generator: "Antariksha Studio 2.0-dev",
+    generator: `Antariksha Studio ${studioVersion}`.trim(),
     savedAt: new Date().toISOString(),
     mode: currentMode(),
     objectId: $(".world-card.is-selected")?.dataset.id || null,
@@ -1614,7 +1623,8 @@ function mountTopBar() {
   }
 
   const wordmark = $(".brand-wordmark");
-  if (wordmark && !wordmark.querySelector(".studio-edition-tag")) wordmark.insertAdjacentHTML("beforeend", `<span class="studio-edition-tag">STUDIO</span>`);
+  if (wordmark && !wordmark.querySelector(".studio-edition-tag")) wordmark.insertAdjacentHTML("beforeend", `<span class="studio-edition-tag">STUDIO <span data-studio-version></span></span>`);
+  showVersion();
 }
 
 // ── Workspaces: Moons and Cosmos next to the four atlas modes ─────────────────

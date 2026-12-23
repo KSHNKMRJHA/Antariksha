@@ -68,9 +68,10 @@ import moons
 import live
 import missions
 import landings
+import version
 import worlds
 
-STUDIO_VERSION = "2.0.0-dev"
+STUDIO_VERSION = version.VERSION   # from the file VERSION, see engine/version.py
 STUDIO_EDITION = "Antariksha Studio"
 WEB_ROOT = STUDIO_ROOT / "web"
 USER_ROOT = Path(os.getenv("ANTARIKSHA_USER_DIR") or STUDIO_ROOT / "user").resolve()
@@ -90,7 +91,7 @@ landings.configure(core.DATA_ROOT)
 def _code_build() -> str:
     """Fingerprint of the server code: a relaunch can tell a current instance from a stale one."""
     digest = hashlib.sha1()
-    for f in [Path(__file__).resolve(), *sorted((STUDIO_ROOT / "engine").glob("*.py"))]:
+    for f in [Path(__file__).resolve(), STUDIO_ROOT / "VERSION", *sorted((STUDIO_ROOT / "engine").glob("*.py"))]:
         try:
             digest.update(f.read_bytes())
         except OSError:
@@ -728,7 +729,7 @@ class StudioHandler(core.AtlasHandler):
             "version": STUDIO_VERSION,
             "build": BUILD_ID,
             "root": str(STUDIO_ROOT),
-            "engine": "Antariksha v1.2 atlas core",
+            "engine": f"Antariksha engine {STUDIO_VERSION}",
             "python": sys.version.split()[0],
             "uptimeSeconds": round(time.time() - STARTED_AT, 1),
             "paths": {
@@ -878,6 +879,12 @@ def main(argv: list[str] | None = None) -> None:
     ThreadingHTTPServer.request_queue_size = 128
     server = ThreadingHTTPServer((args.host, port), StudioHandler)
     print(f"{STUDIO_EDITION} {STUDIO_VERSION}")
+    if os.name == "nt":
+        try:
+            import ctypes
+            ctypes.windll.kernel32.SetConsoleTitleW(f"{STUDIO_EDITION} {STUDIO_VERSION}")
+        except (OSError, AttributeError):
+            pass
     print(f"  UI      {url}")
     print(f"  data    {core.DATA_ROOT}")
     print(f"  vendor  {core.VENDOR_ROOT}")

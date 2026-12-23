@@ -18,6 +18,8 @@ few MB) and writes, ready to upload as the assets of the new release:
   Antariksha-<ver>-SHA256SUMS.txt
   restore_data.py                  for macOS and Linux, set to this version
 
+The number of the release goes into the file VERSION of the zip; the Studio shows it wherever it names itself.
+
 The releases that hold the big zips must stay online. Nothing is uploaded or changed by this script.
 
 Left out: MANIFEST.json (the Studio's updater writes to it; the helper updates its entries), files that
@@ -183,6 +185,8 @@ def main(argv=None) -> None:
         update[path] = data
     if not update and not retired:
         sys.exit(f"Nothing changed since {base}.")
+    # The one place that names the version (engine/version.py): window title, brand, Settings and About page read it.
+    update["VERSION"] = f"{a.version.removeprefix('v')}\n".encode()
 
     for path in sorted(update):
         print(f"  {'changed' if path in shipped else 'new    '}  {len(update[path]):>10,}  {path}")
