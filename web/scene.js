@@ -1963,7 +1963,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     const sizes = new Float32Array(points.length);
     let maxDistance = 1;
     for(const p of points) maxDistance = Math.max(maxDistance, Math.hypot(p.x, p.y, p.z));
-    // A few stars lie ten times farther than the rest: the view opens on the sphere that holds nine of ten.
+    // A few stars lie ten times farther than the rest: the view opens on the sphere that holds half of them.
     const sceneExtent = catalogId === "stars" && catalogMaxRadius ? catalogMaxRadius : Math.max(maxDistance, catalogMaxRadius || 0, 1);
 
     for(let index=0; index<points.length; index++){
@@ -2169,6 +2169,10 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
         uPerspectiveScale: { value: scaleCoeff },
         uMinPx: { value: minPx },
         uMaxPx: { value: maxPx },
+        // The star picture fades to nothing when it is only a few pixels wide: small stars become plain round dots.
+        uDots: { value: catalogId === "stars" ? 1 : 0 },
+        // The more stars are loaded, the fainter each dot, so that the crowded middle does not burn out.
+        uDotAlpha: { value: Math.min(0.5, 0.3 * Math.sqrt(50000 / Math.max(1, pointRecords.length))) },
       },
       vertexShader: `
         uniform float uPixelRatio;
@@ -2178,21 +2182,29 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
         attribute vec3 aColor;
         attribute float aSize;
         varying vec3 vColor;
+        varying float vPx;
         void main() {
           vColor = aColor;
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           float dist = max(0.02, -mv.z);
           float attenuated = aSize * (uPerspectiveScale / dist);
           gl_PointSize = clamp(attenuated * uPixelRatio, uMinPx * uPixelRatio, uMaxPx * uPixelRatio);
+          vPx = gl_PointSize / uPixelRatio;
           gl_Position = projectionMatrix * mv;
         }
       `,
       fragmentShader: `
         uniform sampler2D uMap;
         uniform float uOpacity;
+        uniform float uDots;
+        uniform float uDotAlpha;
         varying vec3 vColor;
+        varying float vPx;
         void main() {
           vec4 texel = texture2D(uMap, gl_PointCoord);
+          float small = uDots * (1.0 - smoothstep(5.0, 16.0, vPx));
+          float dot_ = uDotAlpha * (1.0 - smoothstep(0.2, 0.5, length(gl_PointCoord - 0.5)));
+          texel = mix(texel, vec4(1.0, 1.0, 1.0, max(dot_, texel.a)), small);
           if (texel.a < 0.015) discard;
           gl_FragColor = vec4(vColor * texel.rgb, texel.a * uOpacity);
         }

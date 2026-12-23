@@ -175,6 +175,15 @@ def _events_catalog():
     return None
 
 
+def _join_stars() -> None:
+    """The first start after an update joins the star tables once, so that the star layer opens at once later."""
+    try:
+        if core.gaia.available() and not core.gaia.kept():
+            core.gaia.join()
+    except Exception as exc:  # noqa: BLE001 - the layer tries again when it is opened
+        print(f"Stars: {exc}")
+
+
 # File check engine (tools/file_check.py): one read-only run at a time, in a background thread.
 FILECHECK = {"state": "idle", "label": "", "progress": 0.0, "report": None, "error": None}
 FILECHECK_LOCK = threading.Lock()
@@ -887,6 +896,7 @@ def main(argv: list[str] | None = None) -> None:
                 galaxy.level_path("low", CACHE_DIR)
                 galaxy.level_path("medium", CACHE_DIR)
             _events_catalog()
+            threading.Thread(target=_join_stars, name="stars", daemon=True).start()
         except (ValueError, OSError):
             pass
 

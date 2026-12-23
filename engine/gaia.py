@@ -19,6 +19,7 @@ import json
 import math
 import os
 import re
+import threading
 import zipfile
 from functools import lru_cache
 from pathlib import Path
@@ -27,6 +28,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1] / "data" / "gaia"
 _kept: Path | None = None  # the joined stars, once configure() has named a folder
+_JOINING = threading.Lock()
 SOURCE = "Gaia DR4 (ESA/Gaia/DPAC) and Hipparcos (ESA)"
 LY = 3.26156
 # rows: galactic x, y, z axes in the ICRS (Hipparcos catalogue, vol. 1, 1.5.11)
@@ -110,7 +112,7 @@ class Stars:
         self.c = columns
         self.names = names  # row -> (proper name or designation, every name)
         self.kinds = kinds  # hip -> spectral type
-        self.radius = float(np.percentile(columns["pc"], 90)) if len(columns["pc"]) else 0.0
+        self.radius = float(np.percentile(columns["pc"], 50)) if len(columns["pc"]) else 0.0
 
     def __len__(self) -> int:
         return len(self.c["pc"])
@@ -176,38 +178,56 @@ def _designation(entry: dict) -> str:
     return f"{first} {entry.get('c', '')}".strip() if first else ""
 
 
-@lru_cache(maxsize=1)
-def stars() -> Stars:
-    """The joined stars. Joining half a million rows takes a while, so the result is kept in user/cache/."""
+def _stamp() -> str:
     parts = sorted(ROOT.glob("*.gz")) + [Path(__file__)]
-    stamp = "|".join(f"{f.name}:{f.stat().st_size}:{f.stat().st_mtime_ns}" for f in parts)
+    return "|".join(f"{f.name}:{f.stat().st_size}:{f.stat().st_mtime_ns}" for f in parts)
+
+
+def kept() -> dict[str, np.ndarray] | None:
+    """The joined stars of an earlier start, if no file has changed since."""
+    if _kept is None:
+        return None
     try:
-        if _kept is None:
-            raise OSError
-        with np.load(_kept, allow_pickle=False) as kept:
-            if str(kept["stamp"]) == stamp:
-                c = {k: kept[k] for k in kept.files if k != "stamp"}
-                return Stars(c, _names(c), _spectral_types())
+        with np.load(_kept, allow_pickle=False) as file:
+            if str(file["stamp"]) == _stamp():
+                return {k: file[k] for k in file.files if k != "stamp"}
     except (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile):
         pass
-    c = _join()
-    try:
-        if _kept is None:
-            raise OSError
-        _kept.parent.mkdir(parents=True, exist_ok=True)
-        new = _kept.with_name(f"stars-{os.getpid()}.npz")
-        np.savez(new, stamp=np.array(stamp), **c)
-        new.replace(_kept)
-    except OSError:
-        pass  # a read-only folder: join again next time
+    return None
+
+
+def join() -> dict[str, np.ndarray]:
+    """Join the tables, which takes some seconds, and keep the result in user/cache/."""
+    with _JOINING:
+        c = kept()
+        if c is not None:
+            return c
+        c = _join()
+        if _kept is not None:
+            try:
+                _kept.parent.mkdir(parents=True, exist_ok=True)
+                new = _kept.with_name(f"stars-{os.getpid()}.npz")
+                np.savez(new, stamp=np.array(_stamp()), **c)
+                new.replace(_kept)
+            except OSError:
+                pass  # a read-only folder: join again next time
+        return c
+
+
+@lru_cache(maxsize=1)
+def stars() -> Stars:
+    c = join()
     return Stars(c, _names(c), _spectral_types())
 
 
 def _join() -> dict[str, np.ndarray]:
-    star = ("source_id", "ra", "dec", "parallax", "parallax_error", "tentative_parallax_bias", "radial_velocity", "phot_g_mean_mag", "bp_rp", "teff", "unreliable_astrometry")
+    star = ("source_id", "ra", "dec", "parallax", "parallax_error", "tentative_parallax_bias", "radial_velocity", "phot_g_mean_mag", "bp_rp", "teff", "ruwe", "unreliable_astrometry")
     g = _table("stars", star)
     g["plx"] = g["parallax"] - np.nan_to_num(g["tentative_parallax_bias"])
-    g["parallax_error"][g["unreliable_astrometry"] != 0] = np.nan  # the archive's own warning
+    # Stars that the archive warns about are mostly double stars. Against Hipparcos their distances are as
+    # good as the others', but the stated errors are too small: widened by the misfit of the solution (RUWE).
+    warned = g["unreliable_astrometry"]
+    g["parallax_error"][warned] *= np.maximum(np.nan_to_num(g["ruwe"][warned], nan=np.inf), 1.0)
     hip = _table("hipparcos", ("hip", "ra", "de", "plx", "e_plx", "pmra", "pmde", "vmag", "b_v", "hd", "plx2", "e_plx2"))
     # two reductions of the same data (1997 and 2007): the one with the smaller error
     newer = np.isfinite(hip["plx2"]) & (hip["e_plx2"] > 0) & ~(hip["e_plx"] <= hip["e_plx2"])
@@ -275,7 +295,8 @@ def _join() -> dict[str, np.ndarray]:
     use = ~(c["err"][i] <= better) & (better > 0)
     c["plx"][i[use]], c["err"][i[use]], c["from_gaia"][i[use]] = hip["plx"][pairs][use], better[use], False
 
-    known = (c["err"] > 0) & (c["plx"] >= 5 * c["err"])
+    # 0.02 mas: what may still be left of the bias after its correction
+    known = (c["err"] > 0) & (c["plx"] >= 5 * np.hypot(c["err"], 0.02))
     order = np.nonzero(known)[0]
     order = order[np.argsort(c["v"][order], kind="stable")]
     c = {k: a[order] for k, a in c.items()}
