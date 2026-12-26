@@ -6,6 +6,8 @@ import { spring, step, roll, calm, rubber } from "/ui/glass/motion.js";
 import { glass } from "/ui/glass/lens.js";
 import { clock, frame as clockFrame, RATES, LO, HI } from "/ui/glass/clock.js";
 import { TABS, PLACES, VIEW, SETTINGS, KEYS } from "/ui/glass/catalog.js";
+import { GROUND_PLACES } from "/ground.js";
+import { DEEP_PICTURES } from "/pictures.js";
 import * as film from "/ui/glass/record.js";
 import { filterCard, feeds, canSee } from "/ui/glass/satellites.js";
 import { setupPlace, askPlace, rise, direction } from "/ui/glass/place.js";
@@ -517,7 +519,12 @@ function index() {
   A().getCards().filter((c) => !have.has(c.name.toLowerCase())).forEach((c) => I2.push({ n: c.name, s: (c.subtitle || c.category || "").replace(/_/g, " "), was: (c.category || "").replace(/_/g, " "), g: 0, pic: c.imageUrl, i: "star", run: () => { S().closeAll(); if (A().getMode() === "models") A().setAtlasMode("solar", true); A().selectCard(c.id); } }));
   A().getCards().forEach((c) => have.add(c.name.toLowerCase()));
   (window.__moonNames || []).forEach((m) => { if (!have.has(m.name.toLowerCase())) I2.push({ n: m.name, s: `Moon of ${m.of}`, g: 0, i: "worlds", run: () => S().explorer.open(m.sys) }); });
-  for (const [id, n, d] of TABS) { I2.push({ n, s: d, g: 1, i: id, run: () => openTab(id) }); for (const p of PLACES[id]) I2.push({ n: p.n, s: p.h || `In ${n}`, was: p.was, old: 1, key: p.key, g: 1, i: id, run: () => run(p.run) }); }
+  for (const [id, n, d] of TABS) { I2.push({ n, s: d, g: 1, i: id, run: () => openTab(id) }); for (const p of PLACES[id]) I2.push({ n: p.n, s: p.h || `In ${n}`, was: p.was || p.find, old: p.was ? 1 : 0, key: p.key, g: 1, i: id, run: () => run(p.run) }); }
+  const inWin = (tab, n, s, find, go, i = tab) => I2.push({ n, s, was: find, g: 1, i, run: () => { setTab(tab); go(S()); } });
+  inWin("sky", "Asteroids we are watching", "Space right now", "risk list, Sentry, Torino scale, impact, chance of hitting Earth, Bennu, Apophis", (s) => s.spacenow.open("risk"));
+  for (const [site, place, n] of GROUND_PLACES) inWin("worlds", n, "The Moon's ground, in 3D", "landing site, dark crater, south pole, permanent shadow", (s) => s.ground.open(site, place));
+  for (const [id, n] of [["chandrayaan3", "Chandrayaan-3"], ["mangalyaan", "Mangalyaan, Mars Orbiter Mission"], ["aditya", "Aditya-L1"]]) inWin("library", `Photos: ${n}`, "Photos from ISRO", "gallery", (s) => s.pictures.open("isro", id));
+  for (const [id, n] of DEEP_PICTURES) inWin("library", `Picture: ${n}`, "Webb and Hubble, up close", "deep zoom", (s) => s.pictures.open("deep", id));
   for (const x of ALL) { const h = x.home; I2.push({ n: h.up ? `${h.up.n}: ${x.n.toLowerCase()}` : x.n, s: `${h.where}, ${h.sec}`, was: [x.was, x.id === "place" ? "" : (x.o || []).map((o) => o[1]).join(", ")].filter(Boolean).join(", "), old: 1, key: x.key, g: 2, i: h.where === "View" ? "view" : "gear", run: () => h.where === "View" ? viewCard(x.id) : settings(x.id) }); }
   $$("#universeDataset option").forEach((o) => I2.push({ n: o.textContent, s: "Catalogue in Universe", g: 1, i: "universe", run: () => run("uni:" + o.value) }));
   const today = Date.now(), wait = (e) => (e.t >= today ? e.t - today : 1e14 - e.t);   // the next ones first, then the past

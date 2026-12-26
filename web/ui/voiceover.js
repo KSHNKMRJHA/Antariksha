@@ -399,6 +399,7 @@ function syncApod(script) {
   if (n) b.textContent = `APOD photos (${n})`;
 }
 
+let cardWatch = 0;
 function hideCard() {
   player.stop();
   if (!card || card.hidden) return;
@@ -568,7 +569,19 @@ export function initVoiceover() {
       return u;
     },
     /** Read the entry of a card that is no object in space: a picture, a photo album, a place on the ground. */
-    speakCard: async (key) => { const s = await scriptFor({ cardId: key }); if (s?.text) showScript({ ...s, adhoc: true, card: true }); return Boolean(s?.text); },
+    speakCard: async (key) => {
+      const s = await scriptFor({ cardId: key });
+      if (!s?.text) return false;
+      showScript({ ...s, adhoc: true, card: true });
+      // the reading ends when its card leaves the screen
+      clearInterval(cardWatch);
+      cardWatch = setInterval(() => {
+        if (!card.classList.contains("is-reading") || card.hidden) return clearInterval(cardWatch);
+        if ([...document.querySelectorAll(`[data-read="${CSS.escape(key)}"]`)].some((b) => b.getClientRects().length)) return;
+        clearInterval(cardWatch); hideCard();
+      }, 600);
+      return true;
+    },
     /** Read any text in the voiceover card (APOD gallery "Read aloud"): speak({ title, text, category, lang }). */
     speak: ({ title = "", text = "", category = "", lang = "en" } = {}) => { if (text) showScript({ title, text, category, lang, adhoc: true }); },
     setLang: async (lang) => { await useLang(lang); if (prefs.on && lastSel) speakSelection(lastSel); },

@@ -18,6 +18,10 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const length = (m) => m >= 10000 ? `${Math.round(m / 1000)} km` : m >= 1000 ? `${+(m / 1000).toFixed(1)} km` : m >= 10 ? `${Math.round(m)} m` : `${+m.toFixed(1)} m`;
 
+/** For the search: the ground, the place on it, the name. */
+export const GROUND_PLACES = [["chandrayaan3", "vikram", "Chandrayaan-3 landing site, Shiv Shakti point"], ["change6", "change6", "Chang'e-6 landing site"],
+  ...["Shackleton", "Shoemaker", "Haworth", "Faustini", "de Gerlache", "Sverdrup", "Slater"].map((n) => ["southpole", n.toLowerCase().replace(" ", ""), `Dark crater ${n}`])];
+
 /** Heights as tools/fetch_ground.py packs them: differences along each row, byte planes, zlib. */
 export async function readHeights(url, w, h) {
   const r = await fetch(url);
