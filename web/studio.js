@@ -701,7 +701,8 @@ function commands() {
     { group: "Spectacle", ic: "globe", title: "Cosmic history: screen language (24 languages)…", run: () => { cosmos.open(); setTimeout(() => cosmos.openSettings("lang"), 120); } },
     { group: "Spectacle", ic: "satellite", title: "Spacecraft missions & real trajectories", hint: "V", run: () => missions.open() },
     { group: "Spectacle", ic: "globe", title: "Space right now: solar wind, aurora, Sun, asteroids, fireballs", hint: "W", run: () => spacenow.open() },
-    ...[["mangalyaan", "Mangalyaan"], ["chandrayaan2", "Chandrayaan-2"], ["chandrayaan3", "Chandrayaan-3"], ["aditya", "Aditya-L1"], ["hayabusa2", "Hayabusa2"], ["akatsuki", "Akatsuki"], ["slim", "SLIM"], ["danuri", "Danuri"], ["hope", "Hope"], ["tianwen1", "Tianwen-1"], ["voyager1", "Voyager 1"], ["voyager2", "Voyager 2"], ["newhorizons", "New Horizons"], ["juno", "Juno"], ["pioneer10", "Pioneer 10"], ["pioneer11", "Pioneer 11"], ["dawn", "Dawn"], ["rosetta", "Rosetta"], ["messenger", "MESSENGER"], ["osirisrex", "OSIRIS-REx"], ["juice", "JUICE"], ["bepicolombo", "BepiColombo"], ["oumuamua", "1I/'Oumuamua"]]
+    { group: "Spectacle", ic: "globe", title: "Asteroids we are watching: NASA's list, chance of hitting Earth, Bennu", run: () => spacenow.open("risk") },
+    ...[["mangalyaan", "Mangalyaan"], ["chandrayaan2", "Chandrayaan-2"], ["chandrayaan3", "Chandrayaan-3"], ["aditya", "Aditya-L1"], ["hayabusa2", "Hayabusa2"], ["akatsuki", "Akatsuki"], ["slim", "SLIM"], ["danuri", "Danuri"], ["hope", "Hope"], ["tianwen1", "Tianwen-1"], ["hera", "Hera"], ["marsexpress", "Mars Express"], ["euclid", "Euclid"], ["voyager1", "Voyager 1"], ["voyager2", "Voyager 2"], ["newhorizons", "New Horizons"], ["juno", "Juno"], ["pioneer10", "Pioneer 10"], ["pioneer11", "Pioneer 11"], ["dawn", "Dawn"], ["rosetta", "Rosetta"], ["messenger", "MESSENGER"], ["osirisrex", "OSIRIS-REx"], ["juice", "JUICE"], ["bepicolombo", "BepiColombo"], ["oumuamua", "1I/'Oumuamua"]]
       .map(([id, n]) => ({ group: "Missions", ic: "satellite", title: `Follow ${n} step by step`, run: () => missions.follow(id) })),
     ...[["IN", "India"], ["US", "United States"], ["CN", "China"], ["RU", "Russia"], ["JP", "Japan"], ["ESA", "European Space Agency"], ["GB", "United Kingdom"], ["FR", "France"], ["DE", "Germany"], ["IT", "Italy"], ["KR", "South Korea"], ["CA", "Canada"], ["AE", "United Arab Emirates"]]
       .map(([id, n]) => ({ group: "Satellites", ic: "satellite", title: `Satellites of ${n}`, run: () => app()?.showSatellitesOf?.(id, n) })),
@@ -1648,7 +1649,7 @@ function boot() {
   wow = createWow({ announce });
   cosmos = createCosmos({ openOverlay, closeOverlay, announce, onJourney: () => wow.startJourney(), getPrefs: () => prefs, setPref, defaults: DEFAULTS });
   missions = createMissions({ openOverlay, closeOverlay, announce });
-  spacenow = createSpaceNow({ openOverlay, closeOverlay, announce });
+  spacenow = createSpaceNow({ openOverlay, closeOverlay, announce, missions });
   worlds = createWorlds({ openOverlay, closeOverlay, announce });
   registerTransports();
   mountTransportHud();

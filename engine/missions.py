@@ -34,6 +34,14 @@ except ImportError:
 MISSIONS_ROOT = Path(__file__).resolve().parents[1] / "missions"
 HORIZONS_ROOT = Path(__file__).resolve().parents[1] / "data" / "horizons"   # tools/fetch_horizons.py
 KM_PER_AU = 149597870.7
+# Models that come with the Studio itself (tools/convert_nasa_models.py). NASA's 3D collection is free of copyright.
+OWN_MODELS = Path(__file__).resolve().parents[1] / "data" / "models"
+NASA_3D = "NASA 3D Resources"
+OWN_NAMES = {
+    "apollo-lunar-module": "Apollo Lunar Module", "curiosity": "Curiosity", "ingenuity": "Ingenuity",
+    "spirit-opportunity": "Spirit and Opportunity", "viking-lander": "Viking lander",
+}
+ON_THE_GROUND = {"insight_models", "perseverance_models"}
 
 # id -> display, NAIF id, kernel sets, Horizons file stem, colour, one-line story
 MISSIONS: dict[str, dict] = {
@@ -59,6 +67,10 @@ MISSIONS: dict[str, dict] = {
                  "blurb": "China's first Mars mission. Arrived on 10 February 2021 and landed the Zhurong rover that May. This path to Mars was worked out by volunteers who tracked its signal; it is not an official one."},
     "hera": {"name": "Hera", "naif": -91, "sets": [], "hrz": "hera", "color": "#5fd0ff", "agency": "ESA · Europe", "closeup": True,
              "blurb": "On its way since October 2024 to see what NASA's DART did to the small asteroid Dimorphos. It passed Mars in March 2025 and arrived on 4 November 2026. JPL's path is a prediction after 1 November 2026 and ends on 13 January 2027."},
+    "marsexpress": {"name": "Mars Express", "naif": -41, "sets": [], "hrz": "marsexpress", "color": "#ff9a76", "agency": "ESA · Europe",
+                    "blurb": "Europe's first mission to another planet. In Mars orbit since 25 December 2003 and still at work: its camera maps the ground in colour and its radar looks for ice below it. The Beagle 2 lander it carried was lost."},
+    "euclid": {"name": "Euclid", "naif": -680, "sets": [], "hrz": "euclid", "center": "EARTH", "moon": False, "color": "#b9a5ff", "agency": "ESA · Europe",
+               "blurb": "A space telescope that maps galaxies over a third of the sky, to find out what dark matter and dark energy do. It circles the L2 point, 1.5 million km from Earth on the side away from the Sun. The path after 15 December 2026 is a prediction."},
     "didymos": {"name": "Didymos and Dimorphos", "naif": None, "sets": [], "hrz": "didymos", "color": "#c8b08a", "agency": "Asteroid pair",
                 "blurb": "Hera's target. DART hit the smaller one, Dimorphos, on 26 September 2022 and shortened its orbit by about half an hour: the first time people changed the path of a natural body in space."},
     "voyager1": {"name": "Voyager 1", "naif": -31, "sets": ["voyager1_spice"], "hrz": "voyager_1", "color": "#ffd27a",
@@ -149,6 +161,12 @@ def _mtl_for(path: Path) -> str | None:
 def model_inventory() -> list[dict]:
     root = MISSIONS_ROOT / "models"
     out = []
+    for stem, name in OWN_NAMES.items():
+        path = OWN_MODELS / f"{stem}.glb"
+        if path.is_file():
+            rel = "data/models/" + path.name
+            out.append({"id": rel, "name": name, "format": "glTF Binary", "extension": ".glb", "bytes": path.stat().st_size,
+                        "path": rel, "url": "/" + rel, "group": "Rovers and landers", "mission": name, "credit": NASA_3D})
     if not root.is_dir():
         return out
     by_set: dict[str, list[Path]] = {}
@@ -157,7 +175,7 @@ def model_inventory() -> list[dict]:
             by_set.setdefault(path.relative_to(root).parts[0], []).append(path)
     for ident, files in sorted(by_set.items(), key=lambda kv: MODEL_NAMES.get(kv[0], kv[0])):
         mission = MODEL_NAMES.get(ident, ident)
-        group = "Small bodies" if ident == "bennu_models" else "Spacecraft"
+        group = "Small bodies" if ident == "bennu_models" else "Rovers and landers" if ident in ON_THE_GROUND else "Spacecraft"
         objs = [f for f in files if f.suffix.lower() == ".obj"]
         others = [f for f in files if f.suffix.lower() != ".obj"]
         for f in others:

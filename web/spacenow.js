@@ -12,7 +12,7 @@ const app = () => window.__antariksha;
 const studio = () => app()?.scene?.studio?.();
 const HOUR = 3600e3, DAY = 24 * HOUR;
 const REFRESH_MS = 5 * 60e3;
-const PARTS = ["wind", "aurora", "sun", "asteroids", "fireballs", "earth"];
+const PARTS = ["wind", "aurora", "sun", "asteroids", "risk", "fireballs", "earth"];
 const SVG = "http://www.w3.org/2000/svg";
 // How far the atlas date may be from the data before a layer is hidden.
 const LAYERS = {
@@ -154,8 +154,10 @@ function kpChart(host, rows) {
 }
 
 // ── panel ─────────────────────────────────────────────────────────────────
-export function createSpaceNow({ openOverlay, closeOverlay, announce }) {
-  const state = { parts: {}, layers: new Set(), sun: "0171", earth: -1, timer: null, all: false, meshes: null, hook: null, held: null, hidden: new Set() };
+const chanceText = (p) => (p >= 0.01 ? `${fmt(p * 100, 1)}%` : p ? `1 in ${Number((1 / p).toPrecision(2)).toLocaleString("en")}` : "none");
+
+export function createSpaceNow({ openOverlay, closeOverlay, announce, missions }) {
+  const state = { riskAll: false, risk: null,  parts: {}, layers: new Set(), sun: "0171", earth: -1, timer: null, all: false, meshes: null, hook: null, held: null, hidden: new Set() };
   const panel = document.createElement("section");
   panel.className = "studio-missions studio-spacenow studio-surface";
   for (const [k, v] of Object.entries({ role: "dialog", "aria-modal": "false", "aria-labelledby": "studioSpaceNowTitle", tabindex: "-1", inert: "" })) panel.setAttribute(k, v);
@@ -172,12 +174,13 @@ export function createSpaceNow({ openOverlay, closeOverlay, announce }) {
   document.body.append(panel);
   const card = (p) => panel.querySelector(`[data-part="${p}"]`);
 
-  const TITLES = { wind: "Solar wind", aurora: "Aurora", sun: "The Sun today", asteroids: "Asteroids passing Earth", fireballs: "Fireballs", earth: "Earth today" };
+  const TITLES = { wind: "Solar wind", aurora: "Aurora", sun: "The Sun today", asteroids: "Asteroids passing Earth", risk: "Asteroids we are watching", fireballs: "Fireballs", earth: "Earth today" };
   const SOURCE = {
     wind: ["NOAA Space Weather Prediction Center", [["wind", "wind"], ["mag", "magnetic field"], ["kp", "Kp"]]],
     aurora: ["NOAA SWPC, OVATION model", [["aurora", "raw data"]]],
     sun: ["NASA/SDO and the AIA, EVE, and HMI science teams; NOAA SWPC", [["regions", "sunspot data"]]],
     asteroids: ["NASA/JPL Close Approach Data", [["asteroids", "raw data"]]],
+    risk: ["NASA/JPL CNEOS Sentry; orbits: JPL Horizons", [["risk", "raw data"]]],
     fireballs: ["NASA/JPL Fireball Data, from US government sensors", [["fireballs", "raw data"]]],
     earth: ["NASA EPIC team; clouds on the globe: NASA GIBS, VIIRS on NOAA-20", [["earth", "raw data"]]],
   };
@@ -235,6 +238,18 @@ export function createSpaceNow({ openOverlay, closeOverlay, announce }) {
       el.innerHTML = `<p>${next.length} known asteroid${next.length === 1 ? "" : "s"} within 19.5 Moon distances until ${dayOf(now + 60 * DAY)}. The closest is <b>${esc(near.name)}</b> at ${fmt(near.moons, 1)} Moon distances on ${dayOf(near.time)}. New ones are found every day.</p>
         <ul class="sn-list">${rows.map((a) => `<li${Date.parse(a.time) < now ? ` class="is-past"` : ""}><b>${esc(a.name)}</b><span>${when(a.time)}</span><i class="sn-reach" aria-hidden="true"><u style="inline-size:${Math.min(100, a.moons / 19.5 * 100).toFixed(1)}%"></u></i><span>${fmt(a.moons, 1)} Moon distances</span><small>${size(a)} · ${fmt(a.kms, 1)} km/s</small></li>`).join("")}</ul>
         ${next.length > 6 ? `<button type="button" class="studio-chip" data-all>${state.all ? "Show fewer" : `Show all ${next.length}`}</button>` : ""}`;
+    },
+    risk(el, d) {
+      const raised = d.list.filter((r) => r.torino), rows = state.riskAll ? d.list : d.list.slice(0, 6);
+      const size = (r) => (r.sizeM ? (r.sizeM < 1000 ? `about ${fmt(r.sizeM)} m wide` : `about ${fmt(r.sizeM / 1000, 1)} km wide`) : "size unknown");
+      el.innerHTML = `<p>${raised.length
+        ? `<b>${raised.map((r) => `${esc(r.name)} is at ${r.torino}`).join(", ")}</b> on the Torino scale, which runs from 0 to 10. Most asteroids that rise above 0 go back to 0 once they have been seen for longer.`
+        : `<b>All of them are at 0 on the Torino scale</b>, which runs from 0 to 10. That means no reason to worry.`}</p>
+        <p>JPL works out the paths of ${fmt(d.total)} known asteroids that can't yet be ruled out completely over the next hundred years or more. Most are small and were seen for only a few days, so nobody knows their path well. New sightings usually take them off the list.</p>
+        <ul class="sn-list is-risk">${rows.map((r) => `<li><b>${esc(r.name)}</b><span>Torino ${r.torino ?? "not given"}</span><small>${size(r)} · chance ${chanceText(r.chance)}, over ${r.dates === 1 ? "one date" : `${fmt(r.dates)} dates`} ${r.first === r.last ? `in ${esc(r.first)}` : `from ${esc(r.first)} to ${esc(r.last)}`} · last seen ${esc(when(r.seen, { month: "short", year: "numeric" }))}</small>
+          <div class="sn-actions"><button type="button" class="studio-chip" data-orbit="${esc(r.des)}" aria-pressed="${state.risk?.des === r.des}">${state.risk?.des === r.des ? "Hide its orbit" : "Show its orbit"}</button><button type="button" class="studio-chip" data-dates="${esc(r.des)}" aria-expanded="false">Dates</button></div><div class="sn-dates" hidden></div></li>`).join("")}</ul>
+        ${d.list.length > 6 ? `<button type="button" class="studio-chip" data-risk-all>${state.riskAll ? "Show fewer" : `Show the first ${d.list.length}`}</button>` : ""}
+        <details><summary>How to read this</summary><p>The Torino scale puts the chance and the size together in one number for everybody. It only covers the next hundred years, so asteroids with later dates have no number. The list is sorted by that number first, then by the Palermo scale that experts use. A chance of 1 in 1,000 means that 999 of 1,000 possible paths miss Earth.</p></details>`;
     },
     fireballs(el, d) {
       const top = d.list.reduce((a, b) => ((b.kt || 0) > (a?.kt || 0) ? b : a), null);
@@ -393,6 +408,39 @@ export function createSpaceNow({ openOverlay, closeOverlay, announce }) {
     panel.querySelector(`[data-layer="${id}"]`).setAttribute("aria-pressed", String(state.layers.has(id)));
   }
 
+  // ── asteroids on the watch list ─────────────────────────────────────────
+  async function showDates(b) {
+    const box = b.closest("li").querySelector(".sn-dates"), open = box.hidden;
+    box.hidden = !open;
+    b.setAttribute("aria-expanded", String(open));
+    if (!open || box.firstChild) return;
+    box.innerHTML = `<p>Loading…</p>`;
+    let d;
+    try { d = await (await fetch(`/api/live/risk?des=${encodeURIComponent(b.dataset.dates)}`)).json(); } catch { d = { error: "The Studio's server did not answer." }; }
+    if (d.removed) { box.innerHTML = `<p>JPL took it off the list on ${esc(dayOf(d.removed))}: new sightings ruled out a hit.</p>`; return; }
+    if (!d.dates?.length) { box.innerHTML = `<p class="sn-warn">${esc(d.error || "JPL has no dates for it at the moment.")}</p>`; return; }
+    const day = (t) => { const [y, m, dd] = t.split("-"); return `${parseInt(dd, 10)} ${new Date(Date.UTC(2000, m - 1, 1)).toLocaleString("en-GB", { month: "short", timeZone: "UTC" })} ${y}`; };
+    box.innerHTML = `<table><thead><tr><th>Date (UTC)</th><th>Chance</th></tr></thead><tbody>${d.dates.slice(0, 5).map((r) => `<tr><td>${esc(day(r.date))}</td><td>${chanceText(r.chance)}</td></tr>`).join("")}</tbody></table>
+      <p>${d.dates.length > 5 ? `The five likeliest of ${fmt(d.dates.length)} dates. ` : ""}${d.observations ? `Worked out from ${fmt(d.observations)} sightings.` : ""}</p>`;
+  }
+  async function showOrbit(des) {
+    if (state.risk) missions?.dropPath("risk");
+    const same = state.risk?.des === des;
+    state.risk = null;
+    if (!same) {
+      const r = state.parts.risk.data.list.find((x) => x.des === des);
+      announce?.(`Asking JPL for the orbit of ${r.name}`);
+      let d;
+      try { d = await (await fetch(`/api/live/risk-path?des=${encodeURIComponent(des)}`)).json(); } catch { d = {}; }
+      if (!d.points?.length) { announce?.(d.error || `JPL gave no orbit for ${r.name}`); draw("risk"); return; }
+      state.risk = { des };
+      closeOverlay(panel);
+      missions.drawPath({ id: "risk", name: r.name, color: "#ffb86b", points: d.points, note: "asteroid" });
+      announce?.(`${r.name}: its way round the Sun, from JPL Horizons. The planets are drawn far larger than they are.`);
+    }
+    draw("risk");
+  }
+
   /** Go to the 3D Earth at this moment, above a place. The panel closes, because it blurs the view behind it. */
   function flyAbove(lat, lon) {
     closeOverlay(panel);
@@ -424,6 +472,9 @@ export function createSpaceNow({ openOverlay, closeOverlay, announce }) {
     if (b.dataset.fly) { await setLayer("aurora", true); return flyAbove(58, midnight()); }
     if (b.dataset.sun) { state.sun = b.dataset.sun; return draw("sun"); }
     if (b.dataset.earth) { state.earth += Number(b.dataset.earth); return draw("earth"); }
+    if (b.hasAttribute("data-risk-all")) { state.riskAll = !state.riskAll; return draw("risk"); }
+    if (b.dataset.dates) return showDates(b);
+    if (b.dataset.orbit) return showOrbit(b.dataset.orbit);
     if (b.hasAttribute("data-all")) { state.all = !state.all; return draw("asteroids"); }
     if (b.dataset.fireball) {
       const f = state.parts.fireballs.data.list[Number(b.dataset.fireball)];
@@ -438,7 +489,7 @@ export function createSpaceNow({ openOverlay, closeOverlay, announce }) {
   PARTS.forEach(draw);
   const api = {
     element: panel,
-    open() { openOverlay(panel); refresh(); },
+    open(part) { openOverlay(panel); refresh(); if (part) card(part)?.scrollIntoView({ block: "start" }); },
     setLayer,
     get layers() { return [...state.layers]; },
   };

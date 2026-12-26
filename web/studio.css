@@ -1693,6 +1693,8 @@ body[data-theme="day"] .studio-spacenow { --sn-data: #257de0; --sn-storm: #d4551
 .sn-list li.is-past { opacity: 0.6; }
 .sn-list li small { grid-column: 1 / -1; }
 .sn-list.is-fireballs li { align-items: center; }
+.sn-actions { display: flex; flex-wrap: wrap; gap: 6px; grid-column: 1 / -1; margin-block-start: 4px; }
+.sn-dates { grid-column: 1 / -1; }
 .sn-reach { align-self: center; block-size: 4px; border-radius: 2px; background: color-mix(in srgb, var(--sn-data) 22%, transparent); }
 .sn-reach u { display: block; block-size: 100%; border-radius: 2px; background: var(--sn-data); }
 

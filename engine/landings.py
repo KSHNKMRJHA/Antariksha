@@ -34,6 +34,10 @@ TITLES = [
     (r"^SCI$", "Hayabusa2 impactor"), (r"^Hayabusa-2$", "Hayabusa2"), (r"^Okina$", "Okina (Kaguya)"), (r"^DI Impactor", "Deep Impact"), (r"^Galileo Probe", "Galileo probe"),
 ]
 
+# The 3D model of the gallery (engine/missions.py) that stands at a landing site.
+MODELS = [(r"^Apollo 1[124567]$", "Apollo Lunar Module"), (r"^Viking Lander", "Viking lander"), (r"^(Spirit|Opportunity)$", "Spirit and Opportunity"),
+          (r"^Curiosity$", "Curiosity"), (r"^Perseverance$", "Perseverance"), (r"^InSight$", "InSight")]
+
 _file: Path | None = None
 
 
@@ -114,8 +118,9 @@ def sites() -> dict[str, list[dict]]:
                 r = {**rover, "Status": "L", "Comment": "Rover, set down by its flying crane", "title": _title(r, apollo)}
             crew = [x["Comment"] for x in p["parts"] if x["LType"] == "H"]
             lon = None if r["lon"] is None else round((r["lon"] + 180) % 360 - 180, 5)
+            name = r.get("title") or _title(r, apollo)
             out.setdefault(WORLDS.get(world, world.strip("/").lower()), []).append({
-                "name": r.get("title") or _title(r, apollo), "catalogName": r["Name"], "id": r["JCAT"], "country": COUNTRIES.get(r["State"], r["State"]), "date": _date(r["LandDate"]) or _date(r["OffDate"]),
+                "name": name, "model": next((m for p, m in MODELS if re.search(p, name)), None), "catalogName": r["Name"], "id": r["JCAT"], "country": COUNTRIES.get(r["State"], r["State"]), "date": _date(r["LandDate"]) or _date(r["OffDate"]),
                 "how": KIND[r["Status"]], "landed": r["Status"] == "L", "lat": r["lat"], "lon": lon, "place": "" if r["LSite"] == "-" else r["LSite"],
                 "note": re.sub(r"^ander ", "Lander ", r["Comment"]), "crew": crew,
                 "parts": [{"name": x["Name"], "country": COUNTRIES.get(x["State"], x["State"]), "note": x["Comment"]} for x in p["parts"] if x["LType"] != "H"]})

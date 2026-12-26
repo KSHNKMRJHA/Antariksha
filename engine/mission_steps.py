@@ -94,6 +94,22 @@ STEPS: dict[str, list[tuple]] = {
         ("2025-03-14T00:00", "sun", "Catching up with Didymos", "Hera goes round the Sun until it meets the asteroid Didymos and its small moon Dimorphos, which NASA's DART hit in 2022.", {"to": "didymos", "until": "2026-11-04T00:00"}),
         ("2026-11-04T00:00", "sun", "Together with the asteroids", "Hera now flies beside them. Here they look like one point: open the close view on the mission's card to see all three. JPL's path is a prediction after 1 November 2026.", {"to": "didymos", "plan": True}),
     ],
+    "marsexpress": [
+        ("2003-06-02T19:14", "earth", "Launch", "A Soyuz rocket from Baikonur sends Mars Express straight away from Earth. In 2003 Mars came closer to Earth than it had in almost 60,000 years, so the trip is short.", {"until": "2003-06-04T12:00"}),
+        ("2003-06-04T12:00", "sun", "Half a year to Mars", "The craft coasts round the Sun and drifts outwards. It aims at the place where Mars will be at Christmas.", {"to": "mars", "until": "2003-12-19T00:00"}),
+        ("2003-12-19T00:00", "mars", "The lander goes alone", "On 19 December the craft lets go of Beagle 2, a small British lander that has no engine of its own. The path shown is that of Mars Express. Beagle 2 was never heard from again.", {"until": "2003-12-25T00:00"}),
+        ("2003-12-25T00:00", "mars", "Caught by Mars", "On Christmas morning the main engine slows the craft down as it passes 450 km above the ground. Mars holds it on a very long loop, with its far end 183,000 km away.", {"until": "2004-01-04T13:00"}),
+        ("2004-01-04T13:00", "mars", "Closer, loop by loop", "Out at the far end it has turned its path so that it crosses the poles. Now, each time it comes near Mars, short burns make the loop smaller: from 38,900 km down to 11,600 km.", {"until": "2004-01-28T19:40"}),
+        ("2013-12-29T06:10", "mars", "Past the moon Phobos", "Ten years later it passes 45 km above Phobos, the larger of the two moons of Mars. That is too close for pictures: the craft measures how strongly the small moon pulls on it.", {"to": "phobos", "until": "2013-12-29T08:10"}),
+        ("2026-12-01T00:00", "mars", "Still at work", "Mars Express was built for two years. After 23 years it still goes round Mars, from about 400 km to 10,400 km above the ground, once every seven hours.", {"until": "2026-12-03T00:00"}),
+    ],
+    "euclid": [
+        ("2023-07-01T15:54", "earth", "Launch", "A Falcon 9 rocket sends Euclid straight out, away from the Sun. After a day and a half it is already farther away than the Moon.", {"to": "moon", "until": "2023-07-04T00:00"}),
+        ("2023-07-04T00:00", "sunline", "On the way to L2", "The goal is an empty point in space called L2, 1.5 million km behind Earth as seen from the Sun. The trip takes four weeks.", {"to": "l2", "until": "2023-07-28T00:00"}),
+        ("2023-07-28T00:00", "sunline", "The first loop round L2", "At L2 the pulls of the Sun and Earth work together so that a craft keeps pace with Earth. Euclid goes round this point about twice a year. The Sun, Earth and Moon all stay on one side, so the telescope can look out into the dark without a break.", {"to": "l2", "until": "2024-02-14T00:00"}),
+        ("2024-02-14T00:00", "sunline", "Mapping the dark Universe", "The big survey begins on 14 February 2024. For six years Euclid takes pictures of more than a billion galaxies. How they are spread out and slightly bent shows what dark matter and dark energy do.", {"to": "l2", "until": "2026-12-15T00:00"}),
+        ("2026-12-15T00:00", "sunline", "The years ahead", "Euclid goes on circling L2 until its map is done. This part of the path is ESA's prediction.", {"to": "l2", "plan": True}),
+    ],
     "didymos": [
         ("2021-11-26T00:00", "sun", "Before the hit", "Didymos and its small moon Dimorphos go round the Sun together. NASA's DART is on its way to them. They are no danger to Earth.", {"with": "earth", "until": "2022-09-26T23:14"}),
         ("2022-09-26T23:14", "sun", "DART hits Dimorphos", "On purpose, a craft of about 570 kg hits the small moon at 6 km a second. Its orbit round Didymos gets half an hour shorter. The way round the Sun looks the same as before.", {"with": "earth", "until": "2024-10-07T00:00"}),

@@ -612,8 +612,46 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
     ring.geometry = new THREE.BufferGeometry().setFromPoints(pts);
     touch();
   }
+  // The craft itself, standing where it came down. In its true size nobody could see it from so high up.
+  const craft = { group: null, sun: null, list: null, loaded: new Map(), at: null };
+  async function standCraft(n) {
+    if (craft.group) craft.group.visible = false;
+    craft.at = null; touch();
+    const studio = window.__antariksha?.scene?.studio?.();
+    if (!n?.site || !n.model || !n.v || !n.landed || !studio?.loadCraft) return;
+    try {
+      craft.list ||= (await (await fetch("/api/openspace/models")).json()).models;
+      const asset = craft.list.find((m) => m.name === n.model);
+      if (!asset) return;
+      if (!craft.loaded.has(asset.id)) craft.loaded.set(asset.id, studio.loadCraft(asset).then((model) => {
+        const stand = new THREE.Group(), box = new THREE.Box3().setFromObject(model);
+        model.position.y -= box.min.y; stand.add(model); stand.visible = false; scene.add(stand);
+        return stand;
+      }));
+      const stand = await craft.loaded.get(asset.id);
+      if (state.selected !== n) return;
+      if (!craft.sun) { craft.sun = new THREE.DirectionalLight(0xffffff, 3); scene.add(craft.sun, craft.sun.target, craft.sky = new THREE.HemisphereLight(0xffffff, 0x8a7a6a, 0.9)); }
+      craft.group = stand; craft.at = n; stand.visible = true;
+      stand.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n.v);
+      touch();
+    } catch { craft.list = null; }                       // the dot stays
+  }
+  function placeCraft() {
+    if (!craft.at) return;
+    const n = craft.at, d = camera.position.distanceTo(n.v), size = d * 0.11;
+    craft.group.visible = n.v.dot(camera.position) > 1;
+    craft.group.position.copy(n.v).multiplyScalar(1 + ground(n.lat, n.lon));
+    craft.group.scale.setScalar(size);
+    // by day the real Sun lights it; at night a lamp does, or it would be a black shape
+    const day = n.v.dot(sunDir) > 0.02;
+    craft.sun.position.copy(craft.group.position).add(day ? sunDir : camera.position.clone().normalize());
+    craft.sun.target.position.copy(craft.group.position);
+    craft.sun.intensity = day ? 3 : 1.1;
+  }
+
   function select(n) {
     state.selected = n;
+    standCraft(n);
     drawRing(); renderCard();
     panel.querySelectorAll("[data-name], [data-site]").forEach((b) => b.classList.toggle("is-sel", Boolean(n) && b.dataset.on === state.world && n === (b.dataset.site ? state.sites[b.dataset.site] : state.names[b.dataset.name])));
   }
@@ -740,7 +778,8 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
         <dl><dt>Date</dt><dd>${esc(n.date)}</dd><dt>Place</dt><dd>${n.v ? fmtAt(n.lat, n.lon) : "not known"}${n.place ? ` · ${esc(n.place)}` : ""}</dd>${n.crew.length ? `<dt>Crew</dt><dd>${n.crew.map(esc).join(", ")}</dd>` : ""}
         <dt>Note</dt><dd>${esc(n.note)}</dd></dl>
         ${n.parts.length ? `<details class="studio-worlds-parts"><summary>${n.parts.length} more ${n.parts.length === 1 ? "piece" : "pieces"} in the catalogue</summary><ul>${n.parts.map((p) => `<li>${esc(p.name)}${p.country !== n.country ? ` (${esc(p.country)})` : ""}<small>${esc(p.note)}</small></li>`).join("")}</ul></details>` : ""}
-        ${n.v ? `<div class="studio-actions"><button type="button" class="studio-btn" data-visit>Fly there</button></div>` : ""}
+        ${n.v ? `<div class="studio-actions"><button type="button" class="studio-btn" data-visit>Fly there</button>${n.model && n.landed ? `<button type="button" class="studio-btn" data-craft>Look at it in 3D</button>` : ""}</div>` : ""}
+        ${n.model && n.landed ? `<p class="studio-note">The 3D craft on the ground is drawn thousands of times larger than it is, so that you can see it. Which way it faces is not measured.</p>` : ""}
         <p class="studio-note">Data from GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0. Its name there: ${esc(n.catalogName)}.</p>`;
       return;
     }
@@ -757,6 +796,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
     if (t.dataset.site) return go(t.dataset.on, null, Number(t.dataset.site));
     if (t.dataset.name) return go(t.dataset.on, Number(t.dataset.name));
     if (t.hasAttribute("data-deselect")) return select(null);
+    if (t.hasAttribute("data-craft")) return lookAtCraft(state.selected);
     if (t.hasAttribute("data-visit")) return visit(state.selected);
     if (t.hasAttribute("data-home")) return flyTo({ lat: 0, lon: cam.lon, range: homeRange() });
     if (t.dataset.toggle) {
@@ -770,6 +810,20 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
     }
   });
   { const t = panel.querySelector('[data-toggle="turn"]'); t.classList.toggle("is-on", state.turn); t.setAttribute("aria-pressed", String(state.turn)); }
+  /** From the landing site to the gallery "Spacecraft in 3D". */
+  async function lookAtCraft(n) {
+    try {
+      craft.list ||= (await (await fetch("/api/openspace/models")).json()).models;
+      const asset = craft.list.find((m) => m.name === n.model);
+      if (!asset) return announce?.(`The 3D model of ${n.name} is not on this PC.`);
+      const place = state.world;
+      closeOverlay(panel);
+      const A = window.__antariksha;
+      A.setAtlasMode("models", false);
+      A.scene.setModelPlace(place);
+      for (let i = 0; i < 40 && !A.loadModel(asset.id); i++) await new Promise((r) => setTimeout(r, 150));      // the gallery reads its list first
+    } catch { announce?.("The 3D model could not be opened."); }
+  }
   let typing = 0;
   $("[data-search]").addEventListener("input", (e) => { state.query = e.target.value; clearTimeout(typing); typing = setTimeout(renderList, 160); });
   $("[data-type]").addEventListener("change", (e) => { state.type = e.target.value; if (state.type[0] === "@" && !state.landings) panel.querySelector('[data-toggle="landings"]').click(); renderList(); touch(); });
@@ -788,6 +842,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
     if (state.world && (dirty || glass.moved())) {
       dirty = false;
       placeCamera();
+      placeCraft();
       const sky = window.__antariksha?.scene?.studio?.();
       renderer.autoClear = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = sky?.exposure ?? 1;
       const turn = stand(state.world, steady(state.world, clock.t, clock.rate), skyTurn) || undefined;      // the stars that are really behind it now

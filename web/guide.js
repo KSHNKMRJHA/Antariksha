@@ -360,7 +360,7 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
 
     // globes, at least as large as a dot that can be seen
     const shown = [s.around, ...Object.keys(s.tracks)].map((id) => {
-      const place = placeOf(s, id, et), q = project(place), true_ = data.bodies[id].radius * q.k, r = id === "l1" ? 0 : Math.max((LOOK[id] || SMALL)[2], true_);
+      const place = placeOf(s, id, et), q = project(place), true_ = data.bodies[id].radius * q.k, r = EMPTY.has(id) ? 0 : Math.max((LOOK[id] || SMALL)[2], true_);
       return { id, place, ...q, r, grown: r && r / true_, away: !q.front || q.x < -r || q.x > w + r || q.y < -r || q.y > h + r };
     });
     if (gl && !gl.failed) {
@@ -368,7 +368,7 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
       if (buffer.x !== w || buffer.y !== h || renderer.getPixelRatio() !== dpr) { renderer.setPixelRatio(dpr); renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
       for (const mesh of globes.values()) mesh.visible = false;
       for (const b of shown) {
-        if (b.id === "l1" || b.away) continue;
+        if (EMPTY.has(b.id) || b.away) continue;
         const mesh = globe(b.id);
         mesh.visible = true;
         mesh.position.set(...sub(b.place, view.focus).map((v) => v / view.far));
@@ -424,7 +424,7 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
       name(short(data.name), c.x, c.y, craft && !behind ? CRAFT_SIZE * 0.42 : 12, taken, { color: data.color, strong: true, note: behind ? `behind ${the(data.bodies[solid[0].id].name)}` : "" });
     }
     // where the goal will be when the craft gets there
-    const target = s.goal && s.to !== s.around && s.to !== "l1" ? shown.find((b) => b.id === s.to) : null;
+    const target = s.goal && s.to !== s.around && !EMPTY.has(s.to) ? shown.find((b) => b.id === s.to) : null;
     if (target) {
       const q = project(placeOf(s, s.to, s.end));
       if (q.front && Math.hypot(q.x - target.x, q.y - target.y) > target.r + 26) {
@@ -436,7 +436,7 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     }
     for (const b of [...shown].sort((a, z) => (z.id === s.to) - (a.id === s.to) || z.r - a.r)) {
       const label = data.bodies[b.id].name;
-      if (b.id === "l1" && !b.away) {
+      if (EMPTY.has(b.id) && !b.away) {
         g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); g.moveTo(b.x - 6, b.y); g.lineTo(b.x + 6, b.y); g.moveTo(b.x, b.y - 6); g.lineTo(b.x, b.y + 6); g.stroke();
         name(label, b.x, b.y, 8, taken, {});
       } else if (!b.away) name(label, b.x, b.y, b.r, taken, { note: b.id === s.to && s.goal ? "the goal" : "", strong: b.id === s.around });
@@ -469,7 +469,7 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     lens.draw();
   }
 
-  // The view of an L1 mission turns with Earth; the globe's own turn has to follow it.
+  // The view of an L1 or L2 mission turns with Earth; the globe's own turn has to follow it.
   const spinAt = (s, et) => { const d = et / 86400, m = (357.529 + 0.98560028 * d) * Math.PI / 180, sun = (280.46 + 0.98564736 * d) * Math.PI / 180 + (1.915 * Math.sin(m) + 0.02 * Math.sin(2 * m)) * Math.PI / 180; return Math.PI - sun; };
   const short = (n) => n.replace(/ \(.*\)$/, "");
 
@@ -536,7 +536,7 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     else {
       const up = height(s.around);
       facts.push([s.around === "sun" ? "From the Sun" : `Above ${the(data.bodies[s.around].name)}`, kmText(up)]);
-      if (s.to && s.to !== s.around) { const left = height(s.to); facts.push([`To ${s.to === "l1" ? "L1" : the(data.bodies[s.to].name)}`, left < 20000 && data.bodies[s.to].radius < 600 && s.to !== "l1" ? "side by side" : kmText(left)]); }
+      if (s.to && s.to !== s.around) { const left = height(s.to); facts.push([`To ${EMPTY.has(s.to) ? s.to.toUpperCase() : the(data.bodies[s.to].name)}`, left < 20000 && data.bodies[s.to].radius < 600 && !EMPTY.has(s.to) ? "side by side" : kmText(left)]); }
     }
     const html = facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
     if ($("[data-facts]").innerHTML !== html) $("[data-facts]").innerHTML = html;
@@ -634,7 +634,7 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
       }
     }
     // the maps and the spacecraft are made ready first, so that nothing stops once the mission runs
-    if (gl && !gl.failed) for (const b of new Set(told.steps.flatMap((s) => [s.around, ...Object.keys(s.tracks)]))) if (b !== "l1") globe(b).visible = false;
+    if (gl && !gl.failed) for (const b of new Set(told.steps.flatMap((s) => [s.around, ...Object.keys(s.tracks)]))) if (!EMPTY.has(b)) globe(b).visible = false;
     const model = fetchCraft(id), ready = await Promise.race([model, new Promise((ok) => setTimeout(() => ok(undefined), 2500))]);
     clearTimeout(slow); root.classList.remove("is-next");
     if (ask !== asked || !root.classList.contains("is-open")) return;

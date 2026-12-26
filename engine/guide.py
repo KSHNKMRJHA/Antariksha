@@ -21,7 +21,7 @@ from mission_steps import STEPS
 
 KM = missions.KM_PER_AU
 DAY = 86400.0
-MU_RATIO = 3.0404e-6      # mass of Earth and Moon against the Sun: L1 lies at (MU_RATIO / 3) ** (1/3) of the distance
+MU_RATIO = 3.0404e-6      # mass of Earth and Moon against the Sun: L1 and L2 lie at about (MU_RATIO / 3) ** (1/3) of the distance
 
 # name, SPICE target, mean radius in km, days for one turn round its parent, parent
 BODIES = {
@@ -44,7 +44,9 @@ BODIES = {
     "didymos": ("Didymos", None, 0.38, 769.0, "sun"),
     "churyumov": ("Comet 67P", None, 2.0, 2354.0, "sun"),
     "arrokoth": ("Arrokoth", None, 9.0, None, "sun"),
+    "phobos": ("Phobos", None, 11.1, 0.3189, "mars"),
     "l1": ("L1, an empty point", None, 0.0, None, "earth"),
+    "l2": ("L2, an empty point", None, 0.0, None, "earth"),
 }
 
 
@@ -76,6 +78,9 @@ def _body(body: str, times: np.ndarray, center: str) -> np.ndarray:
     """Positions of a body seen from a centre (km, ecliptic of J2000). The caller holds SPICE_LOCK."""
     if body == center:
         return np.zeros((len(times), 3))
+    if body == "l2":
+        r = (MU_RATIO / 3) ** (1 / 3)
+        return _body("sun", times, "earth") * -r * (1 + r / 3) - (0 if center == "earth" else _body(center, times, "earth"))
     if body == "l1":
         sun = _body("sun", times, "earth")
         return sun * (MU_RATIO / 3) ** (1 / 3) - (0 if center == "earth" else _body(center, times, "earth"))
@@ -204,7 +209,7 @@ def guide(mission_id: str) -> dict | None:
         missions._horizons(mission["hrz"])
     for step in steps:
         for body in (step[1], step[4].get("to"), step[4].get("with"), *step[4].get("show", ())):
-            if body in BODIES and BODIES[body][1] is None and body not in ("l1", "ceres", "vesta"):
+            if body in BODIES and BODIES[body][1] is None and body not in ("l1", "l2", "ceres", "vesta"):
                 missions._horizons("didymos" if body == "didymos" else f"target-{body}")
     with core.SPICE_LOCK:
         missions._ensure_loaded()
@@ -225,7 +230,7 @@ def guide(mission_id: str) -> dict | None:
             reach = float(np.linalg.norm(rows[:, 1:], axis=1).max())
             points = np.array(missions._thin([tuple(r) for r in rows], 6000, max(0.02, reach / 20000)))
             others = {"sun": ["sun"], "earth": ["moon"], "moon": ["earth"]}.get(center, [])
-            others = ["sun", "moon", "l1"] if spin else others
+            others = ["sun", "moon", "l2" if more.get("to") == "l2" else "l1"] if spin else others
             other = more.get("to") or more.get("with")
             if center == "sun" and reach < 3e9:
                 others = ["earth"]      # where people are, and mostly where the trip began

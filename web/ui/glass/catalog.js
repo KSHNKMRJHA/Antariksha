@@ -40,7 +40,7 @@ export const PLACES = {
     { n: "Find a satellite", was: "filter, orbit group, country, satellite name, ISS, Starlink", run: "act:satfilter", h: "By country, purpose, orbit or name" },
     { n: "Pictures from satellites", was: "feed, camera, live view, weather, GOES, EPIC, SDO", run: "win:feeds", h: "The newest views of Earth and the Sun" },
     { n: "Constellations", was: "Constellation overlay, encyclopedia", run: "win:constellations", h: "All 88, with their stars" },
-    { n: "Space right now", key: "W", was: "Spectacle: live data, solar wind, aurora", run: "act:spacenow" },
+    { n: "Space right now", key: "W", was: "Spectacle: live data, solar wind, aurora, asteroid risk list, Sentry, Torino scale, impact", run: "act:spacenow", h: "Sun, aurora, asteroids and Earth, live" },
     { n: "Eclipses and events", key: "E", was: "Instruments: events", run: "tool:events" },
     { n: "Panchang", was: "Instruments: panchang", run: "tool:panchang" },
     { n: "Almanac, 1850 to 2150", was: "Instruments: almanac", run: "tool:almanac" },

@@ -21,7 +21,7 @@ const dateOf = (et) => new Date((et + J2000_UNIX) * 1000);
 const CISLUNAR = 33;
 
 export function createMissions({ openOverlay, closeOverlay, announce }) {
-  const state = { list: [], on: new Set(JSON.parse(localStorage.getItem("antariksha.studio.missions") || "[]")), data: new Map(), group: null, hook: null };
+  const state = { list: [], on: new Set(JSON.parse(localStorage.getItem("antariksha.studio.missions") || "[]")), data: new Map(), guests: new Set(), group: null, hook: null };
   const panel = document.createElement("section");
   panel.className = "studio-missions studio-surface";
   panel.setAttribute("role", "dialog");
@@ -204,15 +204,18 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
     state.group.add(root);
   }
 
+  // What is drawn: the missions that are on, and paths that other panels asked for.
+  const drawnIds = () => [...state.on, ...state.guests];
   let lastEt = null;
   function update(force = false) {
     const S = studio();
     if (!S || !state.group) return;
-    state.group.visible = S.atlasMode === "solar" && state.master;
+    state.group.visible = S.atlasMode === "solar" && (state.master || state.guests.size > 0);
+    for (const id of state.on) { const root = state.data.get(id)?.obj?.root; if (root) root.visible = state.master; }
     // One Moon at a time: while a path to the Moon is on, the atlas's Moon (drawn beside Earth) steps back.
     const drawn = (id) => state.data.get(id)?.obj;
-    S.setMoonCallout?.(!(state.group.visible && [...state.on].some((id) => drawn(id)?.moonDot?.visible)));
-    if (!state.master) { if (lastEt !== "off") { lastEt = "off"; S.setExtraLabels?.("mission", []); } return; }
+    S.setMoonCallout?.(!(state.group.visible && state.master && [...state.on].some((id) => drawn(id)?.moonDot?.visible)));
+    if (!state.master && !state.guests.size) { if (lastEt !== "off") { lastEt = "off"; S.setExtraLabels?.("mission", []); } return; }
     // Earth-centred missions follow the Earth globe
     const earth = S.meshFor("earth");
     for (const id of state.on) {
@@ -224,7 +227,7 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
     lastEt = et;
     const labels = [];
     let moonNamed = false;
-    for (const id of state.on) {
+    for (const id of state.master ? drawnIds() : state.guests) {
       const d = state.data.get(id);
       if (!d?.obj) continue;
       const pts = d.points;
@@ -247,7 +250,7 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
       if (p) {
         d.obj.marker.position.set(p[0] * k, p[2] * k, -p[1] * k);
         const r = Math.hypot(...p);
-        const type = d.center === "earth" ? `${Math.round(r * 149597870.7).toLocaleString()} km from Earth · view ×${CISLUNAR}` : `${r.toFixed(r > 2 ? 1 : 3)} AU · spacecraft`;
+        const type = d.center === "earth" ? `${Math.round(r * 149597870.7).toLocaleString()} km from Earth · view ×${CISLUNAR}` : `${r.toFixed(r > 2 ? 1 : 3)} AU from the Sun · ${d.note || "spacecraft"}`;
         labels.push({ key: `mission:${id}`, name: d.name, type, position: d.obj.marker.position.clone().add(d.obj.root.position), priority: 2, keepR: 6, onClick: () => flyToCraft(id) });
       }
     }
@@ -324,6 +327,29 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
     show(id, true);
   }
 
+  /** A path that is no mission, such as an asteroid's: drawn until it is dropped, and not remembered. */
+  function drawPath(d) {
+    const S = studio();
+    if (!S) return;
+    ensureGroup(S);
+    dropPath(d.id);
+    state.data.set(d.id, { center: "sun", gaps: [], ...d });
+    state.guests.add(d.id);
+    build(S, state.data.get(d.id));
+    update(true);
+    if (app().getMode?.() !== "solar") app().setAtlasMode("solar", false);
+    // from above, with the whole path and the orbit of Earth in view
+    const { THREE } = S, r = 2.1 * Math.max(1.1, ...d.points.map((p) => Math.hypot(p[1], p[2], p[3])));
+    S.setLimits(0.002, Math.max(1400, r * 6));
+    S.flyTo(new THREE.Vector3(r * 0.15, r * 0.9, r * 0.55), new THREE.Vector3(), 2400);
+  }
+  function dropPath(id) {
+    const root = state.data.get(id)?.obj?.root;
+    if (root) { state.group.remove(root); root.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); }
+    state.data.delete(id);
+    if (state.guests.delete(id)) update(true);
+  }
+
   function setOn(id, on, focus = false) {
     if (!state.list.some((m) => m.id === id)) return;
     if (on) { wake(); if (!state.on.has(id)) { state.on.add(id); save(); show(id, focus); } else notify(); }
@@ -335,6 +361,8 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
     element: panel,
     open() { openOverlay(panel, $("[data-q]")); render(); },
     guide,
+    drawPath,
+    dropPath,
     follow(id, step = 0) { guide.open(id, step); },
     show(id) { wake(); state.on.add(id); save(); show(id, true); },
     get count() { return state.list.length; },

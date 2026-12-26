@@ -8,6 +8,7 @@ own data changes (``ttl``).
 from __future__ import annotations
 
 import base64
+import gzip
 import json
 import re
 import threading
@@ -16,10 +17,11 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import quote, urlencode, urlparse
 
 NOAA = "https://services.swpc.noaa.gov"
 JPL = "https://ssd-api.jpl.nasa.gov"
+HORIZONS = "https://ssd.jpl.nasa.gov/api/horizons.api?"
 SDO = "https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_%s.jpg"
 EPIC = "https://epic.gsfc.nasa.gov"
 GIBS = "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi"
@@ -42,6 +44,7 @@ JSON_SOURCES = {
     "flares": (NOAA + "/json/goes/primary/xray-flares-latest.json", 5 * MINUTE),
     "regions": (NOAA + "/json/solar_regions.json", 3 * HOUR),
     "asteroids": (JPL + "/cad.api?date-min=now&date-max=%2B60&dist-max=0.05&fullname=true&diameter=true&sort=date", 12 * HOUR),
+    "risk": (JPL + "/sentry.api", 24 * HOUR),
     "fireballs": (JPL + "/fireball.api?limit=100&req-loc=true", 12 * HOUR),
     "earth": (EPIC + "/api/natural", 3 * HOUR),
 }
@@ -57,7 +60,10 @@ FEEDS = {
     "globe": ("VIIRS_NOAA20_CorrectedReflectance_TrueColor", "-180,-90,180,90", (2400, 1200), 0, 14),
 }
 SUN_VIEWS = {"0171": "Corona", "0193": "Hot corona", "0304": "Flames at the edge", "HMIIC": "Sunspots", "HMIB": "Magnetic map"}
-PARTS = ("wind", "aurora", "sun", "asteroids", "fireballs", "earth")
+PARTS = ("wind", "aurora", "sun", "asteroids", "risk", "fireballs", "earth")
+# Answers that come with the Studio (tools/fetch_risk.py), for the first start without internet.
+SHIPPED = Path(__file__).resolve().parents[1] / "data" / "risk"
+RISK_SHOWN = 60
 
 _cache_dir: Path | None = None
 _host_locks: dict[str, threading.Lock] = {}
@@ -72,7 +78,9 @@ def configure(cache_dir: Path) -> None:
 
 def _host_lock(url: str) -> threading.Lock:
     with _locks_guard:
-        return _host_locks.setdefault(urlparse(url).netloc, threading.Lock())
+        host = urlparse(url).netloc
+        # JPL allows one request at a time over all of its services
+        return _host_locks.setdefault("jpl.nasa.gov" if host.endswith("jpl.nasa.gov") else host, threading.Lock())
 
 
 def _reason(exc: Exception) -> str:
@@ -92,6 +100,8 @@ def _looks_right(name: str, data: bytes) -> bool:
             return True
         except ValueError:
             return False
+    if name.endswith(".txt"):
+        return b"$$SOE" in data and b"$$EOE" in data
     return data[:5] == b"<Doma" or b"<Domains" in data[:200] if name.endswith(".xml") else data[:2] == b"\xff\xd8"
 
 
@@ -133,9 +143,21 @@ def _json(name: str, errors: list[str], ages: list[float]):
     if error and error not in errors:
         errors.append(error)
     if not path:
+        ours = _shipped(name + ".json")
+        if ours:
+            ages.append(ours[1])
+            return json.loads(ours[0])
         return None
     ages.append(path.stat().st_mtime)
     return json.loads(path.read_bytes())
+
+
+def _shipped(name: str) -> tuple[bytes, float] | None:
+    """An answer that came with the Studio, and when it was fetched."""
+    path, dates = SHIPPED / (name + ".gz"), SHIPPED / "fetched.json"
+    if not path.is_file() or not dates.is_file():
+        return None
+    return gzip.decompress(path.read_bytes()), datetime.fromisoformat(json.loads(dates.read_bytes())["fetched"]).timestamp()
 
 
 def _iso(t: str) -> str:
@@ -212,6 +234,82 @@ def _asteroids(errors, ages) -> dict:
     return {"list": out}
 
 
+# ── asteroids with a small chance of hitting Earth ───────────────────────
+def _risk_row(r: dict) -> dict:
+    """One line of JPL's Sentry list. No Torino number: the possible dates lie more than 100 years ahead."""
+    size = _num(r.get("diameter"))
+    first, _, last = (r.get("range") or "").partition("-")
+    return {"des": r["des"], "name": re.sub(r"^\((.*)\)$", r"\1", r["fullname"].strip()), "chance": _num(r["ip"]), "dates": int(r["n_imp"]),
+            "first": first, "last": last or first, "torino": None if r.get("ts_max") is None else int(r["ts_max"]),
+            "palermo": _num(r["ps_cum"]), "sizeM": size * 1000 if size else None, "seen": (r.get("last_obs") or "")[:10].rstrip(".")}
+
+
+def _risk(errors, ages) -> dict:
+    raw = _json("risk", errors, ages)
+    if not raw:
+        return {}
+    rows = [_risk_row(r) for r in raw["data"]]
+    # Torino is the scale made for everybody, so it leads; Palermo, which experts use, sorts the many zeros
+    rows.sort(key=lambda r: (-(r["torino"] or 0), -(r["palermo"] if r["palermo"] is not None else -99)))
+    return {"total": len(rows), "raised": [r["des"] for r in rows if r["torino"]], "list": rows[:RISK_SHOWN]}
+
+
+def _risk_key(des: str) -> str | None:
+    """The name of an object as part of a file name, or None when it is not on the list."""
+    raw = _json("risk", [], [])
+    if not raw or des not in {r["des"] for r in raw["data"]}:
+        return None
+    return re.sub(r"[^A-Za-z0-9]+", "-", des)
+
+
+def risk_dates(des: str) -> dict | None:
+    """Every date on which this object could hit, the likeliest first."""
+    key = _risk_key(des)
+    if not key:
+        return None
+    path, error = _get(f"risk-{key}.json", f"{JPL}/sentry.api?des={quote(des)}", 24 * HOUR)
+    data = path.read_bytes() if path else (_shipped(f"risk-{key}.json") or (b"{}", 0))[0]
+    raw = json.loads(data)
+    if raw.get("removed"):
+        return {"des": des, "removed": raw["removed"][:10], "dates": [], "error": error}
+    rows = [{"date": r["date"], "chance": _num(r["ip"])} for r in raw.get("data") or []]
+    rows.sort(key=lambda r: -(r["chance"] or 0))
+    s = raw.get("summary") or {}
+    return {"des": des, "dates": rows, "observations": s.get("nobs"), "days": s.get("darc"), "kms": _num(s.get("v_imp")), "error": error}
+
+
+def risk_span() -> tuple[int, int]:
+    """The years that a path covers: the last one, this one and the next four."""
+    year = datetime.now(timezone.utc).year
+    return year - 1, year + 5
+
+
+def risk_query(des: str, first: int, last: int) -> str:
+    q = {"format": "text", "COMMAND": f"'{des};'" if des.isdigit() else f"'DES={des};'", "OBJ_DATA": "'YES'", "MAKE_EPHEM": "'YES'", "EPHEM_TYPE": "'VECTORS'",
+         "CENTER": "'500@10'", "START_TIME": f"'{first}-01-01'", "STOP_TIME": f"'{last}-01-01'", "STEP_SIZE": "'4d'",
+         "REF_PLANE": "'ECLIPTIC'", "REF_SYSTEM": "'ICRF'", "OUT_UNITS": "'KM-S'", "VEC_TABLE": "'1'", "CSV_FORMAT": "'YES'"}
+    return HORIZONS + urlencode(q)
+
+
+def risk_path(des: str) -> dict | None:
+    """Where the object goes round the Sun: JPL Horizons, every fourth day, in AU on the ecliptic of J2000."""
+    key = _risk_key(des)
+    if not key:
+        return None
+    first, last = risk_span()
+    path, error = _get(f"riskpath-{key}-{first}.txt", risk_query(des, first, last), 60 * 24 * HOUR)
+    ours = None if path else _shipped(f"riskpath-{key}.txt")
+    if not path and not ours:
+        return {"error": error}
+    text = (path.read_bytes() if path else ours[0]).decode("utf-8", "replace")
+    rows = []
+    for line in text.partition("$$SOE")[2].split("$$EOE", 1)[0].splitlines():
+        f = line.split(",")
+        if len(f) >= 5:
+            rows.append([round((float(f[0]) - 2451545.0) * 86400.0)] + [round(float(v) / AU_KM, 7) for v in f[2:5]])
+    return {"des": des, "points": rows, "error": None}
+
+
 def _fireballs(errors, ages) -> dict:
     out = []
     for r in _table(_json("fireballs", errors, ages)):
@@ -237,7 +335,7 @@ def _earth(errors, ages) -> dict:
 def part(name: str) -> dict:
     errors: list[str] = []
     ages: list[float] = []
-    data = {"wind": _wind, "aurora": _aurora, "sun": _sun, "asteroids": _asteroids, "fireballs": _fireballs, "earth": _earth}[name](errors, ages)
+    data = {"wind": _wind, "aurora": _aurora, "sun": _sun, "asteroids": _asteroids, "risk": _risk, "fireballs": _fireballs, "earth": _earth}[name](errors, ages)
     stamp = datetime.fromtimestamp(min(ages), timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z") if ages else None
     return {"part": name, "fetched": stamp, "error": errors[0] if errors else None, "data": data if ages else None}
 

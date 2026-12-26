@@ -132,7 +132,7 @@ STUDIO_STATIC_FILES = {
 core.ALLOWED_STATIC_FILES = set(core.ALLOWED_STATIC_FILES) | STUDIO_STATIC_FILES
 # /ui/ holds the shared interface kit (web/ui: interaction kit, languages). New files there are
 # served without another allowlist change, so later UI modules need only a reload, not a restart.
-STUDIO_STATIC_PREFIXES = ("/missions/models/", "/packs/", "/ui/", "/data/constellation_art/")
+STUDIO_STATIC_PREFIXES = ("/missions/models/", "/packs/", "/ui/", "/data/constellation_art/", "/data/models/")
 core.ALLOWED_STATIC_PREFIXES = tuple(core.ALLOWED_STATIC_PREFIXES) + STUDIO_STATIC_PREFIXES
 
 # 3D Models gallery: OpenSpace sync models + downloaded mission spacecraft models.
@@ -435,6 +435,10 @@ class StudioHandler(core.AtlasHandler):
             if name not in live.PARTS:
                 return self.send_json({"error": "Unknown part."}, 404)
             return self.send_json(live.part(name))
+        if path in ("/api/live/risk", "/api/live/risk-path"):
+            des = parse_qs(urlparse(self.path).query).get("des", [""])[0]
+            answer = (live.risk_path if path.endswith("-path") else live.risk_dates)(des)
+            return self.send_json(answer or {"error": "This asteroid is not on the list."}, 200 if answer else 404)
         if path == "/api/live/feed":
             name = parse_qs(urlparse(self.path).query).get("name", [""])[0]
             return self.send_json(live.feed(name)) if name in live.FEEDS else self.send_json({"error": "Unknown feed."}, 404)
