@@ -194,7 +194,7 @@ const player = {
   toggle() { this.playing ? this.pause() : this.play(); },
   replay() { if (!this.script) return; if (this.audio) { this.audio.currentTime = 0; this.play(); return; } this.index = 0; this.play(); },
   finish() { this.playing = false; this.index = 0; setProgress(1); highlight(-1); render(); },
-  stop() { this.token++; this.playing = false; synth?.cancel(); if (this.audio) { this.audio.pause(); this.audio = null; } },
+  stop() { this.token++; if (this.playing) synth?.cancel(); this.playing = false; if (this.audio) { this.audio.pause(); this.audio = null; } },
   restartSentence() { if (this.audio) this.audio.playbackRate = prefs.rate; else if (this.playing) this.speakFrom(this.index); },
 };
 function sentenceAt(p) {
@@ -555,6 +555,17 @@ export function initVoiceover() {
     },
     setOn, speakSelection, stop: () => player.stop(), resetPosition,
     pack: (lang = "en") => loadPack(lang),
+    /** For another speaker (mission-voice.js): silence this card, and a sentence in the voice, tone and speed of Settings. Null without a voice for the language. */
+    hush: () => { selToken++; hideCard(); },
+    get lang() { return prefs.lang; },
+    get rate() { return prefs.rate; },
+    utterance(text, lang, tts) {
+      const v = synth && chooseVoice(lang, { tts });
+      if (!v) return null;
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = v; u.lang = v.lang; u.rate = prefs.rate * (tts?.rate || 1); u.pitch = TONES[prefs.tone] || 1;
+      return u;
+    },
     /** Read any text in the voiceover card (APOD gallery "Read aloud"): speak({ title, text, category, lang }). */
     speak: ({ title = "", text = "", category = "", lang = "en" } = {}) => { if (text) showScript({ title, text, category, lang, adhoc: true }); },
     setLang: async (lang) => { await useLang(lang); if (prefs.on && lastSel) speakSelection(lastSel); },

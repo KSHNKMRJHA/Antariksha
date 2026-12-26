@@ -1,0 +1,1072 @@
+{
+ "schema": "antariksha.mission-voice/1",
+ "lang": "en",
+ "name": "English",
+ "tts": {
+  "lang": "en-IN",
+  "rate": 0.92,
+  "prefer": [
+   "Google UK English Female",
+   "Microsoft Neerja",
+   "Microsoft Aria",
+   "Samantha",
+   "Google US English"
+  ]
+ },
+ "ui": {
+  "locale": "en-GB",
+  "step": "Step {n} of {of}",
+  "range": "{a} to {b}",
+  "next": "Next",
+  "later": "{title}, {span} later",
+  "end": "End",
+  "last": "This is the last step."
+ },
+ "audioBase": "/media/voiceover/missions/en/",
+ "missions": {
+  "chandrayaan3": {
+   "title": "Chandrayaan-3",
+   "intro": {
+    "text": "You have looked up at the Moon many times. Now imagine you have to set a machine down on it, gently, without breaking it. How would you do that?\nThat is the story of Chandrayaan-3. Four years earlier an Indian lander had crashed in the last moments of its way down. This time India's space agency, ISRO, came back better prepared.\nLet's follow the trip from the start."
+   },
+   "steps": [
+    {
+     "title": "Launch into a long loop",
+     "text": "It is 14 July 2023, 2:35 in the afternoon in India. The country's most powerful rocket lifts off from Sriharikota. The craft on top weighs about 3,900 kilograms.\nYou might expect the rocket to head straight for the Moon. It doesn't. It leaves the craft on a long, egg-shaped path round Earth. A path like that is called an orbit.\nOne end of this orbit is close to Earth, only 170 kilometres up. The other end is far away, at 36,500 kilometres. Earth still holds the craft, and that is exactly the plan."
+    },
+    {
+     "title": "Every push makes the loop longer",
+     "text": "Think of a playground swing. You don't send it high with one huge shove. You give a small push, at the right moment, again and again.\nChandrayaan-3 does the same. When it comes round to its lowest point, it is moving at its fastest. Firing the engine right there gives the most for every drop of fuel.\nThere are five pushes in eleven days. After each one, the far end of the loop moves farther out. In the end it reaches 127,600 kilometres.\nThis takes longer, but it has a big advantage. You don't need a giant, expensive rocket to reach the Moon."
+    },
+    {
+     "title": "Off to the Moon",
+     "text": "Midnight in India, as July turns into August. The engine fires once more, and now the loop is long enough to reach the Moon.\nHere is a nice detail. The craft doesn't aim at the Moon. The Moon is moving too, so the craft heads for the place where the Moon will be five days from now. A cricketer in the outfield runs to where the ball is going to land, not to where it is now.\nFor these five days the engine is almost always off. The craft simply coasts. Earth keeps pulling it back, so it slows down little by little. Then the Moon's pull begins to win."
+    },
+    {
+     "title": "Caught by the Moon",
+     "text": "The evening of 5 August. The craft has reached the Moon, but it is still going too fast. If nothing is done, it will fly right past.\nSo it turns its engine to face forwards and fires. This is how you brake in space. There is no air up there and no road, so there is nothing else to slow you down.\nAs the speed drops, the Moon's gravity, its pull, takes hold. Chandrayaan-3 now circles the Moon instead of Earth."
+    },
+    {
+     "title": "Closer, circle by circle",
+     "text": "The first loop is huge. Its far end is 18,000 kilometres above the Moon. Nobody can land from there.\nNow the game runs in reverse. Near Earth, every push made the loop bigger. Here, every braking burn makes it smaller. There are four of them, and they bring the craft into an almost round orbit about 150 kilometres up.\nThe ground below is clear now. Craters, mountains and long shadows."
+    },
+    {
+     "title": "The lander goes alone",
+     "text": "17 August. Until now, two parts have been flying together. One is the carrier, which did all the travelling. The other is the lander. Its name is Vikram.\nToday they part. Inside Vikram sits a small six-wheeled rover that weighs 26 kilograms. It is called Pragyan, which means wisdom.\nFrom here on, the path you see is Vikram's. It brakes twice more, comes lower, and then waits for sunrise. Vikram runs on solar panels, so it wants to arrive in the morning."
+    },
+    {
+     "title": "Landing near the south pole",
+     "text": "23 August 2023, a quarter to six in the evening in India. Vikram is 30 kilometres above the Moon and moving very fast, more than one and a half kilometres every second.\nFor the next 19 minutes it has to do everything by itself. A signal needs about two and a half seconds to travel to the Moon and back, so nobody on Earth can steer it. Vikram slows down with its engines, turns upright, and uses its cameras to pick a spot without big rocks.\nThe path in the picture stops about one kilometre above the ground, because that is where the data ends. The real Vikram kept going. At 6:03 in the evening, its four legs settled softly into the dust.\nIndia became the fourth country to land gently on the Moon, and the first to do it near the south pole."
+    }
+   ],
+   "end": {
+    "text": "A few hours later Pragyan rolled down a ramp and drove out. It tested the soil and found sulphur in it. Vikram took the ground's temperature. In the sunshine the surface was hotter than 80 degrees, and just a few centimetres down the soil was freezing cold.\nThey worked for one lunar day, which is about 14 of ours. Then came the long, bitterly cold night, and both went to sleep. They never woke up, but their work was done.\nThe place where Vikram landed is called Shiv Shakti. And every year on 23 August, India now celebrates National Space Day."
+   }
+  },
+  "chandrayaan2": {
+   "title": "Chandrayaan-2",
+   "intro": {
+    "text": "Some stories are about winning and some are about learning. Chandrayaan-2 is both.\nIn 2019 India tried for the first time to land gently on the Moon. The lander didn't survive, but its partner in orbit went on working for years. And what was learned here is what let Chandrayaan-3 land four years later."
+   },
+   "steps": [
+    {
+     "title": "Launch into a long loop",
+     "text": "The first try was on 15 July. Fifty-six minutes before launch, something was wrong with the rocket and the countdown was stopped. Knowing when to stop is a skill too.\nA week later, on the afternoon of 22 July 2019, the rocket rose from Sriharikota. It left the craft on a long, oval path round Earth. The far end of that loop was about 45,000 kilometres up.\nThe craft had three parts. An orbiter to circle the Moon, a lander called Vikram, and a small rover, Pragyan, packed inside Vikram."
+    },
+    {
+     "title": "Every push makes the loop longer",
+     "text": "The craft now circles Earth. On each round it climbs far out and then falls back. When it is closest to Earth, the engine runs for a few minutes.\nA push at the near end moves the far end farther out. That is the beauty of this method. In three weeks the far end reaches 143,000 kilometres.\nIt takes patience. With every round, the Moon is a little closer."
+    },
+    {
+     "title": "Off to the Moon",
+     "text": "The morning of 14 August in India. The last push is given and the craft is on its way to the Moon.\nThe trip takes six days. The engine is off and the craft drifts along on the speed it has. The Moon is moving along its own path. The two must reach the same place at the same time. That meeting was worked out on paper weeks ago."
+    },
+    {
+     "title": "Caught by the Moon",
+     "text": "20 August. The craft reaches the Moon, points its engine forwards and brakes. The speed drops, and the Moon's pull keeps it.\nThe first loop is very wide, reaching out to 18,000 kilometres. Then come four more burns. Each time the loop shrinks, until the craft is about 120 kilometres above the ground."
+    },
+    {
+     "title": "The lander goes alone",
+     "text": "2 September. Vikram separates from the orbiter. There are now two craft with two different jobs. Vikram will go down. The orbiter will stay up and watch.\nKeep in mind that the path you see from here on is the orbiter's."
+    },
+    {
+     "title": "The landing attempt",
+     "text": "7 September 2019, nearly two in the morning in India. Millions of people are awake. Vikram starts its way down, and for most of it, everything goes well.\nThen, near the end, something goes wrong. Vikram is moving faster than it should and leaning too far over, and its software cannot make such a big correction so quickly. Not far above the ground the signal is lost, and Vikram hits the Moon.\nMany people were sad that night. But high above, the orbiter was fine, and it got to work."
+    }
+   ],
+   "end": {
+    "text": "The orbiter carries a very sharp camera. It can pick out things on the Moon smaller than a ruler is long. It has looked for traces of water, and into craters that sunlight never reaches.\nEngineers studied every mistake Vikram had made. The next lander got stronger legs, more fuel and a much larger area to land in. When the new Vikram touched down in 2023, this same orbiter took its picture from above."
+   }
+  },
+  "mangalyaan": {
+   "title": "Mangalyaan",
+   "intro": {
+    "text": "At night, Mars looks like a red dot. It is so far away that many of the first craft sent there never made it.\nIndia did it on its first try, and for very little money. The craft was small and so was the rocket, so the route had to be clever. Let's see how it worked."
+   },
+   "steps": [
+    {
+     "title": "Launch into a long loop",
+     "text": "5 November 2013, 2:38 in the afternoon. A PSLV rocket takes off from Sriharikota. The craft weighs about 1,340 kilograms, as much as a small car.\nThis rocket isn't strong enough to send it straight to Mars. So it leaves the craft on a long loop round Earth with the far end 23,500 kilometres up. The rest of the work is up to the craft itself."
+    },
+    {
+     "title": "Every push makes the loop longer",
+     "text": "Like slowly drawing back a slingshot, the craft adds a little more energy on every round. Each time it comes close to Earth its engine runs for a few minutes, and the next loop is longer than the last.\nOnce the engine didn't do its full share, and the push came out too weak. The very next day a short extra push made up for it.\nAfter three weeks the far end is 193,000 kilometres away. Now the craft is ready for the leap."
+    },
+    {
+     "title": "Leaving Earth",
+     "text": "1 December 2013, just after midnight in India. The engine runs for 22 minutes without a break.\nUntil now Earth has always pulled the craft back. This time it is too fast for that. The loop opens up, and Mangalyaan leaves for good."
+    },
+    {
+     "title": "Ten months round the Sun",
+     "text": "The craft no longer circles Earth. Like a tiny planet it travels round the Sun, slowly climbing outwards to the orbit of Mars.\nLook at the picture. Mars is moving too. If the craft aimed at the place where Mars is today, it would find nothing there ten months later. So it aims at the place where Mars is going to be.\nA chance like this doesn't come every day. Earth and Mars line up the right way only about once in 26 months. That is why the date in November 2013 mattered so much.\nMost of the trip is quiet. The engine is off, the craft drifts, and people on Earth keep an eye on its health."
+    },
+    {
+     "title": "Caught by Mars",
+     "text": "The morning of 24 September 2014 in India. The big engine has slept for ten months, and today it has to start again. If it doesn't, the craft will sail past Mars and be lost.\nIt starts. It burns for 24 minutes. In the middle of this the craft passes behind Mars and its signal disappears. In Bengaluru, everyone sits in silence.\nThen the signal comes back. Mars has caught the craft. India is the first country to reach Mars orbit on its very first attempt."
+    },
+    {
+     "title": "Circling Mars",
+     "text": "Mangalyaan's loop is very long. At its closest it is 400 kilometres above the ground, at its farthest 77,000. One round takes about three days.\nThat has its own advantage. From far away it can fit the whole of Mars into one picture, round and red, the way we see the Moon. From close by it sees volcanoes, valleys and dust storms."
+    }
+   ],
+   "end": {
+    "text": "The craft was meant to work for six months. It lasted about eight years, until 2022.\nThe whole mission cost around 450 crore rupees, some 70 million dollars, which is very little for a trip like this. Mangalyaan showed that you don't always need a big rocket for a big goal. Sometimes good timing, good maths and patience are enough."
+   }
+  },
+  "aditya": {
+   "title": "Aditya-L1",
+   "intro": {
+    "text": "We see the Sun every day, and there is still so much about it we don't know. Its surface is about 5,500 degrees hot. But the thin gas above it, the corona, is more than a million degrees. Imagine walking away from a stove and feeling it get hotter. How can that be?\nIndia sent Aditya-L1 to work on questions like this one. Aditya is one of the names of the Sun."
+   },
+   "steps": [
+    {
+     "title": "Launch and longer loops",
+     "text": "2 September 2023, ten to twelve in the morning. Chandrayaan-3 landed on the Moon only ten days ago, and already another ISRO rocket is in the sky.\nFirst the craft circles Earth. Four small pushes make its loop longer, until the far end is 121,000 kilometres away. Now it is ready to leave."
+    },
+    {
+     "title": "On the way to L1",
+     "text": "The craft sets off in the direction of the Sun. But its goal isn't a planet or a moon. It is a point in empty space called L1.\nL1 is 1.5 million kilometres from Earth. That sounds like a lot, but it is only a hundredth of the way to the Sun. The craft isn't going to the Sun at all. It is going to a place with a good view.\nIn this picture Earth is in the middle and the Sun is always on the left. That makes the path easier to follow."
+    },
+    {
+     "title": "The first loop round L1",
+     "text": "6 January 2024. Aditya makes a small correction with its engine and begins to circle L1.\nNow for the real question. There is nothing at that spot. So how does the craft stay there?\nThe closer something is to the Sun, the faster it has to go round. So a craft a little closer in than Earth would normally run ahead of us. At L1, though, Earth tugs it back gently all the time. The pull of the Sun and the pull of Earth add up in just the right way, and the craft keeps pace with Earth the whole year round.\nOne trip round this empty point takes about six months."
+    },
+    {
+     "title": "Watching the Sun without a break",
+     "text": "On Earth we have nights, clouds and eclipses. At L1 there are none of these. Aditya can watch the Sun 24 hours a day.\nIt carries seven instruments. Four look straight at the Sun. One of them covers the bright disc so that the faint corona round the edge can be seen, an eclipse made to order. The other three measure the gas and the magnetism that stream from the Sun right past the craft."
+    }
+   ],
+   "end": {
+    "text": "All this matters to us too. Now and then the Sun throws billions of tonnes of hot gas into space. If it comes towards Earth, it can disturb satellites, radio and power lines.\nIn May 2024 there was a big solar storm like that, and Aditya recorded it. The better we understand the Sun, the earlier we can warn people of the next one."
+   }
+  },
+  "slim": {
+   "title": "SLIM",
+   "intro": {
+    "text": "Landing on the Moon is hard. Landing exactly where you want to is even harder. Older landers came down several kilometres from the middle of their target.\nJapan asked, why not get that down to 100 metres? That is how this small craft earned its second name, Moon Sniper."
+   },
+   "steps": [
+    {
+     "title": "Loops round Earth",
+     "text": "On 7 September 2023 a rocket takes off from the Japanese island of Tanegashima. SLIM isn't alone on board. It shares the ride with a space telescope that looks at X-rays.\nSLIM is small and has only a little fuel. So it doesn't hurry. First it circles Earth, and each loop is longer than the one before."
+    },
+    {
+     "title": "First past the Moon, not to it",
+     "text": "After 30 September the craft closes in on the Moon, and then something odd happens. It flies right past.\nThat is no mistake. That is the plan. The Moon's gravity bends the path and throws the craft very far out, about 1.4 million kilometres from Earth. Taking a free push from someone else's pull is called a gravity assist, and it uses hardly any fuel."
+    },
+    {
+     "title": "The long way round",
+     "text": "The craft is now so far away that Earth's grip has become weak. Out here even the gentle pull of the Sun changes its path.\nSLIM slowly turns and starts falling back. When it meets the Moon again, it will be moving almost as the Moon does. That means less braking, and less fuel.\nThe price is time. A trip that could take days takes months. A goods train is slow, but it is cheap."
+    },
+    {
+     "title": "Caught by the Moon",
+     "text": "25 December 2023, Christmas Day. SLIM brakes and goes into orbit round the Moon. Its loop is long and passes over both poles.\nOver the next three weeks it will make this loop smaller and get ready to go down."
+    },
+    {
+     "title": "A landing on the spot",
+     "text": "19 January 2024. SLIM starts down from a height of 15 kilometres. It takes pictures of the ground and compares the craters with a map it carries inside. We do the same when we find our way by the corners and shops we know.\nAbout 50 metres above the ground, one of its two engines loses its nozzle. SLIM comes down on the other one all the same and lands about 55 metres from its target. Bullseye.\nOnly one thing went upside down, and quite literally. The craft ended up on its nose, with its solar panels facing the wrong way."
+    }
+   ],
+   "end": {
+    "text": "How do we know? Just before landing, SLIM let go of two tiny robots. One of them was the size of a ball and had been built with the help of a toy company. It took the photo of SLIM standing on its head.\nNine days later sunlight reached the panels, and SLIM woke up. It studied the rocks around it and came through three icy lunar nights it was never built for. Japan was the fifth country to land gently on the Moon."
+   }
+  },
+  "danuri": {
+   "title": "Danuri",
+   "intro": {
+    "text": "This is South Korea's first trip to the Moon, and it has a lovely name. In Korean, dal means moon and nurida means to enjoy. Put them together and you get Danuri. Enjoy the Moon.\nAnd Danuri really did take its time. The Moon is three or four days away, but this trip took four and a half months. Let's see why."
+   },
+   "steps": [
+    {
+     "title": "Straight past the Moon's orbit",
+     "text": "August 2022. A rocket carries Danuri up from Florida.\nLook at the Moon's orbit in the picture. The craft reaches that distance and doesn't stop. It keeps going, in the direction of the Sun. It looks as if it has missed its station."
+    },
+    {
+     "title": "The long way round",
+     "text": "Danuri goes out to 1.5 million kilometres from Earth, four times as far as the Moon.\nEarth's pull is very weak there, so even the gentle pull of the Sun can make a difference. It bends the craft's path, and Danuri slowly begins to fall back.\nThrow a ball straight up. At the very top it almost stands still, and there a light puff of air is enough to turn it aside. The same thing is happening to Danuri.\nAs a result, it meets the Moon very softly. It needs less braking, and about a quarter of the fuel is saved. Fuel saved is time won for work at the Moon."
+    },
+    {
+     "title": "Caught by the Moon",
+     "text": "17 December 2022 in Korea. Danuri brakes for the first time and the Moon takes hold of it. The loop is still long and stretched.\nTwo more burns follow in the next ten days. Watch how the loop gets smaller and rounder each time."
+    },
+    {
+     "title": "Circling 100 km up",
+     "text": "Danuri is now just 100 kilometres above the Moon and passes over both poles. One round takes two hours.\nThe craft's path stays the same while the Moon slowly turns underneath. So every round shows it a new strip, like looking at an orange one slice at a time. In a few weeks it has seen the whole Moon."
+    }
+   ],
+   "end": {
+    "text": "Danuri also carries a special NASA camera called ShadowCam. It peers into craters near the poles where the Sun hasn't shone for billions of years. There may be ice in them, and one day astronauts could use it.\nOne more thing. On the way out, Danuri tested a kind of internet for space by sending a song back to Earth. It was Dynamite by BTS. Pop music from the road to the Moon."
+   }
+  },
+  "akatsuki": {
+   "title": "Akatsuki",
+   "intro": {
+    "text": "Imagine getting ready for years, travelling for half a year, and then your car breaks down right at the door.\nThat is what happened to Japan's Akatsuki. The name means dawn. It was meant to go into orbit round Venus, and it missed. Five years later it did something very few people had expected."
+   },
+   "steps": [
+    {
+     "title": "Launch",
+     "text": "The morning of 21 May 2010 in Japan. The rocket sends Akatsuki straight away from Earth. There are no long loops here. It leaves in one go, for Venus."
+    },
+    {
+     "title": "Inwards to Venus",
+     "text": "Venus is closer to the Sun than we are. To get there, a craft has to fall inwards.\nFor that, it is sent off a little slower than Earth moves. As soon as it is slower, the Sun's pull draws it in. It speeds up as it falls, and after half a year it is at Venus.\nVenus is about as big as Earth, but its ground is hot enough to melt lead. Thick clouds cover the whole planet. Those clouds are what Akatsuki has come to study."
+    },
+    {
+     "title": "Missed",
+     "text": "7 December 2010. The plan is simple. The main engine burns for 12 minutes, the craft slows down, and Venus takes hold of it.\nNot even three minutes go by, and the engine stops. A small valve had jammed, and the heat broke the engine's nozzle.\nThe craft is still far too fast. Venus bends its path but can't keep it. The goal slides past the window."
+    },
+    {
+     "title": "Five years of waiting",
+     "text": "Now the craft circles the Sun, alone. Many people would have given up here. The team in Japan began to calculate.\nOne thing was in their favour. Akatsuki was going round the Sun a little faster than Venus. On a running track, the faster runner sooner or later comes up behind the slower one again. One day the two would meet.\nBut the main engine was broken. All that was left were the small thrusters, made for turning the craft. To get lighter, the team drained away the propellant that only the dead engine could have used.\nMeanwhile the craft passed closer to the Sun, again and again, than it was built for. It had to stand more heat than planned. It held out."
+    },
+    {
+     "title": "The second chance",
+     "text": "7 December 2015. Five years later, to the day.\nFour small thrusters fire together, for 20 minutes. They were never meant for this. But this time the craft slows down, and Venus holds it.\nTry to picture the mood in that control room."
+    }
+   ],
+   "end": {
+    "text": "Akatsuki watched the clouds of Venus for more than eight years. The winds there are so fast that the clouds race round the planet in four days, while the planet itself needs 243 days to turn once. It also saw a wave in the clouds shaped like a bow, 10,000 kilometres long, that stood still in one place.\nIn April 2024 contact was lost, and in 2025 the mission was declared over. Perhaps its best lesson is that the first miss doesn't have to be the end of the story."
+   }
+  },
+  "hayabusa2": {
+   "title": "Hayabusa2",
+   "intro": {
+    "text": "The Sun and the planets formed about four and a half billion years ago. Some of the leftovers are still drifting through space. We call them asteroids.\nIf we could bring a piece of one home, we could learn about our own beginning. That is why Japan sent Hayabusa2. Hayabusa means falcon, a bird that swoops down, grabs its prey and is gone."
+   },
+   "steps": [
+    {
+     "title": "Launch",
+     "text": "3 December 2014. A rocket rises from Japan and Hayabusa2 leaves Earth behind. It is bound for Ryugu, a small, dark asteroid."
+    },
+    {
+     "title": "A year beside Earth",
+     "text": "In the first year the craft doesn't go far. It circles the Sun close to Earth, like a runner doing a warm-up lap.\nDuring this time its ion engines are tested. They don't breathe fire. They use electricity to shoot out tiny particles of gas at enormous speed. The push is very weak, but it uses so little fuel that it can go on for months."
+    },
+    {
+     "title": "A swing past Earth",
+     "text": "3 December 2015. The craft returns to Earth and slips past, only 3,000 kilometres up.\nEarth's gravity bends the path and speeds the craft up. Earth is racing round the Sun, and a tiny bit of that speed rubs off. The fuel used for it is next to nothing."
+    },
+    {
+     "title": "Chasing Ryugu",
+     "text": "Reaching Ryugu isn't enough. The craft also has to match its speed. If you want to jump onto a moving train, you have to run alongside it first.\nThe ion engines keep pushing gently for months. Over two and a half years, the craft's path slowly becomes the same as Ryugu's.\nAnd how big is Ryugu? Only 900 metres across. Hitting it from this distance is like hitting a mustard seed in another city."
+    },
+    {
+     "title": "Side by side with Ryugu",
+     "text": "The craft arrives on 27 June 2018. From close up Ryugu looks like a spinning top, and it is covered in boulders.\nFirst, small robots go down. They get around by hopping. Wheels would be no good, because the pull is so weak that they couldn't grip.\n{2019-02-21} In February 2019 the craft goes down itself. It touches the ground for a moment, fires a small bullet, catches the dust that flies up, and climbs away.\n{2019-04-05} In April it shoots a lump of copper into Ryugu to make a crater. {2019-07-11} In July it touches down again close by and picks up soil from below the surface, soil that hasn't seen the Sun for millions of years."
+    },
+    {
+     "title": "The way home",
+     "text": "November 2019. The craft leaves Ryugu. It carries a small sealed box with about 5 grams of soil. That is roughly a teaspoon.\nSix years of travel for that? Yes. Today's machines can study a single grain at a time. And this soil has never touched Earth's air or water."
+    },
+    {
+     "title": "The sample lands, the craft flies on",
+     "text": "December 2020. Close to Earth, the craft lets the capsule go. It glows through the air like a ball of fire and comes down by parachute in the Australian desert. People pick it up with great care.\nAnd the craft? It doesn't land. It flies past Earth and sets off on a new trip."
+    },
+    {
+     "title": "A second mission",
+     "text": "There is fuel left, so why stop?\n{2026-07-05} In July 2026 it flew very close past an asteroid called Torifune, about 400 metres from its surface, at 5 kilometres a second. Torifune turned out to look like a snowman, as if two round rocks had stuck together.\nThe next goal is called 1998 KY26, and the craft will get there in 2031. It is just 11 metres wide, the length of a bus, and it spins right round in a matter of minutes."
+    }
+   ],
+   "end": {
+    "text": "In the soil from Ryugu, scientists found traces of water, and amino acids. Amino acids are the small bricks that the proteins of living things are built from.\nThis doesn't mean there was life on Ryugu. It tells us that the raw materials for life also form in space. Perhaps some of them came to Earth on rocks like this one."
+   }
+  },
+  "hope": {
+   "title": "Hope",
+   "intro": {
+    "text": "This mission is called Hope. In Arabic, Al-Amal.\nThe United Arab Emirates was about to turn fifty, and it picked a big dream for its birthday. It wanted to reach Mars and understand the weather there. No Arab country had ever sent a craft to another planet."
+   },
+   "steps": [
+    {
+     "title": "Launch",
+     "text": "The morning of 20 July 2020 on Tanegashima, an island in Japan. Bad weather has delayed the launch more than once, but now the sky is clear. A Japanese rocket sends Hope away from Earth.\nThe craft is about as big as a small car. After the launch its solar panels unfold, and the first signal reaches home."
+    },
+    {
+     "title": "Seven months to Mars",
+     "text": "Hope now goes round the Sun. Its path begins at Earth's orbit and climbs slowly until it touches the orbit of Mars.\nThis is how you save fuel. One strong push at the start, then a long, quiet flight with only small corrections.\nKeep an eye on Mars in the picture. It is moving as well. The craft and the planet are heading for the same place, and the date of their meeting is already fixed."
+    },
+    {
+     "title": "Caught by Mars",
+     "text": "9 February 2021. The hardest 27 minutes of the whole trip.\nThe craft has to lose speed quickly. Six thrusters fire together, and about half of the fuel goes into this one burn. Nobody on Earth can help, because a signal needs around 11 minutes just to get there. The craft has to do it all on its own.\nThen the news comes through. Hope is in orbit round Mars. In Dubai, people jump to their feet."
+    },
+    {
+     "title": "High above the weather",
+     "text": "Most craft at Mars stay low and look at the ground. Hope chose a place far out, 20,000 to 43,000 kilometres up. One round takes 55 hours.\nFrom that height it sees half of Mars at once. It also moves roughly the way the planet turns. So it can look at every region in the morning, at noon, in the evening and at night.\nWeather satellites do this job for Earth. Hope is the weather satellite of Mars."
+    }
+   ],
+   "end": {
+    "text": "It has watched dust storms grow and thin clouds drift by. It has seen faint lights glowing in the night sky, called auroras. In 2023 it flew past the little moon Deimos and sent back very clear pictures.\nMars was probably wet once. Today it is dry, because its air slowly leaked away into space. Hope is helping us understand how. Its mission has been extended to 2028."
+   }
+  },
+  "tianwen1": {
+   "title": "Tianwen-1",
+   "intro": {
+    "text": "More than two thousand years ago a Chinese poet, Qu Yuan, wrote a long poem in which he put questions to the sky. It was called Tianwen, Questions to Heaven.\nChina gave that name to its first mission to Mars. And it decided to try three things at once. To circle Mars, to land on it, and to drive there."
+   },
+   "steps": [
+    {
+     "title": "Leaving Earth",
+     "text": "23 July 2020. China's most powerful rocket, the Long March 5, takes off from the island of Hainan. The craft is very heavy, about five tonnes.\nThree companions travel together. An orbiter to watch from above, a lander to go down, and a rover named Zhurong, after a god of fire in Chinese legend."
+    },
+    {
+     "title": "Six and a half months to Mars",
+     "text": "In July 2020 not one but three craft set off for Mars. Hope from the Emirates, Tianwen-1 from China and Perseverance from the United States. That was no accident. Earth and Mars line up the right way only once in 26 months, and everyone took the same chance.\nThe craft goes round the Sun and drifts slowly outwards. On the way it let go of a tiny camera, which took a picture of the craft itself. A selfie in deep space."
+    },
+    {
+     "title": "Arrival at Mars",
+     "text": "10 February 2021. The craft is at Mars, and its engine starts to brake.\nThis is where the path in the picture ends. We don't have the official path of this flight. The one you see was worked out by volunteers who listened to the craft's radio signal.\nThe story went on, of course. Mars caught the craft. For three months the orbiter studied the landing area from above. Then, in May 2021, the lander set down on a wide, flat plain, and a few days later Zhurong's six wheels rolled onto the dust of Mars."
+    }
+   ],
+   "end": {
+    "text": "Zhurong was meant to drive for about three months. It kept going for almost a year and covered 1,921 metres. Then came the cold and the dust of the Martian winter. It went to sleep and never woke up.\nIts radar found layers under the ground that look like the shore of an ancient sea. After the United States, China was the second country to drive on Mars."
+   }
+  },
+  "hera": {
+   "title": "Hera",
+   "intro": {
+    "text": "If a big rock were heading for Earth, could we push it out of the way?\nIn 2022 NASA tried it out. It crashed a craft called DART into a small asteroid, on purpose. The asteroid's path changed. But nobody was there to take a close look at what had happened. Europe's Hera is the detective on its way to the scene."
+   },
+   "steps": [
+    {
+     "title": "Launch",
+     "text": "7 October 2024, Florida. The rocket finds a gap in the clouds, and Hera is on its way.\nInside are two more craft, each about the size of a shoebox. They are called Milani and Juventas, and their turn comes later."
+    },
+    {
+     "title": "On the way to Mars",
+     "text": "Hera doesn't fly straight to its asteroid. First it heads for Mars.\nThe reason comes up again and again in space travel. Fuel is heavy and expensive. If a planet along the way can lend a hand, you save your own. So mission planners always check which planet will be where, and when."
+    },
+    {
+     "title": "A swing past Mars",
+     "text": "12 March 2025. Hera passes a little more than 5,000 kilometres above Mars. The planet's gravity bends its path and sends it on towards the asteroids.\nHera made good use of the visit. It switched on its cameras and photographed the far side of the little moon Deimos, which is rarely seen."
+    },
+    {
+     "title": "Catching up with Didymos",
+     "text": "Now comes the long stretch round the Sun. Up ahead a pair is travelling together. Didymos, the bigger asteroid, and little Dimorphos, which circles round it like a moon. Dimorphos is the one that DART hit.\n{2026-10-07} In October 2026 Hera's camera caught Didymos for the first time. It was just a point of light. Then the craft braked several times, so that it would travel along with the pair instead of racing past."
+    },
+    {
+     "title": "Together with the asteroids",
+     "text": "4 November 2026. Hera has arrived, and the three now fly together. In this picture they look like a single point, because the scale is so large. To see them from close up, open the close view on the mission's card.\nDidymos is about 800 metres wide. Dimorphos is about 150, as big as a large stadium.\nThe path shown from here on is a prediction."
+    }
+   ],
+   "end": {
+    "text": "Hera has a list of questions. Did DART leave a crater, or did it change the shape of the whole rock? How heavy is Dimorphos? Is it solid, or a loose heap of rubble? The two small craft will go even closer, and one of them will look inside with radar.\nThe dinosaurs had no mission like this. We do. With Hera's measurements we will know how hard to push if a dangerous rock ever comes our way."
+   }
+  },
+  "didymos": {
+   "title": "Didymos and Dimorphos",
+   "intro": {
+    "text": "This is the story of two rocks. One day a spacecraft ran into them, and for the first time people changed the path of something in the sky.\nDidymos means twin. It is about 800 metres wide, and it has a tiny moon of its own, Dimorphos, about 150 metres across."
+   },
+   "steps": [
+    {
+     "title": "Before the hit",
+     "text": "The two travel round the Sun together. One trip takes a little more than two years. All the while the small one circles the big one, once every 11 hours and 55 minutes, as regular as a clock.\nLet's get one thing straight first. They are no danger to Earth. That is exactly why they were picked. You should practise where a mistake can do no harm.\n{2021-11-26} In November 2021, NASA's DART has just set off towards them. It isn't going to stop, and it isn't going to land. Its job is to crash."
+    },
+    {
+     "title": "DART hits Dimorphos",
+     "text": "26 September 2022. DART weighs about 570 kilograms and comes in at 6 kilometres a second. At that speed you would cross a big city in a few seconds.\nFor the last hour it aims by itself. Its camera keeps sending pictures. First a dot, then a rock, then ground covered in pebbles, and then nothing. It has hit.\nTelescopes on Earth measured the result. Dimorphos now took about half an hour less for each round. The team would have been happy with little more than a minute.\nWhy did it work so well? The crash threw out a lot of debris. As it flew off one way, it pushed the rock the other way, like a balloon that shoots off when you let the air out.\nTheir path round the Sun stayed almost the same. So you won't see a difference in this picture."
+    },
+    {
+     "title": "Hera comes to look",
+     "text": "On 7 October 2024 Europe's Hera left Earth to see the place of the crash from close up. {2026-11-04} In November 2026 it reached the pair.\nNow the damage will be studied and the little moon weighed, and we will find out what it is like inside."
+    }
+   ],
+   "end": {
+    "text": "From a single crash we know that the method works. Hera's measurements will turn it into a tool we can rely on.\nWhat matters most is time. If we see a danger years ahead, a gentle nudge is enough. That is why telescopes all over the world search for rocks like these every night."
+   }
+  },
+  "voyager1": {
+   "title": "Voyager 1",
+   "intro": {
+    "text": "What is the farthest thing people have ever made? It is a craft about the size of a small car. It left in 1977 and it is still going.\nOn board is a gold-plated record with the sounds of Earth. Rain, birds, laughter, and greetings in 55 languages. There is music too, from Bach to a raga sung by Kesarbai Kerkar of India.\nLet's travel along with Voyager 1."
+   },
+   "steps": [
+    {
+     "title": "Out to Jupiter",
+     "text": "5 September 1977. Voyager 1 takes off from Florida. Its twin, Voyager 2, left sixteen days earlier. So why is this one called number 1? Because its route is shorter and faster. Within months it overtakes its twin.\nJupiter is so far away that the trip takes a year and a half. First comes the orbit of Mars, then the belt of asteroids. The craft goes quietly on its way."
+    },
+    {
+     "title": "A swing past Jupiter",
+     "text": "5 March 1979. Ahead lies Jupiter, the biggest planet we have. Its mighty pull bends the craft's path and then flings it on, faster than before.\nThis is called a gravity assist. Imagine you are on skates, and you hold on to a passing truck for just a moment. A little of its speed becomes yours. Here, the truck is a whole planet.\nAnd then came a discovery nobody was ready for. On Io, one of Jupiter's moons, volcanoes were erupting. It was the first time anyone had seen a live volcano outside Earth."
+    },
+    {
+     "title": "On to Saturn",
+     "text": "With the speed it got from Jupiter, the craft heads for Saturn. This leg takes 20 months.\nWithout that free push it would have taken years longer. The craft's own thrusters can only make small corrections. The real power comes from the planets."
+    },
+    {
+     "title": "Saturn and Titan",
+     "text": "12 November 1980. The craft gets a close look at Saturn's rings. From afar they had looked like a few wide bands. Now they break up into hundreds of thin lines.\nThen there was a big choice to make. The team wanted to pass close to Titan, a moon with thick air. But that would bend the craft's path upwards, and it could never reach another planet.\nThey chose Titan. Watch how the path climbs up and away from the plane of the planets."
+    },
+    {
+     "title": "Out of the Sun's bubble",
+     "text": "There are no more planets ahead. But the story isn't over.\n{1990-02-14} On 14 February 1990, from 6 billion kilometres away, the craft looks back and takes a picture. In it, Earth is a tiny blue speck floating in a ray of light. Everyone you know, every city, every mountain, all on that one speck. The picture is called the Pale Blue Dot. After that the cameras were switched off to save power.\nA very thin wind blows from the Sun all the time. It makes a huge bubble round the Sun, and all the planets are inside it. {2012-08-25} In August 2012 Voyager 1 left that bubble. It was the first thing made by people to reach the space between the stars.\n{2026-11-18} In November 2026 it was so far away that even light takes a full day to get there. Say hello today, and the answer comes the day after tomorrow."
+    }
+   ],
+   "end": {
+    "text": "Its power fades a little every year, so its instruments are being switched off one by one. Someday it will fall silent.\nBut it won't stop. In about 40,000 years it will drift past another star, and the golden record will still be on board. If anyone ever plays it, they will hear the sound of our rain."
+   }
+  },
+  "voyager2": {
+   "title": "Voyager 2",
+   "intro": {
+    "text": "In the years before 1977, scientists noticed something rare. The four big planets, Jupiter, Saturn, Uranus and Neptune, were moving into places where a single craft could visit them all. That happens about once in 175 years. The last time, there were no rockets and no radio.\nVoyager 2 took the chance. To this day it is the only craft that has been to Uranus and Neptune."
+   },
+   "steps": [
+    {
+     "title": "Out to Jupiter",
+     "text": "20 August 1977. Voyager 2 launches before its twin, but its route is a little longer. That longer route is its great advantage. It leads to the one corner from which all the other doors open.\nHere is the trick. Each planet will bend the craft's path towards the next one. A billiard player does the same with the cushions. Only here, the table is billions of kilometres wide."
+    },
+    {
+     "title": "Jupiter",
+     "text": "9 July 1979. The craft reaches Jupiter. Colourful bands of cloud race past below, and a red storm turns slowly, bigger than Earth.\nIt also took clear pictures of the moon Europa, a smooth ball of ice with long cracks across it. Today we think there is a whole ocean of water under that ice.\nThen Jupiter's gravity turns the craft, speeds it up and sends it on to Saturn."
+    },
+    {
+     "title": "On to Saturn",
+     "text": "Two years to the next planet. Jupiter shrinks away behind. The craft's computers have very little memory, thousands of times less than the phone in your pocket. That is all it needs to stay on course."
+    },
+    {
+     "title": "Saturn",
+     "text": "August 1981. Voyager 2 passes just outside Saturn's shining rings. The rings are not solid. They are countless pieces of ice and rock, some as small as sand, some as big as a house.\nRight after Saturn, the platform that carries the cameras gets stuck. Engineers work day and night until it moves again. And Saturn has done its part. The craft is on its way to Uranus."
+    },
+    {
+     "title": "The long way to Uranus",
+     "text": "Four and a half years. The Sun is far away now and the light is weak. Taking a picture in the dark from a speeding craft is hard. Everything comes out blurred.\nSo engineers on Earth teach the craft new tricks while it flies. As it takes a picture, the whole craft slowly turns, to keep the camera on its target. Halfway through its trip, it got better than it was at the start."
+    },
+    {
+     "title": "Uranus",
+     "text": "24 January 1986. Uranus is a pale blue-green ball, and it is lying on its side. Other planets spin like tops. This one rolls like a ball. Perhaps something big hit it long ago.\nThe craft found ten new moons and two new rings. One moon, Miranda, looks as if it had been broken and put back together. All this in a visit of a few hours. Nobody has been back since."
+    },
+    {
+     "title": "On to Neptune",
+     "text": "Uranus has bent the path one more time. Ahead is Neptune, the last planet. Three and a half more years.\nOn Earth, big radio dishes in several places are linked together, because the craft's signal has become so faint. A message from out there takes four hours to arrive."
+    },
+    {
+     "title": "Neptune",
+     "text": "25 August 1989. The craft flies low over Neptune's north pole, only about 5,000 kilometres above the clouds. It never got closer to any planet on its whole trip.\nBelow is a deep blue world with the fastest winds in the Solar System, up to 2,000 kilometres an hour.\nThe planet bends the path downwards, and the craft passes the moon Triton. It is 235 degrees below zero there, and still fountains of gas were rising from the ground."
+    },
+    {
+     "title": "Out to the stars",
+     "text": "All four planets are done. In twelve years, one small craft had shown us things no one had ever seen.\n{2018-11-05} In November 2018, Voyager 2 also left the great bubble that the wind from the Sun blows round itself. That was six years after its twin, and in a different direction."
+    }
+   ],
+   "end": {
+    "text": "Voyager 2 carries the same golden record, with the sounds and music of Earth.\nWhen you see a close picture of Uranus or Neptune in a book, it most likely came from this one craft. It went to each place just once, for a few hours. That was enough."
+   }
+  },
+  "pioneer10": {
+   "title": "Pioneer 10",
+   "intro": {
+    "text": "A pioneer is someone who goes first. By 1972 no craft had ever been beyond Mars. Out there lay the belt of asteroids, and nobody knew for sure if you could get through it in one piece.\nPioneer 10 was sent to find out."
+   },
+   "steps": [
+    {
+     "title": "Through the asteroid belt",
+     "text": "The craft launches in March 1972. It leaves so fast that it passes the Moon's orbit after eleven hours.\n{1972-07-15} In July it enters the belt, where millions of rocks go round the Sun. In films, spaceships dodge and weave through places like this. People were truly afraid it would be that way.\nMonths go by, and nothing happens. {1973-02-15} In February 1973 the craft comes out on the other side, safe and sound. There are a lot of rocks out there, but there is far more room. Between two big ones there are usually hundreds of thousands of kilometres.\nThat one piece of news opened the road to everything beyond."
+    },
+    {
+     "title": "First at Jupiter",
+     "text": "3 December 1973. For the first time, something made by people reaches Jupiter. It passes 132,000 kilometres above the clouds.\nThere is a danger here you can't see. Jupiter's magnetic field is very strong, and it traps fast particles. The craft took a dose hundreds of times stronger than it takes to kill a person. Its instruments faltered, but it kept going.\nThen Jupiter turned it and gave it so much speed that not even the Sun can pull it back."
+    },
+    {
+     "title": "Out to the stars",
+     "text": "The craft is now on its way out of the Solar System. {1983-06-13} In June 1983 it crossed the orbit of Neptune. Nothing had ever been so far away.\n{2003-01-23} Its last, very weak signal was heard in January 2003. It was built to work for 21 months. It kept talking for more than thirty years.\nSince then it has been silent, but still moving. It is heading roughly towards the red star Aldebaran, in Taurus. It would take about two million years to get that far."
+    }
+   ],
+   "end": {
+    "text": "Pioneer 10 carries a small golden plaque. It shows a man and a woman, the man with his hand raised in greeting. Next to them is a map that says where we live.\nMaybe nobody will ever read it. We still wrote down our address and sent it. That says a lot about us."
+   }
+  },
+  "pioneer11": {
+   "title": "Pioneer 11",
+   "intro": {
+    "text": "Pioneer 10 had shown that you can get to Jupiter. Now its twin set out, with an even bigger dream. Saturn, where nobody had ever been."
+   },
+   "steps": [
+    {
+     "title": "Out to Jupiter",
+     "text": "Pioneer 11 launches in April 1973, about a year after its twin.\nWhile it was on its way, news from the first craft came in. The dangerous particles at Jupiter were very strong, but the craft had survived. With that knowledge the team changed this craft's course in mid-flight. It would go in closer, and then on to Saturn."
+    },
+    {
+     "title": "Round the back of Jupiter",
+     "text": "3 December 1974. The craft passes just 43,000 kilometres above Jupiter's clouds, three times closer than its twin.\nGoing that close was risky, so it went through very fast, travelling from pole to pole. It is like touching a hot pan and pulling your finger away at once. Less time, less harm.\nJupiter turned its path almost right round. Look at the picture. The craft heads back across the Solar System."
+    },
+    {
+     "title": "Across to Saturn",
+     "text": "Saturn was on the other side of the Sun. So the craft had to cross the whole Solar System, and that took almost five years.\nOn the way it rose well above the plane of the planets. From up there it measured the Sun's magnetic field from a place where nobody had ever measured it before."
+    },
+    {
+     "title": "First at Saturn",
+     "text": "1 September 1979. The first visit to Saturn.\nThe craft passes about 21,000 kilometres above the clouds and crosses the plane of the rings. If it hit even one piece of them, everything could be over. It came through. The Voyagers were on their way behind it, and now they knew the road was safe.\nOn this visit it found a new, narrow ring, which we call the F ring."
+    },
+    {
+     "title": "Out to the stars",
+     "text": "Its work was done, and the craft left the Solar System, in nearly the opposite direction to its twin.\n{1995-11-24} In 1995 its power ran so low that its signal stopped. Ever since, it has moved on through the dark, without a word."
+    }
+   ],
+   "end": {
+    "text": "Going first isn't always easy. Pioneer 11's pictures look blurry today, and a few years later the Voyagers sent back much better ones.\nBut who showed the Voyagers the way? This little craft did. It had gone ahead and found out that it could be done."
+   }
+  },
+  "newhorizons": {
+   "title": "New Horizons",
+   "intro": {
+    "text": "For many years, books had no clear picture of Pluto. There was just a blurry smudge. Nobody knew what it looked like.\nIn 2006 a craft the size of a piano set out. It would travel for nine years and then have to see everything in a few hours, because there was no way to stop."
+   },
+   "steps": [
+    {
+     "title": "The fastest launch",
+     "text": "19 January 2006. The craft is small and the rocket is very big. New Horizons left Earth faster than anything before it, at 16 kilometres a second.\nThe Apollo astronauts needed three days to reach the Moon. This craft passed the Moon's distance after nine hours."
+    },
+    {
+     "title": "A push from Jupiter",
+     "text": "28 February 2007. After just a year the craft is at Jupiter. The planet's gravity speeds it up again and cuts three years off the trip to Pluto.\nThen comes a long sleep. {2007-08-01} To save power and spare its parts, the craft spends most of the time asleep. Once a week it sends a short signal, as if to say, I'm fine. Once a year it is woken for a check-up.\nLook how it crosses the orbits of Saturn, Uranus and Neptune. {2014-12-06} In December 2014 it is woken for the last time before the big day. Pluto is close."
+    },
+    {
+     "title": "Past Pluto",
+     "text": "14 July 2015. Nine years of waiting, for a single visit.\nThe craft is moving at 14 kilometres a second. It could never have carried enough fuel to stop. It passes 12,500 kilometres above the ground, and while it does, it doesn't even talk to Earth. It gives all its attention to looking.\nThen the pictures arrive, and people are stunned. Pluto has a bright, heart-shaped plain of frozen nitrogen. Along its edge stand mountains of water ice, up to three and a half kilometres high. Above it all hangs a blue haze. This was no dead lump of ice."
+    },
+    {
+     "title": "On to Arrokoth",
+     "text": "Pluto is so far away that it took more than a year to send all the pictures and data home. Meanwhile the craft kept going.\nThe team had found another small world along the way, Arrokoth. {2019-01-01} On 1 January 2019, while people on Earth were celebrating the New Year, the craft flew past it. It saw two round bodies, gently stuck together, about 36 kilometres long.\nNothing so far away had ever been seen from close up. And Arrokoth is almost unchanged since the Solar System began."
+    },
+    {
+     "title": "Out to the stars",
+     "text": "Ahead lies the Kuiper belt, a cold, dark region full of small icy worlds. The craft is crossing it. Now and then it wakes up and measures the dust and the wind from the Sun.\nOne day it will drift out among the stars, like the Voyagers and the Pioneers."
+    }
+   ],
+   "end": {
+    "text": "Pluto was found in 1930 by a young man named Clyde Tombaugh. A little of his ashes travels on board this craft. The first person to see Pluto has also been there."
+   }
+  },
+  "juno": {
+   "title": "Juno",
+   "intro": {
+    "text": "In the old Roman stories, the god Jupiter hid behind a veil of clouds, and his wife Juno could see right through it.\nNASA gave her name to its craft, because it has the same job. It looks beneath the clouds of the planet Jupiter."
+   },
+   "steps": [
+    {
+     "title": "Two years to come back",
+     "text": "5 August 2011. Juno launches, but its rocket isn't strong enough to send it straight to Jupiter.\nSo what does it do? It flies out beyond the orbit of Mars and then falls back towards Earth. Before a long jump, you step back first to get a run-up.\n{2012-08-30} Along the way, in August and September 2012, the engine fires twice and points the craft right at Earth."
+    },
+    {
+     "title": "A swing past Earth",
+     "text": "9 October 2013. The craft passes just 560 kilometres above Earth. Our planet bends its path and adds more than 7 kilometres a second to its speed.\nWhat the rocket couldn't give, Earth did."
+    },
+    {
+     "title": "Now to Jupiter",
+     "text": "Almost three more years to go. Juno has three long solar panels. With all three open, the craft is more than 20 metres across.\nWhy so big? Sunlight at Jupiter is 25 times weaker than at Earth. Craft that went there before had nuclear batteries. Juno is the first to work at Jupiter on sunlight alone.\nThree little Lego figures are along for the ride. The god Jupiter, his wife Juno, and Galileo, who saw Jupiter's four big moons in 1610."
+    },
+    {
+     "title": "Caught by Jupiter",
+     "text": "5 July 2016. The engine burns for 35 minutes. Jupiter's pull has made the craft so fast that it is doing more than 200,000 kilometres an hour.\nIt brakes, and Jupiter takes hold of it. The loop is very long. The craft will travel far out, and then come back."
+    },
+    {
+     "title": "Over the poles, again and again",
+     "text": "Belts of dangerous particles surround Jupiter. Juno avoids the worst of them by slipping through a narrow gap between the planet and the belts. It dives to within a few thousand kilometres of the clouds and is far away again a few hours later.\nIts most delicate parts sit inside a thick vault of titanium.\nOne full round like this takes 53 days. You are watching one of them."
+    }
+   ],
+   "end": {
+    "text": "Juno showed us that cyclones cluster at Jupiter's poles. In the north, one sits in the middle with eight more around it. The coloured bands reach about 3,000 kilometres down below the clouds. And the planet's core isn't a hard ball. It seems to be fuzzy, partly dissolved at the edges.\nJuno's camera is open to everyone. People all over the world work on its pictures. Many of the beautiful views of Jupiter you have seen were finished on somebody's computer at home."
+   }
+  },
+  "perseverance": {
+   "title": "Perseverance",
+   "intro": {
+    "text": "Was there ever life on Mars? The question is huge, but the answer could be very small. Perhaps a tiny trace inside a rock.\nPerseverance has gone to look for it. It is a robot with six wheels, as big as a car, and it weighs a tonne."
+   },
+   "steps": [
+    {
+     "title": "Launch",
+     "text": "30 July 2020, Florida. The world is in the middle of a pandemic, and in spite of that the rover is ready and on its way. A schoolboy came up with its name.\nThe rover is packed inside a round capsule, like a pearl in its shell. The capsule will keep it from burning up in the air of Mars."
+    },
+    {
+     "title": "Seven months to Mars",
+     "text": "The capsule goes round the Sun and climbs to the orbit of Mars. There are no stops along the way.\nIt aims at the place where Mars will be in February. A few small corrections are made as it goes. A tiny error here would grow into thousands of kilometres by the time it got there."
+    },
+    {
+     "title": "Straight in",
+     "text": "18 February 2021. Other craft circle Mars first. Perseverance doesn't. It goes straight into the air of Mars, at nearly 20,000 kilometres an hour.\nIt has 7 minutes. A signal takes 11 minutes to reach Earth. By the time we hear that the descent has started, it will already be over, one way or the other.\nFirst a heat shield rubs against the air, glows, and slows it down. Then a huge parachute opens. Then a flying crane with rockets lowers the rover on ropes and sets it softly on the ground.\nThe wheels come to rest in Jezero crater. Billions of years ago there was a lake here, and a river ran into it."
+    }
+   ],
+   "end": {
+    "text": "A small helicopter had come along, called Ingenuity. In April 2021 it made the first flight ever on another planet. Five flights were planned, and it made 72. Another instrument made oxygen you could breathe out of Martian air.\nIn 2024 the rover found a rock with spots like a leopard's. On Earth, tiny living things sometimes make spots like these. It isn't proof of life, but it is the most interesting hint so far.\nSamples of rock are sealed in small tubes. We will only know for sure when somebody brings them back to Earth."
+   }
+  },
+  "messenger": {
+   "title": "MESSENGER",
+   "intro": {
+    "text": "Mercury is the planet closest to the Sun. You might think it is easy to reach. Just fall towards the Sun. In fact it is one of the hardest places to get to in the whole Solar System.\nGetting there isn't the problem. Stopping is. MESSENGER solved it with patience."
+   },
+   "steps": [
+    {
+     "title": "The slow way inwards",
+     "text": "3 August 2004. The craft leaves Earth.\nLet a bicycle roll down a hill and it goes faster and faster. A craft falling towards the Sun does the same. If it flew straight to Mercury, it would be so fast that it would shoot right past.\nNo craft can carry enough fuel to brake that hard. So MESSENGER lets the planets do the braking. It will pass close to a planet six times. The whole trip takes six and a half years."
+    },
+    {
+     "title": "Past Earth",
+     "text": "2 August 2005. The first of the six visits, and it is to its own home.\nA planet can speed a craft up. It can also slow it down. It depends on whether the craft passes in front of the planet or behind it. This time Earth bends the path a little inwards."
+    },
+    {
+     "title": "Twice past Venus",
+     "text": "Now the craft goes round the Sun and waits for its next chance to move inwards. That chance comes from the planet Venus. {2006-10-24} In October 2006 it flies past Venus for the first time. A little more than half a year later, {2007-06-05} in June 2007, it does it again.\nEach time its path moves further in. You can see in the picture how the loop slowly shrinks towards the orbit of Mercury."
+    },
+    {
+     "title": "Three times past Mercury",
+     "text": "The craft has reached Mercury, but it is still too fast. So it doesn't stop. It flies past.\n{2008-01-14} January 2008, {2008-10-06} October 2008 {2009-09-29} and September 2009. After each visit it moves a little more like Mercury itself.\nOn the way past it saw parts of Mercury no one had ever seen. Only one craft had been there before, in the 1970s, and it saw less than half of the planet."
+    },
+    {
+     "title": "Caught by Mercury",
+     "text": "18 March 2011. The engine burns for 15 minutes, and this time Mercury holds on. It is the first craft ever to circle this planet. It goes round twice a day.\nThe sunlight here is many times stronger than on Earth. The craft hides behind a sunshade made of ceramic cloth. One side of the shade is as hot as an oven. On the other, the instruments work at room temperature."
+    },
+    {
+     "title": "The end",
+     "text": "It was meant to work for one year. It worked for four. Now the fuel is gone. The Sun's pull brings the loop a little lower each time round.\nOn 30 April 2015 the craft hits Mercury at 14,000 kilometres an hour. There is a small new crater there now, about 16 metres wide."
+    }
+   ],
+   "end": {
+    "text": "Its most surprising find? Ice, on Mercury. By day it is hot enough there to melt lead. Yet in deep craters near the poles, where the Sun never reaches, there is frozen water.\nMESSENGER mapped the whole planet and sent home more than 250,000 pictures. For one of the hardest places to reach, the longest road turned out to be the right one."
+   }
+  },
+  "bepicolombo": {
+   "title": "BepiColombo",
+   "intro": {
+    "text": "Giuseppe Colombo was an Italian mathematician. His friends called him Bepi. He explained the strange way Mercury turns, and he worked out how a craft could use Venus to get there.\nThe mission that bears his name is shared by Europe and Japan. Two craft ride together to the planet closest to the Sun."
+   },
+   "steps": [
+    {
+     "title": "Once round the Sun",
+     "text": "20 October 2018. A rocket takes off from French Guiana in South America. On top are two craft, stacked one above the other. The European one will study Mercury's ground. The Japanese one, called Mio, will study its magnetic field.\nBelow them sits a third part that does nothing but carry. It has ion engines. They run on electricity and push gently, for months at a time.\nFirst they all go once round the Sun together and come back to Earth."
+    },
+    {
+     "title": "Past Earth",
+     "text": "10 April 2020. The craft passes 12,700 kilometres above Earth.\nThis time it doesn't need to go faster. It needs to slow down. Earth takes away a little of its speed, and the craft begins to fall towards the Sun, in the direction of Venus. It was a last goodbye to its home planet."
+    },
+    {
+     "title": "Twice past Venus",
+     "text": "After Earth it is the turn of Venus. {2020-10-15} In October 2020 the craft flies past it for the first time. Then it goes on round the Sun, and {2021-08-10} in August 2021 it meets Venus again.\nThe second time it was only 550 kilometres up. Each time Venus bends the path further in. By now it almost touches the orbit of Mercury."
+    },
+    {
+     "title": "Braking past Mercury",
+     "text": "Now Mercury itself acts as the brake. {2021-10-01} In October 2021, {2022-06-23} June 2022 {2023-06-19} and June 2023, the craft passes very close, only about 200 kilometres up.\nEach visit takes away a little of its speed. When you walk in a crowd, you end up walking at the same pace as everyone else. The craft is falling into step with Mercury."
+    },
+    {
+     "title": "Three more passes",
+     "text": "The path you see from here on is the first plan. The real one turned out a little different.\nIn 2024 the ion engines stopped getting their full power. The team found a new route. It was longer, but it led to the same place. After three more passes, the craft had to fly about a year longer than planned."
+    }
+   ],
+   "end": {
+    "text": "On 21 November 2026, after eight years, BepiColombo went into orbit round Mercury. The engine stopped sooner than planned that day, but Mercury caught the craft all the same. In December the two craft separated.\nTogether they will try to find out why there is such a huge ball of iron inside Mercury, and how such a small planet can have a magnetic field of its own."
+   }
+  },
+  "juice": {
+   "title": "JUICE",
+   "intro": {
+    "text": "In 1610 Galileo pointed his little telescope at Jupiter and saw four dots beside it. They were four moons. Today we think three of them may have oceans of water under their ice.\nWhere there is water, there is a question. Could anything live there? Europe's JUICE is on its way to look into that. The name has nothing to do with drinks. It is short for Jupiter Icy Moons Explorer."
+   },
+   "steps": [
+    {
+     "title": "Back to Earth first",
+     "text": "14 April 2023. The craft weighs six tonnes, and half of that is fuel. No rocket can send something so heavy straight to Jupiter.\nSo JUICE first goes round the Sun and comes back to Earth. There was trouble right at the start. Its 16-metre radar antenna wouldn't unfold, because a tiny pin was stuck. For weeks the team shook the craft and turned it into the sunlight, and in the end the antenna opened."
+    },
+    {
+     "title": "Past the Moon and Earth",
+     "text": "In August 2024 JUICE did something nobody had done before. It flew past the Moon, and one day later past Earth.\nThe aim had to be extremely fine. A small error at the Moon would have grown large by the time it reached Earth, and sent the craft the wrong way. Everything went well. Together, the Moon and Earth bent its path inwards, to Venus."
+    },
+    {
+     "title": "Venus, Earth, Earth",
+     "text": "Why go inwards if you want to go out? Because that is where the speed is.\n{2025-08-31} In August 2025 Venus gave it a push. {2026-09-28} In September 2026 it was Earth's turn. {2029-01-18} And in January 2029, Earth will push it one last time.\nThink of a child on a swing. A light push at the right moment, again and again, and the swing goes higher. The craft's loop round the Sun grows in the same way. This part of the path is drawn from Europe's plan."
+    },
+    {
+     "title": "Out to Jupiter",
+     "text": "Now it is fast enough. It climbs for two and a half years, and in July 2031 JUICE will reach Jupiter. The whole trip takes eight years.\nThere it will fly past three moons, many times. Europa, with its cracked shell of ice. Callisto, covered in old craters. And Ganymede, which is bigger than the planet Mercury."
+    }
+   ],
+   "end": {
+    "text": "At the end of 2034 JUICE will go into orbit round Ganymede. It will be the first craft ever to circle a moon other than our own.\nIts radar will look several kilometres deep into the ice. It isn't searching for life itself. It wants to know if life could manage there. Four hundred years ago Galileo saw four dots. Now we are about to look inside them."
+   }
+  },
+  "solarorbiter": {
+   "title": "Solar Orbiter",
+   "intro": {
+    "text": "We have always looked at the Sun from the same side, straight on. We never got a proper look at its top and bottom, its poles. It is like knowing a building for years without ever seeing its roof.\nSolar Orbiter was given two jobs. To go very close to the Sun, and to see its roof."
+   },
+   "steps": [
+    {
+     "title": "Inwards to the Sun",
+     "text": "10 February 2020. The craft leaves Earth and begins to fall inwards.\nTo get near the Sun it needs help from Venus. {2020-12-27} It flies past Venus in December 2020 {2021-08-09} and again in August 2021, and each time its path comes a little closer to the Sun."
+    },
+    {
+     "title": "Past Earth",
+     "text": "27 November 2021. The craft passes just 460 kilometres above Earth, not much higher than the space station.\nBits of old satellites drift around at that height, so the team kept a careful watch. Now the real work can begin."
+    },
+    {
+     "title": "Close to the Sun",
+     "text": "About twice a year the craft dives inside the orbit of Mercury. It is then only 42 million kilometres from the Sun. Earth is three and a half times as far away.\n{2022-03-26} Sunlight there is about thirteen times stronger than ours. In front of the craft is a shield that can take 500 degrees. The cameras look out through little doors in it, and then the doors close again.\nFrom so near, the craft saw tiny flashes all over the Sun. Scientists named them campfires. They are only small for the Sun. Many are as big as a country. They may be part of the reason why the Sun's outer gas stays so hot."
+    },
+    {
+     "title": "Up to see the poles",
+     "text": "Now for the second job. All the planets move in nearly the same flat plane, like marbles on a plate. From there you can't see the Sun's poles. The craft has to rise above the plate.\nOn 18 February 2025, Venus tilts its path. {2025-03-23} A few weeks later the craft looks at the Sun's south pole. Nobody had ever seen a picture of it before.\nWith further passes of Venus the path will tilt more, and the view will get better. This part is drawn from the plan."
+    }
+   ],
+   "end": {
+    "text": "Why do the poles matter so much? Every 11 years or so the Sun's magnetic field turns upside down, and the secret of that lies at the poles. It decides when the Sun is calm and when it is stormy.\nThose storms can reach our satellites and our power lines. So the Sun's roof is our business too."
+   }
+  },
+  "soho": {
+   "title": "SOHO",
+   "intro": {
+    "text": "Some machines live far longer than anyone expects. SOHO was built to work for two years. Thirty years on, it was still watching the Sun.\nEurope and the United States built it together. You may know the pictures with a round cover in the middle and flames of gas streaming out from behind it. There is a good chance they came from SOHO."
+   },
+   "steps": [
+    {
+     "title": "On the way to L1",
+     "text": "2 December 1995. SOHO flies towards the Sun, but not very far. It goes just one percent of the way, 1.5 million kilometres.\nThere is a special point there called L1. In the picture Earth is in the middle and the Sun is always on the left. Slowly the craft moves towards that empty place."
+    },
+    {
+     "title": "Circling an empty point",
+     "text": "There is nothing at L1. No rock, no dust. And still the craft circles round it.\nThe secret is that here the pull of the Sun and the pull of Earth work together, so that the craft moves exactly as fast as Earth does. The two go round the Sun side by side all year, like friends walking hand in hand.\nSOHO doesn't sit right on the point. It makes a wide loop round it. If it stood exactly in line, the bright Sun behind it would drown out its radio signal. One loop takes six months."
+    },
+    {
+     "title": "Still there after 30 years",
+     "text": "In 1998 it was nearly all over. A wrong command set the craft tumbling, its panels lost the sunlight, and it froze. Earth heard nothing more.\nWeeks later a big radar dish found it in the dark. Engineers slowly thawed its frozen fuel and brought it back to work. It is one of the great rescues in the history of space.\nAnd SOHO got very good at something it was never built for. {2024-03-25} By March 2024 people had found 5,000 comets in its pictures. Nothing else has found so many. Most of them were spotted by ordinary people at home."
+    }
+   ],
+   "end": {
+    "text": "SOHO taught us to see solar storms coming. When a big cloud of gas leaves the Sun, its pictures can warn us one to three days ahead.\nNewer craft are carrying on the same work from the same place. India's Aditya-L1 is one of them."
+   }
+  },
+  "stereoa": {
+   "title": "STEREO-A",
+   "intro": {
+    "text": "Close one eye and try to touch something. It is harder to judge how far away it is. We have two eyes, and that is why we see depth.\nScientists wanted to look at the Sun with two eyes as well. So NASA sent out two craft of the same kind, one ahead of Earth and one behind it. This is the story of the one ahead, STEREO-A."
+   },
+   "steps": [
+    {
+     "title": "The Moon helps",
+     "text": "26 October 2006. Both craft launch on one rocket. But they have to go in opposite directions. How can one rocket do that?\nThe answer is the Moon. Both make long loops round Earth and pass close to it. The Moon's pull throws one of them ahead, and the other, a few weeks later, behind. You are watching the path of the first one, craft A."
+    },
+    {
+     "title": "A little faster than Earth",
+     "text": "On a round running track, the inside lane is the shortest. STEREO-A's path lies a little closer to the Sun, so it gets round sooner than Earth.\nEvery year it is a bit farther ahead. Its twin has the outside lane and falls a bit farther behind. The two eyes move apart, and month by month more of the Sun comes into view."
+    },
+    {
+     "title": "The far side of the Sun",
+     "text": "6 February 2011. The two craft are now on exactly opposite sides of the Sun.\nFor the first time ever, people saw the whole Sun at once, front and back. From Earth we only ever see half of it. Storms brewing on the far side couldn't hide any more.\n{2014-10-01} In October 2014 contact with the craft behind Earth was lost. After that STEREO-A was on its own."
+    },
+    {
+     "title": "Round again",
+     "text": "In 2015 the craft was on the far side of the Sun, as far from Earth as it could be. Then it slowly came closer again from the other side.\nIn August 2023, almost 17 years after its launch, it passed between Earth and the Sun and pulled ahead of us once more. In all those years it had gone round the Sun exactly once more than Earth."
+    }
+   ],
+   "end": {
+    "text": "By putting the two views together, scientists could see solar storms in depth for the first time. How big they are, where they are going, and when they will get to Earth.\nIt is just as it was at the start. One eye sees a picture. Two eyes see how far away it is."
+   }
+  },
+  "dawn": {
+   "title": "Dawn",
+   "intro": {
+    "text": "Between Mars and Jupiter lies the belt of asteroids. Two large worlds live there, Vesta and Ceres. One is dry and rocky, the other is made of rock, ice and salt.\nThey are neighbours, so why are they so different? Dawn had to go and stay with both. No craft had ever left the orbit of one world and settled into orbit round another."
+   },
+   "steps": [
+    {
+     "title": "Out with ion engines",
+     "text": "27 September 2007. Dawn's real strength is its ion engine. Lay a sheet of paper on your hand. That is how hard the engine pushes.\nIt sounds like a joke. But in space there is no air to hold you back. The gentle push goes on day and night, for months and years, and the speed adds up. It takes Dawn four days to gain the speed a car gains in seconds. But a car runs out of petrol, and Dawn just keeps going.\nYou know the story of the tortoise and the hare. Here it is true."
+    },
+    {
+     "title": "A swing past Mars",
+     "text": "18 February 2009. Dawn passes about 550 kilometres above Mars. The planet's gravity bends its path and lifts it towards the asteroid belt.\nDoing that with the ion engine alone would have used up a lot of its gas."
+    },
+    {
+     "title": "Up to Vesta",
+     "text": "Look at the picture. The path slowly winds outwards, like the spring of a clock.\nIt isn't enough for Dawn to reach Vesta. It has to move exactly as Vesta does. Once their speeds match, even Vesta's weak pull is enough to hold it. There is no jolt and no hard braking.\nVesta is 525 kilometres wide. London to Paris would fit across it with plenty of room."
+    },
+    {
+     "title": "A year at Vesta",
+     "text": "From 16 July 2011 Dawn circles Vesta. On this scale the two look like one point.\nFrom close up, Vesta turned out to be a battered world. There is a giant crater in the south, and in the middle of it stands a mountain about 20 kilometres high. That is more than twice as high as Everest.\nSome of the pieces thrown out by that crash fell to Earth. So museums already had rocks from Vesta on their shelves. Dawn confirmed it."
+    },
+    {
+     "title": "On to Ceres",
+     "text": "5 September 2012. Now for the part nobody had ever done. Dawn leaves Vesta and sets off for a second world.\nFor a craft with an ordinary engine this is next to impossible. Stopping, leaving and stopping again takes a mountain of fuel each time. An ion engine does it with very little gas. All it asks for is time, in this case two and a half years."
+    },
+    {
+     "title": "At Ceres for good",
+     "text": "6 March 2015. Dawn arrives at Ceres, the biggest world in the belt. It counts as a dwarf planet.\nOn the way in it had already seen two bright spots in a crater. People everywhere began to guess. Ice? A city? From close up, it was salt. Salty water had come up from below, the water had vanished into space, and the salt had stayed.\n{2018-10-31} At the end of October 2018 the fuel ran out and Dawn fell silent. It is still circling Ceres."
+    }
+   ],
+   "end": {
+    "text": "Salt means there was once water inside Ceres, and there may still be pockets of it. That is why Dawn wasn't sent down to the surface. Nobody wanted to bring germs from Earth to a place like that.\nA push as light as a sheet of paper showed us two worlds. If you aren't in a hurry, a little goes a long way."
+   }
+  },
+  "rosetta": {
+   "title": "Rosetta",
+   "intro": {
+    "text": "Long ago, comets frightened people. All of a sudden there was a star with a tail in the sky. Today we know that a comet is an old ball of ice and dust.\nEurope's Rosetta was the first craft that didn't just look at a comet. It stayed with one for two years, and it put a small lander on it."
+   },
+   "steps": [
+    {
+     "title": "Waking up far from the Sun",
+     "text": "Our data starts in January 2014, but Rosetta had been on its way for ten years by then. Since 2004 it had swung past Earth three times and past Mars once.\nThen it went so far from the Sun that its solar panels didn't get enough light. So it was put to sleep for 31 months.\n{2014-01-20} On 20 January 2014 its alarm clock was due to ring. Everyone was waiting. The minutes passed, and nothing came. Then, suddenly, a small spike rose on the screen. Rosetta was awake. Its first message was posted for all to read. Hello, World!\nNow it slowly catches up with Comet 67P."
+    },
+    {
+     "title": "Side by side with a comet",
+     "text": "6 August 2014. Rosetta arrives. The comet isn't round. It looks like a rubber duck, with a head and a body, about 4 kilometres long.\n{2014-11-12} On 12 November the little lander Philae goes down. The pull here is so weak that a lander of 100 kilograms weighs about as much as a sheet of paper. The harpoons that should hold it to the ground don't fire, and Philae bounces. It floats for nearly two hours before it comes to rest in the shadow of a cliff.\nThere was little sunlight there. Even so, Philae worked for about two and a half days, sent pictures and measurements, and then its battery was empty.\nRosetta stayed with the comet as it moved closer to the Sun."
+    },
+    {
+     "title": "Past the Sun and out again",
+     "text": "13 August 2015. The comet is at its closest to the Sun. The heat turns its ice straight into gas, and the gas carries dust away with it. That is how a comet gets its tail. Rosetta watches from near by, and sometimes backs away to stay clear of the dust.\nThen the two moved away from the Sun, and the light grew weak again. Instead of putting Rosetta back to sleep, the team gave it a beautiful ending.\n{2016-09-02} On 2 September 2016, with only weeks to go, Rosetta found little Philae, wedged in the shadows. {2016-09-30} And on 30 September it came down softly on the comet itself and fell silent."
+    }
+   ],
+   "end": {
+    "text": "Rosetta found glycine in the comet. It is an amino acid, one of the small building bricks of life. It also found that the comet's water isn't quite like the water in our seas. So Earth's oceans probably didn't come from comets like this one.\nThe craft and its lander are both still there. Every six and a half years they ride round the Sun with their comet."
+   }
+  },
+  "osirisrex": {
+   "title": "OSIRIS-REx",
+   "intro": {
+    "text": "There is an asteroid called Bennu. It is about 500 metres wide and as dark as coal. The stuff it is made of is four and a half billion years old.\nNASA decided to go there and bring a piece of it home. The craft wouldn't land. It would touch the ground for just a moment, and leave."
+   },
+   "steps": [
+    {
+     "title": "A year beside Earth",
+     "text": "8 September 2016, an evening in Florida. The craft launches, but for the first year it goes round the Sun on a path close to Earth's.\nThe reason is simple. After a year it will come back to Earth and get some help. In space, waiting for the right moment is part of the trip."
+    },
+    {
+     "title": "A swing past Earth",
+     "text": "22 September 2017. The craft passes about 17,000 kilometres above Earth.\nBennu's path is tilted a little compared with ours. The craft needs the same tilt. Turning that way with its own engine would cost a lot of fuel. Earth did it for free."
+    },
+    {
+     "title": "Chasing Bennu",
+     "text": "A chase of more than a year. Bennu is so small that for most of the way it is just another star.\nOn 3 December 2018 the craft reaches it. The team had hoped for smooth, sandy ground. The pictures showed boulders everywhere. There was no easy place to go down."
+    },
+    {
+     "title": "Two years with Bennu",
+     "text": "The craft circles Bennu and measures every bit of it. In the end they choose a spot no bigger than a few parking spaces.\n{2020-10-20} 20 October 2020. The craft sinks towards the ground, slower than walking pace. Its long arm touches the surface and lets out a puff of gas, so that dust flies up into the container.\nBennu had one more surprise. The ground wasn't firm. The arm sank in as if into a ball pit. So much material went in that the lid wouldn't close, and bits began to drift away. The team quickly sealed the sample."
+    },
+    {
+     "title": "The way home",
+     "text": "10 May 2021. The craft says goodbye to Bennu. It carries 121 grams of dust and pebbles, about as much as a small apple.\nHome is more than two years away. The craft circles the Sun again, on its way to its date with Earth."
+    },
+    {
+     "title": "The sample lands",
+     "text": "24 September 2023. Close to Earth the craft lets go of a small capsule. It hits the air at 12 kilometres a second, opens its parachute, and settles in the desert of Utah.\nThe craft itself doesn't land. It flies past Earth to its next job. {2023-09-25} It is going to meet Apophis. In April 2029 this asteroid will pass very close to Earth, closer than some of our satellites. It won't hit us, and many people will see it with their own eyes."
+    }
+   ],
+   "end": {
+    "text": "In the dust from Bennu, scientists found salts that are left behind when water dries up. They found 14 amino acids, and all five of the letters that DNA and RNA are written in.\nThey didn't find life. They found a kitchen full of its ingredients. Most of the sample has been put away for later, for scientists who haven't been born yet."
+   }
+  },
+  "apollo8": {
+   "title": "Apollo 8",
+   "intro": {
+    "text": "Until December 1968 nobody had ever been far from Earth. Even the highest flight had stayed below 1,400 kilometres. The Moon was nearly three hundred times farther than that.\nThen three men sat down in a small capsule and went. Frank Borman, Jim Lovell and Bill Anders. They weren't going to land. They only had to get there and come back, and for a first time that was plenty."
+   },
+   "steps": [
+    {
+     "title": "Round Earth first",
+     "text": "The morning of 21 December 1968. The Saturn V rocket is as tall as a building with 36 floors, and for the first time it lifts people off the ground.\nThe capsule circles Earth, and the crew checks everything. Every switch, every gauge, every tank. From here it is easy to get home. Once they leave for the Moon, there is no quick way back."
+    },
+    {
+     "title": "Off to the Moon",
+     "text": "A short message comes up from Houston. They may go to the Moon. The rocket burns once more, for five minutes.\nFor the first time, people are really leaving Earth. It shrinks in the window. First it fills the view, then it is a ball, then it is so small that a thumb can cover it. Lovell held up his thumb and tried.\nFor three days they coasted without an engine, towards the place where the Moon was going to be."
+    },
+    {
+     "title": "Ten times round the Moon",
+     "text": "24 December. To be caught by the Moon, they have to fire the engine right behind it. No signal gets through to Earth from there. On the ground, everyone is watching the clock.\nThe capsule comes out on the other side, exactly on time. All is well. The three were the first to see, with their own eyes, the side of the Moon that never faces Earth.\nOn the fourth round they saw something nobody had planned for. Over the grey edge of the Moon, the blue Earth was rising. Anders called for colour film and took the picture. We call it Earthrise.\nIt was Christmas Eve. Hundreds of millions of people heard their voices from the Moon."
+    },
+    {
+     "title": "The way home",
+     "text": "To get back, the engine has to fire behind the Moon again. If it doesn't, the three will stay there.\nIt fires. As they come round, Lovell tells Earth that there is a Santa Claus.\nNow Earth is pulling them in, and they go faster and faster. On 27 December the capsule rushes through the air like a ball of fire and splashes down in the Pacific Ocean."
+    }
+   ],
+   "end": {
+    "text": "Seven months later Apollo 11 took the same road, and people walked on the Moon.\nBut the greatest gift of Apollo 8 may not have been the Moon at all. Bill Anders said they had come all this way to explore the Moon, and the most important thing they discovered was the Earth."
+   }
+  },
+  "apollo11": {
+   "title": "Apollo 11",
+   "intro": {
+    "text": "For thousands of years people looked at the Moon, sang to it and told stories about it. In July 1969 two of them walked on it.\nNeil Armstrong, Buzz Aldrin and Michael Collins. Two went down, and one stayed above and circled the Moon alone. This story belongs to all three."
+   },
+   "steps": [
+    {
+     "title": "Circling the Moon",
+     "text": "They left Earth on 16 July and reached the Moon in three days. Our data starts here, on 19 July.\nThey are about 110 kilometres up, and one round takes two hours. Below them passes the plain where the landing will be tomorrow. It is called the Sea of Tranquility. There is no water in it. It is a plain of old, frozen lava.\nTwo craft are joined together. Columbia, which will take them home, and Eagle, which will go down."
+    },
+    {
+     "title": "The Eagle lands",
+     "text": "20 July. Armstrong and Aldrin climb into Eagle and move away. The path you see is that of Collins, alone in Columbia.\nOn the way down, the computer keeps raising an alarm. It has too much to do. In Houston a young engineer decides within seconds that they can carry on.\nThen Armstrong sees that they are heading for a crater full of boulders. He takes the controls and flies on past it, looking for level ground. The fuel is running low. When Eagle's legs touch the ground, there is less than a minute's worth left.\nThe Eagle has landed, says Armstrong. A voice from Earth replies that a lot of people down here were about to turn blue, and that they are breathing again.\nA few hours later Armstrong climbs down the ladder and sets his foot in the dust. One small step for a man, one giant leap for mankind."
+    },
+    {
+     "title": "Together again",
+     "text": "The two spent about two and a half hours outside. They put up a flag, set out instruments and gathered more than 21 kilograms of rock and soil.\nEach time Collins went behind the Moon, he couldn't talk to anyone. All of humankind was on one side, and he was on the other. He said that he didn't feel lonely.\nAfter more than 21 hours on the ground, the upper half of Eagle took off. It had a single engine, and that engine had to work. It did. A few hours later Eagle docked with Columbia, and the three were together again."
+    }
+   ],
+   "end": {
+    "text": "On 24 July 1969 they splashed down in the Pacific Ocean. More than 600 million people had watched that first step on television.\nThe mirrors they left behind still work today. Scientists shine lasers at them from Earth and time how long the light takes to come back. That is how we know the Moon is moving away from us, by about 4 centimetres a year."
+   }
+  },
+  "apollo15": {
+   "title": "Apollo 15",
+   "intro": {
+    "text": "The first people on the Moon stayed for less than a day. Apollo 15 stayed for three, in among the mountains. And it brought a car.\nDavid Scott and James Irwin went down, and Alfred Worden stayed in orbit above them."
+   },
+   "steps": [
+    {
+     "title": "Low over the Moon",
+     "text": "They had left Earth on 26 July 1971. Our data starts in orbit round the Moon.\nThis time they tried something new. Before letting the lander go, the whole ship dives together, down to just 15 kilometres above the ground. Airliners fly only a little lower than that.\nThis saves fuel for the lander. And fuel saved means more equipment, more time, and a car."
+    },
+    {
+     "title": "Scott and Irwin land",
+     "text": "30 July, 22:16 universal time. The lander Falcon comes in over the mountains and sets down beside a deep valley. It is a kilometre and a half wide and more than 300 metres deep. Billions of years ago, a river of lava flowed here.\nThe path in the picture is Worden's. He was taking pictures of the Moon from about 100 kilometres up.\nDown below, the two unfolded their car. It ran on electricity, and its wheels were made of wire mesh. It was the first car ever driven on the Moon. In three days they covered about 28 kilometres.\nOn one of their drives they found a white, shining rock more than four billion years old. It is known as the Genesis Rock."
+    }
+   ],
+   "end": {
+    "text": "Before they left, Scott stood in front of the camera with a hammer in one hand and a falcon's feather in the other. He dropped both at the same moment. They hit the ground together.\nOn Earth a feather falls slowly because the air holds it back. The Moon has no air. Galileo had worked this out nearly four hundred years before, and the Moon proved him right in front of everybody.\nOn 7 August the three came home with 77 kilograms of Moon rock."
+   }
+  },
+  "artemis1": {
+   "title": "Artemis I",
+   "intro": {
+    "text": "In the Greek stories Apollo has a twin sister, Artemis, goddess of the Moon. Fifty years ago Apollo took people to the Moon. Now it is his sister's turn.\nBut a new ship has to be tested before anyone gets in. So nobody was on board Artemis I. Dummies sat in the seats, fitted with instruments to measure the shaking and the radiation."
+   },
+   "steps": [
+    {
+     "title": "Off to the Moon",
+     "text": "The night of 16 November 2022, in Florida. NASA's new rocket, the SLS, turns the dark into day. It was the most powerful rocket that had ever flown successfully up to that time.\nAt the very top is the capsule, Orion. After a turn round Earth it gets one more push, and it is off to the Moon."
+    },
+    {
+     "title": "Close past the Moon",
+     "text": "21 November. Orion passes just 130 kilometres above the Moon. Its engine fires right behind it. For a while there is no contact with Earth.\nThe Moon's gravity and the engine together fling it outwards."
+    },
+    {
+     "title": "Far beyond the Moon",
+     "text": "Orion is now on a very wide path round the Moon. It is a special one. The pull of Earth and the pull of the Moon balance here in a way that lets a craft stay with hardly any fuel.\n{2022-11-28} On 28 November it was 432,000 kilometres from Earth. No craft built for people had ever been so far. It sent back a picture with the Moon and Earth side by side. Our whole home and its neighbour, in one frame."
+    },
+    {
+     "title": "Past the Moon again",
+     "text": "5 December. Orion slips past the Moon a second time, again about 130 kilometres up.\nThis time the engine turns it towards home. For the next six days, Earth will pull it in."
+    },
+    {
+     "title": "The way home",
+     "text": "This is the most important test of all. Orion meets the air at 11 kilometres a second. Outside it gets hotter than 2,700 degrees, about half as hot as the surface of the Sun. Inside, everything has to stay cool.\n{2022-12-11} On 11 December three big parachutes open, and the capsule splashes down in the Pacific Ocean."
+    }
+   ],
+   "end": {
+    "text": "Afterwards, engineers found that more of the heat shield had broken away than expected. People inside would have been safe, but the team took all the time it needed to find out why. That is what a test is for.\nThey found the reason, and changed the way the next capsule came home. In April 2026, on Artemis II, four people flew to the Moon in a ship like this one."
+   }
+  },
+  "artemis2": {
+   "title": "Artemis II",
+   "intro": {
+    "text": "In December 1972 the crew of Apollo 17 came back from the Moon. For the next 53 years nobody went there. Many children born that year are grandparents now.\nIn April 2026 four people ended the long silence. Reid Wiseman, Victor Glover, Christina Koch, and Jeremy Hansen from Canada."
+   },
+   "steps": [
+    {
+     "title": "A day round Earth",
+     "text": "The evening of 1 April 2026, in Florida. The rocket lifts the four into the sky. They have named their ship Integrity.\nThey don't go straight to the Moon. First they spend about a day on a big loop round Earth. It is the first time people have flown in this ship. Air, water, toilet, radio, everything has to be tried. You also drive a new car round the block before you take it on the motorway."
+    },
+    {
+     "title": "Off to the Moon",
+     "text": "The engine burns once, and the four are on the road to the Moon.\nTheir path was chosen with great care. Even if the engine never worked again, the Moon's gravity would swing them round and send them back to Earth. The path itself keeps them safe.\nThe trip takes four days. Earth gets smaller, and the Moon gets bigger."
+    },
+    {
+     "title": "Round the far side",
+     "text": "6 April 2026. Integrity passes behind the Moon, about 6,500 kilometres above the ground. From there you see the whole Moon at once, as big as a basketball at arm's length.\nHuman eyes saw some parts of the far side for the first time. For a while, all contact with Earth was gone.\nOn the same day they were more than 406,000 kilometres from Earth. Nobody had ever been so far away. The record had belonged to Apollo 13, since 1970. They also saw an eclipse from out there, as the Moon slid in front of the Sun."
+    },
+    {
+     "title": "Falling home",
+     "text": "The Moon has done its part. It has swung the ship round and pointed it at home. Now Earth is pulling, and they go faster every hour.\nThey met the air at about 40,000 kilometres an hour. What had been learned from the heat shield of Artemis I was put to use right here.\nOn 10 April 2026 the capsule splashed down in the Pacific, off the west coast of the United States. All four were safely home."
+    }
+   ],
+   "end": {
+    "text": "Christina Koch was the first woman to travel to the Moon. Victor Glover was the first Black astronaut to do so, and Jeremy Hansen the first person who wasn't American.\nThey didn't land. Neither did Apollo 8. But after Apollo 8, people walked on the Moon. The road is open again."
+   }
+  },
+  "oumuamua": {
+   "title": "'Oumuamua",
+   "intro": {
+    "text": "Imagine a stranger walks through your garden, and you only notice as they go out by the gate.\nIn October 2017 something like that happened. Astronomers found an object inside the Solar System that didn't belong here. It had come from another star. Nobody had ever seen a visitor like it."
+   },
+   "steps": [
+    {
+     "title": "Falling in from the stars",
+     "text": "In April 2017 we knew nothing about it. Scientists worked out this part of the path later, by calculating backwards.\nOur planets move in nearly one flat plane. This visitor came down steeply from above it. And it was so fast that the Sun could never hold on to it. That is the best proof that it came from outside. Our own comets don't move like that.\nIt may have drifted alone through the dark between the stars for millions of years."
+    },
+    {
+     "title": "Round the Sun and off",
+     "text": "On 9 September 2017 it was at its closest to the Sun, inside the orbit of Mercury. The Sun bent its path sharply, but couldn't stop it.\n{2017-10-14} In October it passed Earth at a distance of about 24 million kilometres. There was no danger, and nobody had seen it yet.\n{2017-10-19} On 19 October a telescope in Hawaii picked up a faint dot. By then it was already on its way out. It was given a Hawaiian name, 'Oumuamua, a messenger from afar who arrives first.\nTelescopes all over the world turned to look. They had only a few weeks."
+    },
+    {
+     "title": "Gone for good",
+     "text": "It was never more than a dot, even in the best telescopes. But the dot grew brighter and dimmer again and again. So it must be long or flat, and tumbling. It may be somewhere between 100 and 400 metres long.\nThere was one more strange thing. As it left, something gave it a very slight extra push. Comets get a push like that from escaping gas, but this object had no tail.\nSome people asked if somebody had built it. No evidence for that was ever found. Most scientists think it was a natural object, perhaps with a little gas streaming out that we couldn't see."
+    }
+   ],
+   "end": {
+    "text": "It will never come back, and we may never know all the answers.\nBut it taught us something. Pieces from other stars do pass through our garden. We are watching more closely now, and since then we have found two more."
+   }
+  },
+  "borisov": {
+   "title": "Borisov",
+   "intro": {
+    "text": "The first visitor, 'Oumuamua, left us with a riddle. Two years later came the second, and this one was easier to recognise. It had a tail. It was a comet, but from the home of another star.\nAnd it wasn't found by a big observatory. It was found by a man with a hobby."
+   },
+   "steps": [
+    {
+     "title": "A comet from another star",
+     "text": "It came from very far away, out of the dark between the stars, at about 32 kilometres a second.\n{2019-08-30} Before dawn on 30 August 2019, in Crimea, Gennady Borisov was watching the sky with a telescope he had built himself. Making telescopes was his job, and hunting comets was his passion. He saw a fuzzy spot where there shouldn't have been one.\nHe passed the news on. Within days, people all over the world were getting the same result. This path isn't a closed loop. This comet isn't ours.\nThe good thing was that this one was still on its way in. Scientists had months to look at it."
+    },
+    {
+     "title": "Past the Sun and away",
+     "text": "On 8 December 2019 it came closest to the Sun, and that was still twice as far as Earth is. The warmth turned its ice into gas, and the tail grew longer.\nBy studying the light of that gas, scientists could tell what the comet was made of. It held a great deal of carbon monoxide, more than most of ours do. That gas only freezes in extreme cold. So the comet must have formed very far from its star, somewhere bitterly cold.\nThe Sun bent its path only a little. {2020-03-10} In March 2020 a small piece broke off, and then the comet went back to the stars."
+    }
+   ],
+   "end": {
+    "text": "Borisov showed us that other stars make icy comets too, much like ours. The ingredients are the same. Only the recipe is a little different.\nIt also showed that the sky belongs to everyone. One man with a telescope he had made himself saw it before all the great observatories."
+   }
+  },
+  "atlas3i": {
+   "title": "3I/ATLAS",
+   "intro": {
+    "text": "The 3 and the I in its name mean third interstellar visitor, the third guest from between the stars.\nThe first was found in 2017, the second in 2019 and this one in 2025. It may well be older than our Sun."
+   },
+   "steps": [
+    {
+     "title": "The third visitor",
+     "text": "1 July 2025. In Chile, a telescope called ATLAS photographs the sky every clear night. Its real job is to look for rocks that could be dangerous to Earth. That night it found a fast-moving dot.\n{2025-07-01} When the numbers came in, people were amazed. It was coming in at about 58 kilometres a second, much faster than the two before it. At that speed you could fly from London to New York in about a minute and a half.\nWhy so fast? Over billions of years, objects drifting between the stars are nudged again and again by the stars they pass. High speed is often a sign of great age."
+    },
+    {
+     "title": "Past Mars and the Sun",
+     "text": "On 3 October 2025 it passed Mars at a distance of about 30 million kilometres. Craft that circle Mars turned their cameras away from the ground, up to the sky, and took a look.\n{2025-10-29} On 29 October it was at its closest to the Sun, a little inside the orbit of Mars. Seen from Earth, it was hidden behind the Sun at that time.\nTelescopes found a lot of carbon dioxide in its gas. That is the gas that makes the bubbles in soda. Our own comets usually give off mostly water."
+    },
+    {
+     "title": "Off to the stars",
+     "text": "On 19 December 2025 it was as near to Earth as it would get. Even then it was almost twice as far away as the Sun. We were never in any danger.\n{2026-03-16} In March 2026 it passed Jupiter. From there its path leads straight out. It won't be back.\nThere were many rumours on the internet that it was somebody's spaceship. What telescopes all over the world saw was a comet. Ice, dust, gas and a tail."
+    }
+   ],
+   "end": {
+    "text": "Some scientists think it could be more than seven billion years old. Our Sun is four and a half billion years old. When this comet formed, there may have been no Sun and no Earth.\nNew telescopes that watch the sky every night are starting work. We have met three visitors so far. We may not have to wait long for the fourth."
+   }
+  }
+ }
+}

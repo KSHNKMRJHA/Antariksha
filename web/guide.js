@@ -13,6 +13,8 @@
 import * as THREE from "three";
 import { createLens, glass } from "/ui/glass/lens.js";
 import { stand, sunward } from "/ui/glass/turn.js";
+import { icon } from "/ui/ux.js";
+import { createTeller } from "/ui/mission-voice.js";
 
 const MAPS = "/data/openspace-0.22.1/sync/http/";
 const J2000_UNIX = 946727935.816;
@@ -41,7 +43,7 @@ const mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dateOf = (et) => new Date((et + J2000_UNIX) * 1000);
 // two minutes on: a step that starts at midnight must not show the day before (leap seconds)
-const day = (et, year = true) => dateOf(et + 120).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+const day = (et, year = true, locale = "en-GB") => dateOf(et + 120).toLocaleDateString(locale, { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
 const the = (name) => (name === "Sun" || name === "Moon" ? `the ${name}` : name);
 
 /** Index of the last row at or before et. */
@@ -69,8 +71,8 @@ export function kmText(km) {
   const n = km < 1000 ? Math.round(km) : km < 1e5 ? Math.round(km / 10) * 10 : Math.round(km / 1000) * 1000;
   return `${n.toLocaleString("en-US")} km`;
 }
-function spanText(seconds) {
-  const h = seconds / 3600, d = h / 24, say = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+function spanText(seconds, units) {
+  const h = seconds / 3600, d = h / 24, say = (n, word) => (units ? `${n} ${units[word]}` : `${n} ${word}${n === 1 ? "" : "s"}`);
   if (h < 1) return say(Math.max(1, Math.round(h * 60)), "minute");
   if (h < 36) return say(Math.round(h), "hour");
   if (d < 60) return say(Math.round(d), "day");
@@ -96,7 +98,7 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     </div>
     <aside class="studio-guide-side">
       <header><button type="button" class="studio-btn" data-mission="-1" aria-label="The mission before"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 7-5 5 5 5"/></svg></button><button type="button" class="studio-guide-pick" data-pick aria-haspopup="menu" title="Choose another mission"><h2 id="studioGuideTitle" data-name></h2><span data-agency></span></button><button type="button" class="studio-btn" data-mission="1" aria-label="The next mission"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5"/></svg></button><button type="button" class="studio-close" data-close aria-label="Close the mission">×</button></header>
-      <div class="studio-guide-now" aria-live="polite"><small data-when></small><h3 data-title></h3><p data-text></p></div>
+      <div class="studio-guide-now" aria-live="polite"><small data-when></small><h3 data-title></h3><p data-text></p><small class="studio-guide-mute" data-mute role="status" hidden></small></div>
       <dl class="studio-guide-facts" data-facts></dl>
       <p class="studio-guide-next" data-next></p>
       <ol class="studio-guide-steps" data-steps></ol>
@@ -110,6 +112,7 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
         <button type="button" class="studio-btn" data-move="1" aria-label="Next step"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5"/></svg></button>
         <output data-clock></output>
         <button type="button" class="studio-btn" data-pace aria-haspopup="menu" title="How fast the mission runs"></button>
+        <button type="button" class="studio-btn" data-voice aria-haspopup="menu" title="The language of the voice (A turns it off and on)"></button>
         <button type="button" class="studio-btn" data-reset hidden>Whole step</button>
       </div>
     </div>`;
@@ -515,19 +518,76 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
   }
 
   // ── Words ─────────────────────────────────────────────────────────────────
+  const WORDS = { locale: "en-GB", step: "Step {n} of {of}", range: "{a} to {b}", next: "Next", later: "{title}, {span} later", end: "End", last: "This is the last step." };
+  const fill = (text, by) => text.replace(/\{(\w+)\}/g, (_, k) => by[k]);
+  const titleOf = (i) => story?.steps[i].title || data.steps[i].title;
   function tell() {
-    const s = data.steps[at], next = data.steps[at + 1], far = data.bodies[s.around].name;
-    $("[data-when]").textContent = `Step ${at + 1} of ${data.steps.length} · ${day(s.start) === day(s.end) ? day(s.start) : `${day(s.start, dateOf(s.start).getUTCFullYear() !== dateOf(s.end).getUTCFullYear())} to ${day(s.end)}`}`;
-    $("[data-title]").textContent = s.title;
-    $("[data-text]").textContent = s.text;
+    const s = data.steps[at], next = data.steps[at + 1], far = data.bodies[s.around].name, w = story?.ui || WORDS, on = (et, year) => day(et, year, w.locale);
+    $("[data-when]").textContent = `${fill(w.step, { n: at + 1, of: data.steps.length })} · ${on(s.start) === on(s.end) ? on(s.start) : fill(w.range, { a: on(s.start, dateOf(s.start).getUTCFullYear() !== dateOf(s.end).getUTCFullYear()), b: on(s.end) })}`;
+    $("[data-title]").textContent = titleOf(at);
+    writeStory();
     $("[data-center]").textContent = s.spin ? "Earth in the middle, the Sun always to the left: the view turns with Earth" : `View centred on ${the(far)}`;
     const wait = next ? next.start - s.end : 0;
-    $("[data-next]").innerHTML = next ? `<b>Next</b> <span></span>` : `<b>End</b> <span>This is the last step.</span>`;
-    if (next) $("[data-next] span").textContent = wait > 5400 ? `${next.title}, ${spanText(wait)} later` : next.title;
+    $("[data-next]").innerHTML = `<b>${next ? w.next : w.end}</b> <span></span>`;
+    $("[data-next] span").textContent = !next ? w.last : wait > 5400 ? fill(w.later, { title: titleOf(at + 1), span: spanText(wait, w.units) }) : titleOf(at + 1);
     const orbits = Object.keys(s.rings).map((b) => data.bodies[b].name);
     $("[data-key]").innerHTML = `<li><i class="is-flown"></i>flown</li><li><i class="is-ahead"></i>${s.plan ? "still to come (a plan)" : "still to come"}</li>${orbits.length ? `<li><i class="${orbits[0] === "Moon" ? "is-moon" : "is-orbit"}"></i>${orbits.length > 1 ? "orbits" : `orbit of ${the(orbits[0])}`}</li>` : ""}`;
     root.querySelectorAll("[data-step]").forEach((b, i) => { b.classList.toggle("is-done", i < at); b.removeAttribute("aria-current"); if (i === at) { b.setAttribute("aria-current", "step"); const list = b.closest("ol"); list.scrollTop = clamp(list.scrollTop, b.offsetTop + b.offsetHeight - list.offsetTop - list.clientHeight, b.offsetTop - list.offsetTop); } });
   }
+
+  // ── The voice ─────────────────────────────────────────────────────────────
+  // It tells the whole story of a step; the picture keeps to it (mission-voice.js). Without it the short text is shown.
+  let story = null, lit = -1, rest = 0;
+  const teller = createTeller({ onChange: () => light(), onStop: () => setPlaying(false) });
+  function writeStory() {
+    const box = $("[data-text]"), list = story?.steps[at].list;
+    root.querySelector(".studio-guide-now").setAttribute("aria-live", list ? "off" : "polite");   // not two voices at once
+    box.classList.toggle("is-story", Boolean(list));
+    if (story) box.lang = $("[data-title]").lang = story.lang; else { box.removeAttribute("lang"); $("[data-title]").removeAttribute("lang"); }
+    lit = -1;
+    if (!list) { box.textContent = data.steps[at].text; return; }
+    box.replaceChildren(...list.flatMap((x, i) => {
+      const n = document.createElement("span");
+      n.dataset.say = i; n.textContent = `${x.text} `;
+      if (!i || !x.first) return [n];
+      const gap = document.createElement("i");
+      return [gap, n];
+    }));
+    box.scrollTop = 0;
+  }
+  /** Lights up the sentence that is spoken and keeps it in view. */
+  function light() {
+    const mute = $("[data-mute]"), name = story && { hi: "Hindi", en: "English" }[story.lang];
+    mute.hidden = !story || !teller.trouble;
+    if (!mute.hidden) mute.textContent = teller.trouble === "none" ? `This computer has no ${name} voice, so the words light up instead. Windows: Settings, Time & language, Speech, Add voices.` : "The voice did not start, so the words light up instead.";
+    if (!story || teller.sentence === lit) return;
+    const box = $("[data-text]"), n = box.querySelector(`[data-say="${teller.sentence}"]`);
+    box.querySelector(".is-said")?.classList.remove("is-said");
+    lit = teller.sentence;
+    if (!n) return;
+    n.classList.add("is-said");
+    const pane = box.scrollHeight > box.clientHeight + 2 ? box : root.querySelector(".studio-guide-side"), a = n.getBoundingClientRect(), b = pane.getBoundingClientRect();
+    if (a.top < b.top + 8 || a.bottom > b.bottom - 40) pane.scrollBy({ top: (a.top - b.top - 24) / (pane.offsetWidth ? b.width / pane.offsetWidth : 1), behavior: REDUCED.matches ? "auto" : "smooth" });
+  }
+  function showVoice() { $("[data-voice]").innerHTML = `${icon(teller.choice === "off" ? "mute" : "voice")}${teller.label}`; $("[data-voice]").setAttribute("aria-label", `Voice: ${teller.label}`); }
+  function useStory(next) {
+    story = next;
+    teller.use(story);
+    root.querySelectorAll("[data-step] span").forEach((n, i) => { n.textContent = titleOf(i); });
+  }
+  async function setVoice(choice) {
+    teller.choose(choice);
+    showVoice();
+    if (!data) return;
+    const told = data, next = await teller.load(data.id, data.steps);
+    if (told !== data || choice !== teller.choice) return;
+    useStory(next);
+    tell(); showPace();
+    speak(300);
+  }
+  /** From the place that the picture is at. */
+  function speak(wait) { rest = 0; teller.seek(at, part); light(); if (playing) teller.play(wait); }
+
   function tick() {
     const s = data.steps[at], et = timeAt(), place = along(s.points, et), facts = [];
     const gap = s.gaps.some(([a, b]) => et > a && et < b);
@@ -550,6 +610,7 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
   }
   function setPlaying(on) {
     playing = on;
+    if (on) teller.play(200); else teller.pause();
     $("[data-play]").innerHTML = on ? `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>Pause` : `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12l10-6z" fill="currentColor"/></svg>Play`;
   }
   function go(step, start = 0, jump = false) {
@@ -564,6 +625,7 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     if (s !== old || jump) { look(jump, was && { ...was, turned }); tell(); showPace(); }
     dirty = true;
     tick();
+    speak(s !== old ? TRIP * 0.7 : 350);
   }
 
   // ── The clock of the guide ────────────────────────────────────────────────
@@ -580,8 +642,12 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     else if (ghost) { ghost = Math.max(0, ghost - dt * 4); dirty = true; }
     if (fade) { fade = Math.max(0, fade - dt * 2.2); dirty = true; }
     if (playing) {
-      if (part < 1) { part = Math.min(1, part + (pace ? dt * pace / (data.steps[at].end - data.steps[at].start) : dt / data.steps[at].seconds)); dirty = true; tick(); }
-      else at + 1 < data.steps.length ? go(at + 1) : setPlaying(false);
+      if (part < 1) {
+        const left = teller.where() - part;      // the picture keeps to the voice, gently, and never goes back
+        part = Math.min(1, part + (pace ? dt * pace / (data.steps[at].end - data.steps[at].start) : story ? Math.max(0, left) * (1 - Math.exp(-6 * dt)) : dt / data.steps[at].seconds));
+        if (story && !pace && teller.done && 1 - part < 0.002) part = 1;
+        dirty = true; tick();
+      } else if (teller.done && (rest += dt) > (story ? 0.9 : 0)) at + 1 < data.steps.length ? go(at + 1) : setPlaying(false);
     }
     if (dirty || (craft && now - drawn > 32) || glass.moved()) { dirty = false; drawn = now; draw(); }
     $("[data-reset]").hidden = !moved;
@@ -591,7 +657,7 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
   /** How fast it runs; in step with the story the real pace of this step is worked out. */
   function showPace() {
     const s = data.steps[at], per = (s.end - s.start) / s.seconds;
-    $("[data-pace]").innerHTML = pace ? PACES.find((p) => p[0] === pace)[1] : `With the story<small>${spanText(per).replace(/^1 /, "1 ")} a second</small>`;
+    $("[data-pace]").innerHTML = pace ? PACES.find((p) => p[0] === pace)[1] : `With the story${story ? "" : `<small>${spanText(per)} a second</small>`}`;
   }
   function pickPace(e) { window.__antarikshaShell?.pickOne(e, PACES, pace, (v) => { pace = v; showPace(); setPlaying(true); }); }
   function pickMission(e) { window.__antarikshaShell?.pickOne(e, missions().filter((m) => m.steps?.length).map((m) => [m.id, m.name]), current, (id) => open(id)); }
@@ -600,6 +666,8 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
   async function open(id, step = 0) {
     const ask = ++asked, running = data && root.classList.contains("is-open");
     startGl();
+    window.__antarikshaVoice?.hush();
+    showVoice();
     current = id;
     clearTimeout(slow); root.classList.remove("is-next");
     if (running) slow = setTimeout(() => { if (ask === asked) { root.classList.add("is-next"); $("[data-wait]").textContent = "Getting the next mission ready…"; } }, 600);   // the mission on the screen goes on until the next one is ready
@@ -638,6 +706,8 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     const model = fetchCraft(id), ready = await Promise.race([model, new Promise((ok) => setTimeout(() => ok(undefined), 2500))]);
     clearTimeout(slow); root.classList.remove("is-next");
     if (ask !== asked || !root.classList.contains("is-open")) return;
+    const words = await teller.load(id, told.steps);
+    if (ask !== asked || !root.classList.contains("is-open")) return;
     const last = running && data ? keepPicture() : null;
     if (gl && !gl.failed) { wear(ready || null); if (ready === undefined) model.then((m) => { if (m && ask === asked && data === told) wear(m); }); }
     data = told;
@@ -650,15 +720,15 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     $("[data-name]").textContent = data.name;
     $("[data-source]").textContent = `Path: ${data.source}.`;
     $("[data-steps]").innerHTML = data.steps.map((s, i) => `<li><button type="button" data-step="${i}"><i aria-hidden="true">${i + 1}</i><span></span><small>${day(s.start)}</small></button></li>`).join("");
-    root.querySelectorAll("[data-step] span").forEach((n, i) => { n.textContent = data.steps[i].title; });
+    useStory(words);
     $("[data-marks]").innerHTML = data.steps.map((s, i) => `<i><span>${i === 0 || data.steps.length < 7 || i % 2 === 0 ? dateOf(s.start + 120).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }) : ""}</span></i>`).join("");
     $("[data-line]").max = data.steps.length - 0.001;
     size = [stage.clientWidth || 800, stage.clientHeight || 500]; free = room();
     if (last) for (const n of root.querySelectorAll(".studio-guide-pick,.studio-guide-now,.studio-guide-facts,.studio-guide-next,.studio-guide-steps")) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
-    if (last) { part = 0; look(false, { ...last, k: frameStepK(), turned: true, et: undefined }); tell(); showPace(); tick(); }
+    if (last) { part = 0; look(false, { ...last, k: frameStepK(), turned: true, et: undefined }); tell(); showPace(); tick(); speak(TRIP * 0.7); }
     else go(at, 0, true);
     setPlaying(!REDUCED.matches);
-    announce?.(`${data.name}: ${data.steps[at].title}`);
+    announce?.(`${data.name}: ${titleOf(at)}`);
   }
   /** A new mission begins a little further out than its first picture, so that it comes nearer while the old one goes. */
   function frameStepK() { const v = frameStep(data.steps[at]); v.axes = facing(v); return project(along(data.steps[at].points, data.steps[at].start), v).k / 1.8; }
@@ -671,6 +741,7 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     if (!b) return;
     if (b.hasAttribute("data-close")) return closeOverlay(root);
     if (b.hasAttribute("data-pick")) return pickMission(b);
+    if (b.hasAttribute("data-voice")) return window.__antarikshaShell?.pickOne(b, teller.choices, teller.choice, setVoice);
     if (b.dataset.mission) return nextMission(Number(b.dataset.mission));
     if (!data) return;
     if (b.dataset.step) return go(Number(b.dataset.step));
@@ -680,14 +751,22 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     if (b.hasAttribute("data-reset")) return look(false);
     if (b.hasAttribute("data-atlas")) { const [id, when] = [data.id, dateOf(timeAt())]; closeOverlay(root); showInAtlas(id, when); }
   });
-  const toggle = () => { if (!playing && part >= 1) at + 1 < data.steps.length ? go(at + 1) : go(0); setPlaying(!playing); };
+  // a click on a sentence: the story goes on from there
+  $("[data-text]").addEventListener("click", (e) => {
+    const n = e.target.closest("[data-say]");
+    if (!n || !story || getSelection().toString()) return;
+    teller.jump(Number(n.dataset.say));
+    part = teller.where(); rest = 0; dirty = true;
+    light(); tick(); setPlaying(true);
+  });
+  const toggle = () => { if (!playing && part >= 1 && teller.done) at + 1 < data.steps.length ? go(at + 1) : go(0); setPlaying(!playing); };
   // "back" first goes to the start of this step, like a music player
   const move = (by) => go(by < 0 && part > 0.2 ? at : at + by);
   function zoom(f) { goal = null; view.far = clamp(view.far * f, 1, 1e11); moved = true; dirty = true; }
   $("[data-line]").addEventListener("input", (e) => { if (!data) return; const v = Number(e.target.value); go(Math.floor(v), v % 1); });
   root.addEventListener("keydown", (e) => {
     if (!data || e.ctrlKey || e.metaKey || e.altKey || e.target.matches("input")) return;
-    const act = { ArrowLeft: () => move(-1), ArrowRight: () => move(1), "+": () => zoom(0.8), "=": () => zoom(0.8), "-": () => zoom(1.25), " ": e.target.matches("button") ? null : toggle }[e.key];
+    const act = { ArrowLeft: () => move(-1), ArrowRight: () => move(1), "+": () => zoom(0.8), "=": () => zoom(0.8), "-": () => zoom(1.25), " ": e.target.matches("button") ? null : toggle, a: e.repeat ? null : () => setVoice(teller.other) }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (act) { e.preventDefault(); e.stopPropagation(); act(); }
   });
   let held = null;
