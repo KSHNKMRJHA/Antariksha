@@ -1,0 +1,46 @@
+{
+ "near": {
+  "file": "near.hgt",
+  "x": -2870.999999998725,
+  "y": 614975.9999997978,
+  "step": 2.999999999999,
+  "w": 2048,
+  "h": 2048
+ },
+ "far": {
+  "file": "far.hgt",
+  "x": -11045.999999996,
+  "y": 638261.99999979,
+  "step": 23.999999999992,
+  "w": 958,
+  "h": 1986
+ },
+ "lander": [
+  201.8473208429242,
+  611904.718034366
+ ],
+ "source": [
+  "https://pds.lroc.im-ldi.com/data/LRO-L-LROC-5-RDR-V1.0/LROLRC_2001/DATA/SDP/NAC_DTM/VIKRAMSITE1/NAC_DTM_VIKRAMSITE1.TIF",
+  "https://pds.lroc.im-ldi.com/data/LRO-L-LROC-5-RDR-V1.0/LROLRC_2001/EXTRAS/BROWSE/NAC_DTM/VIKRAMSITE1/NAC_DTM_VIKRAMSITE1_M1443025251_100CM.TIF"
+ ],
+ "levels": [
+  0.0,
+  0.918
+ ],
+ "photo": {
+  "file": "photo.png",
+  "x": -1846.0000000001837,
+  "y": 613952.9999999905,
+  "step": 0.99999999999998,
+  "w": 4096,
+  "h": 4096
+ },
+ "wide": {
+  "file": "wide.png",
+  "x": -11045.0,
+  "y": 638259.99999999,
+  "step": 7.99999999999984,
+  "w": 2875,
+  "h": 5960
+ }
+}

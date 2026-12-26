@@ -86,6 +86,7 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
         ${m.steps?.length ? `<button type="button" class="studio-btn is-primary studio-mission-watch" data-guide="${m.id}|0" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12l10-6z" fill="currentColor"/></svg>Follow it step by step</button>
         <div class="studio-mission-dates">${m.steps.map((s, i) => `<button type="button" class="studio-chip" data-guide="${m.id}|${i}">${s.title} <span>${s.date.slice(0, 4)}</span></button>`).join("")}</div>` : ""}
         ${PHOTOS.has(m.id) ? `<button type="button" class="studio-chip" data-photos="${m.id}">Photos from ISRO</button>` : ""}
+        ${m.id === "chandrayaan3" ? `<button type="button" class="studio-chip" data-ground>Landing site in 3D</button>` : ""}
         <div class="studio-mission-atlas"><label class="studio-mission-toggle"><input type="checkbox" data-toggle="${m.id}" ${state.on.has(m.id) ? "checked" : ""}>Path in the Solar System view</label>
           ${state.on.has(m.id) && d?.points?.length ? `<button type="button" class="studio-chip" data-fly="${m.id}">Find ${m.id === "didymos" ? "the asteroids" : "spacecraft"}</button>` : ""}</div>
         ${span && state.on.has(m.id) ? `<small>${span}${where ? ` · at the atlas date: ${where}` : ""}</small>` : ""}
@@ -319,6 +320,7 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
     if (b.hasAttribute("data-all")) { wake(); state.list.forEach((m) => state.on.add(m.id)); save(); state.list.forEach((m) => show(m.id, false)); return; }
     if (b.hasAttribute("data-none")) { [...state.on].forEach((id) => { state.on.delete(id); hide(id); }); save(); return render(); }
     if (b.dataset.fly) return flyToCraft(b.dataset.fly);
+    if (b.hasAttribute("data-ground")) return studioApi().ground.open("chandrayaan3", "vikram");
     if (b.dataset.photos) return studioApi().pictures.open("isro", b.dataset.photos);
     if (b.dataset.guide) { const [id, step] = b.dataset.guide.split("|"); guide.open(id, Number(step)); }
   });

@@ -11,6 +11,7 @@ import { createWow } from "./wow.js";
 import { createCosmos } from "./cosmos.js";
 import { createMissions } from "./missions.js";
 import { createSpaceNow } from "./spacenow.js";
+import { createGround } from "./ground.js";
 import { createPictures, DEEP_PICTURES } from "./pictures.js";
 import { createWorlds } from "./worlds.js";
 import { registerTransport, activeTransport, spaceIsNative, createSpaceGesture, motion } from "./transport.js";
@@ -655,7 +656,7 @@ let palette, paletteInput, paletteList;
 let instruments;
 let explorer;
 let wow;
-let cosmos, missions, spacenow, pictures, worlds;
+let cosmos, missions, spacenow, pictures, ground, worlds;
 let bodies = [];
 
 function showGalaxy() {
@@ -703,6 +704,10 @@ function commands() {
     { group: "Spectacle", ic: "satellite", title: "Spacecraft missions & real trajectories", hint: "V", run: () => missions.open() },
     { group: "Spectacle", ic: "globe", title: "Space right now: solar wind, aurora, Sun, asteroids, fireballs", hint: "W", run: () => spacenow.open() },
     { group: "Spectacle", ic: "globe", title: "Asteroids we are watching: NASA's list, chance of hitting Earth, Bennu", run: () => spacenow.open("risk") },
+    { group: "Spectacle", ic: "moon", title: "Chandrayaan-3 landing site in 3D: Shiv Shakti point, Vikram", run: () => ground.open("chandrayaan3") },
+    { group: "Spectacle", ic: "moon", title: "Chang'e-6 landing site in 3D, far side of the Moon", run: () => ground.open("change6") },
+    { group: "Spectacle", ic: "moon", title: "Dark craters at the Moon's south pole", run: () => ground.open("southpole") },
+    ...["Shackleton", "Shoemaker", "Haworth", "Faustini"].map((n) => ({ group: "Spectacle", ic: "moon", title: `${n} crater, lights on`, run: () => ground.open("southpole", n.toLowerCase()) })),
     ...[["chandrayaan3", "Chandrayaan-3"], ["mangalyaan", "Mars Orbiter Mission, Mangalyaan"], ["aditya", "Aditya-L1, the Sun in ultraviolet"]].map(([id, name]) => ({ group: "Spectacle", ic: "image", title: `Photos from ISRO: ${name}`, run: () => pictures.open("isro", id) })),
     { group: "Spectacle", ic: "image", title: "Webb and Hubble up close: deep zoom", run: () => pictures.open("deep") },
     ...DEEP_PICTURES.map(([id, title]) => ({ group: "Spectacle", ic: "image", title: `${title}, up close`, run: () => pictures.open("deep", id) })),
@@ -1655,13 +1660,14 @@ function boot() {
   missions = createMissions({ openOverlay, closeOverlay, announce });
   spacenow = createSpaceNow({ openOverlay, closeOverlay, announce, missions });
   pictures = createPictures({ openOverlay, closeOverlay, announce });
+  ground = createGround({ openOverlay, closeOverlay, announce });
   worlds = createWorlds({ openOverlay, closeOverlay, announce });
   registerTransports();
   mountTransportHud();
   // automation / deep links (tests, future plugins)
   window.__antarikshaStudio = { ...(window.__antarikshaStudio || {}), cosmos, worlds, toggleTransport, spacePress, motion, openOverlay, closeOverlay,
     // what the glass shell (ui/glass/shell.js) builds on
-    instruments, explorer, wow, missions, spacenow, pictures, overlays, closeAll, runAction, setPref, saveBookmark, applyBookmark, deleteBookmark, pictureNow, refreshMoons,
+    instruments, explorer, wow, missions, spacenow, pictures, ground, overlays, closeAll, runAction, setPref, saveBookmark, applyBookmark, deleteBookmark, pictureNow, refreshMoons,
     exit: openExitPop, credits: CREDITS_HTML, get prefs() { return prefs; }, get bookmarks() { return bookmarks; }, DEFAULTS, sheet };
   mountTopBar();
   mountWorkspaceTabs();

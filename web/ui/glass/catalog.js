@@ -31,6 +31,7 @@ export const PLACES = {
     { n: "Moon explorer", key: "M", was: "Moons tab, moon systems", run: "act:explorer", h: "423 moons on their real orbits" },
     { n: "Spacecraft missions", key: "V", was: "Spectacle: missions, trajectories", run: "act:missions", h: "Fly along, step by step" },
     { n: "Place names on worlds", key: "K", was: "Names on other worlds, sharp Moon", run: "act:worlds", h: "Craters, seas and mountains on 50 worlds" },
+    { n: "The Moon's ground", was: "landing site in 3D, Vikram, Shiv Shakti, Chang'e-6, dark craters, south pole, Shackleton, permanent shadow, Danuri", run: "act:ground", h: "Two landing sites and the dark craters of the south pole" },
     { n: "Spacecraft in 3D", was: "3D Models tab, model gallery", run: "act:models", h: "Turn them around, close up" },
     { n: "Compare and measure", key: "I", was: "Instruments: distance, worlds, orbits, units", run: "act:instruments" },
     { n: "List of all worlds", was: "Selected objects, filter, object types, encyclopedia", run: "win:list" },

@@ -1,0 +1,15 @@
+/* The Moon's ground (web/ground.js). The window and the text beside the picture are those of gallery.css. */
+.ground .gal-detail { position: relative; flex: 1; min-block-size: 0; border-top: 1px solid var(--sg-hairline); }
+.ground .gal-stage canvas { position: absolute; inset: 0; inline-size: 100% !important; block-size: 100% !important; }
+html body .ground .gal-stage:focus-visible { outline: 0 !important; }
+.ground .gal-exp { flex: none; }
+.ground .gal-exp:empty { display: none; }
+.ground-names { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.ground-names button { position: absolute; inset: 0 auto auto 0; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; font: 600 13.5px/1.2 var(--display); pointer-events: auto; text-shadow: 0 0 4px #000, 0 1px 3px #000; white-space: nowrap; }
+.ground-names i { position: absolute; inset: -4px auto auto -4px; inline-size: 8px; block-size: 8px; border: 1.5px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #0008; }
+.ground-names span { position: absolute; inset: -9px auto auto 10px; padding: 2px 4px; }
+.ground-names .is-on { color: var(--gold, #ffcf70); }
+.ground-names .is-on i { border-color: currentColor; background: currentColor; }
+.ground-names .is-sky { color: #cfe0ff; font-weight: 400; pointer-events: none; }
+.ground-names .is-sky i { display: none; }
+@media (max-width: 760px) { .ground .gal-detail { grid-template: minmax(50%, 1fr) minmax(0, auto) / 1fr; } .ground .gal-info { max-block-size: 38vh; border-inline-start: 0; } }

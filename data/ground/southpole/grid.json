@@ -1,0 +1,31 @@
+{
+ "near": {
+  "file": "near.hgt",
+  "x": -102400,
+  "y": 102400,
+  "step": 40,
+  "w": 5120,
+  "h": 5120
+ },
+ "far": {
+  "file": "far.hgt",
+  "x": -304000,
+  "y": 304000,
+  "step": 320,
+  "w": 1900,
+  "h": 1900
+ },
+ "dark": {
+  "file": "dark.png",
+  "x": -102400,
+  "y": 102400,
+  "step": 40,
+  "w": 5120,
+  "h": 5120
+ },
+ "source": [
+  "https://pgda.gsfc.nasa.gov/data/LOLA_20mpp/LDEM_80S_40MPP_ADJ.TIF",
+  "https://pgda.gsfc.nasa.gov/data/LOLA_20mpp/LDEM_80S_80MPP_ADJ.TIF",
+  "https://pgda.gsfc.nasa.gov/data/LOLA_20mpp/LPSR_80S_20MPP_ADJ.TIF"
+ ]
+}

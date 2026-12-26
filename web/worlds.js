@@ -131,6 +131,10 @@ const FRAGMENT = `
     #include <colorspace_fragment>
   }`;
 
+// Places with land in 3D of their own (web/ground.js).
+const GROUND = { "Chandrayaan-3 Vikram": "chandrayaan3|vikram", "Chang'e-6": "change6|change6" };
+const DARK = new Set(["Shackleton", "Shoemaker", "Haworth", "Faustini", "de Gerlache", "Sverdrup", "Slater"]);
+
 export function createWorlds({ openOverlay, closeOverlay, announce }) {
   const panel = document.createElement("section");
   panel.className = "studio-explorer studio-worlds studio-surface";
@@ -778,14 +782,14 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
         <dl><dt>Date</dt><dd>${esc(n.date)}</dd><dt>Place</dt><dd>${n.v ? fmtAt(n.lat, n.lon) : "not known"}${n.place ? ` · ${esc(n.place)}` : ""}</dd>${n.crew.length ? `<dt>Crew</dt><dd>${n.crew.map(esc).join(", ")}</dd>` : ""}
         <dt>Note</dt><dd>${esc(n.note)}</dd></dl>
         ${n.parts.length ? `<details class="studio-worlds-parts"><summary>${n.parts.length} more ${n.parts.length === 1 ? "piece" : "pieces"} in the catalogue</summary><ul>${n.parts.map((p) => `<li>${esc(p.name)}${p.country !== n.country ? ` (${esc(p.country)})` : ""}<small>${esc(p.note)}</small></li>`).join("")}</ul></details>` : ""}
-        ${n.v ? `<div class="studio-actions"><button type="button" class="studio-btn" data-visit>Fly there</button>${n.model && n.landed ? `<button type="button" class="studio-btn" data-craft>Look at it in 3D</button>` : ""}</div>` : ""}
+        ${n.v ? `<div class="studio-actions"><button type="button" class="studio-btn" data-visit>Fly there</button>${n.model && n.landed ? `<button type="button" class="studio-btn" data-craft>Look at it in 3D</button>` : ""}${GROUND[n.name] ? `<button type="button" class="studio-btn" data-ground="${GROUND[n.name]}">Stand on the ground there</button>` : ""}</div>` : ""}
         ${n.model && n.landed ? `<p class="studio-note">The 3D craft on the ground is drawn thousands of times larger than it is, so that you can see it. Which way it faces is not measured.</p>` : ""}
         <p class="studio-note">Data from GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0. Its name there: ${esc(n.catalogName)}.</p>`;
       return;
     }
     card.innerHTML = `<header><div><h3>${esc(n.name)}</h3><small>${esc(n.type)} on ${ALL[state.world].name}</small></div><button type="button" class="studio-close" data-deselect aria-label="Clear selection">×</button></header>
       <dl>${n.km ? `<dt>Diameter</dt><dd>${fmtKm(n.km)}</dd>` : ""}<dt>Place</dt><dd>${fmtAt(n.lat, n.lon)}</dd>${n.origin ? `<dt>Named after</dt><dd>${esc(n.origin)}</dd>` : ""}${n.year ? `<dt>Approved</dt><dd>${n.year}</dd>` : ""}</dl>
-      <div class="studio-actions"><button type="button" class="studio-btn" data-visit>Fly there</button>${/^https:\/\/planetarynames\.wr\.usgs\.gov\//.test(n.link || "") ? `<a class="studio-btn" href="${esc(n.link)}" target="_blank" rel="noopener">IAU page</a>` : ""}</div>`;
+      <div class="studio-actions"><button type="button" class="studio-btn" data-visit>Fly there</button>${state.world === "moon" && DARK.has(n.name) ? `<button type="button" class="studio-btn" data-ground="southpole|${n.name.toLowerCase().replace(/ /g, "")}">Go down into it</button>` : ""}${/^https:\/\/planetarynames\.wr\.usgs\.gov\//.test(n.link || "") ? `<a class="studio-btn" href="${esc(n.link)}" target="_blank" rel="noopener">IAU page</a>` : ""}</div>`;
   }
 
   // ── events ──
@@ -796,6 +800,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
     if (t.dataset.site) return go(t.dataset.on, null, Number(t.dataset.site));
     if (t.dataset.name) return go(t.dataset.on, Number(t.dataset.name));
     if (t.hasAttribute("data-deselect")) return select(null);
+    if (t.dataset.ground) return window.__antarikshaStudio.ground.open(...t.dataset.ground.split("|"));
     if (t.hasAttribute("data-craft")) return lookAtCraft(state.selected);
     if (t.hasAttribute("data-visit")) return visit(state.selected);
     if (t.hasAttribute("data-home")) return flyTo({ lat: 0, lon: cam.lon, range: homeRange() });

@@ -143,3 +143,4 @@ body:has(.studio-wow-hud:not([hidden])) #note{bottom:215px}
 @media(max-width:760px){#note{bottom:auto!important;top:92px;transform:translate(-50%,-20px) scale(.9)}#time .i{margin-inline:8px}}
 html[data-full]:not([data-full=""]) #note{bottom:calc(var(--m) + 150px)!important}
 .studio-exit-pop{left:auto!important;right:var(--m)!important;top:calc(var(--m) + 62px)!important}
+@media (max-width:640px){html body .gs-panel.gal .gal-titles{display:block}html body .gs-panel.gal .gal-head{flex-wrap:wrap}html body .gs-panel.gal .gal-head>.studio-close{position:static;inset:auto}html body .gs-panel.gal .gal-grab{display:none}}

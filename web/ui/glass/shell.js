@@ -123,7 +123,7 @@ function setTab(id) {
 // ── one way to start anything by its name in catalog.js ───
 /** The zoom journey and the light end when you go somewhere else. Gives true when one was running. */
 function endShows() { const w = S()?.wow, on = w?.journeyActive || w?.lightActive; if (w?.journeyActive) w.stopJourney(false); if (w?.lightActive) w.stopLight(); return Boolean(on); }
-const GOES = /^(uni:|act:(home|explorer|missions|worlds|models|satellites|galaxy|cosmos|gallery|isro|deepzoom)$)/;
+const GOES = /^(uni:|act:(home|explorer|missions|worlds|models|satellites|galaxy|cosmos|gallery|isro|deepzoom|ground)$)/;
 export function run(cmd) {
   if (!cmd) return; if (GOES.test(cmd)) endShows();
   const [kind, x] = cmd.split(":"), st = S(), ov = (id, f) => { setTab(id); f(); };
@@ -137,7 +137,7 @@ export function run(cmd) {
     instruments: () => { setTab("worlds"); st.instruments.open(); }, satellites: earth, satfilter: () => { earth(); filterCard(); }, spacenow: () => ov("sky", () => st.spacenow.open()),
     galaxy: () => ov("universe", () => st.runAction("galaxy")), journey: () => ov("universe", () => st.runAction("journey")), light: () => { if (A().getMode() !== "solar") A().setAtlasMode("solar", true); st.runAction("light"); },
     cosmos: () => ov("history", () => st.cosmos.open()), gallery: () => ov("library", () => dispatchEvent(new CustomEvent("antariksha:gallery", { detail: { today: true } }))),
-    isro: () => ov("library", () => st.pictures.open("isro")), deepzoom: () => ov("library", () => st.pictures.open("deep")),
+    ground: () => ov("worlds", () => st.ground.open()), isro: () => ov("library", () => st.pictures.open("isro")), deepzoom: () => ov("library", () => st.pictures.open("deep")),
     "voice-try": () => window.__antarikshaVoice?.options.preview(), "voice-place": () => { window.__antarikshaVoice?.resetPosition(); toast("The voice card is back in its place"); },
     record, update: () => window.__antarikshaUpdates?.open({ check: true }), "update-history": () => window.__antarikshaUpdates?.open(), "file-check": () => window.__antarikshaFileCheck?.open({ run: true }), tour,
     reset: () => { st.runAction("reset"); for (const x of ALL) if (x.keep && first[x.id] !== undefined) put(x, first[x.id]); localStorage.removeItem(KEEP); redraw(); },
@@ -549,7 +549,7 @@ export function search(on) { if (on === searchN.classList.contains("on")) return
 q.oninput = () => look(q.value); q.onkeydown = (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); cur = clamp(cur + d, 0, list.length - 1); mark(); $$(".hit", hits)[cur]?.scrollIntoView({ block: "nearest" }); } else if (e.key === "Enter") choose(cur); };
 
 // ── the panels of the program, as windows ─────────────────
-const PANELS = [[".studio-instruments", "Compare and measure", "ruler", ".studio-sheet-head"], [".studio-missions:not(.studio-spacenow)", "Spacecraft missions", "craft", ".studio-sheet-head"], [".studio-spacenow", "Space right now", "sky", ".studio-sheet-head"], [".gal:not(.pics)", "NASA picture of the day", "library", ".gal-head"], [".pics", "Pictures", "library", ".gal-head"], [".studio-updates", "Updates", "get", "header"], [".studio-filecheck", "The program's files", "check", "header"]];
+const PANELS = [[".studio-instruments", "Compare and measure", "ruler", ".studio-sheet-head"], [".studio-missions:not(.studio-spacenow)", "Spacecraft missions", "craft", ".studio-sheet-head"], [".studio-spacenow", "Space right now", "sky", ".studio-sheet-head"], [".gal:not(.pics,.ground)", "NASA picture of the day", "library", ".gal-head"], [".pics", "Pictures", "library", ".gal-head"], [".ground", "The Moon's ground", "worlds", ".gal-head"], [".studio-updates", "Updates", "get", "header"], [".studio-filecheck", "The program's files", "check", "header"]];
 function adopt() {
   for (const [sel, title, icon, bar] of PANELS) {
     const n = $(sel); if (!n || n._gs) continue; const h = $(bar, n) || n.firstElementChild, o = { id: sel, n, title, icon }; n._gs = o; n.classList.add("gs-panel"); n.dataset.glass = "1"; h.classList.add("gs-bar"); movable(o, h);

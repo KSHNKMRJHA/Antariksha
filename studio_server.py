@@ -129,12 +129,12 @@ STUDIO_STATIC_FILES = {
     "/studio.css", "/studio.js", "/instruments.js", "/explorer.js", "/wow.js", "/sonify.js",
     "/cosmos.js", "/missions.js", "/scrubber.js", "/brand/wordmark.svg",
     "/transport.js", "/media.js", "/spacenow.js", "/closeup.js", "/guide.js",
-    "/worlds.js", "/worlds-map.js", "/pictures.js", "/pictures-worker.js",
+    "/worlds.js", "/worlds-map.js", "/pictures.js", "/pictures-worker.js", "/ground.js",
 }
 core.ALLOWED_STATIC_FILES = set(core.ALLOWED_STATIC_FILES) | STUDIO_STATIC_FILES
 # /ui/ holds the shared interface kit (web/ui: interaction kit, languages). New files there are
 # served without another allowlist change, so later UI modules need only a reload, not a restart.
-STUDIO_STATIC_PREFIXES = ("/missions/models/", "/packs/", "/ui/", "/data/constellation_art/", "/data/models/", "/data/isro/", "/data/pictures/")
+STUDIO_STATIC_PREFIXES = ("/missions/models/", "/packs/", "/ui/", "/data/constellation_art/", "/data/models/", "/data/isro/", "/data/pictures/", "/data/ground/")
 core.ALLOWED_STATIC_PREFIXES = tuple(core.ALLOWED_STATIC_PREFIXES) + STUDIO_STATIC_PREFIXES
 
 # 3D Models gallery: OpenSpace sync models + downloaded mission spacecraft models.

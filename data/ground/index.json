@@ -1,0 +1,99 @@
+{
+ "sites": [
+  {
+   "id": "chandrayaan3",
+   "title": "Chandrayaan-3",
+   "lat": -69.3733,
+   "lon": 32.3189,
+   "text": "India's lander Vikram came down here on 23 August 2023, closer to the lunar south pole than any soft landing before it. The rover Pragyan drove about 100 metres over this ground. The photo was taken in July 2023, a few weeks before the landing, so you see the land that waited for Vikram.",
+   "credit": "Heights (3 m) and photo (1 m): NASA, Goddard Space Flight Center, LRO Camera team. Around it: the same map in bigger steps.",
+   "places": [
+    {
+     "id": "vikram",
+     "name": "Vikram, Shiv Shakti point",
+     "text": "Vikram stood here, on a plain between small craters. Press “Stand here” to look over the land as the lander did."
+    }
+   ]
+  },
+  {
+   "id": "change6",
+   "title": "Chang'e-6",
+   "lat": -41.6385,
+   "lon": 206.0148,
+   "text": "China's Chang'e-6 landed here on 1 June 2024, on the far side of the Moon, in the south of the crater Apollo. It scooped and drilled 1,935 grams of soil and brought them to Earth: the first samples ever from the side we never see. The photo is from 1 December 2024. The brighter ground round the marker is where the engine blew the dust about.",
+   "credit": "Heights (4 m) and photo (1.1 m): NASA, Goddard Space Flight Center, LRO Camera team. Around it: the same map in bigger steps.",
+   "places": [
+    {
+     "id": "change6",
+     "name": "Chang'e-6"
+    }
+   ]
+  },
+  {
+   "id": "southpole",
+   "title": "South pole, dark craters",
+   "lat": -90,
+   "lon": 0,
+   "text": "At the pole the Sun never climbs more than about one and a half degrees. It circles along the horizon once a month, and the floors of deep craters have not seen it for a very long time. In that cold, water ice can last. You see the light of the time shown at the bottom of the screen: let it run, one day in a second or so, and the shadows walk round.",
+   "credit": "Heights (40 m) and the map of permanent shadow: NASA, LRO, LOLA. Barker and others 2023, doi.org/10.60903/gsfcpgda-lola-spole. The colour of the ground is not measured here.",
+   "places": [
+    {
+     "id": "shackleton",
+     "name": "Shackleton",
+     "lat": -89.67,
+     "lon": 129.78,
+     "km": 20.925,
+     "text": "The south pole itself lies on the rim of this crater. It is 21 km wide, and its floor is about 4 km below the rim, more than twice as deep as the Grand Canyon. Parts of the rim get sunlight for most of the year; three quarters of the inside never does."
+    },
+    {
+     "id": "shoemaker",
+     "name": "Shoemaker",
+     "lat": -88.137,
+     "lon": 45.911,
+     "km": 51.816,
+     "text": "A dark plain 52 km wide. In 1999 NASA let the orbiter Lunar Prospector fall into it to look for water. It carried some ashes of Eugene Shoemaker, the geologist the crater is named after."
+    },
+    {
+     "id": "haworth",
+     "name": "Haworth",
+     "lat": -87.45,
+     "lon": -5.17,
+     "km": 51.423,
+     "text": "About 1,000 square kilometres of this crater never see the Sun, an area larger than Bengaluru city. It is one of the largest dark floors near the pole."
+    },
+    {
+     "id": "faustini",
+     "name": "Faustini",
+     "lat": -87.1832,
+     "lon": 84.3099,
+     "km": 42.485,
+     "text": "An old, worn crater. Switch the lights on and you find smaller, younger craters on its floor, which no camera could show with sunlight alone."
+    },
+    {
+     "id": "degerlache",
+     "name": "de Gerlache",
+     "lat": -88.4849,
+     "lon": -88.3447,
+     "km": 32.705,
+     "text": "The high ground between this crater and Shackleton gets a lot of sunlight and has dark craters close by. That is why it is on the list of places for people to land."
+    },
+    {
+     "id": "sverdrup",
+     "name": "Sverdrup",
+     "lat": -88.3209,
+     "lon": -153.3875,
+     "km": 32.827,
+     "text": "Half of it always lies in the dark. It is on the side of the pole that is turned away from Earth."
+    },
+    {
+     "id": "slater",
+     "name": "Slater",
+     "lat": -88.0792,
+     "lon": 111.2881,
+     "km": 25.119,
+     "text": "A smaller neighbour of Shackleton, 25 km wide. About 180 square kilometres of it never see the Sun."
+    }
+   ]
+  }
+ ]
+}

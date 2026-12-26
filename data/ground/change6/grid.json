@@ -1,0 +1,46 @@
+{
+ "near": {
+  "file": "near.hgt",
+  "x": 582139.9999997987,
+  "y": -1258523.9999995986,
+  "step": 3.9999999999986,
+  "w": 2048,
+  "h": 2048
+ },
+ "far": {
+  "file": "far.hgt",
+  "x": 578359.9999998,
+  "y": -1254219.9999996,
+  "step": 31.9999999999888,
+  "w": 523,
+  "h": 1465
+ },
+ "lander": [
+  586234.1776161464,
+  -1262618.8266359481
+ ],
+ "source": [
+  "https://pds.lroc.im-ldi.com/data/LRO-L-LROC-5-RDR-V1.0/LROLRC_2001/DATA/SDP/NAC_DTM/CHANGE6/NAC_DTM_CHANGE6.TIF",
+  "https://pds.lroc.im-ldi.com/data/LRO-L-LROC-5-RDR-V1.0/LROLRC_2001/EXTRAS/BROWSE/NAC_DTM/CHANGE6/NAC_DTM_CHANGE6_M1487691414_110CM.TIF"
+ ],
+ "levels": [
+  0.008,
+  0.478
+ ],
+ "photo": {
+  "file": "photo.png",
+  "x": 583981.2000000505,
+  "y": -1260365.7000001005,
+  "step": 1.1000000000001,
+  "w": 4096,
+  "h": 4096
+ },
+ "wide": {
+  "file": "wide.png",
+  "x": 578361.30000005,
+  "y": -1254222.2000001,
+  "step": 8.8000000000008,
+  "w": 1902,
+  "h": 5328
+ }
+}
