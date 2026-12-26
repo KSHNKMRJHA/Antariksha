@@ -262,7 +262,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   let spaceTint = null, exposure = 1;
   const tmpVecA = new THREE.Vector3();
   const tmpVecB = new THREE.Vector3();
-  const skyView=new THREE.Scene(),skyEye=new THREE.PerspectiveCamera();
+  const skyStage=new THREE.Scene(),skyEye=new THREE.PerspectiveCamera();
   let ridden = null, rodeTo = null;   // the satellite that the camera goes along with, and where it was
   const tmpVecC = new THREE.Vector3();
   const tmpMat4 = new THREE.Matrix4();
@@ -3037,12 +3037,12 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   // The same sky behind the Moon explorer, the place names and the missions: stars, sky picture and
   // figures as they are set in View, seen in the direction of the other picture's camera.
   function drawSky(target,eye,{turn,figures=true}={}){
-    skyView.children=[skyAnchor];skyView.background=scene.background;
+    skyStage.children=[skyAnchor];skyStage.background=scene.background;
     skyEye.fov=eye.fov;skyEye.aspect=eye.aspect;skyEye.near=.1;skyEye.far=2e5;skyEye.view=eye.view?{...eye.view}:null;skyEye.updateProjectionMatrix();
     eye.updateMatrixWorld();eye.getWorldQuaternion(skyEye.quaternion);if(turn)skyEye.quaternion.premultiply(turn);
     skyEye.position.copy(skyAnchor.position);
     const lines=constellationGroup?.visible;if(constellationGroup&&!figures)constellationGroup.visible=false;
-    target.render(skyView,skyEye);
+    target.render(skyStage,skyEye);
     if(constellationGroup)constellationGroup.visible=lines;
   }
   /** One picture of space: the sky first, then what is in it, so that no star shines through a globe. */
