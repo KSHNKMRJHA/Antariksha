@@ -132,6 +132,10 @@ const CREDITS_HTML = `
     <li><b>Ephemerides</b> NASA/JPL DE430 &amp; 19 satellite kernels (423 moons, irregular swarms included) via NAIF SPICE · spiceypy (MIT)</li>
     <li><b>Milky Way volume</b> NAOJ simulation via OpenSpace · ray-cast method after OpenSpace (MIT)</li>
     <li><b>Satellites</b> CelesTrak element sets · python-sgp4 (MIT)</li>
+    <li><b>Maps of the Earth, fires</b> NASA GIBS and FIRMS · EUMETSAT</li>
+    <li><b>Sun, lightning, space weather</b> NASA SDO · NOAA GOES and SWPC · SOHO (ESA and NASA)</li>
+    <li><b>Sounds and radio</b> University of Iowa (CC BY 4.0) · SatNOGS (CC BY-SA 4.0)</li>
+    <li><b>Radar and sharp pictures</b> Capella Space (CC BY 4.0) · Vantor Open Data (CC BY-NC 4.0)</li>
     <li><b>Universe</b> OpenSpace 0.22.1 (MIT) · AMNH Digital Universe catalogs</li>
     <li><b>Stars</b> ESA/Gaia/DPAC, Gaia DR4 · ESA, Hipparcos (CC BY-NC 3.0 IGO) · star names: d3-celestial, O. Frohn (BSD)</li>
     <li><b>Imagery</b> NASA, JPL, STScI, CXC public-domain media · IAU constellation boundaries (Delporte 1930)</li>

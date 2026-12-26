@@ -412,7 +412,11 @@ export function win(id) {
   if (id === "feeds") return feeds();
   if (id === "clouds") return feeds("india-now");
   if (id === "dashboard" || id === "maps") { setTab("sky"); if (A().getMode() !== "satellites") earth(); return id === "maps" ? maps() : dashboard(); }
-  if (id === "station") { run("act:satellites"); A().setSatelliteGroup("stations"); addEventListener("antariksha:satellites", () => A().selectSatellite("25544"), { once: true }); return; }
+  if (id === "station") {
+    const go = () => A().selectSatellite("25544"), seen = () => A().getMode() === "satellites" && (A().getRecords() || []).some((r) => r.id === "25544");
+    if (A().getMode() !== "satellites") earth(); if (seen()) return go();
+    A().setSatelliteGroup(""); const on = () => { if (seen()) { removeEventListener("antariksha:satellites", on); go(); } }; addEventListener("antariksha:satellites", on); return;
+  }
   if (id === "downloads") return downloads();
   if (id === "place") return askPlace();
   if (id === "satellites") return run("act:satfilter");
