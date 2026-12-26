@@ -135,6 +135,9 @@ const CREDITS_HTML = `
     <li><b>Universe</b> OpenSpace 0.22.1 (MIT) · AMNH Digital Universe catalogs</li>
     <li><b>Stars</b> ESA/Gaia/DPAC, Gaia DR4 · ESA, Hipparcos (CC BY-NC 3.0 IGO) · star names: d3-celestial, O. Frohn (BSD)</li>
     <li><b>Imagery</b> NASA, JPL, STScI, CXC public-domain media · IAU constellation boundaries (Delporte 1930)</li>
+    <li><b>Pictures</b> ISRO (Chandrayaan-3, Mars Orbiter Mission) · ISRO, IUCAA, SUIT team (Aditya-L1) · ESA/Webb and ESA/Hubble, NASA, CSA, STScI (CC BY 4.0)</li>
+    <li><b>The Moon's ground</b> NASA, LRO: LROC (Arizona State University, Intuitive Machines) and LOLA (Barker et al. 2023)</li>
+    <li><b>Asteroids we are watching</b> NASA/JPL CNEOS, Sentry</li>
     <li><b>Rendering</b> Three.js r172 (MIT)</li>
   </ul>
   <p class="studio-footnote">Antariksha is MIT-licensed · © 2026 ${CREATOR.name} Built with open-source science &amp; AI.</p>`;

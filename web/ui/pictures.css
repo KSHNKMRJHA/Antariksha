@@ -2,6 +2,7 @@
 .pics-shelf { flex: 1; min-block-size: 0; padding: 4px var(--sg-pad) 18px; overflow-y: auto; overscroll-behavior: contain; outline: 0; }
 .pics-shelf h3 { margin: 16px 0 2px; font: 600 18px/1.2 var(--display); }
 .pics-shelf section:first-child h3 { margin-top: 4px; }
+.pics-shelf section > .gal-chip { margin: 0 0 12px; }
 .pics-intro { max-inline-size: 72ch; margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.45; }
 .pics-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .pics-grid.is-big { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }

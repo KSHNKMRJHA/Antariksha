@@ -31,7 +31,7 @@ among the planets.
 ![Working satellites around the Earth](.github/readme/satellites.jpg)
 
 **2. Land with Chandrayaan-3.** Its loops round the Earth, the long coast, the moment the Moon catches it: seven
-steps, at true distances, with the real dates. There are 36 journeys in all, from Apollo 8 and Voyager to Mangalyaan
+steps, at true distances, with the real dates. There are 38 journeys in all, from Apollo 8 and Voyager to Mangalyaan
 and Aditya-L1.
 
 ![Chandrayaan-3 as the Moon catches it, step 4 of 7](.github/readme/mission.jpg)
@@ -127,6 +127,9 @@ Data and imagery come from:
 - **CelesTrak** (T.S. Kelso) — satellite element sets.
 - **IAU and USGS** — constellation boundaries and the names of places on other worlds.
 - **Jonathan McDowell, GCAT** — landing and impact sites (CC BY 4.0).
+- **ISRO** — photos of Chandrayaan-3, Mangalyaan and Aditya-L1 (free with credit).
+- **ESA/Webb, ESA/Hubble, NASA, CSA, STScI** — twelve pictures for deep zoom (CC BY 4.0).
+- **NASA LRO, camera and laser altimeter teams** — landing sites in 3D and the lunar south pole.
 - **NOAA SWPC, NASA/JPL CNEOS, NASA SDO, EPIC and GIBS** — live space weather, asteroid flybys and pictures.
 - **NASA Astronomy Picture of the Day (APOD)** — the optional gallery; each picture is credited to its
   author in `media/apod/index.json`.

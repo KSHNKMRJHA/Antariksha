@@ -2,7 +2,7 @@
  "schema": "antariksha.voiceover/1",
  "lang": "en",
  "name": "English",
- "updated": "2026-12-20",
+ "updated": "2026-12-26",
  "notes": "Spoken narration for every selectable object. Keys are v2 card ids (data/v2_cards/cards.json); Solar System bodies use their card (solar/<id>). 'audio' is a file name under audioBase, filled in by `python tools/voiceover_pack.py link`; while it is null the app speaks 'text' with the browser voice. source: hand = written for speech, card = spoken version of the card text (review before recording).",
  "audioBase": "/media/voiceover/en/",
  "tts": {
@@ -2657,6 +2657,188 @@
    "text": "Vulpecula. Little Fox of Milky Way Wonders. Johannes Hevelius introduced Vulpecula cum Anser in 1687, later published in 1690. Covering 268 square degrees as the 55th-largest of the 88 IAU constellations, the faint fox reaches only magnitude 4.44 at its brightest star, Anser. Two astronomical firsts share this subtle constellation: Messier 27 became the inaugural planetary nebula found in 1764, and in 1967 PSR B1919 plus 21 became the very first radio pulsar ever detected.",
    "audio": null,
    "source": "card"
+  },
+  "picture/weic2205a": {
+   "title": "Cosmic Cliffs",
+   "category": "Nebula",
+   "text": "These look like mountains, but they are gas and dust. Young, very hot stars, just above the top of the picture, are blowing a giant hollow into the cloud. What you see is the edge of that hollow. The highest peaks are about seven light-years tall. And inside the wall, new stars are being born right now. The place is the Carina Nebula, and the picture was taken by the James Webb telescope.",
+   "audio": null,
+   "source": "hand"
+  },
+  "picture/weic2216b": {
+   "title": "Pillars of Creation",
+   "category": "Nebula",
+   "text": "Three tall columns of cold gas and dust, in the Eagle Nebula, about six and a half thousand light-years away. Our eyes would see dark towers here. Webb looks with infrared light, which passes through much of the dust, so the stars behind it show up. Look at the tips of the columns. The red glow comes from stars that are still forming, only a few hundred thousand years old.",
+   "audio": null,
+   "source": "hand"
+  },
+  "picture/weic2316a": {
+   "title": "Rho Ophiuchi",
+   "category": "Nebula",
+   "text": "This is the nearest place to us where stars like the Sun are being born. It is 390 light-years away. Look for the red streaks. They are jets of gas, shot out by baby stars that are still hidden in the dust. Our own Sun may have begun like this, four and a half billion years ago. With this picture Webb celebrated its first year of work.",
+   "audio": null,
+   "source": "hand"
+  },
+  "picture/weic2208a": {
+   "title": "Stephan's Quintet",
+   "category": "Galaxies",
+   "text": "Five galaxies, close together. Or so it seems. Four of them really belong together, 290 million light-years away, and they pull and tear at each other. The fifth, the one on the left, is only 40 million light-years away. It just happens to stand in the same direction, like a friend in front of a distant mountain.",
+   "audio": null,
+   "source": "hand"
+  },
+  "picture/weic2305a": {
+   "title": "Pandora's Cluster",
+   "category": "Galaxies",
+   "text": "Almost every dot here is a whole galaxy. Three great clusters of galaxies are becoming one, about four billion light-years away. Together they are so heavy that they bend the light passing by, like a lens made of gravity. That is why you find thin, curved arcs in the picture. They are much more distant galaxies, stretched by this lens.",
+   "audio": null,
+   "source": "hand"
+  },
+  "picture/heic2501a": {
+   "title": "Andromeda Galaxy",
+   "category": "Galaxy",
+   "text": "Andromeda, the nearest large galaxy to ours. Its light has been on the way for two and a half million years. This picture was put together from more than six hundred Hubble views, taken over ten years. At first you see a soft haze. Now go closer, and closer still. The haze turns into single stars, about two hundred million of them. And the galaxy has many, many more.",
+   "audio": null,
+   "source": "hand"
+  },
+  "picture/heic1901a": {
+   "title": "Triangulum Galaxy",
+   "category": "Galaxy",
+   "text": "After Andromeda and our Milky Way, this is the third large galaxy of our neighbourhood. It is about three million light-years away. Hubble looked so sharply that ten to fifteen million single stars can be told apart here. The pink patches are clouds where new stars are being born.",
+   "audio": null,
+   "source": "hand"
+  },
+  "picture/heic0506a": {
+   "title": "Whirlpool Galaxy",
+   "category": "Galaxy",
+   "text": "We look at this galaxy straight from above, so its arms lie open before us, like a whirl in water. At the tip of one arm there is a smaller galaxy, passing by. Its pull helps to keep the arms so clear and sharp. Follow an arm from the middle outwards. The pink spots along it are places where stars are being born.",
+   "audio": null,
+   "source": "hand"
+  },
+  "picture/heic0710a": {
+   "title": "Bode's Galaxy",
+   "category": "Galaxy",
+   "text": "M 81, found by Johann Bode in 1774. It is almost twelve million light-years away, and still bright enough to see with binoculars on a dark night. Its arms wind all the way into the shining centre. There, out of sight, sits a black hole as heavy as seventy million Suns.",
+   "audio": null,
+   "source": "hand"
+  },
+  "picture/heic0601a": {
+   "title": "Orion Nebula",
+   "category": "Nebula",
+   "text": "You can see this one without any telescope. On a winter evening find Orion, the hunter, and below his belt the sword. The hazy spot in the middle of the sword is this cloud, about 1,300 light-years away. It is the nearest large star factory. More than three thousand stars are in this picture, big ones and tiny ones, many of them hardly older than a million years.",
+   "audio": null,
+   "source": "hand"
+  },
+  "picture/heic1206a": {
+   "title": "Tarantula Nebula",
+   "category": "Nebula",
+   "text": "This cloud isn't in our galaxy. It lies in the Large Magellanic Cloud, a small galaxy that travels with ours, 170,000 light-years away. Nowhere near us are so many stars being born at once. Some of them are among the heaviest stars we know. If this cloud were as near as the Orion Nebula, it would throw shadows on Earth at night.",
+   "audio": null,
+   "source": "hand"
+  },
+  "picture/heic0611b": {
+   "title": "Hubble Ultra Deep Field",
+   "category": "Galaxies",
+   "text": "Hold up a grain of sand at arm's length. It covers about this much of the sky. From the ground there is nothing to see here. Hubble looked at this empty patch for eleven days, and found about ten thousand galaxies. Light from the faintest ones set out when the Universe was less than a billion years old. So this is also a picture of the past.",
+   "audio": null,
+   "source": "hand"
+  },
+  "photos/chandrayaan3": {
+   "title": "Photos of Chandrayaan-3",
+   "category": "Photos from ISRO",
+   "text": "Here is the whole story of Chandrayaan-3 in photos from ISRO. The lander Vikram in the clean room, where people wear white suits so that no dust gets in. The tests, with shaking and with great noise. The rocket rolling out to the pad. The launch on 14 July 2023. And then the Moon: the landing on 23 August, the first tracks of the rover Pragyan, and Vikram, photographed by its own little rover.",
+   "audio": null,
+   "source": "hand"
+  },
+  "photos/mangalyaan": {
+   "title": "Mars, seen by Mangalyaan",
+   "category": "Photos from ISRO",
+   "text": "In 2014 India reached another planet for the first time. Mangalyaan carried a small colour camera, and these are its pictures. You see dust storms, old volcanoes, the great canyon Valles Marineris and the white polar caps. Because the craft flew on a very long loop, it could now and then take the whole of Mars in one picture.",
+   "audio": null,
+   "source": "hand"
+  },
+  "photos/aditya": {
+   "title": "The Sun, seen by Aditya-L1",
+   "category": "Photos from ISRO",
+   "text": "Twelve pictures of the Sun, all from 6 December 2023, all in ultraviolet light. Our eyes can't see that light, and most of it never reaches the ground. The telescope on Aditya-L1 has a different filter for each picture, and each filter shows a different layer. In some you find dark sunspots. In others the bright regions around them stand out.",
+   "audio": null,
+   "source": "hand"
+  },
+  "ground/chandrayaan3": {
+   "title": "Shiv Shakti point",
+   "category": "Landing site",
+   "text": "23 August 2023, a little after six in the evening in India. The lander Vikram touches down right here, softly. No craft had ever landed so close to the Moon's south pole. A few hours later the rover Pragyan rolled down the ramp, and in ten days it drove about a hundred metres. The land you see is real. NASA's orbiter measured it from above, and its photo was taken seven weeks before the landing. This is the ground that was waiting for Vikram.",
+   "audio": null,
+   "source": "hand"
+  },
+  "ground/change6": {
+   "title": "Chang'e-6 landing site",
+   "category": "Landing site",
+   "text": "From Earth we always see the same side of the Moon. This place is on the other side. China's Chang'e-6 landed here on 1 June 2024. It scooped and drilled almost two kilograms of soil and brought them home. They were the first samples ever from the far side. Look at the brighter ground round the marker. That is where the engine blew the dust about as the craft came down.",
+   "audio": null,
+   "source": "hand"
+  },
+  "ground/southpole": {
+   "title": "The Moon's south pole",
+   "category": "Dark craters",
+   "text": "Here the Sun never climbs high. It circles along the horizon, once a month, and the mountains throw shadows that are many kilometres long. Let the time run, and watch the shadows walk round. But look into the deep craters. The light never reaches their floors. They have been dark for a very long time, and so cold that water ice can last there. That is why people want to land here one day.",
+   "audio": null,
+   "source": "hand"
+  },
+  "ground/shackleton": {
+   "title": "Shackleton",
+   "category": "Dark crater",
+   "text": "The south pole of the Moon lies right on the rim of this crater. It is 21 kilometres wide and about four kilometres deep, more than twice as deep as the Grand Canyon. Up on the rim there are places with sunlight for most of the year. Down on the floor there is none at all. Switch the lights on, and you see what no sunlight has ever shown.",
+   "audio": null,
+   "source": "hand"
+  },
+  "ground/shoemaker": {
+   "title": "Shoemaker",
+   "category": "Dark crater",
+   "text": "A dark plain, 52 kilometres wide. It is named after Eugene Shoemaker, who taught astronauts how to read the rocks of the Moon. He never got to go himself. But in 1999 the orbiter Lunar Prospector was made to fall here, to look for water, and it carried some of his ashes.",
+   "audio": null,
+   "source": "hand"
+  },
+  "ground/haworth": {
+   "title": "Haworth",
+   "category": "Dark crater",
+   "text": "About a thousand square kilometres of this crater never see the Sun. That is more than the whole city of Bengaluru. Without any sunlight the ground here is far colder than Antarctica in winter. Ice that once came here could have stayed until today.",
+   "audio": null,
+   "source": "hand"
+  },
+  "ground/faustini": {
+   "title": "Faustini",
+   "category": "Dark crater",
+   "text": "Faustini is old and worn, its edges rounded by billions of years of small impacts. In sunlight you would only see part of its wall. Switch the lights on, and look at the floor. There are smaller, younger craters down there, that nobody could see before their heights were measured with laser light.",
+   "audio": null,
+   "source": "hand"
+  },
+  "ground/degerlache": {
+   "title": "de Gerlache",
+   "category": "Dark crater",
+   "text": "A ridge runs from this crater over to Shackleton. High up, it gets a lot of sunlight, good for solar panels. And right beside it lie dark craters that may hold ice. Light and water, close together. That is why this ridge is on the list of places where people may land.",
+   "audio": null,
+   "source": "hand"
+  },
+  "ground/sverdrup": {
+   "title": "Sverdrup",
+   "category": "Dark crater",
+   "text": "Sverdrup lies on the side of the pole that is turned away from Earth. Half of it is always dark. From its floor you would see neither the Sun nor the Earth, only stars.",
+   "audio": null,
+   "source": "hand"
+  },
+  "ground/slater": {
+   "title": "Slater",
+   "category": "Dark crater",
+   "text": "Slater is a smaller neighbour of Shackleton, 25 kilometres wide. About 180 square kilometres of it never see the Sun. Mark the places that are always dark, and you will notice how the shadow hides on the side towards the Sun's path, behind the wall.",
+   "audio": null,
+   "source": "hand"
+  },
+  "space/risk": {
+   "title": "Asteroids we are watching",
+   "category": "Asteroids",
+   "text": "Some asteroids have a very small chance of hitting Earth one day. NASA keeps a list of them, and here it is. Don't let the list frighten you. When an asteroid has just been found, its path is only roughly known, so a small chance remains. With every new night of watching the path gets clearer, and most of them drop off the list. That is just what it is for: to know early, and to have time.",
+   "audio": null,
+   "source": "hand"
   }
  }
 }

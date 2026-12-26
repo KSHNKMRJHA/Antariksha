@@ -248,7 +248,7 @@ export function createSpaceNow({ openOverlay, closeOverlay, announce, missions }
         <p>JPL works out the paths of ${fmt(d.total)} known asteroids that can't yet be ruled out completely over the next hundred years or more. Most are small and were seen for only a few days, so nobody knows their path well. New sightings usually take them off the list.</p>
         <ul class="sn-list is-risk">${rows.map((r) => `<li><b>${esc(r.name)}</b><span>${r.torino == null ? "More than 100 years away" : `Torino ${r.torino}`}</span><small>${size(r)} · chance ${chanceText(r.chance)}, over ${r.dates === 1 ? "one date" : `${fmt(r.dates)} dates`} ${r.first === r.last ? `in ${esc(r.first)}` : `from ${esc(r.first)} to ${esc(r.last)}`} · last seen ${esc(when(r.seen, { month: "short", year: "numeric" }))}</small>
           <div class="sn-actions"><button type="button" class="studio-chip" data-orbit="${esc(r.des)}" aria-pressed="${state.risk?.des === r.des}">${state.risk?.des === r.des ? "Hide its orbit" : "Show its orbit"}</button><button type="button" class="studio-chip" data-dates="${esc(r.des)}" aria-expanded="false">Dates</button></div><div class="sn-dates" hidden></div></li>`).join("")}</ul>
-        ${d.list.length > 6 ? `<button type="button" class="studio-chip" data-risk-all>${state.riskAll ? "Show fewer" : `Show the first ${d.list.length}`}</button>` : ""}
+        ${d.list.length > 6 ? `<button type="button" class="studio-chip" data-risk-all>${state.riskAll ? "Show fewer" : `Show the first ${d.list.length}`}</button>` : ""}<button type="button" class="studio-chip" data-read="space/risk">Read aloud</button>
         <details><summary>How to read this</summary><p>The Torino scale puts the chance and the size together in one number for everybody. It only covers the next hundred years, so asteroids with later dates have no number. The list is sorted by that number first, then by the Palermo scale that experts use. A chance of 1 in 1,000 means that 999 of 1,000 possible paths miss Earth.</p></details>`;
     },
     fireballs(el, d) {
@@ -473,6 +473,7 @@ export function createSpaceNow({ openOverlay, closeOverlay, announce, missions }
     if (b.dataset.fly) { await setLayer("aurora", true); return flyAbove(58, midnight()); }
     if (b.dataset.sun) { state.sun = b.dataset.sun; return draw("sun"); }
     if (b.dataset.earth) { state.earth += Number(b.dataset.earth); return draw("earth"); }
+    if (b.dataset.read) return window.__antarikshaVoice?.speakCard(b.dataset.read);
     if (b.hasAttribute("data-risk-all")) { state.riskAll = !state.riskAll; return draw("risk"); }
     if (b.dataset.dates) return showDates(b);
     if (b.dataset.orbit) return showOrbit(b.dataset.orbit);

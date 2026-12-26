@@ -81,7 +81,7 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
     list.innerHTML = name === "deep"
       ? `<p class="pics-intro">Twelve pictures you can go into, down to single stars and far galaxies. Each one opens at once in a good size. With the original file from ESA you see every pixel.</p>
          <div class="pics-grid is-big">${items().map((p) => tile(p, i++, `${esc(p.telescope)}, ${count(p.w * p.h)} pixels${p.state === "here" ? ". Full picture is here" : ""}`)).join("")}</div>`
-      : state.shelves.isro.albums.map((a) => `<section data-album="${a.id}"><h3>${esc(a.title)}</h3><p class="pics-intro">${esc(a.about)}</p><div class="pics-grid">${a.pictures.map((p) => tile({ ...p, album: a }, i++, `${p.w} × ${p.h}`)).join("")}</div></section>`).join("")
+      : state.shelves.isro.albums.map((a) => `<section data-album="${a.id}"><h3>${esc(a.title)}</h3><p class="pics-intro">${esc(a.about)}</p><button type="button" class="gal-chip" data-read="photos/${a.id}">Read aloud</button><div class="pics-grid">${a.pictures.map((p) => tile({ ...p, album: a }, i++, `${p.w} × ${p.h}`)).join("")}</div></section>`).join("")
         + `<p class="studio-note">Photos: ISRO, shown as they are on <a href="https://www.isro.gov.in" target="_blank" rel="noopener">isro.gov.in</a>.</p>`;
     list.scrollTop = 0;
     if (album) list.querySelector(`[data-album="${album}"]`)?.scrollIntoView({ block: "start" });
@@ -135,13 +135,13 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
     if (p.album) {
       box.innerHTML = `${head(p.album.title)}<p class="gal-credit">Photo: ${esc(p.album.credit || "ISRO")}</p>${state.note ? `<p class="sn-warn">${esc(state.note)}</p>` : ""}
         <p class="gal-exp">${esc(p.album.about)}</p><p class="gal-meta">${p.w} × ${p.h} pixels, ${mb(p.bytes)}. The file is shown just as ISRO published it.${p.ours ? " The title is ours; ISRO's page has none for this photo." : ""}</p>
-        <div class="gal-actions"><a class="studio-btn" href="${full(p)}" download="${esc(p.file)}">Save a copy</a><a class="studio-btn" href="${esc(p.album.page)}" target="_blank" rel="noopener">ISRO's page</a></div>`;
+        <div class="gal-actions"><button type="button" class="studio-btn" data-read="photos/${p.album.id}">Read aloud</button><a class="studio-btn" href="${full(p)}" download="${esc(p.file)}">Save a copy</a><a class="studio-btn" href="${esc(p.album.page)}" target="_blank" rel="noopener">ISRO's page</a></div>`;
       return;
     }
     box.innerHTML = `${head(p.telescope)}<p class="gal-credit">Picture: ${esc(p.credit)}</p><p class="gal-exp">${esc(p.text)}</p>
       <p class="gal-meta" data-where>Centre: ${skyText(p)}</p>
       <div class="pics-full" data-full></div>
-      <div class="gal-actions"><button type="button" class="studio-btn is-primary" data-sky>Show it in the sky</button><a class="studio-btn" href="${full(p)}" download="${p.id}.jpg">Save a copy</a><a class="studio-btn" href="${esc(p.page)}" target="_blank" rel="noopener">ESA's page</a></div>
+      <div class="gal-actions"><button type="button" class="studio-btn is-primary" data-sky>Show it in the sky</button><button type="button" class="studio-btn" data-read="picture/${p.id}">Read aloud</button><a class="studio-btn" href="${full(p)}" download="${p.id}.jpg">Save a copy</a><a class="studio-btn" href="${esc(p.page)}" target="_blank" rel="noopener">ESA's page</a></div>
       <p class="gal-meta">${esc(p.official)}. CC BY 4.0. North and place in the sky come from ESA's own data for this picture.</p>`;
     fullBox();
   }
@@ -333,6 +333,7 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
     if (!b) return;
     if (b.hasAttribute("data-close")) return closeOverlay(panel);
     if (b.dataset.shelf) { if (state.item) hide(); return shelf(b.dataset.shelf); }
+    if (b.dataset.read) return window.__antarikshaVoice?.speakCard(b.dataset.read);
     if (b.dataset.open) return show(Number(b.dataset.open));
     if (b.dataset.step) return show(state.at + Number(b.dataset.step));
     if (b.hasAttribute("data-back")) return shut();

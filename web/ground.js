@@ -468,7 +468,7 @@ export function createGround({ openOverlay, closeOverlay, announce }) {
       ${state.note ? `<p class="sn-warn">${esc(state.note)}</p>` : ""}
       <p class="gal-exp">${esc(p?.text || s.text)}</p>
       ${p && s.id === "southpole" ? `<p class="gal-meta" data-sun></p>` : ""}
-      <div class="gal-tools">${s.id === "southpole" ? sw("lamp", "Lights on", "Light the floors that the Sun never reaches") + sw("mark", "Always dark", "Mark in blue every place that never sees the Sun") : ""}${sw("tint", "Colour by height", "Low ground blue, high ground red")}</div>
+      <div class="gal-tools">${s.id === "southpole" ? sw("lamp", "Lights on", "Light the floors that the Sun never reaches") + sw("mark", "Always dark", "Mark in blue every place that never sees the Sun") : ""}${sw("tint", "Colour by height", "Low ground blue, high ground red")}<button type="button" class="gal-chip" data-read="ground/${!p || p.id === "vikram" ? s.id : p.id}">Read aloud</button></div>
       ${s.places.length > 1 ? `<div class="gal-objs">${s.places.map((q) => `<span class="gal-obj"><button type="button" data-place="${q.id}">${esc(q.name)}</button></span>`).join("")}</div>` : ""}
       ${p ? `<p class="gal-exp">${esc(p.text ? s.text : "")}</p>` : ""}
       <p class="gal-meta">${esc(s.credit)}</p>`;
@@ -478,6 +478,7 @@ export function createGround({ openOverlay, closeOverlay, announce }) {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.hasAttribute("data-close")) return closeOverlay(panel);
+    if (b.dataset.read) return window.__antarikshaVoice?.speakCard(b.dataset.read);
     if (b.dataset.site) return visit(b.dataset.site);
     if (!land) return;
     if (b.dataset.place) return select(b.dataset.place, !stage.contains(b));    // in the picture a click only selects

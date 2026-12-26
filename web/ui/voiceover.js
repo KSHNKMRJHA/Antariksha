@@ -165,7 +165,7 @@ const player = {
     this.index = i;
     const lang = this.script.lang || "en";
     const u = new SpeechSynthesisUtterance(this.sentences[i]);
-    const pk = this.script.adhoc ? null : this.pack;   // ad-hoc text (APOD "Read aloud") keeps its own language
+    const pk = this.script.adhoc && !this.script.card ? null : this.pack;   // ad-hoc text (APOD "Read aloud") keeps its own language
     u.lang = pk?.tts?.lang || lang;
     const v = chooseVoice(lang, pk);
     if (v) { u.voice = v; u.lang = v.lang; }
@@ -370,6 +370,7 @@ function render() {
 
 async function showScript(script) {
   if (!card) buildCard();
+  card.classList.toggle("is-reading", Boolean(script.adhoc));     // asked for in a window: stands in front of it
   card.querySelector("[data-title]").textContent = script.title || "";
   card.querySelector("[data-eyebrow]").textContent = [ui("voiceover"), script.category].filter(Boolean).join(" · ");
   const text = card.querySelector("[data-text]");
@@ -566,6 +567,8 @@ export function initVoiceover() {
       u.voice = v; u.lang = v.lang; u.rate = prefs.rate * (tts?.rate || 1); u.pitch = TONES[prefs.tone] || 1;
       return u;
     },
+    /** Read the entry of a card that is no object in space: a picture, a photo album, a place on the ground. */
+    speakCard: async (key) => { const s = await scriptFor({ cardId: key }); if (s?.text) showScript({ ...s, adhoc: true, card: true }); return Boolean(s?.text); },
     /** Read any text in the voiceover card (APOD gallery "Read aloud"): speak({ title, text, category, lang }). */
     speak: ({ title = "", text = "", category = "", lang = "en" } = {}) => { if (text) showScript({ title, text, category, lang, adhoc: true }); },
     setLang: async (lang) => { await useLang(lang); if (prefs.on && lastSel) speakSelection(lastSel); },
