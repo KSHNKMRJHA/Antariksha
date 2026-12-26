@@ -52,6 +52,8 @@ RETIRED = (
     "bin/ElevenLabs_2026-12-19T07_19_20_Tara - Calm & Cinematic Ad_pvc_s50_sim75_v4 (1).mp3",
     "bin/ElevenLabs_2026-12-19T07_19_20_Tara - Calm & Cinematic Ad_pvc_s50_sim75_v4.mp3",
     "bin/cosmos-film-preview-960p.mp4",
+    "web/mediahub.js",
+    "web/spotlight.js",
 )
 STORED = {".mp4", ".m4a", ".mp3", ".webm", ".jpg", ".jpeg", ".png", ".webp", ".gif", ".zip", ".gz", ".glb", ".ktx2", ".bsp"}
 

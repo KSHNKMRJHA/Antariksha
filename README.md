@@ -1,51 +1,113 @@
-# Antariksha Studio
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/logo-dark.png">
+    <img src=".github/readme/logo-light.png" alt="Antariksha" width="460">
+  </picture>
+</p>
+
+<h3 align="center">The space station flies the distance from Kanyakumari to Kashmir in 7 minutes.<br>Ride along with it.</h3>
+
+<p align="center">
+  Antariksha is a free, open source 3D space app for your PC, made in India.<br>
+  You do the flying. The positions are real.
+</p>
+
+<p align="center">
+  <a href="https://github.com/KSHNKMRJHA/Antariksha/releases/latest"><b>Download for Windows</b></a>
+  &nbsp;·&nbsp; <a href="#get-it">macOS and Linux</a>
+  &nbsp;·&nbsp; <a href="https://github.com/KSHNKMRJHA/Antariksha/releases/latest">What is new in version 3</a>
+</p>
+
+![The International Space Station above the Earth, with thousands of satellites behind it](.github/readme/station.jpg)
 
 **Follow Antariksha:** [Instagram](https://www.instagram.com/antariksha_studio/) · [Threads](https://www.threads.com/@antariksha_studio) · [YouTube](https://www.youtube.com/channel/UC-jWdSu_Okr7nxWPtESNPCw)
 
-## Download
+## Five things to try first
 
-This repository holds the **code** of the v2 desktop Studio. The full Studio with all its data (about 22 GB,
-plus an optional 12 GB NASA APOD gallery) is on the
-[latest release](https://github.com/KSHNKMRJHA/Antariksha/releases/latest).
+**1. Find out who is above you.** About 17,000 working satellites, each one where it is this minute. Filter them by
+country, purpose or orbit, click one, and the camera goes along with it. Then scroll out until the Earth is a dot
+among the planets.
 
-**Windows:** download `AntarikshaHelper.exe` from that page and open it. It downloads the parts, checks and
-unpacks them into the folder you choose. From v2.0.2 on, the Studio
-updates itself and brings back missing files: **File → Check for updates**. Opening the helper again does the same. Windows may
-warn that the program is from an unknown publisher: choose **More info → Run anyway**.
+![Working satellites around the Earth](.github/readme/satellites.jpg)
 
-**Any system with Python:** download `restore_data.py` from there and run:
+**2. Land with Chandrayaan-3.** Its loops round the Earth, the long coast, the moment the Moon catches it: seven
+steps, at true distances, with the real dates. There are 36 journeys in all, from Apollo 8 and Voyager to Mangalyaan
+and Aditya-L1.
+
+![Chandrayaan-3 as the Moon catches it, step 4 of 7](.github/readme/mission.jpg)
+
+**3. Look for Vikram.** The Moon alone has more than 9,000 named places here, and landing sites from every country
+that got there. Another 49 worlds have their names too, down to the asteroid Bennu.
+
+![Names and landing sites on the Moon](.github/readme/names.jpg)
+
+**4. Count Jupiter's moons.** All 98 of them move on their real orbits, and most go round the wrong way. In total 423
+moons are waiting, with day and night on the correct side.
+
+![Jupiter and its moons](.github/readme/moons.jpg)
+
+**5. Drag the date.** The timeline runs from 1850 to 2150 in one pull. Go to an eclipse your grandparents saw, or one
+your grandchildren will. The Panchang is in there as well, worked out from the same positions.
+
+![Saturn with its rings and moons](.github/readme/saturn.jpg)
+
+There is more when you want it: 386,568 stars measured by ESA, all 88 constellations, tonight's rising times for your
+town, the Sun and the solar wind right now, and Cosmic History, which starts at the Big Bang and does not stop at today.
+
+## Real, and where it is not
+
+- Planets and moons come from NASA/JPL's own position files (DE430 and the satellite kernels). Satellites come from
+  CelesTrak's orbit data.
+- The Sun lights every world from the right side for the date you chose.
+- Space is mostly empty, so some things are drawn larger than they are: planets in the overview, the space station and
+  the spacecraft. The mission screen tells you when that happens.
+- Some mission paths, such as JUICE after 2024, are flight plans and are marked as plans.
+
+## Get it
+
+**Windows**
+
+1. Download `AntarikshaHelper.exe` from the [latest release](https://github.com/KSHNKMRJHA/Antariksha/releases/latest)
+   and open it.
+2. Choose a folder. It fetches about 21 GB, because the maps, orbits and films come with it. NASA's picture of the day
+   gallery is another 12 GB, if you want it.
+3. Open `Launch_Antariksha_Studio.bat`.
+
+It needs Python 3.10 or newer; the helper tells you if that is missing and where to get it. Windows may warn about an
+unknown publisher: choose **More info**, then **Run anyway**.
+
+**macOS and Linux**
+
+Download `restore_data.py` from the same page and run:
 
 ```bash
-python restore_data.py --without-apod   # Studio only (~22 GB)
-python restore_data.py --with-apod      # Studio + APOD gallery (~34 GB)
+python restore_data.py --without-apod   # the app, about 21 GB
+python restore_data.py --with-apod      # the app and the picture gallery, about 33 GB
 ```
 
-See [DOWNLOAD_V2.md](DOWNLOAD_V2.md) for downloading the parts by hand.
+Then start `Launch_Antariksha_Studio.command` (macOS; the first time right-click it and choose Open) or
+`./launch_antariksha_studio.sh` (Linux).
 
----
+**Already have it?** In version 2, choose **File**, then **Check for updates**. In version 3 it is in **Settings**, under
+**Updates and help**. Only the changed files are downloaded.
 
-# Antariksha Studio — portable build
+Prefer to fetch the parts by hand? See [DOWNLOAD_V2.md](DOWNLOAD_V2.md).
 
-Self-contained: app, engine, data (DE430 + 423-moon kernels + Milky Way volume + 34 catalogs + 354 cards),
-three.js and launchers. Move or copy this folder anywhere (other drive, USB, another PC).
+## Tell me what you think
 
-| System | Start |
-|---|---|
-| Windows | double-click `Launch_Antariksha_Studio.bat` |
-| macOS | double-click `Launch_Antariksha_Studio.command` (first time: right-click → Open) |
-| Linux | `./launch_antariksha_studio.sh` |
+Found something wrong, or missing a mission? [Open an issue](https://github.com/KSHNKMRJHA/Antariksha/issues). If you
+like looking up, a star on this page helps other people find it.
 
-Needs Python 3.10+. Windows + Python 3.14 uses the bundled wheels (fully offline).
-Other systems install `numpy`, `sgp4`, `spiceypy` once (`pip install --user -r requirements.txt`);
-without them the app still runs with the Kepler ephemeris (1800–2050).
+## For developers
 
-Options: `--browser` (normal tab), `--no-window` (server only), `--port 8030`.
-Your settings, saved views and snapshots live in `user/` inside this folder.
-Video and audio: documentary files go in `media/cosmos/` (file names, AI prompts and the
-English/Hindi script are in `media/cosmos/SCRIPT.md`), your own clips and music in
-`media/library/`; play them from the Media panel (key P). Later builds keep files you add there.
-`MANIFEST.json` lists every file with its SHA-256; verify with
-`python tools/make_portable.py --verify --out <this folder>` from the source workspace.
+This repository holds the code; the data comes with the release. The screen is plain JavaScript with three.js, the
+engine is Python, and nothing has to be compiled.
+
+- Start options: `--browser` (a normal tab), `--no-window` (server only), `--port 8030`.
+- Settings, saved views and snapshots live in `user/` inside the app folder. Copy the folder and everything moves with it.
+- Windows with Python 3.14 uses the bundled packages. Other systems install `numpy`, `sgp4` and `spiceypy` once
+  (`pip install --user -r requirements.txt`). Without them the app still runs, with a simpler formula for the planets.
+- `MANIFEST.json` lists every file with its SHA-256. How releases are made is in [DOWNLOAD_V2.md](DOWNLOAD_V2.md).
 
 ---
 
@@ -57,11 +119,15 @@ Data and imagery come from:
 
 - **NASA / JPL Solar System Dynamics and NAIF** — DE430 planetary ephemeris and planet/moon satellite kernels (SPICE).
 - **OpenSpace** (0.22.1) — data-pack layout, textures, models and the Milky Way volume method.
-- **AMNH Hayden Planetarium, Digital Universe** — star, galaxy and survey catalogs (via OpenSpace).
+- **ESA/Gaia/DPAC and ESA Hipparcos** — the measured stars (CC BY-NC 3.0 IGO, non-commercial use only).
+- **AMNH Hayden Planetarium, Digital Universe** — galaxy and survey catalogs (via OpenSpace).
+- **Axel Mellinger** — the Milky Way panorama behind the stars (via OpenSpace).
 - **National Astronomical Observatory of Japan (NAOJ)** — Milky Way RGBA volume (via OpenSpace).
 - **NASA, JPL, USGS, ESA, STScI, ESO** — planet and moon textures and imagery.
 - **CelesTrak** (T.S. Kelso) — satellite element sets.
-- **IAU** — constellation boundaries.
+- **IAU and USGS** — constellation boundaries and the names of places on other worlds.
+- **Jonathan McDowell, GCAT** — landing and impact sites (CC BY 4.0).
+- **NOAA SWPC, NASA/JPL CNEOS, NASA SDO, EPIC and GIBS** — live space weather, asteroid flybys and pictures.
 - **NASA Astronomy Picture of the Day (APOD)** — the optional gallery; each picture is credited to its
   author in `media/apod/index.json`.
 
@@ -80,11 +146,11 @@ Data and imagery come from:
 | NAIF CSPICE | NAIF rules: free to use and redistribute, no warranty |
 
 - Data terms: NASA/JPL data is US Government work (public domain in the US; credit NASA/JPL).
-  Digital Universe catalogs require attribution and are for non-commercial, educational use.
+  Gaia and Hipparcos stars are for non-commercial use only. Digital Universe catalogs require attribution and are for non-commercial, educational use.
   ESO images are CC BY 4.0. NAOJ volume: credit "NAOJ / OpenSpace". CelesTrak: free use with attribution.
 
 Full notices and licence texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (also in the app under
-**Studio → Open source**).
+**Library**, **Sources and data**).
 
 ## Disclaimer
 

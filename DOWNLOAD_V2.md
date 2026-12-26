@@ -1,6 +1,6 @@
-# Antariksha v2 — full standalone download
+# Antariksha: the full download, part by part
 
-Version 2 is the standalone **Antariksha** desktop Studio.
+How the **Antariksha** desktop app is packed since version 2.
 The full Studio with all data is about 22 GB, plus an optional 12 GB APOD picture gallery, so it ships as
 zip parts on the [releases page](https://github.com/KSHNKMRJHA/Antariksha/releases/latest)
 (each part is under GitHub's 2 GiB limit).
