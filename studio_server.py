@@ -17,6 +17,7 @@ on top:
 * ``/api/studio/capture``   POST a PNG/JPEG data URL -> ``user/captures/``;
 * ``/api/studio/film``      POST the next piece of a film that is being recorded -> ``user/captures/``;
 * ``/api/studio/open-captures`` reveals the captures folder (localhost only);
+* ``/api/tara``                 The smart engine: memory, search by meaning, requests in words (localhost only);
 * ``/api/studio/shutdown``      Safe exit: stops this server after the page has saved (localhost only);
 * ``/api/studio/filecheck``     GET state/report, POST {"deep": bool} starts tools/file_check.py (read-only, localhost only);
 * ``/api/studio/updates``       GET sources, last check, history, running job; POST {"action": "check"|"apply"|"rollback"|
@@ -78,6 +79,7 @@ import version
 import pictures
 import sharp
 import store
+import tara
 import worlds
 import taskbar
 
@@ -101,6 +103,7 @@ landings.configure(core.DATA_ROOT)
 feeds.configure(core.DATA_ROOT)
 sharp.configure(core.DATA_ROOT)
 store.configure(USER_ROOT)
+tara.configure(STUDIO_ROOT, core.DATA_ROOT, USER_ROOT)
 
 
 def _code_build() -> str:
@@ -459,6 +462,8 @@ class StudioHandler(core.AtlasHandler):
             return self.send_json(store.status() | {"raw": store.raw_list()})
         if path == "/api/store/file":
             return self._store_file(parse_qs(urlparse(self.path).query).get("name", [""])[0])
+        if path.startswith("/api/tara"):
+            return self._tara(path, parse_qs(urlparse(self.path).query))
         if path == "/api/worlds":
             return self.send_json({"names": worlds.name_counts(), "moon": worlds.moon_state()})
         if path == "/api/worlds/names":
@@ -658,6 +663,24 @@ class StudioHandler(core.AtlasHandler):
             shutil.copyfileobj(fh, self.wfile, 4 * 1024 * 1024)
         return None
 
+    def _tara(self, path: str, query: dict | None):
+        """The smart engine knows what the person looked at, so it answers this PC and the Studio's own page only. The
+        name in Host must be this PC's own: a foreign site can point its address here, but not change that name."""
+        host = self.headers.get("Host") or ""
+        origin = self.headers.get("Origin")
+        if (not _is_loopback(self.client_address[0]) or urlparse(f"//{host}").hostname not in ("127.0.0.1", "localhost", "::1")
+                or (origin and urlparse(origin).netloc != host) or self.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site")):
+            return self.send_json({"error": "Only the Studio itself may ask for this."}, 403)
+        part = path[len("/api/tara"):].strip("/")
+        if query is not None:
+            answer = tara.get(part, query)
+        else:
+            body = self._read_body_json()
+            if not isinstance(body, dict):
+                return self.send_json({"error": "Expected a JSON object."}, 400)
+            answer = tara.post(part, body)
+        return self.send_json(answer or {"error": "Unknown request."}, 200 if answer else 404)
+
     # ── POST ──────────────────────────────────────────────────────────────
     def do_POST(self):
         path = urlparse(self.path).path
@@ -687,6 +710,10 @@ class StudioHandler(core.AtlasHandler):
                 return self.send_json({"ok": True})
             answer = store.act(body) if isinstance(body, dict) else None
             return self.send_json(answer or {"error": "Unknown request."}, 200 if answer else 400)
+        if path.startswith("/api/tara/"):
+            if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
+                return self.send_json({"error": "Send JSON."}, 415)
+            return self._tara(path, None)
         if path == "/api/pictures":
             body = self._read_body_json()
             answer = pictures.act(str(body.get("id")), str(body.get("do"))) if isinstance(body, dict) else None
@@ -1056,6 +1083,7 @@ def main(argv: list[str] | None = None) -> None:
     except KeyboardInterrupt:
         print("\nStopping Antariksha Studio.")
     finally:
+        tara.close()
         server.server_close()
 
 

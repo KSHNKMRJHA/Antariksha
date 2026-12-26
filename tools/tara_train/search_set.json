@@ -1,0 +1,12 @@
+{
+ "about": "Descriptions and the object that search by meaning should put near the top. Used by measure.py --only search.",
+ "search": [
+  ["moon with methane lakes", "card:moon/titan"], ["वह चाँद जहाँ मीथेन की झीलें हैं", "card:moon/titan"], ["volcano wala chand", "card:moon/io"], ["moon covered in volcanoes", "card:moon/io"],
+  ["black hole in the middle of our galaxy", "card:dso/sgr_a_star"], ["icy moon with a hidden ocean", "card:moon/europa"], ["red supergiant that will explode", "card:star/betelgeuse"], ["jupiter ka sabse bada chand", "card:moon/ganymede"],
+  ["planet with bright rings", "card:solar/saturn"], ["the hottest planet", "card:solar/venus"], ["sabse garam grah", "card:solar/venus"], ["planet lying on its side", "card:solar/uranus"], ["the comet that returns every 76 years", "card:solar/halley"],
+  ["first indian mission to mars", "mission:mangalyaan"], ["indian moon lander", "mission:chandrayaan3"], ["probe that landed on a comet", "mission:rosetta"], ["first people to walk on the moon", "mission:apollo11"], ["farthest human made object", "mission:voyager1"],
+  ["brightest star at night", "card:star/sirius"], ["रात का सबसे चमकीला तारा", "card:star/sirius"], ["the seven sisters", "card:dso/m45"], ["nearest large galaxy", "card:dso/m31"], ["star that shows north", "card:star/polaris"], ["pillars of creation", "card:dso/m16"],
+  ["remains of a supernova seen in 1054", "card:dso/m1"], ["dwarf planet with a heart", "card:solar/pluto"], ["largest asteroid belt object", "card:solar/ceres"], ["सूरज के सबसे पास का ग्रह", "card:solar/mercury"], ["visitor from another star system", "mission:oumuamua"], ["moon that goes backwards around neptune", "card:moon/triton"],
+  ["closest star system to the sun", "card:star/rigil_kentaurus_a"], ["shooting stars in december", "card:shower/geminids"]
+ ]
+}

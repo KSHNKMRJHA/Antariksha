@@ -1,0 +1,1913 @@
+{
+"about": "Hindi and Hinglish names for search. Made by tools/tara_names.py, don't edit by hand.",
+"names": {
+"card:solar/sun": [
+"सूर्य",
+"soory",
+"suraj",
+"surya",
+"sooraj",
+"ravi",
+"सूरज",
+"रवि"
+],
+"card:solar/mercury": [
+"बुध",
+"budh",
+"budh grah",
+"बुध ग्रह"
+],
+"card:solar/venus": [
+"शुक्र",
+"shukr",
+"shukra",
+"shukra grah",
+"शुक्र ग्रह",
+"bhor ka tara"
+],
+"card:solar/earth": [
+"पृथ्वी",
+"prithvee",
+"prithvi",
+"dharti",
+"bhoomi",
+"धरती",
+"हमारा ग्रह"
+],
+"card:solar/moon": [
+"चंद्रमा",
+"chandramaa",
+"chand",
+"chandrama",
+"chanda mama",
+"चाँद",
+"चांद",
+"चन्द्रमा"
+],
+"card:solar/mars": [
+"मंगल",
+"mangal",
+"mangal grah",
+"lal grah",
+"मंगल ग्रह",
+"लाल ग्रह"
+],
+"card:solar/jupiter": [
+"बृहस्पति",
+"brihaspati",
+"guru",
+"guru grah",
+"sabse bada grah",
+"गुरु",
+"गुरु ग्रह",
+"सबसे बड़ा ग्रह"
+],
+"card:solar/saturn": [
+"शनि",
+"shani",
+"shani dev",
+"shani grah",
+"chhalle wala grah",
+"शनि ग्रह",
+"छल्लों वाला ग्रह"
+],
+"card:solar/uranus": [
+"अरुण",
+"arun",
+"arun grah",
+"अरुण ग्रह",
+"यूरेनस"
+],
+"card:solar/neptune": [
+"वरुण",
+"varun",
+"varun grah",
+"वरुण ग्रह",
+"नेपच्यून"
+],
+"card:solar/pluto": [
+"प्लूटो",
+"plooto",
+"yam",
+"यम"
+],
+"card:solar/ceres": [
+"सीरीस",
+"seerees"
+],
+"card:solar/vesta": [
+"वेस्टा",
+"vestaa"
+],
+"card:solar/orcus": [
+"ऑर्कस",
+"orkas"
+],
+"card:solar/haumea": [
+"हौमिया",
+"haumiyaa"
+],
+"card:solar/quaoar": [
+"क्वाओआर",
+"kvaaoaar"
+],
+"card:solar/makemake": [
+"माकेमाके",
+"maakemaake"
+],
+"card:solar/gonggong": [
+"गोंगगोंग",
+"gongagong"
+],
+"card:solar/eris": [
+"एरिस"
+],
+"card:solar/sedna": [
+"सेडना",
+"sedanaa"
+],
+"card:solar/halley": [
+"हैली धूमकेतु",
+"hailee dhoomaketu",
+"halley ka dhumketu",
+"puchhal tara",
+"पुच्छल तारा"
+],
+"card:moon/ariel": [
+"एरियल",
+"eriyal"
+],
+"card:moon/callisto": [
+"कैलिस्टो",
+"kailisto"
+],
+"card:moon/deimos": [
+"डीमोस",
+"deemos"
+],
+"card:moon/dione": [
+"डायोनी",
+"daayonee"
+],
+"card:moon/europa": [
+"यूरोपा",
+"yooropaa"
+],
+"card:moon/ganymede": [
+"गैनिमीड",
+"gainimeed"
+],
+"card:moon/iapetus": [
+"इयापेटस",
+"iyaapetas"
+],
+"card:moon/io": [
+"आयो",
+"aayo"
+],
+"card:moon/oberon": [
+"ओबेरॉन"
+],
+"card:moon/phobos": [
+"फ़ोबोस",
+"fobos"
+],
+"card:moon/rhea": [
+"रिया",
+"riyaa"
+],
+"card:moon/tethys": [
+"टेथिस",
+"tethis"
+],
+"card:moon/titan": [
+"टाइटन",
+"taaitan"
+],
+"card:moon/titania": [
+"टाइटेनिया",
+"taaiteniyaa"
+],
+"card:moon/triton": [
+"ट्राइटन",
+"traaitan"
+],
+"card:moon/umbriel": [
+"अम्ब्रियल",
+"ambriyal"
+],
+"card:moon/charon": [
+"शैरन",
+"shairan"
+],
+"card:satellite/25544": [
+"अंतरराष्ट्रीय अंतरिक्ष स्टेशन",
+"antararaashtreey antariksh steshan",
+"antariksh station",
+"space station",
+"अंतरिक्ष स्टेशन",
+"आईएसएस"
+],
+"card:satellite/48274": [
+"तियांगोंग अंतरिक्ष स्टेशन",
+"tiyaangong antariksh steshan"
+],
+"card:shower/aquariids": [
+"ईटा एक्वेरिड्स",
+"eetaa ekverids"
+],
+"card:shower/deltaaquariids": [
+"डेल्टा एक्वेरिड्स",
+"deltaa ekverids"
+],
+"card:shower/geminids": [
+"जेमिनिड्स",
+"jeminids"
+],
+"card:shower/leonids": [
+"लियोनिड्स",
+"liyonids"
+],
+"card:shower/lyrids": [
+"लिरिड्स",
+"lirids"
+],
+"card:shower/orionids": [
+"ओरियोनिड्स",
+"oriyonids"
+],
+"card:shower/perseids": [
+"पर्सिड्स",
+"parsids"
+],
+"card:shower/puppidvelids": [
+"पपिड-वेलिड्स",
+"papida-velids"
+],
+"card:shower/quadrantids": [
+"क्वाड्रेंटिड्स",
+"kvaadrentids"
+],
+"card:shower/ursids": [
+"अर्सिड्स",
+"arsids"
+],
+"card:asterism/summer_triangle": [
+"ग्रीष्म त्रिकोण",
+"greeshm trikon"
+],
+"card:dso/coathanger": [
+"कोटहैंगर",
+"kotahaingar"
+],
+"card:star/achernar": [
+"अकेरनार",
+"akeranaar"
+],
+"card:star/acrux": [
+"एक्रक्स",
+"ekraks"
+],
+"card:star/adhara": [
+"अधारा",
+"adhaaraa"
+],
+"card:star/alcyone": [
+"एल्सियोनी",
+"elsiyonee"
+],
+"card:star/aldebaran": [
+"रोहिणी",
+"rohinee",
+"rohini"
+],
+"card:star/alderamin": [
+"एल्डेरामिन",
+"elderaamin"
+],
+"card:star/algenib": [
+"अल्जेनिब",
+"aljenib"
+],
+"card:star/algieba": [
+"अल्जीबा",
+"aljeebaa"
+],
+"card:star/algol": [
+"अल्गोल"
+],
+"card:star/alhena": [
+"अलहेना",
+"alahenaa"
+],
+"card:star/alioth": [
+"एलियोथ",
+"eliyoth"
+],
+"card:star/alkaid": [
+"अल्केड",
+"alked"
+],
+"card:star/alnair": [
+"अलनायर",
+"alanaayar"
+],
+"card:star/alnath": [
+"अलनाथ",
+"alanaath"
+],
+"card:star/alnilam": [
+"अलनीलम",
+"alaneelam"
+],
+"card:star/alphard": [
+"अल्फ़र्ड",
+"alfard"
+],
+"card:star/alphekka": [
+"अल्फ़ेक्का",
+"alfekkaa"
+],
+"card:star/alpheratz": [
+"अल्फ़ेरात्ज़",
+"alferaatz"
+],
+"card:star/altair": [
+"श्रवण",
+"shravan"
+],
+"card:star/ankaa": [
+"अंका"
+],
+"card:star/antares": [
+"ज्येष्ठा",
+"jyeshthaa",
+"jyeshtha"
+],
+"card:star/arcturus": [
+"स्वाति",
+"svaati",
+"swati"
+],
+"card:star/arneb": [
+"आर्नेब",
+"aarneb"
+],
+"card:star/betelgeuse": [
+"आर्द्रा",
+"aardraa",
+"ardra"
+],
+"card:star/canopus": [
+"अगस्त्य",
+"agasty",
+"agastya"
+],
+"card:star/capella": [
+"ब्रह्महृदय",
+"brahmahriday",
+"brahmahridaya"
+],
+"card:star/caph": [
+"काफ़",
+"kaaf"
+],
+"card:star/castor": [
+"कैस्टर",
+"kaistar"
+],
+"card:star/deneb": [
+"डेनेब"
+],
+"card:star/denebola": [
+"डेनेबोला",
+"denebolaa"
+],
+"card:star/diphda": [
+"डिफ़्डा",
+"difdaa"
+],
+"card:star/dubhe": [
+"दुभे"
+],
+"card:star/e_lyrae": [
+"एप्सिलॉन लायरी",
+"epsilon laayaree"
+],
+"card:star/enif": [
+"एनिफ़"
+],
+"card:star/etamin": [
+"एटामिन",
+"etaamin"
+],
+"card:star/fomalhaut": [
+"फ़ोमलहॉट",
+"fomalahot"
+],
+"card:star/hadar": [
+"हदार",
+"hadaar"
+],
+"card:star/hamal": [
+"हमाल",
+"hamaal"
+],
+"card:star/izar": [
+"इज़ार",
+"izaar"
+],
+"card:star/j052512+062100": [
+"बेलाट्रिक्स",
+"belaatriks"
+],
+"card:star/j054048-015624": [
+"अलनिटाक",
+"alanitaak"
+],
+"card:star/j055924+445700": [
+"मेनकालिनान",
+"menakaalinaan"
+],
+"card:star/j062248-175736": [
+"मिर्ज़ाम",
+"mirzaam"
+],
+"card:star/j070824-262324": [
+"वेज़ेन",
+"vezen"
+],
+"card:star/j082248-593036": [
+"एवियर",
+"eviyar"
+],
+"card:star/j091312-694312": [
+"मियाप्लासिडस",
+"miyaaplaasidas"
+],
+"card:star/j123112-570636": [
+"गैक्रक्स",
+"gaikraks"
+],
+"card:star/j124800-594124": [
+"मिमोसा",
+"mimosaa"
+],
+"card:star/j143936-605024": [
+"टोलिमान",
+"tolimaan"
+],
+"card:star/j164836-690148": [
+"एट्रिया",
+"etriyaa"
+],
+"card:star/j173712-430000": [
+"सार्गस",
+"saargas"
+],
+"card:star/j202548-564348": [
+"पीकॉक",
+"peekok"
+],
+"card:star/kaus_australis": [
+"कौस ऑस्ट्रेलिस",
+"kaus ostrelis"
+],
+"card:star/kochab": [
+"कोकैब",
+"kokaib"
+],
+"card:star/markab": [
+"मार्कब",
+"maarkab"
+],
+"card:star/menkar": [
+"मेनकार",
+"menakaar"
+],
+"card:star/merak": [
+"मेराक",
+"meraak"
+],
+"card:star/mirach": [
+"मिराक",
+"miraak"
+],
+"card:star/mirphak": [
+"मिर्फ़ाक",
+"mirfaak"
+],
+"card:star/nunki": [
+"नुंकी",
+"nunkee"
+],
+"card:star/phad": [
+"फ़ाड",
+"faad"
+],
+"card:star/polaris": [
+"ध्रुव तारा",
+"dhruv taaraa",
+"dhruv tara",
+"dhruva"
+],
+"card:star/pollux": [
+"पोलक्स",
+"polaks",
+"punarvasu",
+"पुनर्वसु"
+],
+"card:star/procyon": [
+"प्रोसायन",
+"prosaayan"
+],
+"card:star/rasalhague": [
+"रासलहेग",
+"raasalaheg"
+],
+"card:star/regulus": [
+"मघा",
+"maghaa",
+"magha"
+],
+"card:star/rigel": [
+"राजन्य",
+"raajany"
+],
+"card:star/rigil_kentaurus_a": [
+"अल्फ़ा सेंटॉरी",
+"alfaa sentoree"
+],
+"card:star/saiph": [
+"साइफ़",
+"saaif"
+],
+"card:star/scheat": [
+"शीट",
+"sheet"
+],
+"card:star/shaula": [
+"शौला",
+"shaulaa"
+],
+"card:star/shedir": [
+"शेडार",
+"shedaar"
+],
+"card:star/sirius": [
+"लुब्धक",
+"lubdhak",
+"vyadh",
+"sabse chamkila tara",
+"व्याध"
+],
+"card:star/spica": [
+"चित्रा",
+"chitraa",
+"chitra"
+],
+"card:star/unukalhai": [
+"उनुकलहाई",
+"unukalahaaee"
+],
+"card:star/vega": [
+"अभिजित",
+"abhijit"
+],
+"card:star/vindemiatrix": [
+"विन्डेमियाट्रिक्स",
+"vindemiyaatriks"
+],
+"card:dso/cygnus_x_1": [
+"सिग्नस एक्स-1",
+"signas eksa-1",
+"black hole",
+"krishna vivar",
+"ब्लैक होल"
+],
+"card:dso/sgr_a_star": [
+"सैजिटेरियस ए स्टार",
+"saijiteriyas e staar",
+"sagittarius a*",
+"sagittarius a star",
+"supermassive black hole",
+"black hole",
+"krishna vivar",
+"akashganga ka kendra",
+"ब्लैक होल",
+"कृष्ण विवर"
+],
+"card:dso/m13": [
+"हरक्यूलिस गोलाकार तारा-गुच्छ",
+"harakyoolis golaakaar taaraa-guchchh"
+],
+"card:dso/n47_tucanae": [
+"47 टूकाने",
+"47 tookaane"
+],
+"card:dso/omega_centauri": [
+"ओमेगा सेंटॉरी गोलाकार तारा-गुच्छ",
+"omegaa sentoree golaakaar taaraa-guchchh"
+],
+"card:dso/coma_star_cluster": [
+"कोमा तारा-गुच्छ",
+"komaa taaraa-guchchh"
+],
+"card:dso/double_cluster": [
+"दोहरा तारा-गुच्छ",
+"doharaa taaraa-guchchh"
+],
+"card:dso/hyades": [
+"हायडीज़",
+"haayadeez"
+],
+"card:dso/jewel_box": [
+"ज्वेल बॉक्स",
+"jvel boks"
+],
+"card:dso/m11": [
+"वाइल्ड डक गुच्छ",
+"vaaild dak guchchh"
+],
+"card:dso/m44": [
+"मधुमक्खी का छत्ता",
+"madhumakkhee kaa chhattaa"
+],
+"card:dso/m45": [
+"कृत्तिका",
+"krittikaa",
+"krittika",
+"saat bahane",
+"सात बहनें"
+],
+"card:dso/m6": [
+"तितली गुच्छ",
+"titalee guchchh"
+],
+"card:dso/m7": [
+"वृश्चिक की पूँछ",
+"vrishchik kee poonchh"
+],
+"card:dso/willman_1": [
+"विलमैन 1",
+"vilamain 1"
+],
+"card:dso/lmc": [
+"बृहत मैगेलानी बादल",
+"brihat maigelaanee baadal"
+],
+"card:dso/m82": [
+"सिगार आकाशगंगा",
+"sigaar aakaashagangaa"
+],
+"card:dso/smc": [
+"लघु मैगेलानी बादल",
+"laghu maigelaanee baadal"
+],
+"card:dso/m102": [
+"स्पिंडल आकाशगंगा",
+"spindal aakaashagangaa"
+],
+"card:dso/centaurus_a": [
+"सेंटॉरस A",
+"sentoras A"
+],
+"card:dso/m101": [
+"पिनव्हील आकाशगंगा",
+"pinavheel aakaashagangaa"
+],
+"card:dso/m104": [
+"सोम्ब्रेरो आकाशगंगा",
+"sombrero aakaashagangaa"
+],
+"card:dso/m31": [
+"एंड्रोमेडा आकाशगंगा",
+"endromedaa aakaashagangaa",
+"devyani",
+"andromeda akashganga",
+"देवयानी"
+],
+"card:dso/m33": [
+"ट्राएंगुलम आकाशगंगा",
+"traaengulam aakaashagangaa"
+],
+"card:dso/m51": [
+"व्हर्लपूल आकाशगंगा",
+"vharlapool aakaashagangaa"
+],
+"card:dso/m63": [
+"सूरजमुखी आकाशगंगा",
+"soorajamukhee aakaashagangaa"
+],
+"card:dso/m64": [
+"काली आँख आकाशगंगा",
+"kaalee aankh aakaashagangaa"
+],
+"card:dso/m74": [
+"फ़ैंटम आकाशगंगा",
+"faintam aakaashagangaa"
+],
+"card:dso/m81": [
+"बोड की आकाशगंगा",
+"bod kee aakaashagangaa"
+],
+"card:dso/m83": [
+"दक्षिणी पिनव्हील",
+"dakshinee pinavheel"
+],
+"card:dso/sculptor_galaxy": [
+"स्कल्प्टर आकाशगंगा",
+"skalptar aakaashagangaa"
+],
+"card:dso/eta_carinae_nebula": [
+"ईटा कैरिनी नीहारिका",
+"eetaa kairinee neehaarikaa"
+],
+"card:dso/m16": [
+"ईगल नीहारिका",
+"eegal neehaarikaa"
+],
+"card:dso/m20": [
+"ट्राइफ़िड नीहारिका",
+"traaifid neehaarikaa"
+],
+"card:dso/m42": [
+"ओरायन नीहारिका",
+"oraayan neehaarikaa"
+],
+"card:dso/m43": [
+"डे मेरान की नीहारिका",
+"de meraan kee neehaarikaa"
+],
+"card:dso/m8": [
+"लैगून नीहारिका",
+"laigoon neehaarikaa"
+],
+"card:dso/north_america_nebula": [
+"उत्तरी अमेरिका नीहारिका",
+"uttaree amerikaa neehaarikaa"
+],
+"card:dso/tarantula_nebula": [
+"टैरेंटुला नीहारिका",
+"tairentulaa neehaarikaa"
+],
+"card:dso/blue_snowball_nebula": [
+"ब्लू स्नोबॉल नीहारिका",
+"bloo snobol neehaarikaa"
+],
+"card:dso/exposed_cranium_nebula": [
+"खुली खोपड़ी नीहारिका",
+"khulee khoparee neehaarikaa"
+],
+"card:dso/ghost_of_jupiter": [
+"बृहस्पति का भूत",
+"brihaspati kaa bhoot"
+],
+"card:dso/helix_nebula": [
+"हेलिक्स नीहारिका",
+"heliks neehaarikaa"
+],
+"card:dso/m27": [
+"डम्बल नीहारिका",
+"dambal neehaarikaa"
+],
+"card:dso/m57": [
+"रिंग नीहारिका",
+"ring neehaarikaa"
+],
+"card:dso/m76": [
+"छोटी डम्बल नीहारिका",
+"chhotee dambal neehaarikaa"
+],
+"card:dso/m97": [
+"उल्लू नीहारिका",
+"ulloo neehaarikaa"
+],
+"card:dso/ngc_6543": [
+"कैट्स आई नीहारिका",
+"kaits aaee neehaarikaa"
+],
+"card:dso/saturn_nebula": [
+"शनि नीहारिका",
+"shani neehaarikaa"
+],
+"card:dso/m1": [
+"केकड़ा नीहारिका",
+"kekaraa neehaarikaa"
+],
+"card:dso/hdf": [
+"हबल डीप फ़ील्ड",
+"habal deep feeld"
+],
+"card:dso/v838_mon": [
+"V838 मोनोसेरॉटिस",
+"V838 monoserotis"
+],
+"card:dso/m40": [
+"विनेके 4",
+"vineke 4"
+],
+"card:dso/t_crb": [
+"टी कोरोनी बोरियालिस",
+"tee koronee boriyaalis"
+],
+"card:dso/m24": [
+"धनु तारा-मेघ",
+"dhanu taaraa-megh"
+],
+"card:constellation/andromeda": [
+"एंड्रोमेडा",
+"endromedaa"
+],
+"card:constellation/antlia": [
+"एंटलिया",
+"entaliyaa"
+],
+"card:constellation/apus": [
+"एपस",
+"epas"
+],
+"card:constellation/aquarius": [
+"कुंभ",
+"kunbh"
+],
+"card:constellation/aquila": [
+"अक्विला",
+"akvilaa"
+],
+"card:constellation/ara": [
+"आरा",
+"aaraa"
+],
+"card:constellation/aries": [
+"मेष",
+"mesh"
+],
+"card:constellation/auriga": [
+"सारथी",
+"saarathee"
+],
+"card:constellation/bootes": [
+"बूटीज़",
+"booteez"
+],
+"card:constellation/caelum": [
+"सीलम",
+"seelam"
+],
+"card:constellation/camelopardalis": [
+"कैमेलोपार्डालिस",
+"kaimelopaardaalis"
+],
+"card:constellation/cancer": [
+"कर्क",
+"kark"
+],
+"card:constellation/canes_venatici": [
+"केन्स वेनाटिसी",
+"kens venaatisee"
+],
+"card:constellation/canis_major": [
+"बृहल्लुब्धक",
+"brihallubdhak"
+],
+"card:constellation/canis_minor": [
+"लघुलुब्धक",
+"laghulubdhak"
+],
+"card:constellation/capricornus": [
+"मकर",
+"makar"
+],
+"card:constellation/carina": [
+"कैरिना",
+"kairinaa"
+],
+"card:constellation/cassiopeia": [
+"शर्मिष्ठा",
+"sharmishthaa"
+],
+"card:constellation/centaurus": [
+"सेंटॉरस",
+"sentoras"
+],
+"card:constellation/cepheus": [
+"सेफ़ियस",
+"sefiyas"
+],
+"card:constellation/cetus": [
+"सीटस",
+"seetas"
+],
+"card:constellation/chamaeleon": [
+"कैमेलियन",
+"kaimeliyan"
+],
+"card:constellation/circinus": [
+"सर्सिनस",
+"sarsinas"
+],
+"card:constellation/columba": [
+"कोलंबा",
+"kolanbaa"
+],
+"card:constellation/coma_berenices": [
+"कोमा बेरेनिसेस",
+"komaa berenises"
+],
+"card:constellation/corona_australis": [
+"कोरोना ऑस्ट्रेलिस",
+"koronaa ostrelis"
+],
+"card:constellation/corona_borealis": [
+"उत्तर किरीट",
+"uttar kireet"
+],
+"card:constellation/corvus": [
+"कोर्वस",
+"korvas"
+],
+"card:constellation/crater": [
+"क्रेटर",
+"kretar"
+],
+"card:constellation/crux": [
+"दक्षिणी क्रॉस",
+"dakshinee kros"
+],
+"card:constellation/cygnus": [
+"हंस",
+"hans"
+],
+"card:constellation/delphinus": [
+"डेल्फ़िनस",
+"delfinas"
+],
+"card:constellation/dorado": [
+"डोराडो",
+"doraado"
+],
+"card:constellation/draco": [
+"ड्रेको",
+"dreko"
+],
+"card:constellation/equuleus": [
+"इक्वूलियस",
+"ikvooliyas"
+],
+"card:constellation/eridanus": [
+"एरिडेनस",
+"eridenas"
+],
+"card:constellation/fornax": [
+"फ़ोर्नेक्स",
+"forneks"
+],
+"card:constellation/gemini": [
+"मिथुन",
+"mithun"
+],
+"card:constellation/grus": [
+"ग्रस",
+"gras"
+],
+"card:constellation/hercules": [
+"हरक्यूलिस",
+"harakyoolis"
+],
+"card:constellation/horologium": [
+"होरोलोजियम",
+"horolojiyam"
+],
+"card:constellation/hydra": [
+"हाइड्रा",
+"haaidraa"
+],
+"card:constellation/hydrus": [
+"हाइड्रस",
+"haaidras"
+],
+"card:constellation/indus": [
+"इंडस",
+"indas"
+],
+"card:constellation/lacerta": [
+"लेसर्टा",
+"lesartaa"
+],
+"card:constellation/leo": [
+"सिंह",
+"sinh"
+],
+"card:constellation/leo_minor": [
+"लघु सिंह",
+"laghu sinh"
+],
+"card:constellation/lepus": [
+"शशक",
+"shashak"
+],
+"card:constellation/libra": [
+"तुला",
+"tulaa"
+],
+"card:constellation/lupus": [
+"ल्यूपस",
+"lyoopas"
+],
+"card:constellation/lynx": [
+"लिंक्स",
+"links"
+],
+"card:constellation/lyra": [
+"वीणा",
+"veenaa"
+],
+"card:constellation/mensa": [
+"मेन्सा",
+"mensaa"
+],
+"card:constellation/microscopium": [
+"माइक्रोस्कोपियम",
+"maaikroskopiyam"
+],
+"card:constellation/monoceros": [
+"मोनोसेरॉस",
+"monoseros"
+],
+"card:constellation/musca": [
+"मस्का",
+"maskaa"
+],
+"card:constellation/norma": [
+"नॉर्मा",
+"normaa"
+],
+"card:constellation/octans": [
+"ऑक्टेंस",
+"oktens"
+],
+"card:constellation/ophiuchus": [
+"ओफ़ियुकस",
+"ofiyukas"
+],
+"card:constellation/orion": [
+"ओरायन",
+"oraayan",
+"mrig",
+"kalpurush",
+"shikari",
+"मृग",
+"कालपुरुष"
+],
+"card:constellation/pavo": [
+"पावो",
+"paavo"
+],
+"card:constellation/pegasus": [
+"पेगासस",
+"pegaasas"
+],
+"card:constellation/perseus": [
+"पर्सियस",
+"parsiyas"
+],
+"card:constellation/phoenix": [
+"फ़ीनिक्स",
+"feeniks"
+],
+"card:constellation/pictor": [
+"पिक्टर",
+"piktar"
+],
+"card:constellation/pisces": [
+"मीन",
+"meen"
+],
+"card:constellation/piscis_austrinus": [
+"दक्षिणी मीन",
+"dakshinee meen"
+],
+"card:constellation/puppis": [
+"पपिस",
+"papis"
+],
+"card:constellation/pyxis": [
+"पिक्सिस",
+"piksis"
+],
+"card:constellation/reticulum": [
+"रेटिकुलम",
+"retikulam"
+],
+"card:constellation/sagitta": [
+"सजिटा",
+"sajitaa"
+],
+"card:constellation/sagittarius": [
+"धनु",
+"dhanu"
+],
+"card:constellation/scorpius": [
+"वृश्चिक",
+"vrishchik",
+"vrischika"
+],
+"card:constellation/sculptor": [
+"स्कल्प्टर",
+"skalptar"
+],
+"card:constellation/scutum": [
+"स्कूटम",
+"skootam"
+],
+"card:constellation/serpens_caput": [
+"सर्प का सिर",
+"sarp kaa sir"
+],
+"card:constellation/serpens_cauda": [
+"सर्प की पूँछ",
+"sarp kee poonchh"
+],
+"card:constellation/sextans": [
+"सेक्सटेंस",
+"seksatens"
+],
+"card:constellation/taurus": [
+"वृषभ",
+"vrishabh"
+],
+"card:constellation/telescopium": [
+"टेलिस्कोपियम",
+"teliskopiyam"
+],
+"card:constellation/triangulum": [
+"त्रिकोण",
+"trikon"
+],
+"card:constellation/triangulum_australe": [
+"दक्षिणी त्रिकोण",
+"dakshinee trikon"
+],
+"card:constellation/tucana": [
+"टूकाना",
+"tookaanaa"
+],
+"card:constellation/ursa_major": [
+"सप्तर्षि मंडल",
+"saptarshi mandal",
+"saptarshi",
+"saptarishi",
+"सप्तर्षि"
+],
+"card:constellation/ursa_minor": [
+"लघु सप्तर्षि",
+"laghu saptarshi"
+],
+"card:constellation/vela": [
+"वेला",
+"velaa"
+],
+"card:constellation/virgo": [
+"कन्या",
+"kanyaa"
+],
+"card:constellation/volans": [
+"वोलांस",
+"volaans"
+],
+"card:constellation/vulpecula": [
+"वल्पेकुला",
+"valpekulaa"
+],
+"place:act:home": [
+"saur mandal",
+"solar system",
+"grah",
+"सौर मंडल",
+"ग्रह"
+],
+"place:act:explorer": [
+"chandrama",
+"sabhi chand",
+"upgrah grahon ke",
+"चंद्रमा",
+"सभी चाँद"
+],
+"place:act:missions": [
+"antariksh yaan",
+"yaan",
+"mission",
+"chandrayaan",
+"अंतरिक्ष यान",
+"मिशन",
+"चंद्रयान"
+],
+"place:act:worlds": [
+"jagah ke naam",
+"gaddhe",
+"crater ke naam",
+"जगहों के नाम",
+"क्रेटर"
+],
+"place:act:ground": [
+"chand ki zameen",
+"chand ki satah",
+"vikram",
+"चाँद की ज़मीन",
+"चाँद की सतह",
+"विक्रम"
+],
+"place:act:models": [
+"yaan ke model",
+"3d model",
+"यान के मॉडल"
+],
+"place:act:instruments": [
+"tulna",
+"naapna",
+"doori",
+"तुलना",
+"नापना",
+"दूरी"
+],
+"place:win:list": [
+"sabhi grah ki soochi",
+"सभी संसारों की सूची"
+],
+"place:act:satellites": [
+"upgrah",
+"satellite",
+"prithvi ke upgrah",
+"उपग्रह",
+"सैटेलाइट"
+],
+"place:act:satfilter": [
+"upgrah khojo",
+"desh ke satellite",
+"bharat ke upgrah",
+"उपग्रह खोजो",
+"देश के उपग्रह"
+],
+"place:win:dashboard": [
+"upgrah talika",
+"sabhi satellite",
+"उपग्रह डैशबोर्ड"
+],
+"place:win:maps": [
+"prithvi ke nakshe",
+"barish",
+"mausam",
+"aag",
+"bijli",
+"पृथ्वी के नक्शे",
+"बारिश",
+"मौसम",
+"आग",
+"बिजली"
+],
+"place:win:feeds": [
+"satellite ki tasveer",
+"upgrah ki photo",
+"उपग्रह की तस्वीरें"
+],
+"place:live:films": [
+"live antariksh",
+"suraj ka video",
+"सीधा प्रसारण",
+"सूरज का वीडियो"
+],
+"place:web:sen": [
+"station ka video",
+"isro mausam",
+"स्टेशन का वीडियो",
+"इसरो मौसम"
+],
+"place:win:constellations": [
+"taramandal",
+"nakshatra mandal",
+"rashi",
+"तारामंडल",
+"राशि"
+],
+"place:act:spacenow": [
+"abhi antariksh mein",
+"saur toofan",
+"solar storm",
+"aurora",
+"अभी अंतरिक्ष में",
+"सौर तूफ़ान",
+"ऑरोरा"
+],
+"place:tool:events": [
+"grahan",
+"surya grahan",
+"chandra grahan",
+"grahan kab hai",
+"ग्रहण",
+"सूर्य ग्रहण",
+"चंद्र ग्रहण"
+],
+"place:tool:panchang": [
+"panchang",
+"tithi",
+"nakshatra",
+"muhurat",
+"पंचांग",
+"तिथि",
+"नक्षत्र"
+],
+"place:tool:almanac": [
+"almanac",
+"panchang purana",
+"पंचांग सारणी"
+],
+"place:win:rise": [
+"suryoday",
+"suryast",
+"chand kab niklega",
+"suraj kab ugega",
+"सूर्योदय",
+"सूर्यास्त",
+"चाँद कब निकलेगा"
+],
+"place:uni:stars": [
+"tare",
+"paas ke tare",
+"तारे",
+"पास के तारे"
+],
+"place:act:galaxy": [
+"akashganga",
+"mandakini",
+"आकाशगंगा",
+"मंदाकिनी"
+],
+"place:uni:exoplanets": [
+"doosre taron ke grah",
+"exoplanet",
+"दूसरे तारों के ग्रह"
+],
+"place:uni:galaxies": [
+"paas ki akashganga",
+"पड़ोसी आकाशगंगाएँ"
+],
+"place:uni:quasars": [
+"door ka brahmand",
+"quasar",
+"दूर का ब्रह्मांड"
+],
+"place:win:catalogues": [
+"sabhi catalogue",
+"सभी सूचियाँ"
+],
+"place:act:journey": [
+"brahmand ki yatra",
+"zoom yatra",
+"ब्रह्मांड की यात्रा"
+],
+"place:act:light": [
+"roshni ke saath",
+"prakash ki gati",
+"प्रकाश की गति",
+"रोशनी के साथ"
+],
+"place:act:cosmos": [
+"brahmand ka itihas",
+"big bang",
+"mahavisphot",
+"ब्रह्मांड का इतिहास",
+"महाविस्फोट"
+],
+"place:act:gallery": [
+"aaj ki tasveer",
+"nasa photo",
+"आज की तस्वीर",
+"नासा की तस्वीर"
+],
+"place:act:isro": [
+"isro ki photo",
+"isro tasveer",
+"इसरो की तस्वीरें"
+],
+"place:act:deepzoom": [
+"webb ki tasveer",
+"hubble",
+"nebula photo",
+"वेब की तस्वीरें",
+"हबल"
+],
+"place:act:open-captures": [
+"meri tasveer",
+"meri photo",
+"मेरी तस्वीरें"
+],
+"place:win:downloads": [
+"download",
+"satellite data",
+"डाउनलोड"
+],
+"place:win:saved": [
+"sahej kar rakhe drishya",
+"saved",
+"सहेजे हुए दृश्य"
+],
+"place:act:record": [
+"video banao",
+"record karo",
+"film",
+"वीडियो बनाओ",
+"रिकॉर्ड"
+],
+"place:win:sources": [
+"srot",
+"data kahan se",
+"स्रोत",
+"डेटा कहाँ से"
+],
+"opt:names": [
+"naam",
+"label",
+"नाम"
+],
+"opt:orbits": [
+"kaksha",
+"kakshaen",
+"orbit line",
+"कक्षा",
+"कक्षाएँ"
+],
+"opt:o-planets": [
+"grahon ki kaksha",
+"ग्रहों की कक्षा"
+],
+"opt:o-dwarfs": [
+"baune grah",
+"बौने ग्रह"
+],
+"opt:o-small": [
+"kshudragrah aur dhumketu",
+"क्षुद्रग्रह",
+"धूमकेतु"
+],
+"opt:o-moons": [
+"chandrama ki kaksha",
+"चंद्रमाओं की कक्षा"
+],
+"opt:o-sat": [
+"upgrah ki kaksha",
+"उपग्रहों की कक्षा"
+],
+"opt:paths": [
+"yaan ka rasta",
+"यान का रास्ता"
+],
+"opt:p-sel": [
+"chune grah ka rasta",
+"चुने हुए का रास्ता"
+],
+"opt:p-win": [
+"raste ki lambai",
+"रास्ते की लंबाई"
+],
+"opt:belt": [
+"kshudragrah patti",
+"asteroid belt",
+"क्षुद्रग्रह पट्टी"
+],
+"opt:trojans": [
+"trojan",
+"ट्रोजन"
+],
+"opt:kuiper": [
+"kuiper patti",
+"काइपर पट्टी"
+],
+"opt:oort": [
+"oort badal",
+"ऊर्ट बादल"
+],
+"opt:points": [
+"tare aur akashganga",
+"तारे और आकाशगंगाएँ"
+],
+"opt:gridlines": [
+"doori ki jaali",
+"दूरी की जाली"
+],
+"opt:earth": [
+"prithvi dikhao",
+"पृथ्वी"
+],
+"opt:clouds": [
+"badal",
+"prithvi ke badal",
+"बादल"
+],
+"opt:sats": [
+"upgrah dikhao",
+"उपग्रह"
+],
+"opt:shade": [
+"prithvi ki chhaya",
+"पृथ्वी की छाया"
+],
+"opt:craft": [
+"station 3d mein",
+"स्टेशन 3D में"
+],
+"opt:mplace": [
+"model ke peeche",
+"पृष्ठभूमि"
+],
+"opt:mturn": [
+"apne aap ghumna",
+"अपने आप घूमना"
+],
+"opt:stage": [
+"model ke neeche farsh",
+"फ़र्श"
+],
+"opt:stars": [
+"tare",
+"तारे"
+],
+"opt:figures": [
+"taramandal",
+"constellation line",
+"तारामंडल"
+],
+"opt:c-lines": [
+"taramandal ki rekha",
+"तारामंडल की रेखाएँ"
+],
+"opt:c-names": [
+"taramandal ke naam",
+"तारामंडल के नाम"
+],
+"opt:c-stars": [
+"taron ke naam",
+"तारों के नाम"
+],
+"opt:c-art": [
+"taramandal ke chitra",
+"तारामंडल के चित्र"
+],
+"opt:c-bound": [
+"taramandal ki seema",
+"तारामंडल की सीमाएँ"
+],
+"opt:c-zod": [
+"sirf rashi",
+"सिर्फ़ राशियाँ"
+],
+"opt:zodiac": [
+"rashi chakra",
+"राशि चक्र"
+],
+"opt:nak": [
+"sattais nakshatra",
+"nakshatra",
+"27 नक्षत्र"
+],
+"opt:meteors": [
+"ulka varsha",
+"tootta tara",
+"उल्का वर्षा",
+"टूटता तारा"
+],
+"opt:skymap": [
+"aasman ki tasveer",
+"आसमान की तस्वीर"
+],
+"opt:skybright": [
+"aasman ki roshni",
+"आसमान की चमक"
+],
+"opt:skytone": [
+"aasman ka rang",
+"आसमान का रंग"
+],
+"opt:surface": [
+"grah kaise dikhen",
+"ग्रह कैसे दिखें"
+],
+"opt:opacity": [
+"paardarshita",
+"andar dekho",
+"पारदर्शिता"
+],
+"opt:detail": [
+"saaf satah",
+"साफ़ सतह"
+],
+"opt:catstyle": [
+"taron ka roop",
+"तारों का रूप"
+],
+"opt:n-style": [
+"naam ka style",
+"नाम की शैली"
+],
+"opt:n-size": [
+"naam ka size",
+"bade naam",
+"नाम का आकार"
+],
+"opt:n-many": [
+"kitne naam",
+"कितने नाम"
+],
+"opt:n-sub": [
+"naam ke neeche doori",
+"नाम के नीचे दूरी"
+],
+"opt:theme": [
+"rang",
+"theme",
+"रंग"
+],
+"opt:glass": [
+"kaanch",
+"sheesha",
+"काँच"
+],
+"opt:clear": [
+"kaanch kitna saaf",
+"काँच कितना साफ़"
+],
+"opt:day": [
+"din ka ujala",
+"light mode",
+"दिन का उजाला"
+],
+"opt:ui": [
+"akshar bade karo",
+"button ka size",
+"अक्षर बड़े करो",
+"बटन का आकार"
+],
+"opt:zen": [
+"button chhupao",
+"बटन छिपाओ"
+],
+"opt:zend": [
+"kitni der baad chhupe",
+"कितनी देर बाद"
+],
+"opt:calm": [
+"kam halchal",
+"animation band",
+"chakkar",
+"कम हलचल"
+],
+"opt:drift": [
+"apne aap ghoome",
+"अपने आप घूमे"
+],
+"opt:quality": [
+"gunvatta",
+"atak raha hai",
+"laptop slow",
+"hang",
+"गुणवत्ता",
+"अटक रहा है"
+],
+"opt:exposure": [
+"roshni",
+"chamak",
+"andhera",
+"dark hai",
+"रोशनी",
+"चमक",
+"अँधेरा"
+],
+"opt:moonpos": [
+"chand ki sahi jagah",
+"चाँद की सही जगह"
+],
+"opt:mwon": [
+"akashganga 3d",
+"आकाशगंगा 3D"
+],
+"opt:mwlevel": [
+"akashganga ki bareeki",
+"आकाशगंगा की बारीकी"
+],
+"opt:mwb": [
+"akashganga ki chamak",
+"आकाशगंगा की चमक"
+],
+"opt:lfrom": [
+"roshni kahan se",
+"रोशनी कहाँ से"
+],
+"opt:lspeed": [
+"roshni ki raftaar",
+"रोशनी की रफ़्तार"
+],
+"opt:vol": [
+"awaz",
+"aawaz",
+"volume",
+"आवाज़"
+],
+"opt:vvoice": [
+"bolne ki awaz",
+"बोलने की आवाज़"
+],
+"opt:vmusic": [
+"sangeet",
+"gaana",
+"संगीत"
+],
+"opt:vfx": [
+"dhwani prabhav",
+"ध्वनि प्रभाव"
+],
+"opt:duck": [
+"bolte samay sangeet kam",
+"बोलते समय संगीत कम"
+],
+"opt:spheres": [
+"grahon ka sangeet",
+"ग्रहों का संगीत"
+],
+"opt:voice": [
+"card padhkar sunao",
+"bolna",
+"पढ़कर सुनाओ",
+"बोलना"
+],
+"opt:vauto": [
+"apne aap bole",
+"अपने आप बोले"
+],
+"opt:vlang": [
+"bhasha",
+"hindi mein bolo",
+"awaz ki bhasha",
+"भाषा",
+"आवाज़ की भाषा"
+],
+"opt:vwho": [
+"kiski awaz",
+"किसकी आवाज़"
+],
+"opt:vtone": [
+"awaz ka andaaz",
+"आवाज़ का अंदाज़"
+],
+"opt:vrate": [
+"bolne ki raftaar",
+"बोलने की रफ़्तार"
+],
+"opt:vtry": [
+"awaz suno",
+"आवाज़ सुनो"
+],
+"opt:vpos": [
+"card wapas jagah par",
+"कार्ड वापस"
+],
+"opt:langui": [
+"itihas ki bhasha",
+"screen ki bhasha",
+"स्क्रीन की भाषा"
+],
+"opt:langv": [
+"kahani ki bhasha",
+"कहानी की भाषा"
+],
+"opt:narr": [
+"kahani suno",
+"कहानी"
+],
+"opt:fmus": [
+"film ka sangeet",
+"फ़िल्म का संगीत"
+],
+"opt:cap": [
+"subtitle",
+"उपशीर्षक"
+],
+"opt:pace": [
+"film ki raftaar",
+"फ़िल्म की रफ़्तार"
+],
+"opt:pcv": [
+"computer ki awaz",
+"कंप्यूटर की आवाज़"
+],
+"opt:place": [
+"mera shahar",
+"meri jagah",
+"मेरा शहर",
+"मेरी जगह"
+],
+"opt:lat": [
+"akshansh",
+"अक्षांश"
+],
+"opt:lon": [
+"deshantar",
+"देशांतर"
+],
+"opt:solver": [
+"sthiti kahan se",
+"स्थिति की गणना"
+],
+"opt:pscale": [
+"tasveer ka size",
+"तस्वीर का आकार"
+],
+"opt:pnames": [
+"tasveer mein naam",
+"तस्वीर में नाम"
+],
+"opt:pmark": [
+"nishan",
+"watermark",
+"निशान"
+],
+"opt:fold": [
+"meri tasveeren",
+"मेरी तस्वीरें"
+],
+"opt:sdown": [
+"satellite download",
+"डाउनलोड"
+],
+"opt:csv": [
+"table mein sthiti",
+"तालिका"
+],
+"opt:json": [
+"program ke liye data",
+"डेटा"
+],
+"opt:xview": [
+"yah drishya file mein",
+"यह दृश्य"
+],
+"opt:upd": [
+"update karo",
+"naya version",
+"अपडेट"
+],
+"opt:back": [
+"purana version",
+"पुराना संस्करण"
+],
+"opt:files": [
+"file jaancho",
+"फ़ाइलें जाँचो"
+],
+"opt:tour": [
+"madad",
+"sikhao",
+"मदद",
+"सिखाओ"
+],
+"opt:keys": [
+"keyboard",
+"shortcut",
+"कीबोर्ड"
+],
+"opt:about": [
+"jaankari",
+"hamare baare mein",
+"जानकारी"
+],
+"opt:reset": [
+"sab setting wapas",
+"सब सेटिंग वापस"
+],
+"opt:t-learn": [
+"tara yaad rakhe",
+"yaad rakhna",
+"याद रखना"
+],
+"opt:t-notes": [
+"soochna",
+"khabar",
+"सूचना"
+],
+"opt:t-daily": [
+"roz satellite update",
+"रोज़ उपग्रह अपडेट"
+],
+"opt:t-chip": [
+"tara kis par chale",
+"प्रोसेसर"
+],
+"opt:t-open": [
+"tara",
+"sahayak",
+"poochho",
+"तारा",
+"सहायक",
+"पूछो"
+]
+}
+}

@@ -1,0 +1,17 @@
+{
+ "about": "Learning paths of Tara. Each topic goes from easy to harder. Keys: card:<id of data/v2_cards>, mission:<id of engine/missions.py>.",
+ "topics": [
+  {"id": "home", "name": "Our home: Sun, Earth and Moon", "hi": "हमारा घर: सूर्य, पृथ्वी और चंद्रमा", "keys": ["card:solar/sun", "card:solar/earth", "card:solar/moon", "card:satellite/25544", "mission:apollo11"]},
+  {"id": "rocky", "name": "The rocky planets", "hi": "चट्टानी ग्रह", "keys": ["card:solar/mercury", "card:solar/venus", "card:solar/mars", "card:moon/phobos", "card:moon/deimos", "mission:messenger", "mission:perseverance"]},
+  {"id": "giants", "name": "The giant planets", "hi": "विशाल ग्रह", "keys": ["card:solar/jupiter", "card:solar/saturn", "card:solar/uranus", "card:solar/neptune", "mission:juno", "mission:voyager2"]},
+  {"id": "oceans", "name": "Moons of Jupiter, and hidden oceans", "hi": "बृहस्पति के चंद्रमा और छिपे महासागर", "keys": ["card:moon/io", "card:moon/europa", "card:moon/ganymede", "card:moon/callisto", "mission:juice"]},
+  {"id": "saturn", "name": "The family of Saturn", "hi": "शनि का परिवार", "keys": ["card:solar/saturn", "card:moon/titan", "card:moon/rhea", "card:moon/iapetus", "card:moon/dione", "card:moon/tethys", "mission:voyager1"]},
+  {"id": "far", "name": "Small worlds far out", "hi": "दूर के छोटे संसार", "keys": ["card:solar/ceres", "card:solar/pluto", "card:moon/charon", "card:solar/eris", "card:solar/haumea", "card:solar/makemake", "card:solar/sedna", "mission:newhorizons"]},
+  {"id": "visitors", "name": "Comets, asteroids and visitors", "hi": "धूमकेतु, क्षुद्रग्रह और मेहमान", "keys": ["card:solar/halley", "card:solar/vesta", "mission:dawn", "mission:rosetta", "mission:hera", "mission:oumuamua"]},
+  {"id": "india", "name": "India in space", "hi": "अंतरिक्ष में भारत", "keys": ["mission:mangalyaan", "mission:chandrayaan2", "mission:chandrayaan3", "mission:aditya"]},
+  {"id": "stars", "name": "How stars live", "hi": "तारों का जीवन", "keys": ["card:solar/sun", "card:dso/m45", "card:star/sirius", "card:star/vega", "card:star/aldebaran", "card:star/antares", "card:star/betelgeuse"]},
+  {"id": "birth", "name": "Where stars are born", "hi": "जहाँ तारे जन्म लेते हैं", "keys": ["card:dso/m42", "card:dso/m16", "card:dso/m8", "card:dso/eta_carinae_nebula", "card:dso/tarantula_nebula"]},
+  {"id": "death", "name": "How stars end", "hi": "तारों का अंत", "keys": ["card:dso/m57", "card:dso/helix_nebula", "card:dso/ngc_6543", "card:dso/m1", "card:dso/cygnus_x_1", "card:dso/sgr_a_star"]},
+  {"id": "galaxies", "name": "Galaxies", "hi": "आकाशगंगाएँ", "keys": ["card:dso/lmc", "card:dso/m31", "card:dso/m33", "card:dso/m51", "card:dso/m104", "card:dso/m87", "card:dso/hdf"]}
+ ]
+}
