@@ -17,6 +17,7 @@ from urllib.parse import urlparse, parse_qs, unquote
 
 import sys
 
+import feeds
 import gaia
 import satcat
 import smallbodies
@@ -2051,8 +2052,14 @@ def _active_group(name: str, mean_motion: float) -> str:
 
 
 def _load_satellite_feed(feed_id: str) -> list[dict]:
-    label, relative_path = SATELLITE_FEEDS[feed_id]
-    if feed_id == "active":
+    label, relative_path = SATELLITE_FEEDS.get(feed_id, ("Other objects", ""))
+    if feed_id.startswith("group:"):
+        # one of CelesTrak's groups (engine/feeds.py), or "extra": members that are no working satellites
+        path = feeds.extra_file() if feed_id == "group:extra" else feeds.group_file(feed_id[6:])
+        if not path or not path.is_file():
+            return []
+        cache_key = (feed_id, path.stat().st_mtime_ns)
+    elif feed_id == "active":
         mark = satcat.stamp(SATELLITE_DATA, "active")
         if not mark:
             return []
@@ -2069,6 +2076,8 @@ def _load_satellite_feed(feed_id: str) -> list[dict]:
     records = []
     if feed_id == "active":
         rows = satcat.active_rows(SATELLITE_DATA)
+    elif feed_id.startswith("group:"):
+        rows = feeds.read_csv(path)
     else:
         with path.open("r", encoding="utf-8-sig", newline="") as source:
             rows = list(csv.DictReader(source))
@@ -2103,7 +2112,7 @@ def _load_satellite_feed(feed_id: str) -> list[dict]:
                     "id": str(identity),
                     "objectId": row.get("OBJECT_ID") or "",
                     "feed": _active_group(row.get("OBJECT_NAME") or "", mean_motion)
-                    if feed_id == "active"
+                    if feed_id == "active" or feed_id.startswith("group:")
                     else label,
                     "epoch": epoch_dt,
                     "satrec": satrec,
@@ -2133,12 +2142,17 @@ def _select_satellites(
 
     The counts ignore the chosen country, so the country menu can always show all of them.
     """
-    feed_ids = (
-        [selected_feed] if selected_feed in SATELLITE_FEEDS else list(SATELLITE_FEEDS)
-    )
+    group = selected_feed[6:] if selected_feed.startswith("group:") else ""
+    members = feeds.group_ids(group) if group in feeds.GROUP_IDS else None
+    if group in feeds.GROUP_IDS:
+        feed_ids = ["active"] if members is None else ["active", "group:extra", selected_feed]
+    else:
+        feed_ids = [selected_feed] if selected_feed in SATELLITE_FEEDS else list(SATELLITE_FEEDS)
     latest_by_id: dict[str, dict] = {}
     for feed_id in feed_ids:
         for item in _load_satellite_feed(feed_id):
+            if members is not None and item["id"] not in members:
+                continue
             existing = latest_by_id.get(item["id"])
             if existing and existing["epoch"] >= item["epoch"]:
                 continue

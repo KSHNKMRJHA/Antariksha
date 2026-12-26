@@ -58,6 +58,22 @@ FEEDS = {
     "india": ("VIIRS_NOAA20_CorrectedReflectance_TrueColor", "62,4,100,40", (1900, 1800), 0, 14),
     "india-night": ("VIIRS_NOAA20_DayNightBand", "62,4,100,40", (1900, 1800), 0, 14),
     "globe": ("VIIRS_NOAA20_CorrectedReflectance_TrueColor", "-180,-90,180,90", (2400, 1200), 0, 14),
+    # EUMETSAT's own map server, with the satellite that stands above the Indian Ocean
+    "india-now": ("msg_iodc:ir108", "40,-15,110,45", (1610, 1380), 30, 24),
+    "india-colour": ("msg_iodc:rgb_naturalenhncd", "40,-15,110,45", (1610, 1380), 30, 24),
+    "india-dust": ("msg_iodc:rgb_dust", "20,-5,110,50", (1640, 1000), 30, 24),
+    "europe": ("mtg_fd:rgb_geocolour", "-35,-40,60,70", (1400, 1620), 30, 24),
+    "world-clouds": ("mumi:worldcloudmap_ir108", "-180,-75,180,75", (2400, 1000), 180, 168),
+}
+EUMETSAT = "https://view.eumetsat.int/geoserver/wms"
+EUMETSAT_DELAY = 60                                 # minutes until a picture is there
+# Rows of ready pictures at NOAA: folder, name of a file with the time in it, how to read that time, at most so many
+FILM_FEEDS = {
+    "corona-film": ("ccor1/", r"(\d{8}_\d{4})_ccor1_1024by960\.jpg", "%Y%m%d_%H%M", 96),
+    "wide-corona-film": ("lasco-c3/", r"(\d{8}_\d{4})_c3_512\.jpg", "%Y%m%d_%H%M", 96),
+    "wind-film": ("enlil/", r"enlil_com2_\d+_(\d{8}T\d{4})00\.jpg", "%Y%m%dT%H%M", 170),
+    "aurora-film": ("ovation/north/", r"aurora_N_(\d{4}-\d\d-\d\d_\d{4})\.jpg", "%Y-%m-%d_%H%M", 96),
+    "aurora-south-film": ("ovation/south/", r"aurora_S_(\d{4}-\d\d-\d\d_\d{4})\.jpg", "%Y-%m-%d_%H%M", 96),
 }
 SUN_VIEWS = {"0171": "Corona", "0193": "Hot corona", "0304": "Flames at the edge", "HMIIC": "Sunspots", "HMIB": "Magnetic map"}
 PARTS = ("wind", "aurora", "sun", "asteroids", "risk", "fireballs", "earth")
@@ -102,6 +118,12 @@ def _looks_right(name: str, data: bytes) -> bool:
             return False
     if name.endswith(".txt"):
         return b"$$SOE" in data and b"$$EOE" in data
+    if name.endswith(".png"):
+        return data[:4] == b"\x89PNG"
+    if name.endswith(".csv"):
+        return data[:12].lstrip(b"\xef\xbb\xbf").startswith((b"OBJECT_NAME", b"latitude"))
+    if name.endswith(".html"):
+        return b"<a href=" in data
     return data[:5] == b"<Doma" or b"<Domains" in data[:200] if name.endswith(".xml") else data[:2] == b"\xff\xd8"
 
 
@@ -343,12 +365,19 @@ def part(name: str) -> dict:
 # ── pictures from satellites ──────────────────────────────────────────────
 def feed(name: str) -> dict:
     """The moments one satellite has pictures of, the newest last. The source itself lists them."""
+    if name in FILM_FEEDS:
+        return _film_feed(name)
     layer, _area, _size, minutes, back = FEEDS[name]
     now = datetime.now(timezone.utc)
     if not minutes:
         # the newest day that the satellite has covered completely
         days = [(now - timedelta(days=n + 1)).strftime("%Y-%m-%d") for n in range(back)]
         return {"feed": name, "frames": [{"id": f"feed-{name}-{d}", "time": d} for d in reversed(days)], "error": None}
+    if ":" in layer:                                # EUMETSAT, on a fixed timetable
+        last = now - timedelta(minutes=EUMETSAT_DELAY if minutes < 60 else 120)
+        last -= timedelta(minutes=(last.hour * 60 + last.minute) % minutes)
+        times = [last - timedelta(minutes=minutes * n) for n in reversed(range(back * 60 // minutes))]
+        return {"feed": name, "frames": [{"id": f"feed-{name}-{t:%Y%m%d%H%M}", "time": f"{t:%Y-%m-%dT%H:%M:00Z}"} for t in times], "error": None}
     span = f"{now - timedelta(hours=back):%Y-%m-%dT%H:00:00Z}--{now:%Y-%m-%dT%H:59:00Z}"
     path, error = _get(f"feed-{name}.xml", f"{WMTS}/{layer}/default/2km/all/{span}.xml", 10 * MINUTE)
     times: list[datetime] = []
@@ -365,6 +394,31 @@ def feed(name: str) -> dict:
     return {"feed": name, "frames": [{"id": f"feed-{name}-{t:%Y%m%d%H%M}", "time": f"{t:%Y-%m-%dT%H:%M:00Z}"} for t in wanted], "error": error}
 
 
+def _film_list(name: str) -> tuple[list[tuple[str, datetime]], str | None]:
+    folder, pattern, form, most = FILM_FEEDS[name]
+    path, error = _get(f"list-{name}.html", f"{NOAA}/images/animations/{folder}", 10 * MINUTE)
+    found = {m[0]: datetime.strptime(m[1], form) for m in re.finditer(r'(?<=href=")' + pattern, path.read_text("utf-8", "replace"))} if path else {}
+    rows = sorted(found.items(), key=lambda r: r[1])
+    step = -(-len(rows) // most) if rows else 1
+    return rows[::-1][::step][::-1], error
+
+
+def _film_feed(name: str) -> dict:
+    rows, error = _film_list(name)
+    return {"feed": name, "frames": [{"id": f"film-{name}-{t:%Y%m%d%H%M}", "time": f"{t:%Y-%m-%dT%H:%M:00Z}"} for _, t in rows], "error": error}
+
+
+def _film_picture(pid: str) -> tuple[Path | None, str | None] | None:
+    m = re.fullmatch(r"film-([a-z-]+)-(\d{12})", pid)
+    if not m or m[1] not in FILM_FEEDS:
+        return None
+    file = next((f for f, t in _film_list(m[1])[0] if f"{t:%Y%m%d%H%M}" == m[2]), None)
+    if not file:
+        return None, "This picture is no longer there."
+    _tidy()
+    return _get(pid + ".jpg", f"{NOAA}/images/animations/{FILM_FEEDS[m[1]][0]}{file}", 365 * 24 * HOUR)
+
+
 def _feed_picture(pid: str) -> tuple[Path | None, str | None] | None:
     m = re.fullmatch(r"feed-([a-z-]+?)-(\d{12}|\d{4}-\d\d-\d\d)", pid)
     if not m or m[1] not in FEEDS:
@@ -374,7 +428,7 @@ def _feed_picture(pid: str) -> tuple[Path | None, str | None] | None:
         return None
     when = f"{datetime.strptime(m[2], '%Y%m%d%H%M'):%Y-%m-%dT%H:%M:00Z}" if minutes else m[2]
     _tidy()
-    return _get(pid + ".jpg", f"{GIBS}?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS={layer}&STYLES=&SRS=EPSG:4326"
+    return _get(pid + ".jpg", f"{EUMETSAT if ':' in layer else GIBS}?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS={layer}&STYLES=&SRS=EPSG:4326"
                               f"&BBOX={area}&WIDTH={width}&HEIGHT={height}&FORMAT=image/jpeg&TIME={when}", 365 * 24 * HOUR)
 
 
@@ -388,11 +442,11 @@ def picture(pid: str) -> tuple[Path | None, str | None]:
         return _get(pid + ".jpg", f"{EPIC}/archive/natural/{m[2]}/{m[3]}/{m[4]}/jpg/epic_1b_{m[1]}.jpg", 365 * 24 * HOUR)
     if pid == "globe-" + _globe_day():
         _tidy()
-        return _get(pid + ".jpg", f"{GIBS}?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS={GLOBE_LAYER}&STYLES=&SRS=EPSG:4326"
+        return _get(pid + ".jpg", f"{EUMETSAT if ':' in layer else GIBS}?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS={GLOBE_LAYER}&STYLES=&SRS=EPSG:4326"
                                   f"&BBOX=-180,-90,180,90&WIDTH=4096&HEIGHT=2048&FORMAT=image/jpeg&TIME={pid[6:]}", 365 * 24 * HOUR)
     if pid == "sun-crown":
         return _get(pid + ".jpg", NOAA + "/images/animations/ccor1/latest.jpg", 15 * MINUTE)
-    return _feed_picture(pid) or (None, "Unknown picture.")
+    return _film_picture(pid) or _feed_picture(pid) or (None, "Unknown picture.")
 
 
 def raw_file(name: str) -> Path | None:
@@ -402,7 +456,7 @@ def raw_file(name: str) -> Path | None:
 
 def _tidy() -> None:
     limit = time.time() - KEEP_PICTURES_DAYS * 24 * HOUR
-    for path in [*_cache_dir.glob("earth-*.jpg"), *_cache_dir.glob("globe-*.jpg"), *_cache_dir.glob("feed-*.jpg")]:
+    for path in [*_cache_dir.glob("earth-*.jpg"), *_cache_dir.glob("globe-*.jpg"), *_cache_dir.glob("feed-*.jpg"), *_cache_dir.glob("film-*.jpg")]:
         try:
             if path.stat().st_mtime < limit:
                 path.unlink()

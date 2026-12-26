@@ -1,0 +1,377 @@
+{
+ "note": "Lists only; the pictures stay with their owners and are asked for one by one. Built 2026-12-26 from the two STAC catalogues.",
+ "sharp": [
+  {
+   "id": "semeru",
+   "name": "Mount Semeru",
+   "country": "Indonesia",
+   "about": "The highest volcano of Java, with old lava and ash on its sides.",
+   "date": "2019-05-18",
+   "metres": 0.5,
+   "bbox": [
+    112.9043,
+    -8.139,
+    112.9471,
+    -8.0908
+   ],
+   "url": "https://maxar-opendata.s3.amazonaws.com/events/volcano-indonesia21/ard/49/300020321032/2019-05-18/10500100164C2D00-visual.tif"
+  },
+  {
+   "id": "teesta",
+   "name": "The Teesta valley in Sikkim",
+   "country": "India",
+   "about": "The river at Chungthang in March 2022, a year and a half before the flood of October 2023.",
+   "date": "2022-03-07",
+   "metres": 0.49,
+   "bbox": [
+    88.6191,
+    27.5624,
+    88.6736,
+    27.611
+   ],
+   "url": "https://maxar-opendata.s3.amazonaws.com/events/India-Floods-Oct-2023/ard/45/120220122202/2022-03-07/10300100CE8D0400-visual.tif"
+  },
+  {
+   "id": "kathmandu",
+   "name": "Kathmandu",
+   "country": "Nepal",
+   "about": "Single houses, streets and the airport's edge in the capital of Nepal.",
+   "date": "2023-04-04",
+   "metres": 0.32,
+   "bbox": [
+    85.2897,
+    27.6973,
+    85.3282,
+    27.7457
+   ],
+   "url": "https://maxar-opendata.s3.amazonaws.com/events/Nepal-Floods-Sept-2024/ard/45/031331033130/2023-04-04/1040010085132700-visual.tif"
+  },
+  {
+   "id": "derna-before",
+   "name": "Derna, before the flood",
+   "country": "Libya",
+   "about": "The city on 1 July 2023, ten weeks before two dams broke.",
+   "date": "2023-07-01",
+   "metres": 0.46,
+   "bbox": [
+    22.5995,
+    32.7505,
+    22.6571,
+    32.7992
+   ],
+   "url": "https://maxar-opendata.s3.amazonaws.com/events/Libya-Floods-Sept-2023/ard/34/120200213130/2023-07-01/105005005ADE7C00-visual.tif"
+  },
+  {
+   "id": "derna-after",
+   "name": "Derna, after the flood",
+   "country": "Libya",
+   "about": "13 September 2023, two days after the flood. The middle of the city is gone, and the sea is brown.",
+   "date": "2023-09-13",
+   "metres": 0.42,
+   "bbox": [
+    22.5995,
+    32.7505,
+    22.6571,
+    32.7992
+   ],
+   "url": "https://maxar-opendata.s3.amazonaws.com/events/Libya-Floods-Sept-2023/ard/34/120200213130/2023-09-13/10500100363D0900-visual.tif"
+  },
+  {
+   "id": "valencia-before",
+   "name": "South of Valencia, before the flood",
+   "country": "Spain",
+   "about": "26 October 2024, three days before the rain.",
+   "date": "2024-10-26",
+   "metres": 0.47,
+   "bbox": [
+    -0.4467,
+    39.4037,
+    -0.3833,
+    39.4529
+   ],
+   "url": "https://maxar-opendata.s3.amazonaws.com/events/Floods-Spain-Oct24/ard/30/120020121320/2024-10-26/105001003E84F500-visual.tif"
+  },
+  {
+   "id": "valencia-after",
+   "name": "South of Valencia, after the flood",
+   "country": "Spain",
+   "about": "31 October 2024, two days after the flood. Mud covers streets and fields.",
+   "date": "2024-10-31",
+   "metres": 0.73,
+   "bbox": [
+    -0.4467,
+    39.4037,
+    -0.3833,
+    39.4529
+   ],
+   "url": "https://maxar-opendata.s3.amazonaws.com/events/Floods-Spain-Oct24/ard/30/120020121320/2024-10-31/1050050090DE8700-visual.tif"
+  },
+  {
+   "id": "mandalay",
+   "name": "Mandalay",
+   "country": "Myanmar",
+   "about": "31 March 2025, three days after the strong earthquake.",
+   "date": "2025-03-31",
+   "metres": 0.49,
+   "bbox": [
+    96.0449,
+    21.9465,
+    96.0971,
+    21.9874
+   ],
+   "url": "https://maxar-opendata.s3.amazonaws.com/events/Earthquake-Myanmar-March-2025/ard/47/033111022013/2025-03-31/10300101108FC600-visual.tif"
+  },
+  {
+   "id": "port-vila",
+   "name": "Port Vila",
+   "country": "Vanuatu",
+   "about": "The capital of Vanuatu with its lagoons.",
+   "date": "2024-10-19",
+   "metres": 0.5,
+   "bbox": [
+    168.3109,
+    -17.756,
+    168.3616,
+    -17.7073
+   ],
+   "url": "https://maxar-opendata.s3.amazonaws.com/events/Vanuatu-Earthquake-Dec17/ard/59/211331002111/2024-10-19/1030010107D6DD00-visual.tif"
+  },
+  {
+   "id": "lahaina",
+   "name": "The coast north of Lahaina",
+   "country": "Hawaii",
+   "about": "12 August 2023, a few days after the fires. The black ground has burned.",
+   "date": "2023-08-12",
+   "metres": 0.52,
+   "bbox": [
+    -156.6941,
+    20.8726,
+    -156.6429,
+    20.9212
+   ],
+   "url": "https://maxar-opendata.s3.amazonaws.com/events/Maui-Hawaii-fires-Aug-23/ard/04/122000330002/2023-08-12/10300100EB15FF00-visual.tif"
+  },
+  {
+   "id": "palisades",
+   "name": "Pacific Palisades",
+   "country": "Los Angeles",
+   "about": "13 January 2025, in the week of the great fires.",
+   "date": "2025-01-13",
+   "metres": 0.77,
+   "bbox": [
+    -118.5729,
+    34.0142,
+    -118.5145,
+    34.0628
+   ],
+   "url": "https://maxar-opendata.s3.amazonaws.com/events/WildFires-LosAngeles-Jan-2025/ard/11/031311102231/2025-01-13/103001010B9A1B00-visual.tif"
+  },
+  {
+   "id": "altadena",
+   "name": "Altadena",
+   "country": "Los Angeles",
+   "about": "14 January 2025. Between the green gardens lie the grey spots of burned houses.",
+   "date": "2025-01-14",
+   "metres": 0.32,
+   "bbox": [
+    -118.1414,
+    34.1542,
+    -118.0831,
+    34.2026
+   ],
+   "url": "https://maxar-opendata.s3.amazonaws.com/events/WildFires-LosAngeles-Jan-2025/ard/11/031311103033/2025-01-14/10400100A07CE400-visual.tif"
+  },
+  {
+   "id": "wajima",
+   "name": "The coast of Wajima",
+   "country": "Japan",
+   "about": "2 January 2024, one day after the earthquake. Fresh earth from landslides colours the sea.",
+   "date": "2024-01-02",
+   "metres": 0.53,
+   "bbox": [
+    136.8667,
+    37.3898,
+    136.9233,
+    37.4335
+   ],
+   "url": "https://maxar-opendata.s3.amazonaws.com/events/Japan-Earthquake-Jan-2024/ard/53/120022100023/2024-01-02/10300100F316CD00-visual.tif"
+  },
+  {
+   "id": "sittwe",
+   "name": "Sittwe",
+   "country": "Myanmar",
+   "about": "The city and its runway in February 2023, before cyclone Mocha.",
+   "date": "2023-02-17",
+   "metres": 0.32,
+   "bbox": [
+    92.855,
+    20.1207,
+    92.9058,
+    20.1687
+   ],
+   "url": "https://maxar-opendata.s3.amazonaws.com/events/BayofBengal-Cyclone-Mocha-May-23/ard/46/033113111121/2023-02-17/104001008216D000-visual.tif"
+  }
+ ],
+ "radar": [
+  {
+   "id": "CAPELLA_C13_SP_GEC_HH_20241004001939_20241004002012",
+   "name": "The pyramids of Giza",
+   "country": "Egypt",
+   "about": "The three great pyramids and the edge of Cairo. Stone that faces the satellite shines, and the desert sand stays dark.",
+   "date": "2024-10-04",
+   "lat": 29.975,
+   "lon": 31.13,
+   "picture": "https://capella-open-data.s3.amazonaws.com/data/2024/10/4/CAPELLA_C13_SP_GEO_HH_20241004001939_20241004002012/CAPELLA_C13_SP_GEO_HH_20241004001939_20241004002012_thumb.png"
+  },
+  {
+   "id": "CAPELLA_C09_SS_SICD_HH_20250210214349_20250210214402",
+   "name": "Prayagraj",
+   "country": "India",
+   "about": "Where the Ganges and the Yamuna meet, during the Maha Kumbh of 2025. Bridges, boats and tents show as bright points.",
+   "date": "2025-02-10",
+   "lat": 25.427,
+   "lon": 81.891,
+   "picture": "https://capella-open-data.s3.amazonaws.com/data/2025/2/10/CAPELLA_C09_SS_GEO_HH_20250210214349_20250210214402/CAPELLA_C09_SS_GEO_HH_20250210214349_20250210214402_thumb.png"
+  },
+  {
+   "id": "CAPELLA_C13_SP_SIDD_HH_20240816152917_20240816152950",
+   "name": "Paris",
+   "country": "France",
+   "about": "The Seine and the Eiffel Tower. Tall buildings lean towards the satellite, because radar measures distance.",
+   "date": "2024-08-16",
+   "lat": 48.858,
+   "lon": 2.295,
+   "picture": "https://capella-open-data.s3.amazonaws.com/data/2024/8/16/CAPELLA_C13_SP_GEO_HH_20240816152917_20240816152950/CAPELLA_C13_SP_GEO_HH_20240816152917_20240816152950_thumb.png"
+  },
+  {
+   "id": "CAPELLA_C13_SP_GEC_HH_20240816102624_20240816102658",
+   "name": "Rome",
+   "country": "Italy",
+   "about": "The bends of the Tiber and the ring of the Colosseum.",
+   "date": "2024-08-16",
+   "lat": 41.89,
+   "lon": 12.492,
+   "picture": "https://capella-open-data.s3.amazonaws.com/data/2024/8/16/CAPELLA_C13_SP_GEO_HH_20240816102624_20240816102658/CAPELLA_C13_SP_GEO_HH_20240816102624_20240816102658_thumb.png"
+  },
+  {
+   "id": "CAPELLA_C13_SS_GEC_HH_20240817103939_20240817103954",
+   "name": "Barcelona",
+   "country": "Spain",
+   "about": "The square blocks of the city and its harbour.",
+   "date": "2024-08-17",
+   "lat": 41.387,
+   "lon": 2.171,
+   "picture": "https://capella-open-data.s3.amazonaws.com/data/2024/8/17/CAPELLA_C13_SS_GEO_HH_20240817103939_20240817103954/CAPELLA_C13_SS_GEO_HH_20240817103939_20240817103954_thumb.png"
+  },
+  {
+   "id": "CAPELLA_C09_SP_SICD_HH_20230321101754_20230321101819",
+   "name": "Istanbul",
+   "country": "Turkey",
+   "about": "The Bosphorus and the Golden Horn, with ships on the water.",
+   "date": "2023-03-21",
+   "lat": 41.005,
+   "lon": 28.977,
+   "picture": "https://capella-open-data.s3.amazonaws.com/data/2023/3/21/CAPELLA_C09_SP_GEO_HH_20230321101754_20230321101819/CAPELLA_C09_SP_GEO_HH_20230321101754_20230321101819_thumb.png"
+  },
+  {
+   "id": "CAPELLA_C13_SP_SIDD_HH_20240816153121_20240816153200",
+   "name": "Venice",
+   "country": "Italy",
+   "about": "The Grand Canal and the long bridge to the mainland.",
+   "date": "2024-08-16",
+   "lat": 45.44,
+   "lon": 12.316,
+   "picture": "https://capella-open-data.s3.amazonaws.com/data/2024/8/16/CAPELLA_C13_SP_GEO_HH_20240816153121_20240816153200/CAPELLA_C13_SP_GEO_HH_20240816153121_20240816153200_thumb.png"
+  },
+  {
+   "id": "CAPELLA_C09_SM_SLC_HH_20240806035526_20240806035544",
+   "name": "The Panama Canal",
+   "country": "Panama",
+   "about": "From one ocean towards the other, with ships waiting their turn.",
+   "date": "2024-08-06",
+   "lat": 9.151,
+   "lon": -79.776,
+   "picture": "https://capella-open-data.s3.amazonaws.com/data/2024/8/6/CAPELLA_C09_SM_GEO_HH_20240806035526_20240806035544/CAPELLA_C09_SM_GEO_HH_20240806035526_20240806035544_thumb.png"
+  },
+  {
+   "id": "CAPELLA_C10_SP_GEO_HH_20230801113907_20230801113927",
+   "name": "Sydney Harbour",
+   "country": "Australia",
+   "about": "The harbour bridge and the many bays.",
+   "date": "2023-08-01",
+   "lat": -33.857,
+   "lon": 151.215,
+   "picture": "https://capella-open-data.s3.amazonaws.com/data/2023/8/1/CAPELLA_C10_SP_GEO_HH_20230801113907_20230801113927/CAPELLA_C10_SP_GEO_HH_20230801113907_20230801113927_thumb.png"
+  },
+  {
+   "id": "CAPELLA_C09_SP_SICD_HH_20240512190416_20240512190441",
+   "name": "Shanghai",
+   "country": "China",
+   "about": "Where the Huangpu flows into the Yangtze. Every bright dash is a ship.",
+   "date": "2024-05-12",
+   "lat": 31.391,
+   "lon": 121.507,
+   "picture": "https://capella-open-data.s3.amazonaws.com/data/2024/5/12/CAPELLA_C09_SP_GEO_HH_20240512190416_20240512190441/CAPELLA_C09_SP_GEO_HH_20240512190416_20240512190441_thumb.png"
+  },
+  {
+   "id": "CAPELLA_C14_SP_GEC_HH_20240921135319_20240921135349",
+   "name": "Ningbo",
+   "country": "China",
+   "about": "Where two rivers join in the middle of the city.",
+   "date": "2024-09-21",
+   "lat": 29.891,
+   "lon": 121.565,
+   "picture": "https://capella-open-data.s3.amazonaws.com/data/2024/9/21/CAPELLA_C14_SP_GEO_HH_20240921135319_20240921135349/CAPELLA_C14_SP_GEO_HH_20240921135319_20240921135349_thumb.png"
+  },
+  {
+   "id": "CAPELLA_C17_SP_SLC_HH_20250628022859_20250628022938",
+   "name": "Reykjavik",
+   "country": "Iceland",
+   "about": "The old harbour and the airport.",
+   "date": "2025-06-28",
+   "lat": 64.147,
+   "lon": -21.942,
+   "picture": "https://capella-open-data.s3.amazonaws.com/data/2025/6/28/CAPELLA_C17_SP_GEO_HH_20250628022859_20250628022938/CAPELLA_C17_SP_GEO_HH_20250628022859_20250628022938_thumb.png"
+  },
+  {
+   "id": "CAPELLA_C06_SP_SICD_HH_20230812045610_20230812045634",
+   "name": "Lahaina after the fire",
+   "country": "Hawaii",
+   "about": "Four days after the fire of August 2023. Radar sees through smoke.",
+   "date": "2023-08-12",
+   "lat": 20.88,
+   "lon": -156.675,
+   "picture": "https://capella-open-data.s3.amazonaws.com/data/2023/8/12/CAPELLA_C06_SP_GEO_HH_20230812045610_20230812045634/CAPELLA_C06_SP_GEO_HH_20230812045610_20230812045634_thumb.png"
+  },
+  {
+   "id": "CAPELLA_C03_SP_SLC_HH_20210410140302_20210410140304",
+   "name": "La Soufriere",
+   "country": "Saint Vincent",
+   "about": "The volcano on 10 April 2021, while it was erupting. Clouds and ash can't stop radar.",
+   "date": "2021-04-10",
+   "lat": 13.334,
+   "lon": -61.182,
+   "picture": "https://capella-open-data.s3.amazonaws.com/data/2021/4/10/CAPELLA_C03_SP_GEO_HH_20210410140251_20210410140316/CAPELLA_C03_SP_GEO_HH_20210410140251_20210410140316_thumb.png"
+  },
+  {
+   "id": "CAPELLA_C03_SP_SLC_HH_20210816023937_20210816023940",
+   "name": "Escondida copper mine",
+   "country": "Chile",
+   "about": "One of the largest copper mines on Earth. Each step in the wall is a road for trucks.",
+   "date": "2021-08-16",
+   "lat": -24.271,
+   "lon": -69.068,
+   "picture": "https://capella-open-data.s3.amazonaws.com/data/2021/8/16/CAPELLA_C03_SP_GEO_HH_20210816023926_20210816023950/CAPELLA_C03_SP_GEO_HH_20210816023926_20210816023950_thumb.png"
+  },
+  {
+   "id": "CAPELLA_C03_SP_SLC_HH_20210403011303_20210403011306",
+   "name": "Port Hedland",
+   "country": "Australia",
+   "about": "One of the busiest ports for iron ore.",
+   "date": "2021-04-03",
+   "lat": -20.319,
+   "lon": 118.573,
+   "picture": "https://capella-open-data.s3.amazonaws.com/data/2021/4/3/CAPELLA_C03_SP_GEO_HH_20210403011251_20210403011317/CAPELLA_C03_SP_GEO_HH_20210403011251_20210403011317_thumb.png"
+  }
+ ]
+}

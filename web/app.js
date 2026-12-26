@@ -826,6 +826,7 @@ function loadSatelliteOrbits(){
 }
 
 // Every satellite is loaded once; the filter only chooses among them, so a change shows at once.
+let satelliteGroup="";      // one of CelesTrak's groups, chosen in the satellite dashboard
 let satelliteRecordsAll=[],satellitePlaces=[],satelliteFilter={country:"",use:"",orbit:"",user:"",since:"",q:""};
 const SATELLITE_TESTS={
   country:(sat,value)=>sat.places.includes(value),
@@ -887,7 +888,7 @@ async function loadSatellites(query="",preserveCamera=true){
   const status=$("#dataStatus");status.className="top-live loading";status.innerHTML="<i></i> PROPAGATING LOCAL ORBITS";
   const epoch=readEpochDate().toISOString().slice(0,16);
   try{
-    const params=new URLSearchParams({epoch,feed:$("#satelliteFeed").value||"all"});
+    const params=new URLSearchParams({epoch,feed:satelliteGroup?`group:${satelliteGroup}`:$("#satelliteFeed").value||"all"});
     const response=await fetch(`/api/openspace/satellites?${params}`,{signal:controller.signal});const payload=await response.json();if(!response.ok)throw new Error(payload.error||"Satellite data could not be loaded.");
     if(controller!==satelliteAbortController)return;
     satelliteRecordsAll=Object.assign(payload.satellites,{epoch:Date.parse(payload.epoch),stale:payload.stale});satellitePlaces=payload.countries;
@@ -1556,11 +1557,13 @@ window.__antariksha={
   loadModel:id=>{const sel=$("#modelAsset");if(!localModels.some(m=>m.id===id))return false;if(![...sel.options].some(o=>o.value===id)){$("#searchInput").value="";drawModelOptions();}sel.value=id;loadSelectedModel();window.dispatchEvent(new CustomEvent("antariksha:model-selected",{detail:localModels.find(m=>m.id===id)}));return true;},
   getSatelliteFilter:()=>({...satelliteFilter}),
   setSatelliteFilter:change=>setSatelliteFilter(change),
+  getSatelliteGroup:()=>satelliteGroup,
+  setSatelliteGroup:(id,keep={})=>{satelliteGroup=id||"";satelliteFilter={country:"",use:"",orbit:"",user:"",since:"",q:"",...keep};$("#satelliteFeed").value="all";$("#searchInput").value=satelliteFilter.q;if(currentMode==="satellites")return loadSatellites(satelliteFilter.q);setAtlasMode("satellites",true);},
   countSatellites:key=>countSatellites(key),
   getSatellitePlaces:()=>satellitePlaces,
   getSatelliteTotal:()=>satelliteRecordsAll.length,
   selectSatellite:id=>{const record=exploreRecords.find(item=>item.id===id);if(record){sceneView?.focusSatelliteRecord(record);selectPoint(record);}},
-  showSatellitesOf:(id,name)=>{satelliteFilter={...satelliteFilter,country:id,use:"",orbit:"",user:"",since:""};populateSatelliteCountries([{id,name,kind:"country",count:0}]);$("#satelliteCountry").value=id;$("#satelliteFeed").value="all";$("#searchInput").value="";if(currentMode==="satellites")loadSatellites("");else setAtlasMode("satellites",true);},
+  showSatellitesOf:(id,name)=>{satelliteGroup="";satelliteFilter={...satelliteFilter,country:id,use:"",orbit:"",user:"",since:""};populateSatelliteCountries([{id,name,kind:"country",count:0}]);$("#satelliteCountry").value=id;$("#satelliteFeed").value="all";$("#searchInput").value="";if(currentMode==="satellites")loadSatellites("");else setAtlasMode("satellites",true);},
   getUniverseCatalog:()=>currentUniverseCatalog,
   loadUniverse:catalog=>{const sel=$("#universeDataset");if(sel)sel.value=catalog;return loadUniverse(catalog);},
 };

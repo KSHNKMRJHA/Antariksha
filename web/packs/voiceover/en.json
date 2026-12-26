@@ -2839,6 +2839,153 @@
    "text": "Some asteroids have a very small chance of hitting Earth one day. NASA keeps a list of them, and here it is. Don't let the list frighten you. When an asteroid has just been found, its path is only roughly known, so a small chance remains. With every new night of watching the path gets clearer, and most of them drop off the list. That is just what it is for: to know early, and to have time.",
    "audio": null,
    "source": "hand"
+  },
+  "satellites/dashboard": {
+   "title": "Satellite dashboard",
+   "category": "Satellites",
+   "text": "This is the satellite dashboard. At the top you choose a group, for example Starlink, weather satellites or the pieces of an old crash. The map shows where every one of them is at this moment. Yellow dots are in sunlight. Blue dots are in the shadow of the Earth, where the satellite has to live on its batteries. Click a dot or a name, and you see how high it flies, how fast it is, and where it is over the ground. The Earth beside it always shows the same moment.",
+   "audio": null,
+   "source": "hand"
+  },
+  "map/rain": {
+   "title": "Rain and snow",
+   "category": "Maps of the Earth",
+   "text": "This map shows how much rain and snow falls. A group of satellites measures it together. Some of them carry radar and look right into the clouds. Every half hour a new map is made. Move the slider and watch the storms wander. Around the middle of the Earth it rains most, because there the Sun heats the sea and the damp air rises.",
+   "audio": null,
+   "source": "hand"
+  },
+  "map/clouds": {
+   "title": "Clouds of the whole world",
+   "category": "Maps of the Earth",
+   "text": "Here are the clouds of the whole Earth. Several weather satellites each watch one part, and their pictures are put together. They see heat, not light, so the map works by day and by night. The tops of high clouds are very cold. That is how you find the strong storms.",
+   "audio": null,
+   "source": "hand"
+  },
+  "map/sea": {
+   "title": "Temperature of the sea",
+   "category": "Maps of the Earth",
+   "text": "How warm is the sea today? This map tells you, for the top layer of the water. Red is warm, blue and violet are cold. Look for long tongues of warm water that run along the coasts. Those are great currents, and they carry heat from the tropics to the north and the south. Warm water also feeds cyclones.",
+   "audio": null,
+   "source": "hand"
+  },
+  "map/sea-change": {
+   "title": "Warmer or colder than usual",
+   "category": "Maps of the Earth",
+   "text": "This map compares the sea of today with what is normal for this time of the year. Red water is warmer than usual, blue water is colder. Look at the Pacific, west of South America. When it is very warm there, we call it El Niño, and the weather changes in many countries. The monsoon in India can feel it too.",
+   "audio": null,
+   "source": "hand"
+  },
+  "map/land": {
+   "title": "Heat of the ground",
+   "category": "Maps of the Earth",
+   "text": "This is the temperature of the ground itself, not of the air above it. In the midday sun, sand and stone can get far hotter than the air. In deserts more than sixty degrees are possible. Where there are clouds, the satellite can't see the ground, and the map stays empty.",
+   "audio": null,
+   "source": "hand"
+  },
+  "map/green": {
+   "title": "Green of the plants",
+   "category": "Maps of the Earth",
+   "text": "Living leaves throw back light that our eyes can't see. Satellites measure it, and so they know where plants grow well. The greener the map, the thicker the plants. Go back and forth in time, and you see the seasons: fields turn green, are harvested, and turn green again.",
+   "audio": null,
+   "source": "hand"
+  },
+  "map/soil": {
+   "title": "Water in the soil",
+   "category": "Maps of the Earth",
+   "text": "How wet is the ground? A satellite listens to very weak radio waves that the soil itself sends out. Wet soil sounds different from dry soil. Farmers use this to see a drought early. And when the ground is already full of water, more rain can quickly become a flood.",
+   "audio": null,
+   "source": "hand"
+  },
+  "map/ice": {
+   "title": "Ice on the sea",
+   "category": "Maps of the Earth",
+   "text": "This is the ice that swims on the sea around the two poles. It grows in winter and shrinks in summer. In the north and in the south the seasons are opposite, so when one side grows, the other side melts. Turn the globe and look at both poles.",
+   "audio": null,
+   "source": "hand"
+  },
+  "map/snow": {
+   "title": "Snow on land",
+   "category": "Maps of the Earth",
+   "text": "Here lies snow today. Find the Himalaya: its snow and ice feed the Ganga, the Indus and the Brahmaputra, and with them hundreds of millions of people. Under clouds the satellite can't see the snow, so some places are missing on some days.",
+   "audio": null,
+   "source": "hand"
+  },
+  "map/algae": {
+   "title": "Life in the sea",
+   "category": "Maps of the Earth",
+   "text": "The sea is full of tiny plants that you can only see under a microscope. They are green, like leaves, and they colour the water a little. This map shows how many there are. They feed almost everything that lives in the sea, and they make about half of the oxygen that is made on Earth.",
+   "audio": null,
+   "source": "hand"
+  },
+  "map/dust": {
+   "title": "Dust and smoke",
+   "category": "Maps of the Earth",
+   "text": "The air carries dust from deserts, smoke from fires, and the haze of cities. This map shows how much of it there is. Dust from the Sahara often crosses the whole Atlantic. In winter, look at the plains of north India, where smoke and mist can lie for weeks.",
+   "audio": null,
+   "source": "hand"
+  },
+  "map/monoxide": {
+   "title": "Carbon monoxide",
+   "category": "Maps of the Earth",
+   "text": "Carbon monoxide is a gas that you can't see or smell. It is made where something burns badly: in forest fires, in engines, in stoves. This map shows how it drifts through the air, often far away from the fire it came from.",
+   "audio": null,
+   "source": "hand"
+  },
+  "live/sun-films": {
+   "title": "The Sun in motion",
+   "category": "Live from space",
+   "text": "These films show the Sun during the last two days. A space telescope takes a picture every few seconds, in light that our eyes can't see. Each colour stands for one temperature. The bright arches are hot gas, held by the magnetic field of the Sun. Many of them are larger than the whole Earth.",
+   "audio": null,
+   "source": "hand"
+  },
+  "live/sounds": {
+   "title": "Sounds of space",
+   "category": "Live from space",
+   "text": "Space has no air, so there is no sound in it. But there are radio waves, and spacecraft can pick them up. When you send these waves to a loudspeaker, you hear them. Some come from lightning, some from the northern lights, and some from the giant planet Jupiter. Nothing here was made up. It is only turned into sound.",
+   "audio": null,
+   "source": "hand"
+  },
+  "live/radio": {
+   "title": "Radio of satellites",
+   "category": "Live from space",
+   "text": "Satellites talk to the ground by radio, all day long. All over the world, people have put up antennas at home and listen to them. When a satellite flies over such a station, it is recorded. Pick a recording. Sometimes you hear a voice, sometimes beeps, and sometimes only noise. The picture beside it shows the signal as a bright line.",
+   "audio": null,
+   "source": "hand"
+  },
+  "live/readings": {
+   "title": "Space weather",
+   "category": "Live from space",
+   "text": "Space has weather too, and the Sun makes it. The first chart shows X-rays. When the line jumps up, there was a flare on the Sun, and radio on Earth can fade for a while. The second and third show fast particles, which can harm satellites. The last one shows the magnetic field of the Earth, high above us. A quiet line means a quiet day.",
+   "audio": null,
+   "source": "hand"
+  },
+  "live/radar": {
+   "title": "Radar pictures",
+   "category": "Live from space",
+   "text": "This is not a photo. The satellite sends radio waves down and listens to the echo. So it can see at night and through thick clouds. Metal and walls send back a strong echo and look bright. Calm water throws the waves away to the side, so it looks black. After a flood in the rainy season, such pictures show at once which land is under water.",
+   "audio": null,
+   "source": "hand"
+  },
+  "live/sharp": {
+   "title": "Very sharp pictures",
+   "category": "Live from space",
+   "text": "These are some of the sharpest satellite pictures that anyone may see for free. One dot is only thirty to fifty centimetres of ground. Go closer until you see houses, trees and cars. Many of these pictures were given away after a disaster, so that helpers could find open roads and broken houses.",
+   "audio": null,
+   "source": "hand"
+  },
+  "live/station": {
+   "title": "Station video",
+   "category": "Live from space",
+   "text": "You are looking through a camera on the International Space Station. It flies about four hundred kilometres above us, once around the Earth in about ninety minutes. So the Sun rises and sets for it sixteen times a day. If the picture is dark, the station is over the night side. Wait a little, and the morning comes.",
+   "audio": null,
+   "source": "hand"
+  },
+  "live/isro": {
+   "title": "ISRO weather",
+   "category": "Live from space",
+   "text": "India has its own weather satellites. The INSAT satellites stand above the equator and look at India and the ocean around it all the time. They see cyclones grow and the monsoon arrive. Oceansat watches the sea, its colour and its wind. ISRO shows their pictures on its own site, called MOSDAC. Pick a page, and it opens beside the Studio.",
+   "audio": null,
+   "source": "hand"
   }
  }
 }

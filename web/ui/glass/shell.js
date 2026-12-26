@@ -10,6 +10,10 @@ import { GROUND_PLACES } from "/ground.js";
 import { DEEP_PICTURES } from "/pictures.js";
 import * as film from "/ui/glass/record.js";
 import { filterCard, feeds, canSee } from "/ui/glass/satellites.js";
+import { dashboard } from "/ui/glass/dash.js";
+import { maps } from "/ui/glass/maps.js";
+import { live as liveWin, web } from "/ui/glass/live.js";
+import { downloads } from "/ui/glass/store.js";
 import { setupPlace, askPlace, rise, direction } from "/ui/glass/place.js";
 
 const $ = (s, n = document) => n.querySelector(s), $$ = (s, n = document) => [...n.querySelectorAll(s)], byId = (id) => document.getElementById(id);
@@ -131,6 +135,8 @@ export function run(cmd) {
   const [kind, x] = cmd.split(":"), st = S(), ov = (id, f) => { setTab(id); f(); };
   closeMenu(); search(false);
   if (kind === "win") return win(x);
+  if (kind === "live") return liveWin(x);
+  if (kind === "web") return web(x);
   if (kind === "tool") { setTab("sky"); return st.instruments.open(x); }
   if (kind === "uni") { st.closeAll(); closeCard(); setTab("universe"); const same = A().getMode() === "universe"; byId("universeDataset").value = x; if (same) A().loadUniverse(x); else A().setAtlasMode("universe", true); return crumbs(); }
   const act = {
@@ -404,6 +410,10 @@ export function win(id) {
   }
   if (id === "rise") return rise();
   if (id === "feeds") return feeds();
+  if (id === "clouds") return feeds("india-now");
+  if (id === "dashboard" || id === "maps") { setTab("sky"); if (A().getMode() !== "satellites") earth(); return id === "maps" ? maps() : dashboard(); }
+  if (id === "station") { run("act:satellites"); A().setSatelliteGroup("stations"); addEventListener("antariksha:satellites", () => A().selectSatellite("25544"), { once: true }); return; }
+  if (id === "downloads") return downloads();
   if (id === "place") return askPlace();
   if (id === "satellites") return run("act:satfilter");
   if (id === "catalogues") {

@@ -14,6 +14,7 @@ texts appear in the app under **Studio → Open source**, in `vendor/` and here.
 | python-sgp4 | 2.27 | MIT, © Brandon Rhodes | Satellite propagation (bundled wheel) |
 | SpiceyPy | 8.4.0 | MIT, © Andrew Annex | Python wrapper for NAIF CSPICE (bundled wheel) |
 | NAIF CSPICE | N0067 | NAIF rules: free to use and redistribute, no warranty | Ephemeris engine inside SpiceyPy |
+| pyfive | 1.3.1 | BSD-3-Clause, © Jonathan J. Helmus and contributors (`engine/pyfive/LICENSE`) | Reads the lightning files of GOES (bundled, shortened) |
 | Python | 3.10+ | PSF License | Runtime (not bundled) |
 
 ## Data
@@ -42,6 +43,16 @@ texts appear in the app under **Studio → Open source**, in `vendor/` and here.
 | Milky Way RGBA volume and points | National Astronomical Observatory of Japan (NAOJ) simulation, via OpenSpace | Attribution "NAOJ / OpenSpace" |
 | Planet and moon textures, imagery | NASA, JPL, USGS, ESA, STScI, ESO (eso9845d) via OpenSpace | NASA media is public domain. ESO images are CC BY 4.0 (credit ESO). |
 | Satellite element sets and satellite catalogue (owners, launch dates) | CelesTrak (T.S. Kelso) | Free use with attribution |
+| Maps of the Earth: rain, sea, ice, snow, plants, soil, dust, gas (asked live, not included) | NASA GIBS, from GPM IMERG, GHRSST MUR, VIIRS, MODIS, SMAP, AIRS | Free use. "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS)." |
+| Pictures of Meteosat and the clouds of the whole world (asked live, not included) | EUMETSAT | Contains EUMETSAT data, shown with credit under the EUMETSAT data policy |
+| Fires of the last day (asked live, not included) | NASA FIRMS, VIIRS on NOAA-20 and NOAA-21 | Free use. Credit NASA FIRMS. |
+| Lightning, X-rays, protons, electrons, magnetic field, aurora and solar wind films (asked live, not included) | NOAA GOES-18 and GOES-19, NOAA SWPC; SOHO LASCO by ESA and NASA | US Government work, public domain in the US. Credit NOAA; SOHO (ESA and NASA). |
+| Films of the Sun (asked live, not included) | NASA Solar Dynamics Observatory and the AIA and HMI science teams | Free use with credit |
+| Sounds of space (asked live, not included) | University of Iowa, D. Gurnett and W. Kurth | CC BY 4.0 |
+| Radio recordings of satellites (asked live, not included) | SatNOGS network, Libre Space Foundation and its volunteers | CC BY-SA 4.0 |
+| Radar pictures (asked live, not included) | Capella Space Open Data | CC BY 4.0 |
+| Very sharp pictures (asked live, not included) | Vantor (Maxar) Open Data Program | CC BY-NC 4.0, not for commercial use |
+| Station video | Sen and NASA, played by YouTube's own player | Shown, not copied |
 | Constellation boundaries | IAU (Delporte 1930) | Public domain |
 | Nakshatra / rashi / tithi definitions | Classical Indian astronomy (Surya Siddhanta tradition) | Public domain knowledge; Lahiri ayanamsa per the Indian Calendar Reform Committee (1955) |
 

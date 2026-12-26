@@ -177,6 +177,10 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   const BEYOND={sun:[695700,0xffd37c],mercury:[2439.7,0xb7a79c],venus:[6051.8,0xf2bd7c],mars:[3389.5,0xf17f68],jupiter:[69911,0xe2b184],saturn:[58232,0xe8d09e],uranus:[25362,0x89d9d8],neptune:[24622,0x718fe8]};
   const tmpZero=new THREE.Vector3();
   const earthSun = new THREE.Vector3(1, 0, 0);
+  // A satellite behind the Earth, inside its shadow, gets no sunlight and is drawn darker.
+  const satelliteShade = { uSunward: { value: earthSun }, uShade: { value: 1 }, uEarthR: { value: EARTH_VIEW_RADIUS } };
+  const SHADE_GLSL = `uniform vec3 uSunward; uniform float uShade; uniform float uEarthR;
+    float inShade(vec3 p) { float d = dot(p, uSunward); return uShade > 0.5 && d < 0.0 && length(p - d * uSunward) < uEarthR ? 0.22 : 1.0; }`;
   let skyBrightness = 1;
   let skyRotation = 0;
   let manualMode = false;
@@ -2064,6 +2068,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       uniforms: {
         uMap: { value: glowTexture("#ffffff") },
         uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+        ...satelliteShade,
       },
       vertexShader: `
         uniform float uPixelRatio;
@@ -2071,8 +2076,9 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
         attribute float aSize;
         varying vec3 vColor;
         varying float vFar;
+        ${SHADE_GLSL}
         void main() {
-          vColor = aColor;
+          vColor = aColor * inShade(mat3(modelMatrix) * position);
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           float dist = max(0.2, -mv.z);
           vFar = smoothstep(18.0, 160.0, dist);
@@ -2099,6 +2105,11 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     // 3D Spacecraft Fleet (InstancedMesh bus + twin solar panels)
     const fleetGeo = createSatelliteBusGeometry();
     const fleetMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .52 });
+    fleetMat.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, satelliteShade);
+      shader.vertexShader = shader.vertexShader.replace("void main() {", `varying float vShade;\n${SHADE_GLSL}\nvoid main() {\n  vShade = inShade(mat3(modelMatrix) * instanceMatrix[3].xyz);`);
+      shader.fragmentShader = shader.fragmentShader.replace("void main() {", "varying float vShade;\nvoid main() {").replace("#include <opaque_fragment>", "outgoingLight *= vShade;\n#include <opaque_fragment>");
+    };
     satelliteFleetMesh = new THREE.InstancedMesh(fleetGeo, fleetMat, 360);
     satelliteFleetMesh.count = 0;
     satelliteFleetMesh.userData.layer = "satellitePoints";
@@ -4255,6 +4266,10 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       get universeCatalog(){ return currentUniverseCatalog; },
       get selectedId(){ return selectedId; },
       meshFor:id=>meshById.get(id)||null,
+      /** The Earth with its satellites: the group that turns with the ground, its radius, and the way to the Sun. */
+      get earthGroup(){ return earthGroup; }, earthRadius:EARTH_VIEW_RADIUS, earthSun,
+      /** Where the satellites are at this moment, on the turning Earth: x, y, z of each one, in the order of the list. */
+      satellitePlaces:()=>({records:satelliteRecords,at:satelliteCloud?.geometry?.getAttribute("position")?.array||null}),
       vectorFor:id=>vectors.get(id)||null,
       addFrameHook:fn=>{ studioFrameHooks.add(fn); return ()=>studioFrameHooks.delete(fn); },
       flyTo(position,target,duration=1600){
@@ -4279,5 +4294,5 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     };
   }
 
-  return { studio,setModelPlace,setModelTurn:on=>{modelTurn=Boolean(on);return modelTurn;},get modelPlace(){return modelPlace;},get modelTurn(){return modelTurn;},setSpaceTint,setPictureScale,setExposure,capture,setMoonEphemeris,moonEphemerisStatus,setObjects,setPositions,focus,setSelection,setMotion,setManualMode,setLayer,setHighDetail,setRenderStyle,setCatalogStyle,setSkyBackground,setSkyBrightness,setSkyMood,advanceSky,setConstellationLines,setConstellationOptions,setConstellationArtFocus,getConstellationArt,setMeteorShower,setSkyStars,skyDirectionForRaDec,focusSkyDirection,markSkyDirection,setFreeCamera,setOrbitTraces,setOrbitVisibility,setTrajectory,travelTo,reset,resize,zoomIn,zoomOut,setMode,setUniverse,setSatellites,advanceSatellites,setSatelliteOrbits,setSelectedSatelliteOrbit,setSpacecraftModels,setModelAsset,focusUniverseRecord,focusSatelliteRecord,dispose };
+  return { studio,get satelliteShade(){return satelliteShade.uShade.value>0;},setSatelliteShade:on=>{satelliteShade.uShade.value=on?1:0;},setModelPlace,setModelTurn:on=>{modelTurn=Boolean(on);return modelTurn;},get modelPlace(){return modelPlace;},get modelTurn(){return modelTurn;},setSpaceTint,setPictureScale,setExposure,capture,setMoonEphemeris,moonEphemerisStatus,setObjects,setPositions,focus,setSelection,setMotion,setManualMode,setLayer,setHighDetail,setRenderStyle,setCatalogStyle,setSkyBackground,setSkyBrightness,setSkyMood,advanceSky,setConstellationLines,setConstellationOptions,setConstellationArtFocus,getConstellationArt,setMeteorShower,setSkyStars,skyDirectionForRaDec,focusSkyDirection,markSkyDirection,setFreeCamera,setOrbitTraces,setOrbitVisibility,setTrajectory,travelTo,reset,resize,zoomIn,zoomOut,setMode,setUniverse,setSatellites,advanceSatellites,setSatelliteOrbits,setSelectedSatelliteOrbit,setSpacecraftModels,setModelAsset,focusUniverseRecord,focusSatelliteRecord,dispose };
 }

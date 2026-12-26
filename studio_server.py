@@ -68,6 +68,7 @@ import events
 import galaxy
 import moons
 
+import feeds
 import guide
 import live
 import missions
@@ -75,6 +76,8 @@ import landings
 import track
 import version
 import pictures
+import sharp
+import store
 import worlds
 import taskbar
 
@@ -95,6 +98,9 @@ core.gaia.configure(CACHE_DIR)
 worlds.configure(core.DATA_ROOT, CACHE_DIR)
 pictures.configure(core.DATA_ROOT)
 landings.configure(core.DATA_ROOT)
+feeds.configure(core.DATA_ROOT)
+sharp.configure(core.DATA_ROOT)
+store.configure(USER_ROOT)
 
 
 def _code_build() -> str:
@@ -444,9 +450,15 @@ class StudioHandler(core.AtlasHandler):
             return self.send_json(answer or {"error": "This asteroid is not on the list."}, 200 if answer else 404)
         if path == "/api/live/feed":
             name = parse_qs(urlparse(self.path).query).get("name", [""])[0]
-            return self.send_json(live.feed(name)) if name in live.FEEDS else self.send_json({"error": "Unknown feed."}, 404)
+            return self.send_json(live.feed(name)) if name in (live.FEEDS.keys() | live.FILM_FEEDS.keys()) else self.send_json({"error": "Unknown feed."}, 404)
         if path in ("/api/live/picture", "/api/live/raw"):
             return self._live_file(path, parse_qs(urlparse(self.path).query))
+        if path.startswith("/api/feeds"):
+            return self._feeds(path, parse_qs(urlparse(self.path).query))
+        if path == "/api/store":
+            return self.send_json(store.status() | {"raw": store.raw_list()})
+        if path == "/api/store/file":
+            return self._store_file(parse_qs(urlparse(self.path).query).get("name", [""])[0])
         if path == "/api/worlds":
             return self.send_json({"names": worlds.name_counts(), "moon": worlds.moon_state()})
         if path == "/api/worlds/names":
@@ -489,6 +501,45 @@ class StudioHandler(core.AtlasHandler):
             return self.send_json({"captures": self._list_captures(), "folder": str(CAPTURE_DIR)})
         return super().do_GET()
 
+    def _feeds(self, path: str, query: dict):
+        """Maps, fires, lightning, readings, radio, groups and sharp pictures from satellites."""
+        first = {k: v[0] for k, v in query.items()}
+        what = path[len("/api/feeds"):].strip("/")
+        if what == "":
+            index = sharp.index()
+            hidden = ("url", "picture")
+            return self.send_json(feeds.catalogue() | {k: [{a: b for a, b in s.items() if a not in hidden} for s in index[k]] for k in ("sharp", "radar")})
+        plain = {"fires": feeds.fires, "lightning": feeds.lightning, "readings": feeds.readings, "groups": feeds.groups}
+        if what in plain:
+            return self.send_json(plain[what]())
+        if what == "times":
+            answer = feeds.map_times(first.get("map", ""))
+            return self.send_json(answer or {"error": "Unknown map."}, 200 if answer else 404)
+        if what == "radio":
+            return self.send_json(feeds.radio(int(first["id"])) if first.get("id", "").isdigit() else {"error": "Give a number."})
+        if what in ("map", "legend"):
+            file, error = feeds.legend(first.get("map", "")) if what == "legend" else feeds.map_picture(first.get("map", ""), first.get("time", ""))
+            return self._send_file(file, "image/png", keep=True) if file else self.send_json({"error": error}, 502)
+        try:
+            if what == "scene":
+                answer = sharp.scene(first.get("id", ""))
+                return self.send_json(answer or {"error": "Unknown picture."}, 200 if answer else 404)
+            if what == "square":
+                data = sharp.square(first.get("id", ""), *(int(first.get(k, "-1")) for k in ("level", "x", "y")))
+                return self._send_bytes(data, "image/jpeg") if data else self.send_json({"error": "Nothing there."}, 404)
+            if what == "radar":
+                shot = next((r for r in sharp.index()["radar"] if r["id"] == first.get("id")), None)
+                file, error = live._get(f"radar-{shot['id']}.png", shot["picture"], 365 * 86400) if shot else (None, "Unknown picture.")
+                return self._send_file(file, "image/png", keep=True) if file else self.send_json({"error": error}, 502)
+        except (ValueError, OSError) as exc:
+            return self.send_json({"error": live._reason(exc)}, 502)
+        return self.send_json({"error": "Not found."}, 404)
+
+    def _store_file(self, name: str):
+        file = store.file(name)
+        ctype = {".png": "image/png", ".jpg": "image/jpeg", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".mp4": "video/mp4"}.get(file.suffix.lower()) if file else None
+        return self._send_file(file, ctype) if ctype else self.send_json({"error": "Not found."}, 404)
+
     def _moon_piece(self, query: dict):
         try:
             start, length = (int(query.get(k, [""])[0]) for k in ("from", "length"))
@@ -507,9 +558,9 @@ class StudioHandler(core.AtlasHandler):
         data = pictures.piece(query.get("id", [""])[0], start, length)
         return self._send_bytes(data) if data is not None else self.send_json({"error": "This picture is not on this computer."}, 404)
 
-    def _send_bytes(self, data: bytes) -> None:
+    def _send_bytes(self, data: bytes, ctype: str = "application/octet-stream") -> None:
         self.send_response(200)
-        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Type", ctype)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
@@ -624,6 +675,18 @@ class StudioHandler(core.AtlasHandler):
                 return self.send_json({"error": "Bookmarks must be a JSON list (max 200)."}, 400)
             _write_json_atomic(BOOKMARKS_FILE, body)
             return self.send_json({"ok": True, "count": len(body)})
+        if path in ("/api/feeds/groups", "/api/store") and (origin := self.headers.get("Origin")) and urlparse(origin).netloc != self.headers.get("Host"):
+            return self.send_json({"error": "Only the Studio itself may ask for this."}, 403)
+        if path == "/api/feeds/groups":
+            body = self._read_body_json()
+            return self.send_json(feeds.refresh_group(str(body.get("id"))) if isinstance(body, dict) else {"error": "Give a group."})
+        if path == "/api/store":
+            body = self._read_body_json()
+            if isinstance(body, dict) and body.get("do") == "open":
+                _reveal_folder(store.folder())
+                return self.send_json({"ok": True})
+            answer = store.act(body) if isinstance(body, dict) else None
+            return self.send_json(answer or {"error": "Unknown request."}, 200 if answer else 400)
         if path == "/api/pictures":
             body = self._read_body_json()
             answer = pictures.act(str(body.get("id")), str(body.get("do"))) if isinstance(body, dict) else None
@@ -676,6 +739,9 @@ class StudioHandler(core.AtlasHandler):
         ctype = MEDIA_TYPES.get(target.suffix.lower()) if target is not None else None
         if target is None or ctype is None or not target.is_file():
             return self.send_json({"error": "Not found."}, 404)
+        return self._send_file(target, ctype, head_only)
+
+    def _send_file(self, target: Path, ctype: str, head_only: bool = False, keep: bool = False):
         st = target.stat()
         start, end, status = 0, st.st_size - 1, 200
         header = self.headers.get("Range")
@@ -696,7 +762,7 @@ class StudioHandler(core.AtlasHandler):
         if status == 206:
             self.send_header("Content-Range", f"bytes {start}-{end}/{st.st_size}")
         self.send_header("Last-Modified", self.date_time_string(int(st.st_mtime)))
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Cache-Control", "max-age=86400" if keep else "no-cache")
         self.end_headers()
         if head_only or length == 0:
             return None
@@ -980,6 +1046,7 @@ def main(argv: list[str] | None = None) -> None:
 
     threading.Thread(target=_prewarm, name="spice-prewarm", daemon=True).start()
     threading.Thread(target=_updates_auto_loop, name="update-auto", daemon=True).start()
+    store.watch()
     taskbar.keep_icon(USER_ROOT / "app-window-profile", STUDIO_ROOT)
     if not args.no_window:
         threading.Timer(0.6, _open_window, args=(url, not args.browser)).start()
