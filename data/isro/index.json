@@ -1,0 +1,894 @@
+{
+ "credit": "ISRO",
+ "source": "https://www.isro.gov.in",
+ "policy": "https://www.isro.gov.in/Copyright_Policy.html",
+ "fetched": "2026-12-26",
+ "albums": [
+  {
+   "id": "chandrayaan3",
+   "title": "Chandrayaan-3",
+   "mission": "chandrayaan3",
+   "page": "https://www.isro.gov.in/chandrayaan3_gallery.html",
+   "about": "The lander Vikram and the rover Pragyan: building, launch, landing and the days on the Moon in 2023.",
+   "pictures": [
+    {
+     "file": "Ch3_lander_Left.png",
+     "title": "",
+     "w": 1774,
+     "h": 1095,
+     "bytes": 1452965
+    },
+    {
+     "file": "Ch3_lander_Right.jpg",
+     "title": "",
+     "w": 1024,
+     "h": 1024,
+     "bytes": 1011925
+    },
+    {
+     "file": "hoprampimg1.png.webp",
+     "title": "Pre and Post Hop Ramp Images captured by Lander Imager -1 Camera",
+     "w": 1689,
+     "h": 1044,
+     "bytes": 151396
+    },
+    {
+     "file": "hoprampimg2.png.webp",
+     "title": "Pre and Post Hop Images from Lander Imager -1 Camera (Front View)",
+     "w": 1589,
+     "h": 1000,
+     "bytes": 161314
+    },
+    {
+     "file": "R_img10.jpeg.webp",
+     "title": "",
+     "w": 1375,
+     "h": 1158,
+     "bytes": 112212
+    },
+    {
+     "file": "R_img9.jpeg.webp",
+     "title": "",
+     "w": 1043,
+     "h": 1200,
+     "bytes": 123302
+    },
+    {
+     "file": "R_img8.jpeg.webp",
+     "title": "",
+     "w": 1043,
+     "h": 1200,
+     "bytes": 139376
+    },
+    {
+     "file": "R_img7.jpeg.webp",
+     "title": "",
+     "w": 1045,
+     "h": 1200,
+     "bytes": 127730
+    },
+    {
+     "file": "R_img6.jpeg.webp",
+     "title": "",
+     "w": 1045,
+     "h": 1200,
+     "bytes": 101008
+    },
+    {
+     "file": "R_img1.jpeg.webp",
+     "title": "",
+     "w": 1591,
+     "h": 1066,
+     "bytes": 173224
+    },
+    {
+     "file": "R_img11.png.webp",
+     "title": "Lander Horizontal Velocity Camera taken during the descent on Ch-3 on August 23, 2023",
+     "w": 1999,
+     "h": 1077,
+     "bytes": 106068
+    },
+    {
+     "file": "R_img2.png.webp",
+     "title": "",
+     "w": 1125,
+     "h": 1125,
+     "bytes": 94994
+    },
+    {
+     "file": "R_img4.png.webp",
+     "title": "",
+     "w": 1125,
+     "h": 1125,
+     "bytes": 101454
+    },
+    {
+     "file": "R_img3.png.webp",
+     "title": "The path retraced by the Chandrayaan-3 Rover on August 27,2023, as viewed by Navigation Camera onboard Rover.",
+     "w": 1147,
+     "h": 1245,
+     "bytes": 101328
+    },
+    {
+     "file": "R_img5.png.webp",
+     "title": "The crater that the Chandrayaan-3 Rover encountered on August 27, 2023, as seen by the Navigation Camera.",
+     "w": 1125,
+     "h": 1245,
+     "bytes": 84348
+    },
+    {
+     "file": "Rover_Inplace_turn.webp",
+     "title": "",
+     "w": 1629,
+     "h": 1081,
+     "bytes": 84882
+    },
+    {
+     "file": "Rover_first_movement_with_Indian_emblem_and_flag.webp",
+     "title": "",
+     "w": 1026,
+     "h": 1086,
+     "bytes": 124554
+    },
+    {
+     "file": "ShivShakti_point.webp",
+     "title": "",
+     "w": 5410,
+     "h": 3567,
+     "bytes": 171920
+    },
+    {
+     "file": "12.jpg.webp",
+     "title": "Chandrayaan-3 journey in sketches",
+     "w": 4500,
+     "h": 4500,
+     "bytes": 279646
+    },
+    {
+     "file": "11.jpg.webp",
+     "title": "Chandrayaan-3 journey in sketches",
+     "w": 4500,
+     "h": 4500,
+     "bytes": 280896
+    },
+    {
+     "file": "10.jpg.webp",
+     "title": "Chandrayaan-3 journey in sketches",
+     "w": 4500,
+     "h": 4500,
+     "bytes": 277376
+    },
+    {
+     "file": "9.jpg.webp",
+     "title": "Chandrayaan-3 journey in sketches",
+     "w": 4500,
+     "h": 4500,
+     "bytes": 369450
+    },
+    {
+     "file": "8.jpg.webp",
+     "title": "Chandrayaan-3 journey in sketches",
+     "w": 4500,
+     "h": 4500,
+     "bytes": 376324
+    },
+    {
+     "file": "7.jpg.webp",
+     "title": "Chandrayaan-3 journey in sketches",
+     "w": 4500,
+     "h": 4500,
+     "bytes": 392118
+    },
+    {
+     "file": "6.jpg.webp",
+     "title": "Chandrayaan-3 journey in sketches",
+     "w": 4500,
+     "h": 4500,
+     "bytes": 403272
+    },
+    {
+     "file": "5.jpg.webp",
+     "title": "Chandrayaan-3 journey in sketches",
+     "w": 4500,
+     "h": 4500,
+     "bytes": 291174
+    },
+    {
+     "file": "4.jpg.webp",
+     "title": "Chandrayaan-3 journey in sketches",
+     "w": 4500,
+     "h": 4500,
+     "bytes": 291544
+    },
+    {
+     "file": "3.jpg.webp",
+     "title": "Chandrayaan-3 journey in sketches",
+     "w": 4500,
+     "h": 4500,
+     "bytes": 344906
+    },
+    {
+     "file": "2.jpg.webp",
+     "title": "Chandrayaan-3 journey in sketches",
+     "w": 4500,
+     "h": 4500,
+     "bytes": 386388
+    },
+    {
+     "file": "1.jpg.webp",
+     "title": "Chandrayaan-3 journey in sketches",
+     "w": 4500,
+     "h": 4500,
+     "bytes": 380648
+    },
+    {
+     "file": "LHVC_9_Aug_23.png.webp",
+     "title": "",
+     "w": 1349,
+     "h": 1087,
+     "bytes": 103792
+    },
+    {
+     "file": "LI1_mode_00_Frame_001_insta.png.webp",
+     "title": "",
+     "w": 640,
+     "h": 640,
+     "bytes": 51630
+    },
+    {
+     "file": "moon_lhvc_blue_cent.png.webp",
+     "title": "",
+     "w": 1158,
+     "h": 1158,
+     "bytes": 114534
+    },
+    {
+     "file": "A31I2097.JPG.webp",
+     "title": "",
+     "w": 3732,
+     "h": 2424,
+     "bytes": 53750
+    },
+    {
+     "file": "A31I2226.JPG.webp",
+     "title": "",
+     "w": 2046,
+     "h": 2892,
+     "bytes": 37186
+    },
+    {
+     "file": "DKS_9683Copy.JPG.webp",
+     "title": "",
+     "w": 4928,
+     "h": 3280,
+     "bytes": 603936
+    },
+    {
+     "file": "ANN_9685.JPG.webp",
+     "title": "",
+     "w": 2228,
+     "h": 3024,
+     "bytes": 76340
+    },
+    {
+     "file": "MRM_4847.JPG.webp",
+     "title": "",
+     "w": 4928,
+     "h": 3280,
+     "bytes": 717668
+    },
+    {
+     "file": "KP_C2162.jpg.webp",
+     "title": "",
+     "w": 2000,
+     "h": 3056,
+     "bytes": 34948
+    },
+    {
+     "file": "MRM_8583.JPG.webp",
+     "title": "",
+     "w": 3280,
+     "h": 4928,
+     "bytes": 492686
+    },
+    {
+     "file": "acoustic_test.jpg.webp",
+     "title": "",
+     "w": 2738,
+     "h": 1825,
+     "bytes": 282472
+    },
+    {
+     "file": "Vib_long_axis.jpg.webp",
+     "title": "",
+     "w": 2738,
+     "h": 1825,
+     "bytes": 265942
+    },
+    {
+     "file": "Vib_lateral_axis.jpg.webp",
+     "title": "",
+     "w": 1825,
+     "h": 2738,
+     "bytes": 391164
+    },
+    {
+     "file": "ch3_1.jpg.webp",
+     "title": "",
+     "w": 3840,
+     "h": 5760,
+     "bytes": 904940
+    },
+    {
+     "file": "ch3_2.jpg.webp",
+     "title": "",
+     "w": 3840,
+     "h": 5760,
+     "bytes": 772048
+    },
+    {
+     "file": "ch3_3.jpg.webp",
+     "title": "",
+     "w": 5760,
+     "h": 3840,
+     "bytes": 742432
+    },
+    {
+     "file": "ch3_4.jpg.webp",
+     "title": "",
+     "w": 5760,
+     "h": 3840,
+     "bytes": 641472
+    },
+    {
+     "file": "ch3_6.jpg.webp",
+     "title": "",
+     "w": 3648,
+     "h": 5472,
+     "bytes": 788284
+    },
+    {
+     "file": "ch3_7.jpg.webp",
+     "title": "",
+     "w": 3648,
+     "h": 5472,
+     "bytes": 1057428
+    },
+    {
+     "file": "ch3_9.jpg.webp",
+     "title": "",
+     "w": 5504,
+     "h": 8256,
+     "bytes": 1504852
+    },
+    {
+     "file": "ch3_8.jpg.webp",
+     "title": "",
+     "w": 3648,
+     "h": 5472,
+     "bytes": 872880
+    },
+    {
+     "file": "ch3_10.jpg.webp",
+     "title": "",
+     "w": 298,
+     "h": 472,
+     "bytes": 19484
+    },
+    {
+     "file": "P15.jpg.webp",
+     "title": "",
+     "w": 5760,
+     "h": 3840,
+     "bytes": 512416
+    },
+    {
+     "file": "P12.jpg.webp",
+     "title": "",
+     "w": 7360,
+     "h": 4912,
+     "bytes": 1191790
+    },
+    {
+     "file": "P13.jpg.webp",
+     "title": "",
+     "w": 5760,
+     "h": 3840,
+     "bytes": 1096912
+    },
+    {
+     "file": "P1.jpg.webp",
+     "title": "",
+     "w": 5760,
+     "h": 3840,
+     "bytes": 1255002
+    },
+    {
+     "file": "P2.jpg.webp",
+     "title": "",
+     "w": 3840,
+     "h": 5760,
+     "bytes": 965872
+    },
+    {
+     "file": "P3.jpg.webp",
+     "title": "",
+     "w": 3840,
+     "h": 5760,
+     "bytes": 237260
+    },
+    {
+     "file": "P4.jpg.webp",
+     "title": "",
+     "w": 5760,
+     "h": 3840,
+     "bytes": 473532
+    },
+    {
+     "file": "P5.jpg.webp",
+     "title": "",
+     "w": 3840,
+     "h": 5760,
+     "bytes": 940936
+    },
+    {
+     "file": "P6.jpg.webp",
+     "title": "",
+     "w": 3840,
+     "h": 5760,
+     "bytes": 1018128
+    },
+    {
+     "file": "P14.jpg.webp",
+     "title": "",
+     "w": 3840,
+     "h": 5760,
+     "bytes": 963898
+    },
+    {
+     "file": "P11.jpg.webp",
+     "title": "",
+     "w": 5760,
+     "h": 3840,
+     "bytes": 489786
+    },
+    {
+     "file": "P7.jpg.webp",
+     "title": "",
+     "w": 4912,
+     "h": 7360,
+     "bytes": 1090434
+    },
+    {
+     "file": "P8.jpg.webp",
+     "title": "",
+     "w": 4912,
+     "h": 7360,
+     "bytes": 1211420
+    },
+    {
+     "file": "P9.jpg.webp",
+     "title": "",
+     "w": 4912,
+     "h": 7360,
+     "bytes": 644802
+    },
+    {
+     "file": "P10.jpg.webp",
+     "title": "",
+     "w": 4912,
+     "h": 7360,
+     "bytes": 830552
+    },
+    {
+     "file": "P16.jpg.webp",
+     "title": "",
+     "w": 3840,
+     "h": 5760,
+     "bytes": 570636
+    },
+    {
+     "file": "P17.jpg.webp",
+     "title": "",
+     "w": 3840,
+     "h": 5760,
+     "bytes": 376682
+    },
+    {
+     "file": "P18.jpg.webp",
+     "title": "",
+     "w": 5760,
+     "h": 3840,
+     "bytes": 305262
+    },
+    {
+     "file": "P19.jpg.webp",
+     "title": "",
+     "w": 3840,
+     "h": 5760,
+     "bytes": 463302
+    },
+    {
+     "file": "P20.jpg.webp",
+     "title": "",
+     "w": 5472,
+     "h": 3078,
+     "bytes": 1322332
+    },
+    {
+     "file": "P21.jpg.webp",
+     "title": "",
+     "w": 4557,
+     "h": 2835,
+     "bytes": 1007936
+    }
+   ]
+  },
+  {
+   "id": "mangalyaan",
+   "title": "Mars Orbiter Mission",
+   "mission": "mangalyaan",
+   "page": "https://www.isro.gov.in/mission_Pictures_from_Mars_Colour_Camera.html",
+   "about": "Mars through the Mars Colour Camera of India's first spacecraft at another planet.",
+   "pictures": [
+    {
+     "file": "12.jpg.webp",
+     "title": "Olympus Mons",
+     "w": 442,
+     "h": 503,
+     "bytes": 4662
+    },
+    {
+     "file": "mom.jpg.webp",
+     "title": "Olympus Mons Water ice Clouds",
+     "w": 789,
+     "h": 597,
+     "bytes": 23718
+    },
+    {
+     "file": "latestimagetakefrommcc.jpg.webp",
+     "title": "Kasie-valles",
+     "w": 962,
+     "h": 644,
+     "bytes": 34646
+    },
+    {
+     "file": "marsdiscimagedbymcconnov92017.jpg.webp",
+     "title": "Mars disc imaged by MCC on Nov 9, 2017",
+     "w": 690,
+     "h": 785,
+     "bytes": 9062
+    },
+    {
+     "file": "globalshotofmars.png.webp",
+     "title": "Global Shot of Mars",
+     "w": 765,
+     "h": 805,
+     "bytes": 10104
+    },
+    {
+     "file": "bakhuysen.jpg.webp",
+     "title": "MCC Image of Bakhuysen Crater",
+     "w": 809,
+     "h": 807,
+     "bytes": 44150
+    },
+    {
+     "file": "mueller.jpg.webp",
+     "title": "Tyrrhenum quadrangle of Mars",
+     "w": 530,
+     "h": 531,
+     "bytes": 19660
+    },
+    {
+     "file": "eridaniaquadrangleofmars.jpg.webp",
+     "title": "Three linked Craters of Mars",
+     "w": 541,
+     "h": 541,
+     "bytes": 25144
+    },
+    {
+     "file": "coprates.png.webp",
+     "title": "Coprates region of Mars",
+     "w": 852,
+     "h": 852,
+     "bytes": 26890
+    },
+    {
+     "file": "juventaefons.jpg.webp",
+     "title": "Juventae Fons and Baetis Chasma - Terrains on planet Mars",
+     "w": 407,
+     "h": 405,
+     "bytes": 9986
+    },
+    {
+     "file": "masursky.jpg.webp",
+     "title": "Masursky and Sagan - Craters on the planet Mars",
+     "w": 529,
+     "h": 529,
+     "bytes": 12676
+    },
+    {
+     "file": "danielsonandkalocsa.jpg.webp",
+     "title": "Danielson and Kalocsa - Craters on the planet Mars",
+     "w": 393,
+     "h": 393,
+     "bytes": 4664
+    },
+    {
+     "file": "flammarion.jpg.webp",
+     "title": "An impact crater called Flammarion",
+     "w": 739,
+     "h": 509,
+     "bytes": 28282
+    },
+    {
+     "file": "mccsnap3dview01.jpg.webp",
+     "title": "Image from Mars global mosaic",
+     "w": 2187,
+     "h": 1463,
+     "bytes": 41632
+    },
+    {
+     "file": "mccsnap3dview02.jpg.webp",
+     "title": "Image from Mars global mosaic",
+     "w": 2187,
+     "h": 1463,
+     "bytes": 35188
+    },
+    {
+     "file": "mccsnap3dview03.jpg.webp",
+     "title": "Image from Mars global mosaic",
+     "w": 2187,
+     "h": 1463,
+     "bytes": 35896
+    },
+    {
+     "file": "arenadorsum.jpg.webp",
+     "title": "Arena Dorsum region of Mars",
+     "w": 499,
+     "h": 498,
+     "bytes": 11960
+    },
+    {
+     "file": "coogonvalles.jpg.webp",
+     "title": "A MCC snapshot - covering a large region of mars",
+     "w": 555,
+     "h": 503,
+     "bytes": 15712
+    },
+    {
+     "file": "olympusmons2.jpg.webp",
+     "title": "Olympus Mons - a large shield volcano on the planet Mars",
+     "w": 695,
+     "h": 298,
+     "bytes": 8502
+    },
+    {
+     "file": "vallesmarineris.jpg.webp",
+     "title": "",
+     "w": 933,
+     "h": 277,
+     "bytes": 28616
+    },
+    {
+     "file": "mom-thymiamata.jpg.webp",
+     "title": "One of the brightest desert regions of Mars called Thymiamata",
+     "w": 393,
+     "h": 393,
+     "bytes": 15626
+    },
+    {
+     "file": "momscreenshot.jpg.webp",
+     "title": "This MCC picture portrays a large area of Mars covering almost 1800 km x 1800 km.",
+     "w": 389,
+     "h": 387,
+     "bytes": 12762
+    },
+    {
+     "file": "marsterrain.jpg.webp",
+     "title": "Snapshot of Mars terrain captured from a distance of 26,300 km on Dec 30, 2015.",
+     "w": 361,
+     "h": 362,
+     "bytes": 6174
+    },
+    {
+     "file": "26decmcc.png.webp",
+     "title": "Mars full disc image from MOM",
+     "w": 1815,
+     "h": 2043,
+     "bytes": 69348
+    },
+    {
+     "file": "picture1.png.webp",
+     "title": "Olympus Mons",
+     "w": 839,
+     "h": 854,
+     "bytes": 19144
+    },
+    {
+     "file": "picture1.jpg.webp",
+     "title": "Henry Crater -image from MCC",
+     "w": 777,
+     "h": 790,
+     "bytes": 37834
+    },
+    {
+     "file": "henry.jpg.webp",
+     "title": "Henry Crater -image from MCC",
+     "w": 500,
+     "h": 485,
+     "bytes": 23848
+    },
+    {
+     "file": "tharsis-t.png.webp",
+     "title": "Shield Volcano Tharsis Tholus",
+     "w": 840,
+     "h": 735,
+     "bytes": 30264
+    },
+    {
+     "file": "picture3.jpg.webp",
+     "title": "Gale crater as seen by Mars Colour Camera on board Mars Orbiter Mission",
+     "w": 1373,
+     "h": 1034,
+     "bytes": 111068
+    },
+    {
+     "file": "picture2.jpg.webp",
+     "title": "Impact crater located SW of Huygens crater",
+     "w": 1006,
+     "h": 880,
+     "bytes": 60448
+    },
+    {
+     "file": "june20-2.jpg.webp",
+     "title": "Impact crater located SW of Huygens crater",
+     "w": 1432,
+     "h": 950,
+     "bytes": 83028
+    },
+    {
+     "file": "june20-1.jpg.webp",
+     "title": "Impact crater located SW of Huygens crater",
+     "w": 1414,
+     "h": 952,
+     "bytes": 104398
+    },
+    {
+     "file": "mom-picture2.jpg.webp",
+     "title": "Region around Comas Sola crater was taken by Mars color camera",
+     "w": 1002,
+     "h": 876,
+     "bytes": 30226
+    },
+    {
+     "file": "mom-picture1.jpg.webp",
+     "title": "Part of Hesperia Planum region, taken by Mars color camera (MCC)",
+     "w": 1006,
+     "h": 878,
+     "bytes": 33594
+    },
+    {
+     "file": "picture11-edited.jpg.webp",
+     "title": "Pital Crater - Picture from Mars Color Camera (MCC) on 23-04-2015",
+     "w": 1004,
+     "h": 876,
+     "bytes": 55988
+    },
+    {
+     "file": "picture8.jpg.webp",
+     "title": "Impact crater located SW of Huygens crater",
+     "w": 1476,
+     "h": 977,
+     "bytes": 140792
+    },
+    {
+     "file": "picture6.jpg.webp",
+     "title": "Impact crater located SW of Huygens crater",
+     "w": 1523,
+     "h": 993,
+     "bytes": 133840
+    },
+    {
+     "file": "picture3_0.jpg.webp",
+     "title": "Impact crater located SW of Huygens crater",
+     "w": 1643,
+     "h": 993,
+     "bytes": 147964
+    },
+    {
+     "file": "slide2.JPG.webp",
+     "title": "Impact crater located SW of Huygens crater",
+     "w": 1344,
+     "h": 1008,
+     "bytes": 94836
+    },
+    {
+     "file": "slide1.JPG.webp",
+     "title": "Impact crater located SW of Huygens crater",
+     "w": 1344,
+     "h": 1008,
+     "bytes": 74408
+    },
+    {
+     "file": "slide6.JPG.webp",
+     "title": "Impact crater located SW of Huygens crater",
+     "w": 1344,
+     "h": 1008,
+     "bytes": 86292
+    },
+    {
+     "file": "slide5.JPG.webp",
+     "title": "Impact crater located SW of Huygens crater",
+     "w": 1344,
+     "h": 1008,
+     "bytes": 80510
+    },
+    {
+     "file": "slide4.JPG.webp",
+     "title": "Impact crater located SW of Huygens crater",
+     "w": 1344,
+     "h": 1008,
+     "bytes": 77976
+    },
+    {
+     "file": "slide3.JPG.webp",
+     "title": "Impact crater located SW of Huygens crater",
+     "w": 1344,
+     "h": 1008,
+     "bytes": 62172
+    },
+    {
+     "file": "arisamons3dportrayal.jpg.webp",
+     "title": "Spectacular 3D view of Arsia Mons, a huge volcano on Mars",
+     "w": 1368,
+     "h": 774,
+     "bytes": 43124
+    },
+    {
+     "file": "eoschaos.jpg.webp",
+     "title": "Eos Chaos area, part of the gigantic Valles Marineris Canyon of Mars",
+     "w": 1976,
+     "h": 1401,
+     "bytes": 258948
+    },
+    {
+     "file": "marsmoonphobos.jpg.webp",
+     "title": "Phobos, one of the two natural satellites of Mars silhouetted against the Martian surface",
+     "w": 1285,
+     "h": 1285,
+     "bytes": 18008
+    },
+    {
+     "file": "mars2.jpg.webp",
+     "title": "Taken using the Mars Color Camera from an altitude of 8449 km",
+     "w": 2048,
+     "h": 2048,
+     "bytes": 25794
+    },
+    {
+     "file": "mars4.jpg.webp",
+     "title": "Regional dust storm activities over Northern Hemisphere of Mars - captured by MCC",
+     "w": 1880,
+     "h": 1976,
+     "bytes": 99162
+    },
+    {
+     "file": "mars1.jpg.webp",
+     "title": "Mars Orbiter Spacecraft captures its first image of Mars. Taken from a height of 7300 km.",
+     "w": 679,
+     "h": 680,
+     "bytes": 24512
+    },
+    {
+     "file": "mom.png.webp",
+     "title": "First image of the Earth by MCC of Mars Orbiter Spacecraft taken on Nov 19, 2013.",
+     "w": 1024,
+     "h": 964,
+     "bytes": 87372
+    }
+   ]
+  }
+ ]
+}

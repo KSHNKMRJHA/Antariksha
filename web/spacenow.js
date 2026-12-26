@@ -244,9 +244,9 @@ export function createSpaceNow({ openOverlay, closeOverlay, announce, missions }
       const size = (r) => (r.sizeM ? (r.sizeM < 1000 ? `about ${fmt(r.sizeM)} m wide` : `about ${fmt(r.sizeM / 1000, 1)} km wide`) : "size unknown");
       el.innerHTML = `<p>${raised.length
         ? `<b>${raised.map((r) => `${esc(r.name)} is at ${r.torino}`).join(", ")}</b> on the Torino scale, which runs from 0 to 10. Most asteroids that rise above 0 go back to 0 once they have been seen for longer.`
-        : `<b>All of them are at 0 on the Torino scale</b>, which runs from 0 to 10. That means no reason to worry.`}</p>
+        : `<b>None of them is above 0 on the Torino scale</b>, which runs from 0 to 10. That means no reason to worry.`}</p>
         <p>JPL works out the paths of ${fmt(d.total)} known asteroids that can't yet be ruled out completely over the next hundred years or more. Most are small and were seen for only a few days, so nobody knows their path well. New sightings usually take them off the list.</p>
-        <ul class="sn-list is-risk">${rows.map((r) => `<li><b>${esc(r.name)}</b><span>Torino ${r.torino ?? "not given"}</span><small>${size(r)} · chance ${chanceText(r.chance)}, over ${r.dates === 1 ? "one date" : `${fmt(r.dates)} dates`} ${r.first === r.last ? `in ${esc(r.first)}` : `from ${esc(r.first)} to ${esc(r.last)}`} · last seen ${esc(when(r.seen, { month: "short", year: "numeric" }))}</small>
+        <ul class="sn-list is-risk">${rows.map((r) => `<li><b>${esc(r.name)}</b><span>${r.torino == null ? "More than 100 years away" : `Torino ${r.torino}`}</span><small>${size(r)} · chance ${chanceText(r.chance)}, over ${r.dates === 1 ? "one date" : `${fmt(r.dates)} dates`} ${r.first === r.last ? `in ${esc(r.first)}` : `from ${esc(r.first)} to ${esc(r.last)}`} · last seen ${esc(when(r.seen, { month: "short", year: "numeric" }))}</small>
           <div class="sn-actions"><button type="button" class="studio-chip" data-orbit="${esc(r.des)}" aria-pressed="${state.risk?.des === r.des}">${state.risk?.des === r.des ? "Hide its orbit" : "Show its orbit"}</button><button type="button" class="studio-chip" data-dates="${esc(r.des)}" aria-expanded="false">Dates</button></div><div class="sn-dates" hidden></div></li>`).join("")}</ul>
         ${d.list.length > 6 ? `<button type="button" class="studio-chip" data-risk-all>${state.riskAll ? "Show fewer" : `Show the first ${d.list.length}`}</button>` : ""}
         <details><summary>How to read this</summary><p>The Torino scale puts the chance and the size together in one number for everybody. It only covers the next hundred years, so asteroids with later dates have no number. The list is sorted by that number first, then by the Palermo scale that experts use. A chance of 1 in 1,000 means that 999 of 1,000 possible paths miss Earth.</p></details>`;
@@ -282,8 +282,9 @@ export function createSpaceNow({ openOverlay, closeOverlay, announce, missions }
   }
   const isOpen = () => panel.classList.contains("is-open");
   function refresh() {
-    PARTS.filter((p) => isOpen() || state.layers.has(p)).forEach(load);
+    const loaded = Promise.all(PARTS.filter((p) => isOpen() || state.layers.has(p)).map(load));
     schedule();
+    return loaded;
   }
   function schedule() {
     clearTimeout(state.timer);
@@ -489,7 +490,14 @@ export function createSpaceNow({ openOverlay, closeOverlay, announce, missions }
   PARTS.forEach(draw);
   const api = {
     element: panel,
-    open(part) { openOverlay(panel); refresh(); if (part) card(part)?.scrollIntoView({ block: "start" }); },
+    async open(part) {
+      openOverlay(panel);
+      const show = () => part && panel.classList.contains("is-open") && card(part)?.scrollIntoView({ block: "start" });
+      const loaded = refresh();
+      show();
+      await loaded;   // the cards above it have grown meanwhile
+      show();
+    },
     setLayer,
     get layers() { return [...state.layers]; },
   };

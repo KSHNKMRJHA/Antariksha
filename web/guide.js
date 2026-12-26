@@ -25,6 +25,7 @@ const LOOK = {
   neptune: ["neptune_textures/1/neptune.jpg", "#5c86ff", 7], pluto: ["userinterface_maps/1/pluto.jpg", "#d2b79c", 5.5],
 };
 const SMALL = [null, "#c8b89c", 3.5];
+const EMPTY = new Set(["l1", "l2"]);   // points in space, nothing to draw there
 // Missions with a 3D model of their spacecraft on this PC (names from /api/openspace/models)
 const CRAFT = { voyager1: "Voyager", voyager2: "Voyager", pioneer10: "Pioneer 10/11", pioneer11: "Pioneer 10/11", newhorizons: "New Horizons", juno: "Juno", dawn: "Dawn", rosetta: "Rosetta", messenger: "MESSENGER", osirisrex: "OSIRIS-REx", juice: "JUICE", bepicolombo: "BepiColombo", perseverance: "Perseverance", solarorbiter: "Solar Orbiter", soho: "SOHO", stereoa: "STEREO", artemis1: "Artemis I", artemis2: "Orion (Artemis II)" };
 const CRAFT_SIZE = 74;   // pixels
@@ -243,6 +244,7 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     let n = [0, 0, 0];
     for (let i = 1; i < s.points.length; i++) { const c = cross(s.points[i - 1].slice(1), s.points[i].slice(1)); n = n.map((v, k) => v + c[k]); }
     n = unit(n);
+    if (s.spin) n = [0, 0, 1];   // seen from the north, so that the Sun really is to the left
     const flat = Math.abs(n[2]) > 0.75;
     if (flat ? n[2] < 0 : s.light && dot(n, s.light) < 0) n = n.map((v) => -v);
     const side = flat ? [0, -1, 0] : unit(sub([0, 0, 1], n.map((v) => v * n[2]))), a = (flat ? 38 : s.near ? 2 : 14) * Math.PI / 180;

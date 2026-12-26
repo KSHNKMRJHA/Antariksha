@@ -104,7 +104,7 @@ STEPS: dict[str, list[tuple]] = {
         ("2026-12-01T00:00", "mars", "Still at work", "Mars Express was built for two years. After 23 years it still goes round Mars, from about 400 km to 10,400 km above the ground, once every seven hours.", {"until": "2026-12-03T00:00"}),
     ],
     "euclid": [
-        ("2023-07-01T15:54", "earth", "Launch", "A Falcon 9 rocket sends Euclid straight out, away from the Sun. After a day and a half it is already farther away than the Moon.", {"to": "moon", "until": "2023-07-04T00:00"}),
+        ("2023-07-01T15:54", "earth", "Launch", "A Falcon 9 rocket sends Euclid straight out, away from the Sun. After a little more than two days it is already farther away than the Moon.", {"to": "moon", "until": "2023-07-04T00:00"}),
         ("2023-07-04T00:00", "sunline", "On the way to L2", "The goal is an empty point in space called L2, 1.5 million km behind Earth as seen from the Sun. The trip takes four weeks.", {"to": "l2", "until": "2023-07-28T00:00"}),
         ("2023-07-28T00:00", "sunline", "The first loop round L2", "At L2 the pulls of the Sun and Earth work together so that a craft keeps pace with Earth. Euclid goes round this point about twice a year. The Sun, Earth and Moon all stay on one side, so the telescope can look out into the dark without a break.", {"to": "l2", "until": "2024-02-14T00:00"}),
         ("2024-02-14T00:00", "sunline", "Mapping the dark Universe", "The big survey begins on 14 February 2024. For six years Euclid takes pictures of more than a billion galaxies. How they are spread out and slightly bent shows what dark matter and dark energy do.", {"to": "l2", "until": "2026-12-15T00:00"}),

@@ -1,0 +1,257 @@
+{
+ "licence": "CC BY 4.0",
+ "pictures": [
+  {
+   "id": "weic2205a",
+   "title": "Cosmic Cliffs, Carina Nebula",
+   "text": "The edge of a giant hollow that young, very hot stars have blown into a cloud of gas and dust. The highest peaks are about 7 light-years tall. New stars are being born inside the wall.",
+   "telescope": "Webb",
+   "official": "NIRCam Image of the “Cosmic Cliffs” in Carina",
+   "credit": "NASA, ESA, CSA, and STScI",
+   "page": "https://esawebb.org/images/weic2205a/",
+   "original": "https://esawebb.org/media/archives/images/original/weic2205a.tif",
+   "bytes": 143651652,
+   "sha256": "591c5b9f712816805c3dc4a6ff17844bbb41b27cd455a9ca3f85e0c53c24beed",
+   "w": 14575,
+   "h": 8441,
+   "ra": 159.212625,
+   "dec": -58.620017,
+   "arcmin": [
+    7.29,
+    4.22
+   ],
+   "north": 103.0
+  },
+  {
+   "id": "weic2216b",
+   "title": "Pillars of Creation",
+   "text": "Columns of cold gas and dust in the Eagle Nebula, about 6,500 light-years away. Webb's infrared eye looks through much of the dust, so the stars behind it show up. The red glow at the tips comes from stars that are still forming.",
+   "telescope": "Webb",
+   "official": "Webb Takes a Stunning, Star-Filled Portrait of the Pillars of Creation (Full View)",
+   "credit": "NASA, ESA, CSA, STScI; J. DePasquale, A. Koekemoer, A. Pagan (STScI).",
+   "page": "https://esawebb.org/images/weic2216b/",
+   "original": "https://esawebb.org/media/archives/images/original/weic2216b.tif",
+   "bytes": 171385582,
+   "sha256": "3a0b5a62fa7f27d292d7e87c483a9faea0e7aa70829e6de28b61229a12b509d8",
+   "w": 8423,
+   "h": 14589,
+   "ra": 274.729917,
+   "dec": -13.851739,
+   "arcmin": [
+    4.21,
+    7.3
+   ],
+   "north": 2.6
+  },
+  {
+   "id": "weic2316a",
+   "title": "Rho Ophiuchi",
+   "text": "The closest place to us where stars like the Sun are being born, 390 light-years away. The red jets come from baby stars. This picture marked Webb's first year of work.",
+   "telescope": "Webb",
+   "official": "Rho Ophiuchi cloud complex",
+   "credit": "NASA, ESA, CSA, STScI, K. Pontoppidan (STScI), A. Pagan (STScI)",
+   "page": "https://esawebb.org/images/weic2316a/",
+   "original": "https://esawebb.org/media/archives/images/original/weic2316a.tif",
+   "bytes": 458815388,
+   "sha256": "6c08b75a55182e10c6227f1363cae462294eac91ed3205c2bc6430ed7731d8d8",
+   "w": 12778,
+   "h": 11968,
+   "ra": 246.627333,
+   "dec": -24.385389,
+   "arcmin": [
+    6.65,
+    6.23
+   ],
+   "north": -80.6
+  },
+  {
+   "id": "weic2208a",
+   "title": "Stephan's Quintet",
+   "text": "Five galaxies that look like a group. Four of them really dance around each other, 290 million light-years away. The fifth, on the left, is far closer to us and only happens to be in the same direction.",
+   "telescope": "Webb",
+   "official": "Stephan’s Quintet (NIRCam + MIRI Imaging)",
+   "credit": "NASA, ESA, CSA, and STScI",
+   "page": "https://esawebb.org/images/weic2208a/",
+   "original": "https://esawebb.org/media/archives/images/original/weic2208a.tif",
+   "bytes": 157960220,
+   "sha256": "5c5223805036a71905ba1abbe23116526b14f2c754ad0e2be97ea29a56ad5016",
+   "w": 12654,
+   "h": 12132,
+   "ra": 338.998208,
+   "dec": 33.9584,
+   "arcmin": [
+    6.34,
+    6.08
+   ],
+   "north": 62.0
+  },
+  {
+   "id": "weic2305a",
+   "title": "Pandora's Cluster",
+   "text": "Three clusters of galaxies on their way to becoming one, 4 billion light-years away. Their gravity bends the light behind them, so far more distant galaxies appear as stretched arcs.",
+   "telescope": "Webb",
+   "official": "Pandora’s Cluster (Abell 2744)",
+   "credit": "NASA, ESA, CSA, I. Labbe (Swinburne University of Technology), R. Bezanson (University of Pittsburgh), A. Pagan (STScI)",
+   "page": "https://esawebb.org/images/weic2305a/",
+   "original": "https://esawebb.org/media/archives/images/original/weic2305a.tif",
+   "bytes": 178516060,
+   "sha256": "321baf4fa2bfcc54f8ca6ed3195202a2c9e9960d1c6ce31ab2a2436abd7e4149",
+   "w": 17644,
+   "h": 13422,
+   "ra": 3.576167,
+   "dec": -30.379031,
+   "arcmin": [
+    5.88,
+    4.47
+   ],
+   "north": 42.4
+  },
+  {
+   "id": "heic2501a",
+   "title": "Andromeda Galaxy",
+   "text": "Our nearest large neighbour, 2.5 million light-years away, put together from more than 600 Hubble views taken over ten years. Zoom in and the haze turns into single stars, about 200 million of them.",
+   "telescope": "Hubble",
+   "official": "Hubble’s panoramic view of the Andromeda Galaxy",
+   "credit": "NASA, ESA, B. Williams (University of Washington)",
+   "page": "https://esahubble.org/images/heic2501a/",
+   "original": "https://esahubble.org/media/archives/images/original/heic2501a.tif",
+   "bytes": 1041062950,
+   "sha256": "6269ab7ce68705c356c2aa8856eff1d3b77ac031c44576ee97d0adabd1a82688",
+   "w": 42208,
+   "h": 9870,
+   "ra": 10.932417,
+   "dec": 41.385811,
+   "arcmin": [
+    140.6,
+    32.88
+   ],
+   "north": 125.0
+  },
+  {
+   "id": "heic1901a",
+   "title": "Triangulum Galaxy",
+   "text": "The third large galaxy of our neighbourhood, about 3 million light-years away. Hubble resolved nearly 15 million stars here. The pink patches are clouds where stars are born.",
+   "telescope": "Hubble",
+   "official": "The sharpest view ever of the Triangulum Galaxy",
+   "credit": "NASA, ESA, and M. Durbin, J. Dalcanton, and B. F. Williams (University of Washington)",
+   "page": "https://esahubble.org/images/heic1901a/",
+   "original": "https://esahubble.org/media/archives/images/original/heic1901a.tif",
+   "bytes": 1698411358,
+   "sha256": "f0a0c5248c6bc0e6ae630e6bfaa8bed77d31e8f4f9800aa3c9728c75a13047e0",
+   "w": 34372,
+   "h": 19345,
+   "ra": 23.491917,
+   "dec": 30.671683,
+   "arcmin": [
+    20.18,
+    11.36
+   ],
+   "north": 105.3
+  },
+  {
+   "id": "heic0506a",
+   "title": "Whirlpool Galaxy",
+   "text": "A spiral galaxy seen from above, with a small companion passing at the tip of one arm. The pull of the companion helps to keep the arms so sharp.",
+   "telescope": "Hubble",
+   "official": "Out of this whirl: The Whirlpool Galaxy (M51) and companion galaxy",
+   "credit": "NASA, ESA, S. Beckwith (STScI), and The Hubble Heritage Team (STScI/AURA)",
+   "page": "https://esahubble.org/images/heic0506a/",
+   "original": "https://esahubble.org/media/archives/images/original/heic0506a.tif",
+   "bytes": 214777324,
+   "sha256": "9cf357d97517f106aae003c05b164941bc5bc3b0e7dc42f7937c0e12add0692e",
+   "w": 11477,
+   "h": 7965,
+   "ra": 202.468083,
+   "dec": 47.213175,
+   "arcmin": [
+    9.56,
+    6.64
+   ],
+   "north": 91.9
+  },
+  {
+   "id": "heic0710a",
+   "title": "Bode's Galaxy, M81",
+   "text": "A spiral galaxy 11.6 million light-years away. The arms wind all the way to the bright centre, where a black hole of about 70 million Suns sits.",
+   "telescope": "Hubble",
+   "official": "Hubble photographs grand design spiral galaxy M81",
+   "credit": "NASA, ESA and the Hubble Heritage Team (STScI/AURA). Acknowledgment: A. Zezas and J. Huchra (Harvard-Smithsonian Center for Astrophysics)",
+   "page": "https://esahubble.org/images/heic0710a/",
+   "original": "https://esahubble.org/media/archives/images/original/heic0710a.tif",
+   "bytes": 723041350,
+   "sha256": "352d45226135cf5e8265fa6cf00304ad0cc564acd566a6277d4e781951f457fb",
+   "w": 22620,
+   "h": 15200,
+   "ra": 148.891083,
+   "dec": 69.072256,
+   "arcmin": [
+    18.85,
+    12.67
+   ],
+   "north": -114.0
+  },
+  {
+   "id": "heic0601a",
+   "title": "Orion Nebula",
+   "text": "The nearest large star factory, about 1,300 light-years away and visible to the naked eye as a hazy spot in Orion's sword. More than 3,000 stars of all sizes are in this picture.",
+   "telescope": "Hubble",
+   "official": "Hubble's sharpest view of the Orion Nebula",
+   "credit": "NASA, ESA, M. Robberto ( Space Telescope Science Institute/ESA) and the Hubble Space Telescope Orion Treasury Project Team",
+   "page": "https://esahubble.org/images/heic0601a/",
+   "original": "https://esahubble.org/media/archives/images/original/heic0601a.tif",
+   "bytes": 403820444,
+   "sha256": "afd0a10f5a8c8518d26a453df2a9315d15ad4abf0087297266196a2dd8116f69",
+   "w": 18000,
+   "h": 18000,
+   "ra": 83.790542,
+   "dec": -5.413978,
+   "arcmin": [
+    30.03,
+    30.03
+   ],
+   "north": -0.0
+  },
+  {
+   "id": "heic1206a",
+   "title": "Tarantula Nebula",
+   "text": "The brightest star-forming region of our galactic neighbourhood. It lies in the Large Magellanic Cloud, 170,000 light-years away, and holds some of the most massive stars known.",
+   "telescope": "Hubble",
+   "official": "Hubble's panoramic view of a star-forming region",
+   "credit": "NASA, ESA, ESO, D. Lennon and E. Sabbi (ESA/STScI), J. Anderson, S. E. de Mink, R. van der Marel, T. Sohn, and N. Walborn (STScI), N. Bastian (Excellence Cluster, Munich), L. Bedin (INAF, Padua), E. Bressert (ESO), P. Crowther (Sheffield), A. de Koter (Amsterdam), C. Evans (UKATC/STFC, Edinburgh), A. Herrero (IAC, Tenerife), N. Langer (AifA, Bonn), I. Platais (JHU) and H. Sana (Amsterdam)",
+   "page": "https://esahubble.org/images/heic1206a/",
+   "original": "https://esahubble.org/media/archives/images/original/heic1206a.tif",
+   "bytes": 674341562,
+   "sha256": "fac067f356742be3fa4b0162467cae132033a32595edc4fbdf3c1529fa1ab94d",
+   "w": 20323,
+   "h": 16259,
+   "ra": 84.571167,
+   "dec": -69.125897,
+   "arcmin": [
+    13.41,
+    10.73
+   ],
+   "north": -35.0
+  },
+  {
+   "id": "heic0611b",
+   "title": "Hubble Ultra Deep Field",
+   "text": "A patch of sky smaller than a tenth of the full Moon that looks empty from the ground. Hubble stared at it for 11 days and found about 10,000 galaxies, some from the first billion years.",
+   "telescope": "Hubble",
+   "official": "Hubble Ultra Deep Field",
+   "credit": "NASA, ESA, and S. Beckwith (STScI) and the HUDF Team",
+   "page": "https://esahubble.org/images/heic0611b/",
+   "original": "https://esahubble.org/media/archives/images/original/heic0611b.tif",
+   "bytes": 115354336,
+   "sha256": "cc3c49f5ef5f681e88d7abb3657d26075410cc249d7f2105aa1fcaaa2a5c93fa",
+   "w": 6200,
+   "h": 6200,
+   "ra": 53.162167,
+   "dec": -27.791492,
+   "arcmin": [
+    3.1,
+    3.1
+   ],
+   "north": -46.5
+  }
+ ]
+}
