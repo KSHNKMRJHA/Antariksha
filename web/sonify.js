@@ -1,7 +1,11 @@
 // Antariksha Studio — tiny WebAudio voice for sonification (claude edition).
 // A soft bell/pluck: two detuned sines with an exponential decay, a gentle
 // stereo pan and a shared feedback delay for space. No samples, no network.
-let ctx = null, out = null, delay = null;
+let ctx = null, out = null, delay = null, wet = null;
+
+/** Only one sound at a time: notes wait while a voice, a recording or a film with sound can be heard. */
+const othersPlay = () => Boolean(window.__antarikshaVoice?.speaking)
+  || [...document.querySelectorAll("audio, video")].some((m) => !m.paused && !m.ended && !m.muted && m.volume > 0);
 
 export function audioReady() {
   if (!ctx) {
@@ -14,7 +18,7 @@ export function audioReady() {
     delay.delayTime.value = 0.32;
     const fb = ctx.createGain();
     fb.gain.value = 0.32;
-    const wet = ctx.createGain();
+    wet = ctx.createGain();
     wet.gain.value = 0.28;
     delay.connect(fb).connect(delay);
     delay.connect(wet).connect(ctx.destination);
@@ -26,8 +30,11 @@ export function audioReady() {
 }
 
 export function pluck(freq, gain = 0.25, pan = 0, decay = 1.6) {
+  if (othersPlay()) return;
   const c = audioReady();
   if (!c) return;
+  out.gain.cancelScheduledValues(c.currentTime); out.gain.value = 0.7;
+  wet.gain.cancelScheduledValues(c.currentTime); wet.gain.value = 0.28;
   const t = c.currentTime;
   const env = c.createGain();
   env.gain.setValueAtTime(0.0001, t);
@@ -46,6 +53,12 @@ export function pluck(freq, gain = 0.25, pan = 0, decay = 1.6) {
     o.stop(t + decay + 0.05);
   }
   if (panner) { env.connect(panner); panner.connect(out); } else env.connect(out);
+}
+
+/** Silence at once: the notes that still ring and their echo too. */
+export function silence() {
+  if (!ctx) return;
+  for (const g of [out, wet]) { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.03); }
 }
 
 // Pentatonic snap so many simultaneous notes stay consonant.

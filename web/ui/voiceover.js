@@ -153,6 +153,7 @@ const player = {
   play() {
     if (!this.script) return;
     this.playing = true;
+    document.querySelectorAll("audio").forEach((a) => a.pause());      // one sound at a time
     if (this.script.audio) return this.playAudio();
     if (!synth) { this.playing = false; return render(); }
     this.speakFrom(this.index);
@@ -183,11 +184,12 @@ const player = {
       const a = new Audio(`${this.script.audioBase || ""}${this.script.audio}`);
       a.playbackRate = prefs.rate;
       a.addEventListener("timeupdate", () => { const p = a.duration ? a.currentTime / a.duration : 0; setProgress(p); highlight(sentenceAt(p)); });
-      a.addEventListener("ended", () => this.finish());
-      a.addEventListener("error", () => { this.audio = null; this.script = { ...this.script, audio: null }; this.play(); }, { once: true }); // missing file: browser voice
+      a.addEventListener("ended", () => { if (this.audio === a) this.finish(); });
+      a.addEventListener("error", () => { if (this.audio !== a) return; this.audio = null; this.script = { ...this.script, audio: null }; this.play(); }, { once: true }); // missing file: browser voice
       this.audio = a;
     }
-    this.audio.play().catch(() => { this.playing = false; render(); });
+    const mine = this.audio;
+    mine.play().catch(() => { if (this.audio === mine) { this.playing = false; render(); } });
     render();
   },
   pause() { this.playing = false; this.token++; if (this.audio) this.audio.pause(); else synth?.cancel(); render(); },
@@ -538,8 +540,12 @@ export function initVoiceover() {
     setOn(!prefs.on, true);
   });
   window.addEventListener("pagehide", () => player.stop());
+  // a recording that starts in a window (sounds of space, radio of satellites) silences the voice
+  document.addEventListener("play", (e) => { if (e.target.tagName === "AUDIO" && player.playing) player.pause(); }, true);
   const api = {
     get on() { return prefs.on; },
+    /** Can the voice be heard now? A voice that failed to start does not count. */
+    get speaking() { return player.playing && Boolean(player.audio ? !player.audio.paused : synth?.speaking || synth?.pending); },
     /** The rows of Settings. */
     options: {
       languages: () => LANGUAGES.filter((l) => !index?.languages || index.languages.some((x) => x.code === l.code)).map((l) => [l.code, l.code === "en" ? l.name : `${l.name} (${l.english})`]),

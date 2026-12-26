@@ -15,7 +15,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { ringTransparency } from "./scene.js";
 import { WORLD_MAPS } from "./worlds.js";
-import { pluck, audioReady, pentatonic } from "./sonify.js";
+import { pluck, audioReady, pentatonic, silence } from "./sonify.js";
 import { createLens, glass } from "/ui/glass/lens.js";
 import { clock } from "/ui/glass/clock.js";
 import { stand, steady, sunward, turns } from "/ui/glass/turn.js";
@@ -177,6 +177,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
   }
   let downAt = [0, 0];
   let firstTap = null;                 // a second click at once flies to the moon the first one chose
+  let moonRead = false;                // the voice reads the card of a moon chosen here
   let visit = null;                    // the moon the camera turns around: { moon, last, flight }
 
   function resize() {
@@ -392,7 +393,21 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     }
   }
 
+  /** The notes of the moons, on or off; the button always shows what can be heard. */
+  function setSound(on) {
+    state.sound = on;
+    prevPhase.clear();
+    const b = $('[data-toggle="sound"]');
+    b.classList.toggle("is-on", on); b.setAttribute("aria-pressed", String(on));
+    if (!on) return silence();
+    window.__antarikshaVoice?.hush();
+    audioReady();
+    if (!state.playing) clock.play(DAY / 1000);
+    announce?.("Resonance sound on: each large regular moon plays a note as it passes the Sun-line");
+  }
+
   async function switchSystem(id) {
+    if (id !== state.system) { setSound(false); if (moonRead) { moonRead = false; window.__antarikshaVoice?.hush(); } }   // the sound belongs to the planet that was left
     state.system = id;
     state.selected = null;
     panel.querySelectorAll("[data-sys]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sys === id)));
@@ -408,7 +423,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
   }
 
   // ── frame ──
-  const prevPhase = new Map();
+  const prevPhase = new Map();             // where each moon stood, for its note
   function frame(now) {
     raf = requestAnimationFrame(frame);
     const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0;
@@ -578,6 +593,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     renderCard();
     if (fly) goTo(m);
     announce?.(`${m.name} selected`);
+    moonRead = true;
     // voiceover (web/ui/voiceover.js) listens for this; explorer stays independent of it
     window.dispatchEvent(new CustomEvent("antariksha:select", { detail: { kind: "moon", name: m.name, planet: SYSTEMS.find((s) => s.id === state.system)?.name || "", radiusKm: m.radiusKm || null, aKm: m.elements ? Math.round(m.elements.aKm) : null, periodDays: m.elements ? Math.round(m.elements.periodDays * 10) / 10 : null, retrograde: Boolean(m.elements?.retrograde), irregular: familyOf(m) !== "regular" } }));
   }
@@ -660,11 +676,11 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     }
     if (t.dataset.toggle) {
       const k = t.dataset.toggle;
+      if (k === "sound") return setSound(!state.sound);
       state[k] = !state[k];
       t.classList.toggle("is-on", state[k]); t.setAttribute("aria-pressed", String(state[k]));
       if (k === "orbits" && orbitLines) orbitLines.visible = state.orbits;
       if (k === "hill" && hillRing) hillRing.visible = state.hill;
-      if (k === "sound" && state.sound) { audioReady(); if (!state.playing) clock.play(DAY / 1000); announce?.("Resonance sound on: each large regular moon plays a note as it passes the Sun-line"); }
       return;
     }
     if (t.hasAttribute("data-fit")) return fit();
@@ -682,6 +698,8 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
   new MutationObserver(() => {
     if (panel.classList.contains("is-open")) return;
     cancelAnimationFrame(raf); raf = 0; lastFrame = 0;
+    if (state.sound) setSound(false);
+    if (moonRead) { moonRead = false; window.__antarikshaVoice?.hush(); }
   }).observe(panel, { attributes: true, attributeFilter: ["class"] });
 
   return {

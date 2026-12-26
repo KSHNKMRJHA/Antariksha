@@ -13,7 +13,7 @@
 //  5. Music of the spheres  – planets pluck notes as they cross nakshatra
 //     boundaries during time-lapse (pitch from orbital period).
 // ═══════════════════════════════════════════════════════════════════════════
-import { pluck, audioReady, pentatonic } from "./sonify.js";
+import { pluck, audioReady, pentatonic, silence } from "./sonify.js";
 import { DeepShaderMaterial } from "/ui/glass/depth.js";
 
 const app = () => window.__antariksha;
@@ -409,6 +409,8 @@ export function createWow({ announce }) {
   // ── 5. Music of the spheres ───────────────────────────────────────────────
   let music = false;
   const lastSlot = new Map();
+  // windows that cover the map have sounds of their own, and no switch for this one
+  const covered = () => Boolean(document.querySelector(":is(.studio-explorer, .studio-cosmos, .studio-guide).is-open"));
   window.addEventListener("antariksha:positions", () => {
     if (!music) return;
     const pos = app()?.getPositions?.();
@@ -420,16 +422,17 @@ export function createWow({ announce }) {
       const slot = Math.floor(lam / (360 / 27));
       const prev = lastSlot.get(id);
       lastSlot.set(id, slot);
-      if (prev === undefined || prev === slot) continue;
+      if (prev === undefined || prev === slot || covered()) continue;
       // outer planets lower: pitch from orbital period (Kepler), folded to a pentatonic scale
       const semis = Math.round(-6 * Math.log2(PERIOD_DAYS[id] / 365.256)) + 12;
       pluck(pentatonic(semis), id === "earth" ? 0.26 : 0.2, Math.cos((lam * Math.PI) / 180) * 0.7, 2.2);
     }
   });
   function setMusic(on) {
+    if (music === on) return;            // called for every setting that changes
     music = on;
     lastSlot.clear();
-    if (on) audioReady();
+    if (on) audioReady(); else silence();
   }
 
   // ── frame hook ────────────────────────────────────────────────────────────
