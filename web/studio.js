@@ -11,6 +11,7 @@ import { createWow } from "./wow.js";
 import { createCosmos } from "./cosmos.js";
 import { createMissions } from "./missions.js";
 import { createSpaceNow } from "./spacenow.js";
+import { createPictures, DEEP_PICTURES } from "./pictures.js";
 import { createWorlds } from "./worlds.js";
 import { registerTransport, activeTransport, spaceIsNative, createSpaceGesture, motion } from "./transport.js";
 import { initUx, icon, swapHtml, swap, frecency, createTabbar, progressButton } from "./ui/ux.js";
@@ -654,7 +655,7 @@ let palette, paletteInput, paletteList;
 let instruments;
 let explorer;
 let wow;
-let cosmos, missions, spacenow, worlds;
+let cosmos, missions, spacenow, pictures, worlds;
 let bodies = [];
 
 function showGalaxy() {
@@ -702,6 +703,9 @@ function commands() {
     { group: "Spectacle", ic: "satellite", title: "Spacecraft missions & real trajectories", hint: "V", run: () => missions.open() },
     { group: "Spectacle", ic: "globe", title: "Space right now: solar wind, aurora, Sun, asteroids, fireballs", hint: "W", run: () => spacenow.open() },
     { group: "Spectacle", ic: "globe", title: "Asteroids we are watching: NASA's list, chance of hitting Earth, Bennu", run: () => spacenow.open("risk") },
+    ...[["chandrayaan3", "Chandrayaan-3"], ["mangalyaan", "Mars Orbiter Mission, Mangalyaan"], ["aditya", "Aditya-L1, the Sun in ultraviolet"]].map(([id, name]) => ({ group: "Spectacle", ic: "image", title: `Photos from ISRO: ${name}`, run: () => pictures.open("isro", id) })),
+    { group: "Spectacle", ic: "image", title: "Webb and Hubble up close: deep zoom", run: () => pictures.open("deep") },
+    ...DEEP_PICTURES.map(([id, title]) => ({ group: "Spectacle", ic: "image", title: `${title}, up close`, run: () => pictures.open("deep", id) })),
     ...[["mangalyaan", "Mangalyaan"], ["chandrayaan2", "Chandrayaan-2"], ["chandrayaan3", "Chandrayaan-3"], ["aditya", "Aditya-L1"], ["hayabusa2", "Hayabusa2"], ["akatsuki", "Akatsuki"], ["slim", "SLIM"], ["danuri", "Danuri"], ["hope", "Hope"], ["tianwen1", "Tianwen-1"], ["hera", "Hera"], ["marsexpress", "Mars Express"], ["euclid", "Euclid"], ["voyager1", "Voyager 1"], ["voyager2", "Voyager 2"], ["newhorizons", "New Horizons"], ["juno", "Juno"], ["pioneer10", "Pioneer 10"], ["pioneer11", "Pioneer 11"], ["dawn", "Dawn"], ["rosetta", "Rosetta"], ["messenger", "MESSENGER"], ["osirisrex", "OSIRIS-REx"], ["juice", "JUICE"], ["bepicolombo", "BepiColombo"], ["oumuamua", "1I/'Oumuamua"]]
       .map(([id, n]) => ({ group: "Missions", ic: "satellite", title: `Follow ${n} step by step`, run: () => missions.follow(id) })),
     ...[["IN", "India"], ["US", "United States"], ["CN", "China"], ["RU", "Russia"], ["JP", "Japan"], ["ESA", "European Space Agency"], ["GB", "United Kingdom"], ["FR", "France"], ["DE", "Germany"], ["IT", "Italy"], ["KR", "South Korea"], ["CA", "Canada"], ["AE", "United Arab Emirates"]]
@@ -1650,13 +1654,14 @@ function boot() {
   cosmos = createCosmos({ openOverlay, closeOverlay, announce, onJourney: () => wow.startJourney(), getPrefs: () => prefs, setPref, defaults: DEFAULTS });
   missions = createMissions({ openOverlay, closeOverlay, announce });
   spacenow = createSpaceNow({ openOverlay, closeOverlay, announce, missions });
+  pictures = createPictures({ openOverlay, closeOverlay, announce });
   worlds = createWorlds({ openOverlay, closeOverlay, announce });
   registerTransports();
   mountTransportHud();
   // automation / deep links (tests, future plugins)
   window.__antarikshaStudio = { ...(window.__antarikshaStudio || {}), cosmos, worlds, toggleTransport, spacePress, motion, openOverlay, closeOverlay,
     // what the glass shell (ui/glass/shell.js) builds on
-    instruments, explorer, wow, missions, spacenow, overlays, closeAll, runAction, setPref, saveBookmark, applyBookmark, deleteBookmark, pictureNow, refreshMoons,
+    instruments, explorer, wow, missions, spacenow, pictures, overlays, closeAll, runAction, setPref, saveBookmark, applyBookmark, deleteBookmark, pictureNow, refreshMoons,
     exit: openExitPop, credits: CREDITS_HTML, get prefs() { return prefs; }, get bookmarks() { return bookmarks; }, DEFAULTS, sheet };
   mountTopBar();
   mountWorkspaceTabs();

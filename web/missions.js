@@ -13,12 +13,15 @@ import { createGuide, kmText } from "./guide.js";
 
 const app = () => window.__antariksha;
 const studio = () => app()?.scene?.studio?.();
+const studioApi = () => window.__antarikshaStudio;
 const J2000_UNIX = 946727935.816;            // 2000-01-01T11:58:55.816 UTC (TDB epoch J2000, ±1 s)
 const etOf = (date) => date.getTime() / 1000 - J2000_UNIX;
 const dateOf = (et) => new Date((et + J2000_UNIX) * 1000);
 // Earth-centred missions (Apollo, Artemis) ride along with Earth. The globe is drawn ~17x larger
 // than the Moon's real distance, so the cislunar view is magnified x33 (craft and Moon alike).
 const CISLUNAR = 33;
+// Missions with an album in data/isro/.
+const PHOTOS = new Set(["chandrayaan3", "mangalyaan", "aditya"]);
 
 export function createMissions({ openOverlay, closeOverlay, announce }) {
   const state = { list: [], on: new Set(JSON.parse(localStorage.getItem("antariksha.studio.missions") || "[]")), data: new Map(), guests: new Set(), group: null, hook: null };
@@ -82,6 +85,7 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
         <p>${m.blurb}</p>
         ${m.steps?.length ? `<button type="button" class="studio-btn is-primary studio-mission-watch" data-guide="${m.id}|0" ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12l10-6z" fill="currentColor"/></svg>Follow it step by step</button>
         <div class="studio-mission-dates">${m.steps.map((s, i) => `<button type="button" class="studio-chip" data-guide="${m.id}|${i}">${s.title} <span>${s.date.slice(0, 4)}</span></button>`).join("")}</div>` : ""}
+        ${PHOTOS.has(m.id) ? `<button type="button" class="studio-chip" data-photos="${m.id}">Photos from ISRO</button>` : ""}
         <div class="studio-mission-atlas"><label class="studio-mission-toggle"><input type="checkbox" data-toggle="${m.id}" ${state.on.has(m.id) ? "checked" : ""}>Path in the Solar System view</label>
           ${state.on.has(m.id) && d?.points?.length ? `<button type="button" class="studio-chip" data-fly="${m.id}">Find ${m.id === "didymos" ? "the asteroids" : "spacecraft"}</button>` : ""}</div>
         ${span && state.on.has(m.id) ? `<small>${span}${where ? ` · at the atlas date: ${where}` : ""}</small>` : ""}
@@ -315,6 +319,7 @@ export function createMissions({ openOverlay, closeOverlay, announce }) {
     if (b.hasAttribute("data-all")) { wake(); state.list.forEach((m) => state.on.add(m.id)); save(); state.list.forEach((m) => show(m.id, false)); return; }
     if (b.hasAttribute("data-none")) { [...state.on].forEach((id) => { state.on.delete(id); hide(id); }); save(); return render(); }
     if (b.dataset.fly) return flyToCraft(b.dataset.fly);
+    if (b.dataset.photos) return studioApi().pictures.open("isro", b.dataset.photos);
     if (b.dataset.guide) { const [id, step] = b.dataset.guide.split("|"); guide.open(id, Number(step)); }
   });
 

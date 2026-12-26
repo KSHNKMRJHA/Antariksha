@@ -61,6 +61,8 @@ export const PLACES = {
   ],
   library: [
     { n: "NASA picture of the day", key: "G", was: "APOD gallery", run: "act:gallery", h: "One for each day since 1995" },
+    { n: "Photos from ISRO", was: "ISRO gallery, Chandrayaan-3, Vikram, Pragyan, Mangalyaan, Aditya-L1", run: "act:isro", h: "Chandrayaan-3, Mars and the Sun" },
+    { n: "Webb and Hubble, up close", was: "deep zoom, James Webb, nebula, galaxy, Pillars of Creation, Andromeda", run: "act:deepzoom", h: "Go into twelve large pictures" },
     { n: "My pictures", was: "Snapshots folder", run: "act:open-captures" },
     { n: "Saved views", was: "Settings: save view, bookmarks", run: "win:saved" },
     { n: "Record a film", was: "REC, record canvas, WebM", run: "act:record" },

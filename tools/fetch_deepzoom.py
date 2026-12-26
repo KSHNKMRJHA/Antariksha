@@ -17,6 +17,8 @@ import re
 import urllib.request
 from pathlib import Path
 
+from fetch_isro import small
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "pictures"
 UA = {"User-Agent": "Antariksha-Studio"}
@@ -101,6 +103,7 @@ def main() -> None:
         copy = OUT / f"{name}.jpg"
         if not copy.is_file():
             copy.write_bytes(read(f"https://cdn.{site}/archives/images/publicationjpg/{name}.jpg"))
+        small(copy, OUT / "small" / f"{name}.jpg")
         size, digest = original(source["URL"], a.keep / f"{name}.tif" if a.keep else None)
         title, text = PICTURES[name]
         known[name] = {"id": name, "title": title, "text": text, "telescope": "Webb" if name[0] == "w" else "Hubble",

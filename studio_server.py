@@ -74,6 +74,7 @@ import missions
 import landings
 import track
 import version
+import pictures
 import worlds
 
 STUDIO_VERSION = version.VERSION   # from the file VERSION, see engine/version.py
@@ -91,6 +92,7 @@ STARTED_AT = time.time()
 live.configure(CACHE_DIR)
 core.gaia.configure(CACHE_DIR)
 worlds.configure(core.DATA_ROOT, CACHE_DIR)
+pictures.configure(core.DATA_ROOT)
 landings.configure(core.DATA_ROOT)
 
 
@@ -127,12 +129,12 @@ STUDIO_STATIC_FILES = {
     "/studio.css", "/studio.js", "/instruments.js", "/explorer.js", "/wow.js", "/sonify.js",
     "/cosmos.js", "/missions.js", "/scrubber.js", "/brand/wordmark.svg",
     "/transport.js", "/media.js", "/spacenow.js", "/closeup.js", "/guide.js",
-    "/worlds.js", "/worlds-map.js",
+    "/worlds.js", "/worlds-map.js", "/pictures.js", "/pictures-worker.js",
 }
 core.ALLOWED_STATIC_FILES = set(core.ALLOWED_STATIC_FILES) | STUDIO_STATIC_FILES
 # /ui/ holds the shared interface kit (web/ui: interaction kit, languages). New files there are
 # served without another allowlist change, so later UI modules need only a reload, not a restart.
-STUDIO_STATIC_PREFIXES = ("/missions/models/", "/packs/", "/ui/", "/data/constellation_art/", "/data/models/")
+STUDIO_STATIC_PREFIXES = ("/missions/models/", "/packs/", "/ui/", "/data/constellation_art/", "/data/models/", "/data/isro/", "/data/pictures/")
 core.ALLOWED_STATIC_PREFIXES = tuple(core.ALLOWED_STATIC_PREFIXES) + STUDIO_STATIC_PREFIXES
 
 # 3D Models gallery: OpenSpace sync models + downloaded mission spacecraft models.
@@ -454,6 +456,10 @@ class StudioHandler(core.AtlasHandler):
             return self.send_json({"hits": worlds.search(text), "landings": landings.search(text)})
         if path == "/api/worlds/moon":
             return self._moon_piece(parse_qs(urlparse(self.path).query))
+        if path == "/api/pictures":
+            return self.send_json(pictures.shelves())
+        if path == "/api/pictures/bytes":
+            return self._picture_piece(parse_qs(urlparse(self.path).query))
         if path == "/api/missions":
             return self.send_json({"missions": [{**m, "steps": guide.step_list(m["id"])} for m in missions.available()]})
         if path == "/api/missions/guide":
@@ -490,6 +496,17 @@ class StudioHandler(core.AtlasHandler):
         data, error = worlds.moon_piece(query.get("name", [""])[0], start, length)
         if data is None:
             return self.send_json({"error": error}, 502)
+        return self._send_bytes(data)
+
+    def _picture_piece(self, query: dict):
+        try:
+            start, length = (int(query.get(k, [""])[0]) for k in ("from", "length"))
+        except ValueError:
+            return self.send_json({"error": "Give from and length."}, 400)
+        data = pictures.piece(query.get("id", [""])[0], start, length)
+        return self._send_bytes(data) if data is not None else self.send_json({"error": "This picture is not on this computer."}, 404)
+
+    def _send_bytes(self, data: bytes) -> None:
         self.send_response(200)
         self.send_header("Content-Type", "application/octet-stream")
         self.send_header("Cache-Control", "no-store")
@@ -606,6 +623,10 @@ class StudioHandler(core.AtlasHandler):
                 return self.send_json({"error": "Bookmarks must be a JSON list (max 200)."}, 400)
             _write_json_atomic(BOOKMARKS_FILE, body)
             return self.send_json({"ok": True, "count": len(body)})
+        if path == "/api/pictures":
+            body = self._read_body_json()
+            answer = pictures.act(str(body.get("id")), str(body.get("do"))) if isinstance(body, dict) else None
+            return self.send_json(answer or {"error": "Unknown picture."}, 200 if answer else 404)
         if path == "/api/studio/filecheck":
             body = self._read_body_json()
             return self.send_json(_filecheck_start(bool(isinstance(body, dict) and body.get("deep"))))
