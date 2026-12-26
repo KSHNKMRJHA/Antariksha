@@ -43,12 +43,14 @@ from __future__ import annotations
 
 import argparse
 import base64
+import contextlib
 import hashlib
 import json
 import os
 import posixpath
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -1077,6 +1079,8 @@ def main(argv: list[str] | None = None) -> None:
     taskbar.keep_icon(USER_ROOT / "app-window-profile", STUDIO_ROOT)
     if not args.no_window:
         threading.Timer(0.6, _open_window, args=(url, not args.browser)).start()
+    with contextlib.suppress(ValueError, OSError):  # ended by the system: close Tara's program too
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     try:
         server.serve_forever()
         print("Antariksha Studio stopped (safe exit).")

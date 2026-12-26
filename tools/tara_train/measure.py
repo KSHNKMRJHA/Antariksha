@@ -22,7 +22,7 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--home", default=str(ROOT / "user" / "tara"))
-    ap.add_argument("--only", choices=["actions", "facts", "absent"])
+    ap.add_argument("--only", choices=["actions", "facts", "absent", "search"])
     ap.add_argument("--set", default=str(Path(__file__).with_name("held_out.json")))
     a = ap.parse_args()
     tara.configure(ROOT, ROOT / "data", Path(a.home).parent)
@@ -36,6 +36,14 @@ def main() -> None:
         return out
 
     try:
+        if a.only == "search":
+            pairs = json.loads(Path(__file__).with_name("search_set.json").read_text("utf-8"))["search"]
+            places = []
+            for q, want in pairs:
+                keys = [hit["key"] for hit in tara_find.find(q)["hits"]]
+                places.append(keys.index(want) if want in keys else 99)
+            print(f"search: {places.count(0)} first and {sum(n < 5 for n in places)} in the first five, of {len(pairs)}")
+            return
         if a.only in (None, "actions"):
             right = 0
             for q, want in book["actions"]:
