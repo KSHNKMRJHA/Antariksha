@@ -15,6 +15,10 @@ texts appear in the app under **Studio → Open source**, in `vendor/` and here.
 | SpiceyPy | 8.4.0 | MIT, © Andrew Annex | Python wrapper for NAIF CSPICE (bundled wheel) |
 | NAIF CSPICE | N0067 | NAIF rules: free to use and redistribute, no warranty | Ephemeris engine inside SpiceyPy |
 | pyfive | 1.3.1 | BSD-3-Clause, © Jonathan J. Helmus and contributors (`engine/pyfive/LICENSE`) | Reads the lightning files of GOES (bundled, shortened) |
+| Qwen3.5 4B, GGUF Q4_K_M | fetched on request | Apache 2.0, © Alibaba Cloud (GGUF file by Unsloth) | Language model of Tara; not part of the download |
+| Granite Embedding 97M multilingual r2 | fetched on request | Apache 2.0, © IBM | Search by meaning; not part of the download |
+| llama.cpp | b13723, fetched on request | MIT, © The ggml authors | Runs the language model on this PC |
+| onnxruntime, tokenizers | fetched on request from PyPI | MIT, © Microsoft; Apache 2.0, © Hugging Face | Run the search model |
 | Python | 3.10+ | PSF License | Runtime (not bundled) |
 
 ## Data

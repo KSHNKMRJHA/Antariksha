@@ -85,7 +85,7 @@ export async function tara(tab, question) {
 }
 async function paint() {
   if (!box?.isConnected) return; const turn = ++draw;
-  $$("[data-t]", box.parentNode).forEach((t) => t.setAttribute("aria-selected", t.dataset.t === at));
+  $$("[data-t]", box.parentNode).forEach((t) => { t.setAttribute("aria-selected", t.dataset.t === at); if (t.dataset.t === at) t.scrollIntoView({ block: "nearest", inline: "center" }); });
   box.innerHTML = '<p class="lead">One moment…</p>';
   try { const page = await { ask: askPage, you: youPage, learn: learnPage, sets: setsPage, memory: memoryPage }[at](); if (turn !== draw || !box.isConnected) return; box.replaceChildren(page); page._after?.(); box.parentNode.scrollTop = 0; } catch (e) { if (turn === draw) box.innerHTML = `<p class="lead">${esc(e.message)}</p>`; }
 }
