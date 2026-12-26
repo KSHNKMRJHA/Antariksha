@@ -26,7 +26,7 @@
 
 **1. Find out who is above you.** About 17,000 working satellites, each one where it is this minute. Filter them by
 country, purpose or orbit, click one, and the camera goes along with it. Then scroll out until the Earth is a dot
-among the planets.
+among the planets. The satellite dashboard sorts them into 46 groups and shows which ones are in sunlight right now.
 
 ![Working satellites around the Earth](.github/readme/satellites.jpg)
 
@@ -50,6 +50,9 @@ moons are waiting, with day and night on the correct side.
 your grandchildren will. The Panchang is in there as well, worked out from the same positions.
 
 ![Saturn with its rings and moons](.github/readme/saturn.jpg)
+
+Satellites also bring news of the Earth itself: rain, sea temperature, ice, fires and lightning on the globe, the clouds
+over India every half hour, films of the Sun, and live 4K video from the space station. You can save the raw data too.
 
 There is more when you want it: 386,568 stars measured by ESA, all 88 constellations, tonight's rising times for your
 town, the Sun and the solar wind right now, and Cosmic History, which starts at the Big Bang and does not stop at today.
@@ -131,6 +134,9 @@ Data and imagery come from:
 - **ESA/Webb, ESA/Hubble, NASA, CSA, STScI** — twelve pictures for deep zoom (CC BY 4.0).
 - **NASA LRO, camera and laser altimeter teams** — landing sites in 3D and the lunar south pole.
 - **NOAA SWPC, NASA/JPL CNEOS, NASA SDO, EPIC and GIBS** — live space weather, asteroid flybys and pictures.
+- **NASA FIRMS, NOAA GOES, EUMETSAT, SOHO (ESA and NASA)** — fires, lightning, clouds and the Sun's corona, asked live.
+- **University of Iowa** (sounds of space, CC BY 4.0), **SatNOGS** (satellite radio, CC BY-SA 4.0), **Capella Space**
+  (radar, CC BY 4.0), **Vantor Open Data** (very sharp pictures, CC BY-NC 4.0).
 - **NASA Astronomy Picture of the Day (APOD)** — the optional gallery; each picture is credited to its
   author in `media/apod/index.json`.
 
