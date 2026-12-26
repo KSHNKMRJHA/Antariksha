@@ -254,9 +254,9 @@
       "id": "solar/jupiter",
       "name": "Jupiter",
       "category": "Planet",
-      "subtitle": "Colossal Gas Giant with 95 Moons",
+      "subtitle": "Colossal Gas Giant with 115 Moons",
       "about": "Circling the Sun at 5.203 AU (778.5 million km) every 4,332.59 days (11.86 years), this gas giant spans a 69,911 km mean radius (10.97 × Earth) and weighs 1.898 × 10²⁷ kg (317.8 × Earth). Rapid 9.93 h rotation flattens its −110 °C ammonia cloud tops into banded belts under 24.79 m/s² gravity at 1 bar.",
-      "fieldNote": "Shining up to magnitude −2.94 at opposition, even small telescopes resolve its cloud bands, the Great Red Spot, and the shifting dance of Io, Europa, Ganymede, and Callisto among 95 confirmed moons and a faint silicate dust ring.",
+      "fieldNote": "Shining up to magnitude −2.94 at opposition, even small telescopes resolve its cloud bands, the Great Red Spot, and the shifting dance of Io, Europa, Ganymede, and Callisto among 115 confirmed moons and a faint silicate dust ring.",
       "funFact": "NASA's Juno spacecraft has probed the giant's deep interior from polar orbit since 2016, and following its December 2026 Earth gravity-assist flyby, NASA Europa Clipper is bound for an April 2030 arrival.",
       "metrics": {
         "distance": "5.203 AU mean (778.5 million km from Sun)",
@@ -266,7 +266,7 @@
       },
       "keyFacts": [
         "Fastest planetary spin at 9.93 h; orbital period 4,332.59 days (11.86 years); 1-bar gravity 24.79 m/s²; cloud-top temperature −110 °C.",
-        "Hosts 95 confirmed moons (led by Galilean worlds Io, Europa, Ganymede, Callisto) and a faint silicate dust ring system.",
+        "Hosts 115 confirmed moons (NASA/JPL, December 2026; led by Galilean worlds Io, Europa, Ganymede, Callisto) and a faint silicate dust ring system.",
         "Studied by NASA Juno in polar orbit since 2016; NASA Europa Clipper completed its Dec 2026 Earth flyby for an April 2030 arrival."
       ],
       "relatedIds": [
@@ -299,7 +299,7 @@
       "name": "Saturn",
       "category": "Planet",
       "subtitle": "Ringed Gas Giant Planet",
-      "about": "Saturn orbits the Sun at 9.537 AU (1.43 billion km) on a 29.45-year path, spanning a 58,232 km mean radius with a 10.70-hour rotation. Encircled by icy main rings and 274 confirmed moons—including Titan and plume-active Enceladus—it holds 95.16 Earth masses.",
+      "about": "Saturn orbits the Sun at 9.537 AU (1.43 billion km) on a 29.45-year path, spanning a 58,232 km mean radius with a 10.70-hour rotation. Encircled by icy main rings and 293 confirmed moons—including Titan and plume-active Enceladus—it holds 95.16 Earth masses.",
       "fieldNote": "Glowing at magnitude +0.46 at mean opposition (and up to -0.55 at maximum ring tilt), Saturn's −140 °C cloud tops were explored in orbit by Cassini-Huygens from 2004 to 2017. NASA's Dragonfly rotorcraft targets Titan in the 2030s.",
       "funFact": "Saturn's icy main rings stretch roughly 282,000 km across yet average only tens of meters thick, while the planet itself has a bulk density of just 0.687 g/cm³.",
       "metrics": {
@@ -311,7 +311,7 @@
       "keyFacts": [
         "Orbital period 10,759.22 days (29.45 years); rotation 10.70 h; bulk density 0.687 g/cm³; 1-bar gravity 10.44 m/s²; cloud-top −140 °C.",
         "Icy main rings span ~282,000 km across yet average only tens of meters thick.",
-        "Holds 274 confirmed moons (per NASA Fact Sheet), including Titan and plume-active Enceladus.",
+        "Holds 293 confirmed moons (NASA/JPL, December 2026), including Titan and plume-active Enceladus.",
         "Explored in orbit by NASA/ESA/ASI Cassini-Huygens (2004–2017); NASA Dragonfly rotorcraft targets Titan in the 2030s."
       ],
       "relatedIds": [

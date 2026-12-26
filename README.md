@@ -41,7 +41,7 @@ that got there. Another 49 worlds have their names too, down to the asteroid Ben
 
 ![Names and landing sites on the Moon](.github/readme/names.jpg)
 
-**4. Count Jupiter's moons.** All 98 of them move on their real orbits, and most go round the wrong way. In total 423
+**4. Count Jupiter's moons.** 98 of them move on their real orbits, and most go round the wrong way. In total 423
 moons are waiting, with day and night on the correct side.
 
 ![Jupiter and its moons](.github/readme/moons.jpg)
