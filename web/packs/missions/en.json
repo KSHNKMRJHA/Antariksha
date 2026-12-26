@@ -373,6 +373,76 @@
     "text": "Hera has a list of questions. Did DART leave a crater, or did it change the shape of the whole rock? How heavy is Dimorphos? Is it solid, or a loose heap of rubble? The two small craft will go even closer, and one of them will look inside with radar.\nThe dinosaurs had no mission like this. We do. With Hera's measurements we will know how hard to push if a dangerous rock ever comes our way."
    }
   },
+  "marsexpress": {
+   "title": "Mars Express",
+   "intro": {
+    "text": "This was the first craft that Europe sent to another planet, and it had to be built in little time and with little money. That is where the name comes from: Express.\nIt was meant to work for two years. More than twenty have gone by, and it is still going round Mars."
+   },
+   "steps": [
+    {
+     "title": "Launch",
+     "text": "2 June 2003, Baikonur in Kazakhstan. A Soyuz rocket sends the craft straight away from Earth.\nThe date was chosen with care. That year Mars came closer to Earth than it had in almost sixty thousand years. When the goal is near, the trip is short."
+    },
+    {
+     "title": "Half a year to Mars",
+     "text": "Now the engine is off. The craft drifts quietly round the Sun, and slowly outwards.\nLook closely at one thing. It isn't flying to where Mars is now. It is flying to where Mars will be at Christmas. When you throw a ball to a friend who is running, you throw it a little ahead of them too."
+    },
+    {
+     "title": "The lander goes alone",
+     "text": "{2003-12-19} On 19 December the craft let go of its small companion. It was called Beagle 2, a lander built in Britain. It had no engine of its own, so the big craft had to aim for it.\nThe path you see is that of Mars Express. Beagle 2 was never heard from again. Eleven years later a NASA craft took its picture. It had landed in one piece, but not all of its panels had opened."
+    },
+    {
+     "title": "Caught by Mars",
+     "text": "{2003-12-25} Christmas morning. The craft passes 450 kilometres above the ground, and its big engine starts. Not to go faster, but to slow down.\nWithout that it would have flown right past. Now Mars holds it. The loop is still very long, though. Its far end is 183,000 kilometres away."
+    },
+    {
+     "title": "Closer, loop by loop",
+     "text": "At the far end the craft is slowest, and that is where turning is easiest. There it turned its path so that it runs over both poles of Mars.\nNow, each time it comes near Mars, the engine burns for a short while. The far end comes closer and closer. From 38,900 kilometres down to 11,600."
+    },
+    {
+     "title": "Past the moon Phobos",
+     "text": "{2013-12-29} Ten years later, 29 December 2013. The craft passes only 45 kilometres above Phobos, the larger moon of Mars.\nSo close, and so fast, a picture is not possible. So it measures something else. How strongly does Phobos pull on it? Very little, but enough to measure. And that tells us how much there is inside the little moon."
+    },
+    {
+     "title": "Still at work",
+     "text": "This is its path in December 2026. The craft goes round Mars once every seven hours. Sometimes 400 kilometres above the ground, sometimes 10,400."
+    }
+   ],
+   "end": {
+    "text": "In all this time it has mapped Mars in colour and in 3D, and its radar has found thick layers of ice under the ground.\nIt was built for two years, and it has done twenty-three. Things that are made well often last longer than promised."
+   }
+  },
+  "euclid": {
+   "title": "Euclid",
+   "intro": {
+    "text": "At night we see stars, and with a telescope we see galaxies. But scientists say that all of this together is only about a twentieth of the Universe. The rest we can't see at all.\nHow do you map something you can't see? Europe's telescope Euclid is trying to do just that. It is named after Euclid of Greece, who wrote the great book of geometry more than two thousand years ago."
+   },
+   "steps": [
+    {
+     "title": "Launch",
+     "text": "1 July 2023, Florida. A Falcon 9 rocket sends Euclid straight out, away from the Sun.\nLook how fast it goes. In a little more than two days it is already farther away than the Moon."
+    },
+    {
+     "title": "On the way to L2",
+     "text": "Its goal is not a planet, and not a moon either. It is an empty place in space, called L2. Seen from the Sun it lies behind Earth, one and a half million kilometres farther out.\nGetting there takes four weeks. On the way the telescope cools down, and its instruments are switched on one by one."
+    },
+    {
+     "title": "The first loop round L2",
+     "text": "How can anything go round an empty place? At L2 the pulls of the Sun and Earth add up to just the right amount, so that a craft keeps pace with Earth. Euclid goes round this place about twice a year.\nThat has a big advantage. The Sun, Earth and Moon always stay on one side. Euclid turns its back on them and looks out into the deep dark on the other side, without a break."
+    },
+    {
+     "title": "Mapping the dark Universe",
+     "text": "{2024-02-14} On 14 February 2024 the big work began. For six years Euclid will photograph a third of the sky. More than a billion galaxies will be in its pictures.\nBut how does that show us something we can't see? Think of pebbles under clear water. You don't see the water, but the pebbles look a little bent. In the same way, matter that we can't see bends the light of the galaxies behind it, very slightly. Euclid measures that small bend."
+    },
+    {
+     "title": "The years ahead",
+     "text": "This part of the path is still to come. It is the prediction of the European Space Agency. Euclid will go on circling L2 until its map is done."
+    }
+   ],
+   "end": {
+    "text": "On that map we'll be able to see how the Universe has grown over the last ten billion years, and how its great web of galaxies took shape.\nPerhaps we'll find answers. Perhaps we'll find bigger questions. Both would be good."
+   }
+  },
   "didymos": {
    "title": "Didymos and Dimorphos",
    "intro": {
