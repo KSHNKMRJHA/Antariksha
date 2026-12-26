@@ -538,6 +538,21 @@ export function initVoiceover() {
   window.addEventListener("pagehide", () => player.stop());
   const api = {
     get on() { return prefs.on; },
+    /** The rows of Settings. */
+    options: {
+      languages: () => LANGUAGES.filter((l) => !index?.languages || index.languages.some((x) => x.code === l.code)).map((l) => [l.code, l.code === "en" ? l.name : `${l.name} (${l.english})`]),
+      voices: () => voicesFor(prefs.lang).map((v) => [v.voiceURI, `${v.name.replace(/^(Microsoft|Google)\s+/, "")}${v.localService ? "" : " (online)"}`]),
+      get: (k) => (k === "who" ? chooseVoice(prefs.lang, meta)?.voiceURI || "" : prefs[k]),
+      set: async (k, v) => {
+        if (k === "on") return setOn(v, true);
+        if (k === "lang") { await useLang(v); if (prefs.on && lastSel) speakSelection(lastSel); return; }
+        if (k === "who") prefs.voices[prefs.lang.slice(0, 2)] = v; else prefs[k] = v;
+        savePrefs(); syncSettings();
+        if (k !== "autoplay") player.restartSentence();
+        if (k === "who" || k === "tone") previewVoice();
+      },
+      preview: () => previewVoice(),
+    },
     setOn, speakSelection, stop: () => player.stop(), resetPosition,
     pack: (lang = "en") => loadPack(lang),
     /** Read any text in the voiceover card (APOD gallery "Read aloud"): speak({ title, text, category, lang }). */

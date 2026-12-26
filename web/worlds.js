@@ -10,6 +10,8 @@
 // • a world without a real map is drawn as a plain ball with a grid
 // ═══════════════════════════════════════════════════════════════════════════
 import { createLens, glass } from "/ui/glass/lens.js";
+import { clock } from "/ui/glass/clock.js";
+import { noon, stand, steady, turns } from "/ui/glass/turn.js";
 import * as THREE from "three";
 
 const OS = "/data/openspace-0.22.1/sync/http";
@@ -89,6 +91,7 @@ export const WORLD_MAPS = ALL;
 const D2R = Math.PI / 180, FOV = 40;
 const COLS = 8, STRIP_ROWS = 64, MAP_ROWS = 13680, STRIPS = Math.ceil(MAP_ROWS / STRIP_ROWS), STRIP_DEG = STRIP_ROWS / MAP_ROWS * 180;
 const KEEP_BYTES = 480e6;
+const TURNING = "antariksha.worlds.turning";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wrap = (lon) => ((lon % 360) + 540) % 360 - 180;
@@ -103,6 +106,7 @@ const place = (lat, lon, out = new THREE.Vector3()) => {
 const VERTEX = `varying vec2 vUv; varying vec3 vDir; void main(){ vUv = uv; vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const FRAGMENT = `
   uniform sampler2D map, slope, mask; uniform vec3 sun; uniform vec2 slopeV; uniform float left, hasMap, hasSlope, hasMask, gain;
+  uniform float night;
   varying vec2 vUv; varying vec3 vDir;
   float loaded(vec2 p){ return texture2D(mask, vec2(fract(p.x), clamp(p.y, 0.0, 1.0) * ${(MAP_ROWS / STRIP_ROWS / STRIPS).toFixed(6)})).r; }  // the last strip is not a whole one
   void main(){
@@ -123,7 +127,7 @@ const FRAGMENT = `
       n = normalize(up - s.x * east - s.y * north);
     }
     float light = max(dot(n, sun), 0.0) * smoothstep(-0.02, 0.06, dot(up, sun));
-    gl_FragColor = vec4(c * (0.05 + gain * light), 1.0);
+    gl_FragColor = vec4(c * (night + gain * light), 1.0);
     #include <colorspace_fragment>
   }`;
 
@@ -159,7 +163,9 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
       <button type="button" class="studio-chip is-on" data-toggle="labels" aria-pressed="true">Names</button>
       <button type="button" class="studio-chip is-on" data-toggle="landings" aria-pressed="true">Landings</button>
       <button type="button" class="studio-chip is-on" data-toggle="sharp" aria-pressed="true" title="NASA's full-size colour map and laser heights of the Moon">Sharp Moon</button>
-      <label class="studio-worlds-range">Sun height<input type="range" min="5" max="90" value="45" data-sun></label>
+      <button type="button" class="studio-chip" data-toggle="turn" aria-pressed="false" title="The world turns by itself until you touch it">Turn by itself</button>
+      <button type="button" class="studio-chip is-on" data-toggle="real" aria-pressed="true" title="Day and night as they are at the time below. Off: light from the side, wherever you look">Real sunlight</button>
+      <label class="studio-worlds-range" data-height hidden>Sun height<input type="range" min="5" max="90" value="45" data-sun></label>
       <label class="studio-worlds-range">Tilt<input type="range" min="0" max="80" value="0" data-tilt></label>
       <span class="studio-explorer-spacer"></span>
       <span class="studio-worlds-note" data-note></span>
@@ -167,12 +173,12 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
   document.body.append(panel);
   const $ = (sel) => panel.querySelector(sel);
   const view = $("[data-view]"), labelsEl = $("[data-labels]");
-  const state = { world: "", names: [], sites: [], type: "", query: "", selected: null, labels: true, landings: true, sharp: true, moon: null, sun: 45 };
+  const state = { world: "", names: [], sites: [], type: "", query: "", selected: null, labels: true, landings: true, sharp: true, moon: null, sun: 45, real: true, turn: localStorage.getItem(TURNING) === "1" };
   // The camera looks at a place on the ground from a distance (in radii), tilted from straight down, turned from north.
   const cam = { lat: 0, lon: 0, range: 3, tilt: 0, heading: 0 };
   let flight = null, dirty = true, moved = 0, raf = 0;
   let lens, scaleWas = 0, renderer, scene, camera, base, ring, mask;
-  const sunDir = new THREE.Vector3(1, 0, 0);
+  const sunDir = new THREE.Vector3(1, 0, 0), sunWas = new THREE.Vector3(), nightSide = { value: 0.05 };
   const textures = new Map(), nameCache = new Map();
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -180,7 +186,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
   function material(uniforms) {
     return new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: {
       map: { value: null }, slope: { value: null }, mask: { value: null }, sun: { value: sunDir }, slopeV: { value: new THREE.Vector2(0, 1) },
-      left: { value: 0 }, hasMap: { value: 0 }, hasSlope: { value: 0 }, hasMask: { value: 0 }, gain: { value: 1.35 }, ...uniforms } });
+      left: { value: 0 }, hasMap: { value: 0 }, hasSlope: { value: 0 }, hasMask: { value: 0 }, gain: { value: 1.35 }, night: nightSide, ...uniforms } });
   }
   /** A piece of the ball from its north-west to its south-east corner. nodes: heights in radii, row by row. */
   function patch(west, east, north, south, nx, ny, nodes) {
@@ -269,8 +275,18 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
     camera.far = high + 2.1;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    if (state.real && sunNow()) return;
+    nightSide.value = 0.05;
     const s = state.sun * D2R;
     sunDir.copy(up).multiplyScalar(Math.sin(s)).addScaledVector(east, -Math.cos(s)).normalize();
+  }
+  /** The Sun where it really stands at the time of the clock; false for a world whose turning nobody has measured. */
+  function sunNow() {
+    if (!turns(state.world)) return false;
+    const n = noon(state.world, steady(state.world, clock.t, clock.rate));
+    if (!n) return false;
+    place(n.lat, n.lon, sunDir); nightSide.value = 0.085;
+    return true;
   }
   const whereIs = (v) => [Math.asin(clamp(v.y / v.length(), -1, 1)) / D2R, Math.atan2(-v.z, v.x) / D2R];
   /** The place under a point of the view, or null beside the world. */
@@ -282,7 +298,9 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
     return whereIs(dir.multiplyScalar(-b - Math.sqrt(d)).add(camera.position));
   }
   /** Pixels on the screen for one radius at the distance d. */
-  const pixels = (d) => view.clientHeight / 2 / Math.tan(FOV / 2 * D2R) / d;
+  let tall = 0;                                  // the height of the view, asked only when it changes: asking stops the browser
+  new ResizeObserver(() => { tall = view.clientHeight; }).observe(view);
+  const pixels = (d) => (tall || view.clientHeight) / 2 / Math.tan(FOV / 2 * D2R) / d;
 
   function flyTo(to) {
     const from = { ...cam };
@@ -302,23 +320,39 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
     touch();
   }
 
+  // ── what goes on by itself: the run after a drag, the zoom of the wheel, the slow turn ──
+  let pan = () => {}, busy = () => false, far = null, last = 0, sharpAt = 0;
+  const glide = { x: 0, y: 0, t: 0 }, coming = [];
+  function drift(now) {
+    const dt = Math.min(64, now - last); last = now;
+    if (flight || busy()) { far = flight ? null : far; return; }
+    if (Math.hypot(glide.x, glide.y) > 0.004) { pan(glide.x * dt, glide.y * dt); const k = Math.exp(-dt / 320); glide.x *= k; glide.y *= k; } else glide.x = glide.y = 0;
+    if (far !== null) {
+      const k = 1 - Math.exp(-dt / 90); cam.range *= (far / cam.range) ** k;
+      if (Math.abs(Math.log(far / cam.range)) < 0.002) { cam.range = far; far = null; }
+      touch();
+    }
+    if (state.turn && !glide.x && !glide.y) { cam.lon = wrap(cam.lon - dt / 1000 * 5 * Math.min(1, cam.range / 2)); touch(); if (now - sharpAt > 1500) { sharpAt = now; wantCells(); } }
+  }
+
   // ── pointer and keys ──
   function bindPointer(canvas) {
     const fingers = new Map();
     let travelled = 0, lastTap = { t: 0 }, pinch = null;
-    const pan = (dx, dy) => {
+    busy = () => fingers.size > 0;
+    pan = (dx, dy) => {
       const per = 1 / pixels(cam.range) / D2R, h = cam.heading * D2R, right = -dx * per, fwd = dy * per;
       cam.lat = clamp(cam.lat + fwd * Math.cos(h) - right * Math.sin(h), -89.5, 89.5);
       cam.lon = wrap(cam.lon + (right * Math.cos(h) + fwd * Math.sin(h)) / Math.max(0.12, Math.cos(cam.lat * D2R)));
       touch();
     };
     const turn = (dx, dy) => { cam.heading = wrap(cam.heading + dx * 0.3); setTilt(cam.tilt - dy * 0.3); };
-    const zoom = (k) => { cam.range = clamp(cam.range * k, nearest(), homeRange() * 1.6); touch(); };
+    const zoom = (k, soft) => { far = clamp((far ?? cam.range) * k, nearest(), homeRange() * 1.6); if (!soft) { cam.range = far; far = null; } touch(); };
     const spread = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x), y: (a.y + b.y) / 2 }; };
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     canvas.addEventListener("pointerdown", (e) => {
       canvas.setPointerCapture(e.pointerId);
-      flight = null;
+      flight = far = null; glide.x = glide.y = 0;
       if (!fingers.size) travelled = 0;
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       pinch = fingers.size === 2 ? spread() : null;
@@ -335,10 +369,17 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
         cam.heading = wrap(cam.heading - wrap((now.a - pinch.a) / D2R));
         setTilt(cam.tilt - (now.y - pinch.y) * 0.25);
         pinch = now;
-      } else if (fingers.size === 1) (e.shiftKey || e.buttons & 6 ? turn : pan)(dx, dy);
+      } else if (fingers.size === 1) {
+        const turning = e.shiftKey || e.buttons & 6, dt = Math.max(4, e.timeStamp - glide.t);
+        (turning ? turn : pan)(dx, dy);
+        // the speed of the hand, so that the world runs on when it lets go
+        const k = Math.min(1, dt / 40); glide.t = e.timeStamp;
+        glide.x += ((turning ? 0 : dx / dt) - glide.x) * k; glide.y += ((turning ? 0 : dy / dt) - glide.y) * k;
+      }
     });
     const drop = (e) => {
       if (!fingers.delete(e.pointerId)) return;
+      if (pinch || e.timeStamp - glide.t > 70 || reduced()) glide.x = glide.y = 0;
       pinch = null;
       if (e.type !== "pointerup" || travelled > 6 || fingers.size) return;
       const twice = e.timeStamp - lastTap.t < 420 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 14;
@@ -351,7 +392,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
     };
     canvas.addEventListener("pointerup", drop);
     canvas.addEventListener("pointercancel", drop);
-    canvas.addEventListener("wheel", (e) => { e.preventDefault(); flight = null; zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * 0.0014)); }, { passive: false });
+    canvas.addEventListener("wheel", (e) => { e.preventDefault(); flight = null; zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * 0.0014), !reduced()); }, { passive: false });
     canvas.addEventListener("keydown", (e) => {
       const go = { ArrowLeft: () => pan(60, 0), ArrowRight: () => pan(-60, 0), ArrowUp: () => pan(0, 60), ArrowDown: () => pan(0, -60), "+": () => zoom(0.8), "=": () => zoom(0.8), "-": () => zoom(1.25) }[e.key];
       if (!go) return;
@@ -384,7 +425,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
       moonmap.nodes = d.nodes;
       moonmap.ball = patch(-180, 180, 90, -90, d.nx, d.ny, d.nodes);
       if (state.world === "moon") { dressMoon(); drawRing(); }
-    } else if (d.op === "cell") addCell(d);
+    } else if (d.op === "cell") coming.push(d);
     else {
       w.jobs--;
       moonmap.jobs.delete(d.id);
@@ -472,6 +513,8 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
 
   // ── names ──
   const important = (n) => (n.type === "Satellite Feature" ? 3 : 1);     // Tycho A, B, C… wait until they are large on the screen
+  const tags = new Map(), pins = new Map();      // the names and dots on the screen: moved, not made anew
+  let seen = 0;
   function drawLabels() {
     const w = view.clientWidth, h = view.clientHeight, eye = camera.position, boxes = glass.rects.map((r) => [r.left, r.top, r.right, r.bottom]), dots = [], out = [], v = new THREE.Vector3(), radius = km();
     const add = (n, chosen) => {
@@ -484,7 +527,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
       const box = [x - wide / 2 - 3, y - 11, x + wide / 2 + 3, y + 11];
       if (boxes.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) return;
       boxes.push(box);
-      out.push(`<span class="${chosen ? "is-sel" : ""}" style="transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)">${esc(n.name)}</span>`);
+      out.push([n, "span", chosen ? "is-sel" : "", x, y, ""]);
     };
     // landings first: a dot on the place, its name above it where there is room
     if (state.landings || state.selected?.site) for (const n of [state.selected, ...shownSites()]) {
@@ -493,20 +536,32 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
       v.copy(n.v).multiplyScalar(1 + ground(n.lat, n.lon)).project(camera);
       const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h, wide = n.name.length * 7.6 + 14;
       if (x < 0 || y < 0 || x > w || y > h) continue;
-      dots.push(`<i class="${n.landed ? "is-landed" : "is-impact"}" style="transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)${n.landed ? "" : " rotate(45deg)"}"></i>`);
+      dots.push([n, "i", n.landed ? "is-landed" : "is-impact", x, y, n.landed ? "" : " rotate(45deg)"]);
       const box = [x - wide / 2 - 3, y - 28, x + wide / 2 + 3, y - 6];
       if (boxes.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
       boxes.push(box);
-      out.push(`<span class="is-site${n === state.selected ? " is-sel" : ""}" style="transform:translate(${x.toFixed(1)}px,${(y - 17).toFixed(1)}px) translate(-50%,-50%)">${esc(n.name)}</span>`);
+      out.push([n, "span", `is-site${n === state.selected ? " is-sel" : ""}`, x, y - 17, ""]);
     }
     if (state.selected && !state.selected.site) add(state.selected, true);
     if (state.labels) for (const n of state.names) { if (out.length >= 70) break; if (n !== state.selected) add(n); }
-    labelsEl.innerHTML = dots.join("") + out.join("");
+    seen++;
+    for (const [n, tag, cls, x, y, more] of [...dots, ...out]) {
+      const kept = tag === "i" ? pins : tags;
+      let t = kept.get(n);
+      if (!t) { t = { el: labelsEl.appendChild(document.createElement(tag)) }; if (tag === "span") t.el.textContent = n.name; kept.set(n, t); }
+      t.seen = seen;
+      if (t.cls !== cls) t.el.className = t.cls = cls;
+      t.el.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) translate(-50%,-50%)${more}`;
+    }
+    for (const kept of [tags, pins]) for (const [n, t] of kept) if (t.seen !== seen) { t.el.remove(); kept.delete(n); }
     // scale bar at the middle of the view
     const per = radius / pixels(cam.range), wanted = per * 120, unit = 10 ** Math.floor(Math.log10(wanted)), nice = [5, 2, 1].find((k) => k * unit <= wanted) * unit;
     const bar = $("[data-scalebar]");
-    bar.querySelector("i").style.inlineSize = `${nice / per}px`;
-    bar.querySelector("span").textContent = `${fmtKm(nice).replace(".0 ", " ")} · ${fmtAt(cam.lat, cam.lon)}`;
+    const long = `${(nice / per).toFixed(1)}px`, words = `${fmtKm(nice).replace(".0 ", " ")} · ${fmtAt(cam.lat, cam.lon)}`;
+    if (bar.dataset.now === long + words) return;
+    bar.dataset.now = long + words;
+    bar.querySelector("i").style.inlineSize = long;
+    bar.querySelector("span").textContent = words;
   }
   /** The highest point of the circle on the screen, so that the chosen name does not cover its feature. */
   function ringTop(h) {
@@ -586,8 +641,9 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
       $("[data-world]").value = world;
       $("#studioWorldsTitle").textContent = ALL[world].name;
       ring.visible = false;
-      Object.assign(cam, { lat: 0, lon: 0, range: homeRange(), tilt: 0, heading: 0 });
-      flight = null; setTilt(0);
+      const day = turns(world) && noon(world, clock.t);      // begin where it is morning, with the edge of the night in view
+      Object.assign(cam, { lat: day ? clamp(day.lat, -30, 30) : 0, lon: day ? wrap(day.lon - 35) : 0, range: homeRange(), tilt: 0, heading: 0 });
+      flight = far = null; glide.x = glide.y = 0; setTilt(0);
       dress();
       renderCard();
       try {
@@ -626,6 +682,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
       state.world === "moon" && "Colour and heights: NASA's Scientific Visualization Studio, LRO. Relief is not exaggerated."].filter(Boolean).join(" ");
     hud();
   }
+  let hudWas = "";
   function hud() {
     let text = "";
     if (state.world === "moon" && state.sharp) {
@@ -633,7 +690,9 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
       else if (moonmap.whole) text = "Reading NASA's Moon map…";
       else if (moonmap.jobs.size) text = `Sharpening: ${Math.max(moonmap.left || 0, moonmap.jobs.size)} strips to go${state.moon?.complete ? "" : ", read from NASA (about 5 MB each, then kept)"}`;
     }
-    $("[data-hud]").textContent = text;
+    if (!text && state.real && !turns(state.world)) text = "How it turns is not in the tables, so the light comes from the side.";
+    else if (!text && state.real && place(cam.lat, cam.lon).dot(sunDir) < -0.05) text = "It is night here now. Switch off Real sunlight to light it up.";
+    if (text !== hudWas) $("[data-hud]").textContent = hudWas = text;
   }
 
   // ── lists ──
@@ -705,9 +764,12 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
       state[k] = !state[k];
       t.classList.toggle("is-on", state[k]); t.setAttribute("aria-pressed", String(state[k]));
       if (k === "sharp") dress();
+      if (k === "turn") localStorage.setItem(TURNING, state.turn ? "1" : "0");
+      if (k === "real") $("[data-height]").hidden = state.real;
       touch();
     }
   });
+  { const t = panel.querySelector('[data-toggle="turn"]'); t.classList.toggle("is-on", state.turn); t.setAttribute("aria-pressed", String(state.turn)); }
   let typing = 0;
   $("[data-search]").addEventListener("input", (e) => { state.query = e.target.value; clearTimeout(typing); typing = setTimeout(renderList, 160); });
   $("[data-type]").addEventListener("change", (e) => { state.type = e.target.value; if (state.type[0] === "@" && !state.landings) panel.querySelector('[data-toggle="landings"]').click(); renderList(); touch(); });
@@ -716,20 +778,24 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
   $("[data-tilt]").addEventListener("input", (e) => { flight = null; setTilt(Number(e.target.value)); });
 
   // ── frame: draws only when something changed ──
+  const skyTurn = new THREE.Quaternion();
   function frame(now) {
     raf = requestAnimationFrame(frame);
-    stepFlight(now);
+    stepFlight(now); drift(now);
+    if (coming.length) addCell(coming.shift());                    // one strip a picture, so that none of them comes late
+    if (state.real && state.world && sunNow() && sunWas.distanceToSquared(sunDir) > 1e-7) { sunWas.copy(sunDir); dirty = true; }
     if (scaleWas !== glass.scale) { scaleWas = glass.scale; resize(); }
     if (state.world && (dirty || glass.moved())) {
       dirty = false;
       placeCamera();
       const sky = window.__antariksha?.scene?.studio?.();
       renderer.autoClear = true; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = sky?.exposure ?? 1;
-      sky?.drawSky?.(renderer, camera, { figures: false });
+      const turn = stand(state.world, steady(state.world, clock.t, clock.rate), skyTurn) || undefined;      // the stars that are really behind it now
+      sky?.drawSky?.(renderer, camera, { figures: false, turn });
       renderer.autoClear = false; renderer.clearDepth(); renderer.toneMapping = THREE.NoToneMapping;
       renderer.render(scene, camera);
       lens.draw();
-      drawLabels();
+      drawLabels(); hud();
       $("[data-tilt]").value = cam.tilt;
     } else if (moved && now - moved > 220) { moved = 0; wantCells(); }
     else if (moonmap.pause && now > moonmap.pause) { moonmap.pause = 0; wantCells(); }
@@ -739,7 +805,7 @@ export function createWorlds({ openOverlay, closeOverlay, announce }) {
   return {
     element: panel,
     cam, state, moonmap,
-    zoom(f) { flight = null; cam.range = clamp(cam.range * f, nearest(), homeRange() * 1.6); touch(); },
+    zoom(f) { flight = null; far = clamp((far ?? cam.range) * f, nearest(), homeRange() * 1.6); touch(); },
     fit: () => flyTo({ lat: 0, lon: cam.lon, range: homeRange() }),
     async open(world, index, site) {
       initThree();

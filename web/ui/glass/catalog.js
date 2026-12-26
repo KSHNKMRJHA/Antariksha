@@ -6,6 +6,8 @@ import { LANGUAGES } from "/ui/i18n.js";
 
 const A = () => window.__antariksha, S = () => window.__antarikshaStudio, $ = (id) => document.getElementById(id);
 const pref = (key) => ({ get: () => S().prefs[key], set: (v) => S().setPref(key, v) });
+const V = () => window.__antarikshaVoice;
+const voice = (key) => ({ get: () => V()?.options.get(key), set: (v) => V()?.options.set(key, v) });
 const layer = (id) => ({ keep: true, get: () => Boolean(A().getLayer(id)), set: (v) => A().setLayer(id, v) });
 const orbit = (id) => ({ get: () => (id === "all" ? A().getOrbits().all : A().getOrbits().categories[id] !== false), set: (v) => A().setOrbits(id, v) });
 const fire = (el, type = "change") => el?.dispatchEvent(new Event(type, { bubbles: true }));
@@ -35,13 +37,14 @@ export const PLACES = {
   ],
   sky: [
     { n: "Earth and its satellites", was: "Satellites tab, Earth Orbit", run: "act:satellites", h: "17,000 of them, where they are now" },
-    { n: "Find a satellite", was: "Orbit group, country, satellite name, ISS, Starlink", run: "win:satellites" },
+    { n: "Find a satellite", was: "filter, orbit group, country, satellite name, ISS, Starlink", run: "act:satfilter", h: "By country, purpose, orbit or name" },
+    { n: "Pictures from satellites", was: "feed, camera, live view, weather, GOES, EPIC, SDO", run: "win:feeds", h: "The newest views of Earth and the Sun" },
     { n: "Constellations", was: "Constellation overlay, encyclopedia", run: "win:constellations", h: "All 88, with their stars" },
     { n: "Space right now", key: "W", was: "Spectacle: live data, solar wind, aurora", run: "act:spacenow" },
     { n: "Eclipses and events", key: "E", was: "Instruments: events", run: "tool:events" },
     { n: "Panchang", was: "Instruments: panchang", run: "tool:panchang" },
     { n: "Almanac, 1850 to 2150", was: "Instruments: almanac", run: "tool:almanac" },
-    { n: "When does it rise?", was: "Instruments: sky view, rise and set", run: "tool:sky" },
+    { n: "When does it rise?", was: "rise and set, sky view", run: "win:rise", h: "Sun, Moon and planets for your place" },
   ],
   universe: [
     { n: "Stars around us", was: "Catalogue dataset: nearby stars, Gaia, Hipparcos", run: "uni:stars" },
@@ -58,7 +61,6 @@ export const PLACES = {
   ],
   library: [
     { n: "NASA picture of the day", key: "G", was: "APOD gallery", run: "act:gallery", h: "One for each day since 1995" },
-    { n: "Films, music and sound", key: "P", was: "Media panel, YouTube", run: "act:media" },
     { n: "My pictures", was: "Snapshots folder", run: "act:open-captures" },
     { n: "Saved views", was: "Settings: save view, bookmarks", run: "win:saved" },
     { n: "Record a film", was: "REC, record canvas, WebM", run: "act:record" },
@@ -87,6 +89,8 @@ export const VIEW = [
     { id: "clouds", n: "Clouds on Earth", t: "sw", on: SAT, was: "Cloud layer", ...layer("clouds") },
     { id: "sats", n: "Satellites", t: "sw", on: SAT, was: "Satellite markers", ...layer("satellitePoints") },
     { id: "craft", n: "Space stations in 3D", t: "sw", on: SAT, was: "ISS / Tiangong models", ...layer("spacecraft"), keep: false },
+    { id: "mplace", n: "Behind the spacecraft", t: "sel", on: ["models"], o: [["stars", "Stars"], ["earth", "Earth"], ["moon", "Moon"], ["mars", "Mars"], ["jupiter", "Jupiter"], ["saturn", "Saturn"], ["sun", "Sun"], ["planets", "Solar System, not to scale"], ["plain", "Plain"]], was: "background, backdrop of 3D models", keep: true, get: () => A().scene.modelPlace, set: (v) => A().scene.setModelPlace(v) },
+    { id: "mturn", n: "Turn by itself", t: "sw", on: ["models"], was: "auto rotate, spin the model", keep: true, get: () => A().scene.modelTurn, set: (v) => A().scene.setModelTurn(v) },
     { id: "stage", n: "Floor under the model", t: "sw", on: ["models"], was: "Inspection stage", ...layer("modelGrid") },
   ]],
   ["Sky", [
@@ -128,7 +132,6 @@ export const SETTINGS = [
     { id: "zend", n: "Hide them after", t: "seg", o: [[3, "3 s"], [6, "6 s"], [15, "15 s"], [30, "30 s"]], was: "Zen idle delay", ...pref("zenDelay") },
     { id: "calm", n: "Less movement", t: "sw", h: "Cards fade instead of sliding", was: "Reduce motion", ...pref("reduceMotion") },
     { id: "drift", n: "Space turns slowly by itself", t: "sw", was: "Scene motion, manual orbit, camera drift", get: () => Boolean($("motionToggle")?.classList.contains("active")), set: () => $("motionToggle")?.click() },
-    { id: "spot", n: "Suggest something to see in Universe", t: "sw", was: "Universe spotlight", ...pref("spotlight") },
   ]],
   ["Picture", [
     { id: "quality", n: "Quality", t: "sel", was: "Render quality, pixel ratio", live: () => S().pictureNow?.(), o: [["auto", "Automatic"], ["battery", "Save battery"], ["balanced", "Balanced"], ["high", "High"], ["ultra", "Highest"]], ...pref("quality") },
@@ -148,7 +151,16 @@ export const SETTINGS = [
     { id: "duck", n: "Lower the music when someone speaks", t: "sw", was: "Lower music under narration", ...pref("duckMusic") },
     { id: "spheres", n: "Planets play notes as time runs", t: "sw", key: "S", was: "Music of the spheres", ...pref("spheresMusic") },
   ]],
-  ["Voice on cards", [{ id: "voice", n: "Voice on cards", t: "node", node: () => document.querySelector('[data-sheet-sec="voice"]'), was: "Voiceover, read aloud, tone, speed" }]],
+  ["Voice on cards", [
+    { id: "voice", n: "Read the cards aloud", t: "sw", key: "A", h: "Speaks when you click something", was: "Voiceover, voice on cards", ...voice("on") },
+    { id: "vauto", n: "Begin by itself", t: "sw", was: "Autoplay", ...voice("autoplay") },
+    { id: "vlang", n: "Language of the voice", t: "sel", get o() { return V()?.options.languages() || []; }, was: "Voiceover language", ...voice("lang") },
+    { id: "vwho", n: "Voice of this PC", t: "sel", h: "Used where there is no recording", get o() { const l = V()?.options.voices() || []; return l.length ? l : [["", "No voice for this language"]]; }, was: "Default voice, system voice", ...voice("who") },
+    { id: "vtone", n: "Tone", t: "seg", o: [["deep", "Deep"], ["natural", "Natural"], ["bright", "Bright"]], ...voice("tone") },
+    { id: "vrate", n: "Speed", t: "seg", o: [[0.85, "0.85 x"], [1, "1 x"], [1.15, "1.15 x"], [1.3, "1.3 x"]], was: "Speaking speed", ...voice("rate") },
+    { id: "vtry", n: "Listen to the voice", t: "btn", b: "Play", run: "act:voice-try", was: "Preview voice" },
+    { id: "vpos", n: "Voice card back to its place", t: "btn", b: "Move back", run: "act:voice-place", was: "Reset card position" },
+  ]],
   ["Cosmic History", [
     { id: "langui", n: "Language on the screen", t: "sel", o: LANGUAGES.map((l) => [l.code, l.code === "en" ? l.name : `${l.name} (${l.english})`]), was: "Cosmic History screen language", ...pref("docUiLang") },
     { id: "langv", n: "Spoken language", t: "seg", o: [["en", "English"], ["hi", "हिन्दी"]], was: "Narration language", ...pref("docLang") },
@@ -190,5 +202,5 @@ export const KEYS = [
   ["Home", "Whole view"], ["O", "Free camera"], ["+ and −", "Closer, further away"], ["Esc", "Back one step"], ["C", "Save a picture"], ["H", "Hide or show the controls"],
   ["L", "Names on or off"], ["F", "Full screen"], ["M", "Moon explorer"], ["V", "Spacecraft missions"], ["K", "Place names on worlds"], ["I", "Compare and measure"],
   ["E", "Eclipses and events"], ["W", "Space right now"], ["J", "Zoom journey"], ["R", "Follow the light"], ["B", "Cosmic History"], ["G", "NASA picture of the day"],
-  ["P", "Films, music and sound"], ["A", "Read the card aloud"], ["T", "Next colour"], ["S", "Planets play notes"], ["Z", "Hide the controls when still"], ["Ctrl ,", "Settings"], ["Ctrl Q", "Save and close"], ["F2", "Show me around"], ["?", "This list"],
+  ["A", "Read the card aloud"], ["T", "Next colour"], ["S", "Planets play notes"], ["Z", "Hide the controls when still"], ["F9", "Start or stop a film"], ["Ctrl ,", "Settings"], ["Ctrl Q", "Save and close"], ["F2", "Show me around"], ["?", "This list"],
 ];

@@ -14,6 +14,7 @@
 //     boundaries during time-lapse (pitch from orbital period).
 // ═══════════════════════════════════════════════════════════════════════════
 import { pluck, audioReady, pentatonic } from "./sonify.js";
+import { DeepShaderMaterial } from "/ui/glass/depth.js";
 
 const app = () => window.__antariksha;
 const studio = () => app()?.scene?.studio?.();
@@ -42,7 +43,7 @@ export function createWow({ announce }) {
   const volume = { mesh: null, level: null, loading: false, enabled: false, wanted: "low", brightness: 1 };
 
   function volumeShader(THREE) {
-    return new THREE.ShaderMaterial({
+    return new DeepShaderMaterial({
       glslVersion: THREE.GLSL3,
       transparent: true, depthWrite: false, depthTest: false, side: THREE.BackSide, toneMapped: false,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor,
@@ -157,7 +158,7 @@ export function createWow({ announce }) {
     if (S.atlasMode !== "solar") app()?.setAtlasMode?.("solar", false);
     const { THREE } = S;
     if (!light.mesh) {
-      light.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.ShaderMaterial({
+      light.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new DeepShaderMaterial({
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
         uniforms: { color: { value: new THREE.Color(0xffe2a8) }, fade: { value: 1 } },
         vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,

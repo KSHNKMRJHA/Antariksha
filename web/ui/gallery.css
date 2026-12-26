@@ -328,7 +328,6 @@ body:has(.gal.is-open) .vo-card { z-index: 97; }
 .studio-media-apod button { position: relative; aspect-ratio: 1; padding: 0; overflow: hidden; border: 1px solid var(--sg-hairline); border-radius: 10px; background: var(--sg-well); cursor: pointer; }
 .studio-media-apod img { inline-size: 100%; block-size: 100%; object-fit: cover; }
 .studio-media-apod small { position: absolute; inset: auto 0 0; padding: 10px 5px 3px; background: linear-gradient(to top, rgb(0 0 0 / 0.75), transparent); color: #fff; font: 9.5px var(--mono); text-align: start; }
-.studio-screen-body > img.studio-screen-img { display: block; inline-size: 100%; block-size: 100%; object-fit: contain; background: #000; }
 
 /* ── reduce motion: the gallery appears and leaves without moving ── */
 html[data-reduce-motion="on"] .gal, html[data-reduce-motion="on"] .gal-cap { transform: none !important; transition-property: opacity, visibility !important; }

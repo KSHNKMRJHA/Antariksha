@@ -15,12 +15,14 @@ on top:
 * ``/api/studio/prefs``     GET/POST persistent UI preferences (``user/prefs.json``);
 * ``/api/studio/bookmarks`` GET/POST saved views (``user/bookmarks.json``);
 * ``/api/studio/capture``   POST a PNG/JPEG data URL -> ``user/captures/``;
+* ``/api/studio/film``      POST the next piece of a film that is being recorded -> ``user/captures/``;
 * ``/api/studio/open-captures`` reveals the captures folder (localhost only);
 * ``/api/studio/shutdown``      Safe exit: stops this server after the page has saved (localhost only);
 * ``/api/studio/filecheck``     GET state/report, POST {"deep": bool} starts tools/file_check.py (read-only, localhost only);
 * ``/api/studio/updates``       GET sources, last check, history, running job; POST {"action": "check"|"apply"|"rollback"|
   "settings", ...} runs tools/update.py in the background (localhost only);
 * ``/api/live``             Space right now: ``?part=wind|aurora|sun|asteroids|fireballs|earth`` (asks NOAA, NASA or JPL);
+  ``/api/live/feed?name=`` lists the pictures one satellite took lately;
   ``/api/live/picture?id=`` and ``/api/live/raw?name=`` give the files as the agencies sent them;
 * ``/api/missions/guide``    one mission told in steps, each seen from the body that matters in it (``?id=``);
 * ``/api/worlds``           names on 50 worlds: ``/names?world=``, ``/search?q=``; ``/moon?name=&from=&length=`` gives a
@@ -83,6 +85,7 @@ PREFS_FILE = USER_ROOT / "prefs.json"
 BOOKMARKS_FILE = USER_ROOT / "bookmarks.json"
 MAX_JSON_BODY = 256 * 1024
 MAX_CAPTURE_BODY = 40 * 1024 * 1024
+MAX_FILM_PIECE = 256 * 1024 * 1024
 CACHE_DIR = USER_ROOT / "cache"
 STARTED_AT = time.time()
 live.configure(CACHE_DIR)
@@ -122,8 +125,8 @@ MEDIA_LIST_LIMIT = 5000
 
 STUDIO_STATIC_FILES = {
     "/studio.css", "/studio.js", "/instruments.js", "/explorer.js", "/wow.js", "/sonify.js",
-    "/cosmos.js", "/missions.js", "/spotlight.js", "/scrubber.js", "/brand/wordmark.svg",
-    "/transport.js", "/media.js", "/mediahub.js", "/spacenow.js", "/closeup.js", "/guide.js",
+    "/cosmos.js", "/missions.js", "/scrubber.js", "/brand/wordmark.svg",
+    "/transport.js", "/media.js", "/spacenow.js", "/closeup.js", "/guide.js",
     "/worlds.js", "/worlds-map.js",
 }
 core.ALLOWED_STATIC_FILES = set(core.ALLOWED_STATIC_FILES) | STUDIO_STATIC_FILES
@@ -432,6 +435,9 @@ class StudioHandler(core.AtlasHandler):
             if name not in live.PARTS:
                 return self.send_json({"error": "Unknown part."}, 404)
             return self.send_json(live.part(name))
+        if path == "/api/live/feed":
+            name = parse_qs(urlparse(self.path).query).get("name", [""])[0]
+            return self.send_json(live.feed(name)) if name in live.FEEDS else self.send_json({"error": "Unknown feed."}, 404)
         if path in ("/api/live/picture", "/api/live/raw"):
             return self._live_file(path, parse_qs(urlparse(self.path).query))
         if path == "/api/worlds":
@@ -614,6 +620,8 @@ class StudioHandler(core.AtlasHandler):
             return self.send_json(_updates_start(action, sources, run=body.get("run")))
         if path == "/api/studio/capture":
             return self._save_capture()
+        if path == "/api/studio/film":
+            return self._save_film()
         if path == "/api/studio/shutdown":
             # Safe exit: the page has already saved everything; answer, then stop serving. A JSON body is
             # required and a foreign Origin refused, so another web page cannot stop the app (browsers
@@ -729,6 +737,28 @@ class StudioHandler(core.AtlasHandler):
             n += 1
         target.write_bytes(raw)
         return self.send_json({"ok": True, "file": target.name, "folder": str(CAPTURE_DIR), "bytes": len(raw)})
+
+    def _save_film(self):
+        """One more piece of a film that is being recorded: appended where the last one ended."""
+        query = parse_qs(urlparse(self.path).query)
+        name = (query.get("name") or [""])[0]
+        try:
+            start = int((query.get("from") or ["0"])[0])
+            raw = self._read_body(MAX_FILM_PIECE)
+        except ValueError as exc:
+            return self.send_json({"error": str(exc)}, 400)
+        origin = self.headers.get("Origin")
+        if not re.fullmatch(r"antariksha-film-[0-9-]{8,30}\.(mp4|webm)", name) or (
+            origin and urlparse(origin).netloc != self.headers.get("Host")
+        ):
+            return self.send_json({"error": "Not a film of this program."}, 400)
+        CAPTURE_DIR.mkdir(parents=True, exist_ok=True)
+        target = CAPTURE_DIR / name
+        if start != (target.stat().st_size if target.exists() else 0):
+            return self.send_json({"error": "The pieces do not follow each other."}, 409)
+        with target.open("ab") as film:
+            film.write(raw)
+        return self.send_json({"ok": True, "file": name, "bytes": start + len(raw)})
 
     @staticmethod
     def _list_captures():

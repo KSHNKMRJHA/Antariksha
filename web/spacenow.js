@@ -7,6 +7,7 @@
 // fireballs and yesterday's clouds can also be laid on the 3D Earth, which is
 // then turned to its true position for the atlas date.
 // ═══════════════════════════════════════════════════════════════════════════
+import { DeepShaderMaterial } from "/ui/glass/depth.js";
 const app = () => window.__antariksha;
 const studio = () => app()?.scene?.studio?.();
 const HOUR = 3600e3, DAY = 24 * HOUR;
@@ -322,7 +323,7 @@ export function createSpaceNow({ openOverlay, closeOverlay, announce }) {
       map.colorSpace = THREE.SRGBColorSpace;
       map.anisotropy = 8;
       // the photo on the day side; at night it fades out, so the city lights of the globe stay
-      const m = new THREE.Mesh(new THREE.SphereGeometry(r * 1.004, 96, 64), new THREE.ShaderMaterial({
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r * 1.004, 96, 64), new DeepShaderMaterial({
         uniforms: { map: { value: map } }, transparent: true, depthWrite: false,
         vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vP;
           void main() { vUv = uv; vec4 p = modelMatrix * vec4(position, 1.0); vP = p.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * p; }`,

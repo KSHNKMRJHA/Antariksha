@@ -7,10 +7,11 @@
   <meta name="theme-color" content="#070914">
   <meta name="description" content="Antariksha — an offline 3D OpenSpace observatory covering planets, dwarf planets, moons, cosmic belts, zodiac ecliptic, constellations, stars, galaxies, quasars, and real SGP4 Earth satellites.">
   <title>Antariksha Studio</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="/brand-icon-192.png" type="image/png" sizes="192x192">
-  <link rel="apple-touch-icon" href="/brand-icon-192.png">
-  <link rel="manifest" href="/site.webmanifest">
+  <!-- the app window keeps an icon for good under its address: raise v when the logo changes -->
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="icon" href="/brand-icon-192.png?v=2" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/brand-icon-192.png?v=2">
+  <link rel="manifest" href="/site.webmanifest?v=2">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="studio.css">
   <link rel="stylesheet" href="/ui/ux.css">
@@ -41,19 +42,12 @@
 
       <div class="scene-load" id="sceneLoad" role="status" aria-live="polite">
         <div class="loader-stage">
-          <div class="loader-orbit" aria-hidden="true">
-            <svg viewBox="0 0 120 120" class="loader-emblem">
-              <circle cx="60" cy="60" r="54" class="loader-ring-outer"/>
-              <ellipse cx="60" cy="60" rx="50" ry="22" transform="rotate(-28 60 60)" class="loader-ellipse-a"/>
-              <ellipse cx="60" cy="60" rx="48" ry="23" transform="rotate(32 60 60)" class="loader-ellipse-b"/>
-            </svg>
-            <img src="/brand-icon-192.png" alt="" class="loader-icon-img" width="66" height="66">
-          </div>
-          <div class="loader-brand">ANTARIKSHA</div>
-          <div class="loader-sub">STUDIO EDITION · DESKTOP COSMIC OBSERVATORY</div>
+          <img src="/brand-icon-192.png" alt="" class="loader-icon-img" width="84" height="84">
+          <div class="loader-brand">Antariksha</div>
           <div class="loader-progress"><span id="sceneLoadBar"></span></div>
-          <span id="sceneLoadStage" class="loader-status">INITIALIZING WEBGL2 ATLAS</span>
+          <span id="sceneLoadStage" class="loader-status">Starting</span>
         </div>
+        <p class="loader-credit">Made by Kishan. Positions from NASA/JPL files, satellites from CelesTrak, 3D data from OpenSpace.</p>
       </div>
 
       <div class="scene-offline" id="sceneOffline" hidden>
@@ -460,17 +454,17 @@
                     <button type="button" class="seg-btn" data-render-choice="reference" aria-pressed="false">✦ OpenSpace</button>
                   </div>
                   <select id="renderMode" class="sr-only" tabindex="-1" aria-hidden="true">
-                    <option value="transparent" selected>Transparent glass cutaway</option>
+                    <option value="transparent">Transparent glass cutaway</option>
                     <option value="solid">Solid model</option>
-                    <option value="reference">Real OpenSpace reference</option>
+                    <option value="reference" selected>Real OpenSpace reference</option>
                   </select>
                 </div>
                 <div class="option-field" id="modelOpacityWrap">
                   <div class="range-head">
                     <span class="option-label">Model Transparency / Opacity</span>
-                    <output id="modelOpacityValue" for="modelOpacity">95%</output>
+                    <output id="modelOpacityValue" for="modelOpacity">100%</output>
                   </div>
-                  <input id="modelOpacity" type="range" min="0.2" max="1" step="0.05" value="0.95" aria-label="Planet, star, and model opacity">
+                  <input id="modelOpacity" type="range" min="0.2" max="1" step="0.05" value="1" aria-label="Planet, star, and model opacity">
                 </div>
                 <label class="map-detail-choice">
                   <span>PLANET SURFACE DETAIL</span>

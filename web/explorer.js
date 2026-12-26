@@ -18,7 +18,9 @@ import { WORLD_MAPS } from "./worlds.js";
 import { pluck, audioReady, pentatonic } from "./sonify.js";
 import { createLens, glass } from "/ui/glass/lens.js";
 import { clock } from "/ui/glass/clock.js";
+import { stand, steady, sunward, turns } from "/ui/glass/turn.js";
 import { exportCsv } from "./instruments.js";
+import { DeepShaderMaterial } from "/ui/glass/depth.js";
 
 const OS = "/data/openspace-0.22.1/sync/http";
 const SYSTEMS = [
@@ -31,6 +33,7 @@ const SYSTEMS = [
   { id: "pluto", name: "Pluto", glyph: "", tex: `${OS}/userinterface_maps/1/pluto.jpg` },
 ];
 const RING_TEX = { color: `${OS}/saturn_textures/4/color_original_single.png`, alpha: `${OS}/saturn_textures/4/trans_original_single.png` };
+const EARTH_NIGHT = `${OS}/earth_textures/3/earth_night.png`;
 const FAMILY = {
   regular: { name: "Close in", color: "#9fd8ff" },
   "irregular-pro": { name: "Far out, forwards", color: "#ffc46b" },
@@ -110,6 +113,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     </div>
     <footer class="studio-explorer-foot">
       <div class="studio-seg" role="group" aria-label="Scale"><button type="button" data-scale="true" aria-pressed="true">True distances</button><button type="button" data-scale="log" aria-pressed="false">Pulled together</button></div>
+      <button type="button" class="studio-chip" data-toggle="turn" aria-pressed="false" title="The view goes around slowly until you touch it">Turn by itself</button>
       <button type="button" class="studio-chip is-on" data-toggle="orbits" aria-pressed="true">Orbits</button>
       <button type="button" class="studio-chip" data-toggle="allLabels" aria-pressed="false">All names</button>
       <button type="button" class="studio-chip is-on" data-toggle="hill" aria-pressed="true">Edge of its pull</button>
@@ -137,6 +141,14 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     return texCache.get(url);
   };
 
+  /** The map of a world with longitude 0 in the middle; some of the files begin at another one. */
+  function turned(w) {
+    if (w.left === -180) return tex(w.map);
+    const key = w.map + "|turned";
+    if (!texCache.has(key)) loader.load(w.map, (t) => { t.wrapS = THREE.RepeatWrapping; t.offset.x = (-180 - w.left) / 360; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; texCache.set(key, t); moonBalls?.children.forEach((b) => { if (WORLD_MAPS[b.userData.id] === w) { b.material.map = t; b.material.needsUpdate = true; } }); });
+    return texCache.get(key) || null;
+  }
+
   function initThree() {
     if (renderer) return;
     renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, preserveDrawingBuffer: true });
@@ -150,8 +162,8 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
-    scene.add(new THREE.AmbientLight(0x8090b8, 0.35));
-    sunLight = new THREE.DirectionalLight(0xfff2dd, 2.6);
+    scene.add(new THREE.AmbientLight(0x8090b8, 0.07));
+    sunLight = new THREE.DirectionalLight(0xfff2dd, 4);
     scene.add(sunLight, sunLight.target);
     // the sky behind comes from the main picture (drawSky)
     selRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false }));
@@ -188,11 +200,22 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     return toScene(x * k, y * k, z * k, out);
   }
 
+  /** The Earth by day, and on its night side the lights of the cities. */
+  const sunSeen = { value: new THREE.Vector3() };          // where the Sun is, as the camera sees it
+  function earthMaterial(sys) {
+    const m = new THREE.MeshStandardMaterial({ map: tex(sys.tex), roughness: 0.85, emissive: 0xffffff, emissiveMap: tex(EARTH_NIGHT) });
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.sunSeen = sunSeen;
+      shader.fragmentShader = "uniform vec3 sunSeen;\n" + shader.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  totalEmissiveRadiance *= 1.5 * (1.0 - smoothstep(-0.16, 0.06, dot(normalize(vNormal), sunSeen)));");
+    };
+    return m;
+  }
+
   function buildSystem() {
     const sys = SYSTEMS.find((s) => s.id === state.system);
     if (planetGroup) { scene.remove(planetGroup); planetGroup.traverse((o) => { o.geometry?.dispose(); }); }
     planetGroup = new THREE.Group();
-    const planet = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.MeshStandardMaterial({ map: tex(sys.tex), roughness: 0.92 }));
+    const planet = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), state.system === "earth" ? earthMaterial(sys) : new THREE.MeshStandardMaterial({ map: tex(sys.tex), roughness: 0.92 }));
     planetGroup.add(planet);
     if (sys.rings) {
       const [r0, r1] = sys.rings;
@@ -207,14 +230,11 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
       ring.rotation.x = -Math.PI / 2;
       planetGroup.add(ring);
     }
-    // align the planet's spin axis with its true pole
-    const p = state.data.poleEcliptic;
-    planetGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), toScene(p[0], p[1], p[2], new THREE.Vector3()).normalize());
     scene.add(planetGroup);
     buildOrbits();
     buildHill();
     buildSunArrow();
-    fit();
+    arrive();
   }
 
   function visibleMoons() {
@@ -258,7 +278,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     list.forEach((m, i) => { c.set(FAMILY[familyOf(m)].color); pc.set([c.r, c.g, c.b], i * 3); ps[i] = m.major ? 9 : 4.5; });
     pg.setAttribute("color", new THREE.BufferAttribute(pc, 3));
     pg.setAttribute("size", new THREE.BufferAttribute(ps, 1));
-    moonPoints = new THREE.Points(pg, new THREE.ShaderMaterial({
+    moonPoints = new THREE.Points(pg, new DeepShaderMaterial({
       transparent: true, depthWrite: false, vertexColors: true,
       uniforms: { pr: { value: renderer.getPixelRatio() } },
       vertexShader: `attribute float size; varying vec3 vC; uniform float pr; void main(){ vC=color; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; gl_PointSize=size*pr; }`,
@@ -268,8 +288,8 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     if (moonBalls) { scene.remove(moonBalls); moonBalls.children.forEach((b) => b.material.dispose()); }
     moonBalls = new THREE.Group();
     for (const m of list) if (m.radiusKm > 100) {          // at its true size, with its own map where there is one
-      const w = WORLD_MAPS[m.name.toLowerCase()], ball = new THREE.Mesh(BALL, new THREE.MeshStandardMaterial({ map: w?.map ? tex(w.map) : null, color: w?.map ? 0xffffff : 0x9a9aa0, roughness: 0.95 }));
-      ball.scale.setScalar(m.radiusKm / state.data.planetRadiusKm); ball.userData.moon = m; moonBalls.add(ball);
+      const w = WORLD_MAPS[m.name.toLowerCase()], ball = new THREE.Mesh(BALL, new THREE.MeshStandardMaterial({ map: w?.map ? turned(w) : null, color: w?.map ? 0xffffff : 0x9a9aa0, roughness: 0.95 }));
+      ball.scale.setScalar(m.radiusKm / state.data.planetRadiusKm); ball.userData.moon = m; ball.userData.id = m.name.toLowerCase(); moonBalls.add(ball);
     }
     scene.add(moonBalls);
     moonPoints.renderOrder = 5;
@@ -298,10 +318,9 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     scene.add(hillRing);
   }
 
-  function sunDirection() {
-    const hp = app()?.getPositions?.()?.get(state.system);
-    return hp ? new THREE.Vector3(-hp.x, -hp.z, hp.y).normalize() : new THREE.Vector3(1, 0, 0); // (-x,-y,-z) ecliptic -> scene
-  }
+  const sunIs = new THREE.Vector3(1, 0, 0);
+  /** Towards the Sun, at the moment of the clock. */
+  const sunDirection = () => sunward(state.system, state.simTime, sunIs) || sunIs;
 
   function buildSunArrow() {
     if (sunArrow) scene.remove(sunArrow);
@@ -318,11 +337,24 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     return ds[Math.floor(ds.length * 0.96)] || ds[ds.length - 1];
   }
 
+  /** The first look: the planet large enough to see its day and night, its big moons around it. "All moons" goes further out. */
+  function arrive() {
+    const large = visibleMoons().filter((m) => m.major).map((m) => mapR(m.elements.aKm / state.data.planetRadiusKm)).sort((a, b) => a - b);
+    fit(Math.min(extentR(), 5, large.length ? large[large.length >> 1] : 5));
+    controls.maxDistance = Math.max(controls.maxDistance, extentR() * 48); camera.far = controls.maxDistance * 10; camera.updateProjectionMatrix();
+    const home = state.system === "earth" && glass.home;
+    if (!home) return;
+    // the Earth is seen from above the place where you live
+    const lat = Math.max(-50, Math.min(50, home.lat)) * Math.PI / 180, lon = home.lon * Math.PI / 180, far = camera.position.length();
+    camera.position.set(Math.cos(lat) * Math.cos(lon), Math.sin(lat), -Math.cos(lat) * Math.sin(lon)).multiplyScalar(far).applyQuaternion(stand("earth", clock.t, new THREE.Quaternion()));
+  }
+
   function fit(target) {
     visit = null;
     const ext = target ?? extentR();
     const dist = Math.max(4, ext * 2.4);
-    const dir = new THREE.Vector3(0.35, 0.55, 1).normalize();
+    // from the day side, a little beside the Sun, so that both day and night are in the picture
+    const dir = sunDirection().clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.9).setY(0.5).normalize();
     camera.position.copy(dir.multiplyScalar(dist));
     controls.target.set(0, 0, 0);
     camera.near = Math.max(0.005, dist / 1e5);
@@ -415,7 +447,18 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
       }
     }
     if (attr) attr.needsUpdate = true;
-    moonBalls?.children.forEach((b) => { const at = b.userData.moon._scene; if (at) { b.position.copy(at); b.rotation.y = Math.atan2(at.z, -at.x); } });   // the same side to the planet
+    // every world with the side to the Sun and to its planet that it has at this moment
+    const spin = (id) => steady(id, state.simTime, clock.rate);
+    stand(state.system, spin(state.system), planetGroup.quaternion);
+    moonBalls?.children.forEach((b) => {
+      const at = b.userData.moon._scene, id = b.userData.id;
+      if (!at) return;
+      b.position.copy(at);
+      if (turns(id)) stand(id, spin(id), b.quaternion); else b.rotation.y = Math.atan2(at.z, -at.x);     // the same side to the planet
+    });
+    sunLight.position.copy(sunDir).multiplyScalar(1000);
+    sunSeen.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);
+    sunArrow?.setDirection(sunDir);
     if (state.selected?._scene) {
       selRing.visible = true;
       selRing.position.copy(state.selected._scene);
@@ -424,7 +467,8 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     } else selRing.visible = false;
     controls.minDistance = visit ? 0.002 : 1.3;
     followVisit(now);
-    controls.update();
+    controls.autoRotate = Boolean(state.turn); controls.autoRotateSpeed = 0.7;
+    controls.update(dt);
     const sky = app()?.scene?.studio?.();
     renderer.toneMappingExposure = sky?.exposure ?? 1;
     renderer.autoClear = true;
@@ -466,17 +510,22 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     for (let i = n; i < labelPool.length; i++) labelPool[i].hidden = true;
   }
 
+  let tall = 0;                                  // the height of the view, asked only when it changes: asking stops the browser
+  new ResizeObserver(() => { tall = view.clientHeight; }).observe(view);
   function updateScaleBar() {
     const bar = $("[data-scalebar]");
     if (state.scale !== "true") { bar.hidden = true; return; }
     bar.hidden = false;
     const dist = camera.position.distanceTo(controls.target);
-    const worldPerPx = (2 * dist * Math.tan((camera.fov * D2R) / 2)) / view.clientHeight;
+    const worldPerPx = (2 * dist * Math.tan((camera.fov * D2R) / 2)) / (tall || view.clientHeight);
     const km = worldPerPx * 120 * state.data.planetRadiusKm;
     const nice = 10 ** Math.floor(Math.log10(km));
     const step = [1, 2, 5].map((k) => k * nice).filter((v) => v <= km).pop() || nice;
-    bar.querySelector("i").style.width = `${(step / km) * 120}px`;
-    bar.querySelector("span").textContent = fmtKm(step);
+    const long = `${((step / km) * 120).toFixed(1)}px`, words = fmtKm(step);
+    if (bar.dataset.now === long + words) return;
+    bar.dataset.now = long + words;
+    bar.querySelector("i").style.width = long;
+    bar.querySelector("span").textContent = words;
   }
 
   function onPick(e) {
@@ -633,12 +682,8 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
   new MutationObserver(() => {
     if (panel.classList.contains("is-open")) return;
     cancelAnimationFrame(raf); raf = 0; lastFrame = 0;
-    // time goes on as it did before, unless the speed was changed in here
-    if (before && clock.rate === before.gave) before.live ? clock.now() : (clock.play(before.rate), before.playing || clock.toggle());
-    before = null;
   }).observe(panel, { attributes: true, attributeFilter: ["class"] });
 
-  let before = null;
   return {
     element: panel,
     zoom(f) { camera.position.sub(controls.target).multiplyScalar(f).clampLength(controls.minDistance, controls.maxDistance).add(controls.target); },
@@ -652,8 +697,6 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
       const target = system || (SYSTEMS.some((s) => s.id === sel) ? sel : state.system);
       openOverlay(panel, panel.querySelector(`[data-sys="${target}"]`));
       resize();
-      // moons need hours for their way: let time run so that they can be seen moving
-      if (!before && Math.abs(clock.rate) < 3600) { before = { live: clock.live, rate: clock.rate, playing: clock.playing, gave: 21600 }; clock.play(21600); }
       state.simTime = clock.t;
       if (!raf) raf = requestAnimationFrame(frame);
       await switchSystem(target);

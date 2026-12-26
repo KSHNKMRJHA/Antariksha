@@ -5,6 +5,8 @@ Two raw files, exactly as CelesTrak serves them, are used:
   satcat   the catalogue: owner code, launch date and status of every object ever tracked
 They ship compressed in data/satellites/ and can be refreshed from the Updates panel, which writes plain
 CSV files to data/satellites/current/. The newer of the two copies is used.
+data/satellites/psatcat.tsv.gz is the payload table of Jonathan McDowell's General Catalog of Artificial
+Space Objects, unchanged (CC BY 4.0): what each satellite is for and who uses it.
 data/satellites/owners.json turns the 130 owner codes into countries and organisations.
 """
 
@@ -121,6 +123,50 @@ def catalogue(folder: Path) -> dict[str, dict]:
         return found
 
     return _cached("satcat", (stamp(folder, "satcat"), id(table)), build)
+
+
+# What a satellite is for: the first word of its category in the payload table.
+PURPOSES = {
+    "COM": "com", "NAV": "nav", "IMG": "img", "IMG-R": "img", "MET": "met", "MET-RO": "met", "EOSCI": "sci",
+    "SCI": "sci", "AST": "sci", "GEOD": "sci", "MGRAV": "sci", "BIO": "sci", "PLAN": "sci", "SIG": "sig", "EW": "sig",
+    "SS": "crew", "TECH": "tech", "CAL": "tech", "TARG": "tech", "EDU": "tech",
+}
+USERS = {"A": "amateur", "B": "business", "C": "civil", "D": "defence"}
+# Series launched too recently for the table, or listed there without a number yet.
+SERIES = {"STARLINK": "com", "ONEWEB": "com", "KUIPER": "com", "QIANFAN": "com", "HULIANWANG": "com"}
+
+
+def purposes(folder: Path) -> dict[str, tuple[str, str]]:
+    """NORAD number -> purpose and kind of user."""
+    path = folder / "psatcat.tsv.gz"
+    mark = (path.stat().st_mtime_ns,) if path.is_file() else ()
+
+    def build():
+        found = {}
+        try:
+            lines = _read(path).splitlines()
+        except (OSError, EOFError, ValueError):
+            return found
+        columns = lines[0].lstrip("#").split("\t")
+        number, kind, use = columns.index("JCAT"), columns.index("Class"), columns.index("Category")
+        for line in lines[1:]:
+            cells = line.split("\t")
+            if len(cells) <= use or not cells[number].startswith("S") or not cells[number][1:].strip().isdigit():
+                continue
+            first = cells[use].strip().split("/")[0].rstrip("?*")
+            found[str(int(cells[number][1:]))] = (
+                PURPOSES.get(first, ""),
+                USERS.get(cells[kind].strip()[:1], ""),
+            )
+        return found
+
+    return _cached("psatcat", mark, build)
+
+
+def purpose_of(table: dict, number: str, name: str) -> tuple[str, str]:
+    use, user = table.get(number.lstrip("0"), ("", ""))
+    series = SERIES.get(name.upper().split("-")[0].split(" ")[0], "")
+    return use or series, user or ("business" if series == "com" else "")
 
 
 def place_list(folder: Path, counts: dict[str, int]) -> list[dict]:

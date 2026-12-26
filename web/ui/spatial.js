@@ -14,7 +14,7 @@
 //     switches (CSS), long-running buttons turn into progress, lists hand off
 //     from a skeleton with a stagger, dialogs rise in (CSS), the filter dock
 //     pops from its button, windows rubber-band at their scroll ends.
-// Module-owned surfaces (studio.js, cosmos.js, mediahub.js…) already opt into
+// Module-owned surfaces (studio.js, cosmos.js…) already opt into
 // the kit themselves; this file does not touch their markup.
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -243,7 +243,7 @@ function progressOnStatus(btn) {
 
 // ── 4. Lists: skeleton (CSS :empty) → content hand-off with a short stagger ──
 // No pointer tilt here: these are dense scrolling rows, and tilt belongs on single
-// feature cards (credits, spotlight), not on lists (Fitts: rows must stay put).
+// feature cards (credits), not on lists (Fitts: rows must stay put).
 function watchList(list) {
   if (!list || list.__sg) return;
   list.__sg = true;

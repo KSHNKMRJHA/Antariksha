@@ -2172,6 +2172,7 @@ def satellite_positions(
     when = datetime.fromisoformat(epoch).replace(tzinfo=timezone.utc)
     _, candidates, counts = _select_satellites(selected_feed, query, country)
     owners = satcat.catalogue(SATELLITE_DATA)
+    uses = satcat.purposes(SATELLITE_DATA)
     jd, fr = jday(
         when.year,
         when.month,
@@ -2210,6 +2211,7 @@ def satellite_positions(
             alt = p / max(1e-12, math.cos(lat)) - n
             age_hours = (when - item["epoch"]).total_seconds() / 3600.0
             record = owners.get(item["id"], {})
+            use, user = satcat.purpose_of(uses, item["id"], item["name"])
             satellites.append(
                 {
                     "id": item["id"],
@@ -2219,6 +2221,9 @@ def satellite_positions(
                     "owner": record.get("owner") or satcat.NOT_GIVEN_NAME,
                     "launched": record.get("launched", ""),
                     "status": record.get("status", ""),
+                    "places": record.get("places") or (satcat.NOT_GIVEN,),
+                    "use": use,
+                    "user": user,
                     "latitude": math.degrees(lat),
                     "longitude": math.degrees(math.atan2(y, x)),
                     "altitudeKm": alt,

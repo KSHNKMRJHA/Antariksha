@@ -85,8 +85,8 @@
 }
 
 /* Fitts: small icon buttons get a larger invisible hit area */
-.studio-close, .studio-icon-btn, .studio-screen-btns button { position: relative; }
-.studio-close::after, .studio-icon-btn::after, .studio-screen-btns button::after { content: ""; position: absolute; inset: -6px; }
+.studio-close, .studio-icon-btn { position: relative; }
+.studio-close::after, .studio-icon-btn::after { content: ""; position: absolute; inset: -6px; }
 
 /* ── Toggle squash: the thumb stretches while pressed, springs on release;
       the track colour follows a beat later (secondary action) ─────────── */
@@ -236,8 +236,6 @@ body[data-theme="day"] .mode-tabs > .ux-glide { background: linear-gradient(135d
 .ux-tilt { background-image: radial-gradient(circle at var(--ux-mx, 50%) var(--ux-my, 0%), rgb(255 255 255 / var(--ux-glint, 0)), transparent 55%); }
 .ux-magnetic { transition: translate 520ms var(--ux-spring); }
 .ux-magnetic.is-near { transition: translate 90ms linear; }
-.studio-screen.is-settling { transition: left 420ms var(--ux-spring), top 420ms var(--ux-spring), transform 520ms var(--ux-spring); }
-.studio-screen.is-dragging { transition: transform 90ms linear; }
 
 /* ── Elevation by lightness (dark-mode depth) ─────────────────────────── */
 .studio-surface { border-color: var(--ux-border); }

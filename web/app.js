@@ -64,8 +64,8 @@ const V2_SCOPES=[
   ["planet_sun","Planets and spacecraft"],
   ["meteor_shower","Meteor showers"],
 ];
-let orbitRequestGeneration=0,trajectoryRequestGeneration=0,selectedSatOrbitGeneration=0,satOrbitBatchGeneration=0,universeNamesGeneration=0;
-let currentRenderMode="transparent",currentModelOpacity=0.95;
+let orbitRequestGeneration=0,trajectoryRequestGeneration=0,universeNamesGeneration=0;
+let currentRenderMode="reference",currentModelOpacity=1;
 const ORB_WINDOWS=["search","quick","catalog","options","inspector","camera","timeline"];
 const ICON_PAUSE=`<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`;
 const ICON_PLAY=`<svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5.5v13l11-6.5L7 5.5Z"/></svg>`;
@@ -131,13 +131,13 @@ function setSurfaceRenderMode(mode,opacity=null){
   }else if(currentRenderMode==="solid"||currentRenderMode==="reference"){
     currentModelOpacity=1.0;
   }else if(currentRenderMode==="transparent"&&currentModelOpacity>=0.99){
-    currentModelOpacity=0.95;
+    currentModelOpacity=0.85;
   }
   sceneView?.setRenderStyle(currentRenderMode,currentModelOpacity);
   syncRenderControls();
 }
 let universeAbortController=null,satelliteAbortController=null;
-let timeLapseTimer=null,timeLapseActive=false,mediaRecorder=null,recordingChunks=[];
+let timeLapseTimer=null,timeLapseActive=false;
 let positionsBusy=false,positionsPending=false;
 let observer={lat:-6.2088,lon:106.8456,name:"Jakarta"};
 let manualMode=false;
@@ -183,7 +183,7 @@ function setupScene(){
       onModelError:error=>announce(`A spacecraft model could not load: ${error?.message||"file error"}`),
       onModelStatus:status=>{const node=$("#spacecraftModelStatus");if(node)node.textContent=status;},
       onSkyCoordinates:({ra,dec})=>{const node=$("#skyReadout");if(node)node.textContent=`RA ${formatRa(ra)} · DEC ${dec>=0?"+":""}${dec.toFixed(1)}°`;},
-      onReady:()=>{clearTimeout(sceneReadyTimer);pushOrbitPrefs();setLoadStage(86,"SYNCHRONIZING COSMIC ATLAS");sceneView?.setHighDetail($("#textureDetail")?.value!=="base");sceneView?.setRenderStyle(currentRenderMode,currentModelOpacity);if(atlasObjects.length){setLoadStage(100,"ATLAS ALIGNED");$("#sceneLoad").classList.add("loaded");}},
+      onReady:()=>{clearTimeout(sceneReadyTimer);pushOrbitPrefs();setLoadStage(86,"Drawing the Solar System");sceneView?.setHighDetail($("#textureDetail")?.value!=="base");sceneView?.setRenderStyle(currentRenderMode,currentModelOpacity);if(atlasObjects.length){setLoadStage(100,"Ready");$("#sceneLoad").classList.add("loaded");}},
       onFailure:showFailure
     });
   }catch(error){showFailure(error);}
@@ -566,7 +566,7 @@ function selectObject(id,fly=true){
   detailPanel.classList.add("open");detailPanel.setAttribute("aria-hidden","false");
   openOrbWindow("inspector");
 }
-function closeDetails(){selectedSatOrbitGeneration++;setFlyToSelected(null);detailPanel.classList.remove("open");detailPanel.setAttribute("aria-hidden","true");selectedId=null;selectedCardId=null;sceneView?.setSelection(null);sceneView?.setTrajectory(null);sceneView?.setSelectedSatelliteOrbit(null,null);closeOrbWindow("inspector");drawObjects();window.dispatchEvent(new CustomEvent("antariksha:deselect"));}
+function closeDetails(){setFlyToSelected(null);detailPanel.classList.remove("open");detailPanel.setAttribute("aria-hidden","true");selectedId=null;selectedCardId=null;sceneView?.setSelection(null);sceneView?.setTrajectory(null);sceneView?.setSelectedSatelliteOrbit(null);closeOrbWindow("inspector");drawObjects();window.dispatchEvent(new CustomEvent("antariksha:deselect"));}
 
 function saveOrbitPrefs(){try{localStorage.setItem(ORBIT_PREF_KEY,JSON.stringify(orbitPrefs));}catch{}}
 function pushOrbitPrefs(){
@@ -580,7 +580,7 @@ function applyOrbitPrefs(){
   saveOrbitPrefs();pushOrbitPrefs();
   if(orbitPrefs.all&&!wasOn){
     if(currentMode==="solar")loadOrbitPaths();
-    if(currentMode==="satellites"&&layerPreferences.satelliteOrbits)loadSatelliteOrbits($("#searchInput").value);
+    if(currentMode==="satellites"&&layerPreferences.satelliteOrbits)loadSatelliteOrbits();
   }
   syncOrbitControls();syncSpaceDock();
 }
@@ -694,6 +694,13 @@ async function loadSelectedTrajectory(id=selectedId){
 
 let pointRiseSetGeneration=0;
 
+/** What a satellite is, in plain words. */
+function satelliteWords(point){
+  const what={com:"carries phone, internet or TV signals",img:"takes pictures of Earth",met:"watches the weather",nav:"helps receivers on the ground find their way",sci:"does science",tech:"tests new technology",sig:"listens or warns early",crew:"is a station or a ship on its way to one"}[point.use];
+  const home=satellitePlaces?.find(p=>(point.places||[]).includes(p.id))?.name||point.owner;
+  const turn=Number.isFinite(point.periodMinutes)?point.periodMinutes<200?`${Math.round(point.periodMinutes)} minutes`:`${formatNumber(point.periodMinutes/60,1)} hours`:"";
+  return `${what?`It ${what}. `:""}${home?`Owner: ${home}. `:""}Now it is ${Math.round(point.altitudeKm).toLocaleString("en-US")} km up${turn?` and goes round the Earth once in ${turn}`:""}.`;
+}
 function selectPoint(point){
   const isSatellite=Number.isFinite(point.latitude)&&Number.isFinite(point.longitude);
   setFlyToSelected(()=>isSatellite?sceneView?.focusSatelliteRecord(point):sceneView?.focusUniverseRecord(point));
@@ -750,11 +757,10 @@ function selectPoint(point){
     ["Known planets",Number.isFinite(point.planetCount)&&point.planetCount>0?String(point.planetCount):null],
   ].filter(([,value])=>value!==null);
   const statsMarkup=stats.map(([label,value])=>`<div class="detail-stat"><span>${esc(label)}</span><b>${esc(value)}</b></div>`).join("");
-  const epochSummary=readEpochDate().toISOString().slice(0,16).replace("T"," ");
-  const summary=isSatellite?`3D SGP4 orbit & velocity state propagated from local ${point.group||"orbital"} OMM/TLE elements at ${epochSummary} UTC.`:typeLabel==="Star"?`${point.distanceFrom?`Measured by ESA's ${point.distanceFrom==="Gaia DR4"?"Gaia space telescope (data release 4, December 2026)":"Hipparcos space telescope"}. Its distance is good to ${100*point.parallaxError/point.parallax<.1?"better than 0.1":`about ${formatNumber(100*point.parallaxError/point.parallax,1)}`}%.`:"A catalogued star near the Sun. Its place and luminosity come from the bundled catalogue."}`:`A ${typeLabel.toLowerCase()} record in the local OpenSpace Digital Universe catalogs.`;
-  const funFact=point.planetCount?`This system has ${point.planetCount} known planet${point.planetCount===1?"":"s"} in the local catalog.`:Number.isFinite(point.apparentMagnitude)?`The catalog apparent magnitude is ${point.apparentMagnitude.toFixed(2)}; lower values are brighter.` : isSatellite?`SGP4 velocity ${Number.isFinite(point.speedKmS)?point.speedKmS.toFixed(2)+" km/s":"propagated"} · inclination ${Number.isFinite(point.inclinationDeg)?point.inclinationDeg.toFixed(1)+"°":"—"} · full 3D track, nadir beam & footprint active.`:"Use the catalogue labels in the 3D view to compare this object with nearby stars, galaxies, and survey points.";
+  const summary=isSatellite?satelliteWords(point):typeLabel==="Star"?`${point.distanceFrom?`Measured by ESA's ${point.distanceFrom==="Gaia DR4"?"Gaia space telescope (data release 4, December 2026)":"Hipparcos space telescope"}. Its distance is good to ${100*point.parallaxError/point.parallax<.1?"better than 0.1":`about ${formatNumber(100*point.parallaxError/point.parallax,1)}`}%.`:"A catalogued star near the Sun. Its place and luminosity come from the bundled catalogue."}`:`A ${typeLabel.toLowerCase()} record in the local OpenSpace Digital Universe catalogs.`;
+  const funFact=point.planetCount?`This system has ${point.planetCount} known planet${point.planetCount===1?"":"s"} in the local catalog.`:Number.isFinite(point.apparentMagnitude)?`The catalog apparent magnitude is ${point.apparentMagnitude.toFixed(2)}; lower values are brighter.` : isSatellite?`At ${Number.isFinite(point.speedKmS)?`${Math.round(point.speedKmS*3600).toLocaleString("en-US")} km/h`:"this speed"} it would cross India from Kanyakumari to Kashmir in ${Number.isFinite(point.speedKmS)?Math.max(1,Math.round(3200/point.speedKmS/60)):7} minutes. The spot under it on the ground is marked in the 3D view.`:"Use the catalogue labels in the 3D view to compare this object with nearby stars, galaxies, and survey points.";
   const riseSetNote=isSatellite
-    ?"3D Kepler/SGP4 orbital track, nadir footprint, and tangent velocity vector are displayed in Earth Orbit view."
+    ?`Worked out with the standard satellite formula (SGP4) from orbit data of CelesTrak that is ${formatNumber(point.ageHours,0)} hours old. The older the data, the less exact the place.`
     :galactocentric
       ?"This Milky Way volume model uses Galactocentric coordinates; Earth rise and set do not apply."
       :"Computing local rise and set from the J2000 Equatorial direction…";
@@ -763,31 +769,16 @@ function selectPoint(point){
     <div class="detail-hero"><img src="${heroImage}" alt="Local sky survey context" loading="lazy"><span class="detail-hero-shade"></span><span class="detail-hero-tag">${isSatellite?"Earth, NASA":"Sky picture: Axel Mellinger"}</span></div>
     <div class="detail-funfact"><b>Good to know</b>${esc(funFact)}</div>
     <div class="detail-section"><h3>Numbers</h3><div class="detail-stats">${statsMarkup}</div></div>
-    <div class="detail-section"><h3>${isSatellite?"Orbit":"Rises and sets"} <span>${esc(isSatellite?point.group||"SGP4":observerLabel())}</span></h3><div id="pointRiseSet"><p class="detail-note">${riseSetNote}</p></div></div>
+    <div class="detail-section"><h3>${isSatellite?"Orbit":"Rises and sets"} <span>${esc(isSatellite?point.group||"":observerLabel())}</span></h3><div id="pointRiseSet"><p class="detail-note">${riseSetNote}</p></div></div>
     <div class="detail-section"><h3>Source</h3><div class="vector-box">${point.distanceFrom?"ESA/Gaia/DPAC, Gaia DR4, and ESA, Hipparcos (CC BY-NC 3.0 IGO). Files: data/gaia.":"OpenSpace 0.22.1 local data snapshot. See the Data Library for catalog files and attribution."}</div></div>`;
   window.dispatchEvent(new CustomEvent("antariksha:select",{detail:{kind:"point",name:title,typeLabel,satellite:isSatellite,point}}));
   detailPanel.classList.add("open");detailPanel.setAttribute("aria-hidden","false");
   openOrbWindow("inspector");
-  if(isSatellite)loadSelectedSatelliteOrbit(point);
+  if(isSatellite)sceneView?.setSelectedSatelliteOrbit(point);
   else{
-    selectedSatOrbitGeneration++;sceneView?.setSelectedSatelliteOrbit(null,null);
+    sceneView?.setSelectedSatelliteOrbit(null);
     if(!galactocentric&&Number.isFinite(ra)&&Number.isFinite(dec))loadPointRiseSet(ra,dec);
   }
-}
-
-async function loadSelectedSatelliteOrbit(point){
-  if(!point?.id){sceneView?.setSelectedSatelliteOrbit(null,null);return;}
-  const generation=++selectedSatOrbitGeneration;
-  sceneView?.setSelectedSatelliteOrbit(null,point);
-  const epoch=readEpochDate().toISOString().slice(0,16);
-  const feed=$("#satelliteFeed")?.value||"all";
-  try{
-    const params=new URLSearchParams({epoch,feed,id:point.id,samples:"144"});
-    const response=await fetch(`/api/openspace/satellite-orbits?${params}`);
-    const payload=await response.json();
-    if(!response.ok||generation!==selectedSatOrbitGeneration)return;
-    sceneView?.setSelectedSatelliteOrbit(payload.orbits?.[0]||null,point);
-  }catch{}
 }
 
 async function loadPointRiseSet(ra,dec){
@@ -830,36 +821,78 @@ async function loadUniverse(catalog=currentUniverseCatalog,query="",append=false
   }
 }
 
-async function loadSatelliteOrbits(query=$("#searchInput").value,signal=null){
-  const generation=++satOrbitBatchGeneration;
-  if(!layerPreferences.satelliteOrbits){sceneView?.setSatelliteOrbits([]);return;}
-  const epoch=readEpochDate().toISOString().slice(0,16);
-  const params=new URLSearchParams({epoch,feed:$("#satelliteFeed").value||"all",country:$("#satelliteCountry")?.value||"",limit:"72",samples:"64"});
-  if(query.trim())params.set("q",query.trim());
-  try{
-    const response=await fetch(`/api/openspace/satellite-orbits?${params}`,signal?{signal}:{});
-    const payload=await response.json();
-    if(!response.ok||generation!==satOrbitBatchGeneration)return;
-    sceneView?.setSatelliteOrbits(payload.orbits||[]);
-  }catch(error){
-    if(error?.name!=="AbortError")console.warn("Satellite 3D orbits unavailable:",error?.message);
+function loadSatelliteOrbits(){
+  sceneView?.setSatelliteOrbits(exploreRecords.epoch);      // worked out in the scene from the places and speeds it has
+}
+
+// Every satellite is loaded once; the filter only chooses among them, so a change shows at once.
+let satelliteRecordsAll=[],satellitePlaces=[],satelliteFilter={country:"",use:"",orbit:"",user:"",since:"",q:""};
+const SATELLITE_TESTS={
+  country:(sat,value)=>sat.places.includes(value),
+  use:(sat,value)=>value==="none"?!sat.use:sat.use===value,
+  user:(sat,value)=>sat.user===value,
+  orbit:(sat,value)=>satelliteOrbitKind(sat)===value,
+  since:(sat,value)=>sat.launched>=satelliteSince(value),
+  q:(sat,value)=>`${sat.name} ${sat.id} ${sat.group} ${sat.owner}`.toLowerCase().includes(value.trim().toLowerCase()),
+};
+function satelliteOrbitKind(sat){
+  if(sat.eccentricity>.25)return"long";
+  if(sat.periodMinutes>1400&&sat.periodMinutes<1480)return"geo";
+  if(sat.apogeeKm<2000)return sat.inclinationDeg>95.5&&sat.inclinationDeg<104?"sun":"low";
+  return"middle";
+}
+/** The first launch day that counts: "30" is the last 30 days, "2020" is from that year on. */
+const satelliteSince=value=>value.length===4?`${value}-01-01`:new Date(readEpochDate().getTime()-Number(value)*864e5).toISOString().slice(0,10);
+function filterSatellites(skip=""){
+  const tests=Object.entries(satelliteFilter).filter(([key,value])=>value&&key!==skip);
+  return tests.length?satelliteRecordsAll.filter(sat=>tests.every(([key,value])=>SATELLITE_TESTS[key](sat,value))):satelliteRecordsAll;
+}
+/** How many satellites each answer of one question would leave, with the other answers as they are. */
+function countSatellites(key){
+  const counts=new Map(),add=value=>counts.set(value,(counts.get(value)||0)+1);
+  for(const sat of filterSatellites(key)){
+    if(key==="country")sat.places.forEach(add);
+    else if(key==="orbit")add(satelliteOrbitKind(sat));
+    else if(key==="use")add(sat.use||"none");
+    else if(key==="user")add(sat.user);
+    else if(key==="since")for(const value of ["30","365","2020","2010"])if(sat.launched>=satelliteSince(value))add(value);
   }
+  return counts;
+}
+function showSatellites(preserveCamera=true){
+  const chosen=filterSatellites(),epoch=satelliteRecordsAll.epoch,status=$("#dataStatus");
+  exploreRecords=chosen===satelliteRecordsAll?chosen:Object.assign(chosen,{epoch});
+  sceneView?.setSatellites(exploreRecords,preserveCamera);
+  loadSatelliteOrbits();
+  renderExploreCards(exploreRecords,"satellite");
+  populateSatelliteSelector(exploreRecords);
+  const counts=countSatellites("country");
+  populateSatelliteCountries(satellitePlaces.map(place=>({...place,count:counts.get(place.id)||0})).filter(place=>place.count));
+  $("#satelliteCountry").value=satelliteFilter.country;
+  $("#objectCount").textContent=`${exploreRecords.length.toLocaleString()} SATELLITES`;
+  status.className=`top-live${satelliteRecordsAll.stale?" partial":" ready"}`;
+  status.innerHTML=`<i></i> ${exploreRecords.length.toLocaleString()} ${satelliteCountryName()?`SATELLITES · ${esc(satelliteCountryName()).toUpperCase()}`:"LOCAL SATELLITES"}`;
+  window.dispatchEvent(new CustomEvent("antariksha:satellites",{detail:{shown:exploreRecords.length,all:satelliteRecordsAll.length}}));
+}
+function setSatelliteFilter(change){
+  satelliteFilter={...satelliteFilter,...change};
+  if(currentMode==="satellites"&&satelliteRecordsAll.length)showSatellites();
 }
 
 async function loadSatellites(query="",preserveCamera=true){
+  satelliteFilter.q=query;
   if(satelliteAbortController)satelliteAbortController.abort();
   const controller=new AbortController();
   satelliteAbortController=controller;
   const status=$("#dataStatus");status.className="top-live loading";status.innerHTML="<i></i> PROPAGATING LOCAL ORBITS";
   const epoch=readEpochDate().toISOString().slice(0,16);
   try{
-    const params=new URLSearchParams({epoch,feed:$("#satelliteFeed").value||"all",country:$("#satelliteCountry")?.value||""});if(query.trim())params.set("q",query.trim());
+    const params=new URLSearchParams({epoch,feed:$("#satelliteFeed").value||"all"});
     const response=await fetch(`/api/openspace/satellites?${params}`,{signal:controller.signal});const payload=await response.json();if(!response.ok)throw new Error(payload.error||"Satellite data could not be loaded.");
     if(controller!==satelliteAbortController)return;
-    sceneView?.setSatellites(payload.satellites,preserveCamera);exploreRecords=payload.satellites;exploreRecords.epoch=Date.parse(payload.epoch);renderExploreCards(exploreRecords,"satellite");populateSatelliteSelector(exploreRecords);populateSatelliteCountries(payload.countries);$("#objectCount").textContent=`${payload.count.toLocaleString()} SATELLITES`;
-    status.className=`top-live${payload.stale?" partial":" ready"}`;status.innerHTML=`<i></i> ${payload.count.toLocaleString()} ${satelliteCountryName()?`SATELLITES · ${esc(satelliteCountryName()).toUpperCase()}`:"LOCAL SATELLITES"}`;
+    satelliteRecordsAll=Object.assign(payload.satellites,{epoch:Date.parse(payload.epoch),stale:payload.stale});satellitePlaces=payload.countries;
+    showSatellites(preserveCamera);
     $("#retrievedCaption").textContent=`SGP4 3D ORBITS · TLE ${payload.tleSnapshotDate||"none"}${payload.stale?" · AGED ELEMENTS":""}`;
-    loadSatelliteOrbits(query,controller.signal);
   }catch(error){
     if(error?.name==="AbortError")return;
     status.className="top-live partial";status.innerHTML="<i></i> SATELLITE DATA UNAVAILABLE";announce(error.message);
@@ -919,6 +952,7 @@ async function toggleSpacecraftModel(enabling){
       const targetFeed=model.startsWith("iss")?"iss":"tiangong";
       const country=$("#satelliteCountry"),oneCountry=!!country?.value;
       if(oneCountry)country.value="";
+      setSatelliteFilter({country:"",use:"",orbit:"",user:"",since:""});
       if($("#satelliteFeed")&&($("#satelliteFeed").value!=="all"||oneCountry)){
         $("#satelliteFeed").value="all";
         await loadSatellites("",true);
@@ -989,7 +1023,7 @@ function layerChoices(mode){
     layerPreferences[id]=input.checked;
     if(id==="constellations"){if(input.checked)await loadConstellations();sceneView?.setLayer(id,input.checked);syncSpaceDock();}
     else if(id==="meteor"){sceneView?.setMeteorShower(input.checked?lastMeteorShower:"off",input.checked);const select=$("#meteorShower");if(select)select.value=input.checked?lastMeteorShower:"off";syncSpaceDock();}
-    else{sceneView?.setLayer(id,input.checked);if(id==="orbits"&&input.checked)loadOrbitPaths();if(id==="satelliteOrbits"&&input.checked)loadSatelliteOrbits($("#searchInput").value);if(id==="trajectory"){if(input.checked)loadSelectedTrajectory();else sceneView?.setTrajectory(null);syncSpaceDock();}if(id==="eclipticBand")syncSpaceDock();}
+    else{sceneView?.setLayer(id,input.checked);if(id==="orbits"&&input.checked)loadOrbitPaths();if(id==="satelliteOrbits"&&input.checked)loadSatelliteOrbits();if(id==="trajectory"){if(input.checked)loadSelectedTrajectory();else sceneView?.setTrajectory(null);syncSpaceDock();}if(id==="eclipticBand")syncSpaceDock();}
   }));
 }
 
@@ -1100,7 +1134,7 @@ async function loadPositions(){
     status.className=`top-live${missing?" partial":" ready"}`;
     status.innerHTML=`<i></i> ${missing?`${positions.size} POSITIONS · ${missing} UNAVAILABLE`:usesSpice?"LOCAL JPL DE430 SPICE":isFallback?"KEPLER FALLBACK MODE":"LOCAL KEPLER MODEL"}`;
     drawObjects();if(selectedId)renderDetails(atlasObjects.find(body=>body.id===selectedId));
-    setLoadStage(100,"ATLAS ALIGNED");$("#sceneLoad").classList.add("loaded");
+    setLoadStage(100,"Ready");$("#sceneLoad").classList.add("loaded");
     if(missing)announce(`${missing} object position${missing===1?"":"s"} unavailable for this date.`);
   }catch(error){
     console.error("Could not load local ephemeris positions:",error);
@@ -1151,20 +1185,6 @@ function startTimeLapse(){
   };
   timeLapseTimer=setTimeout(step,950);
 }
-function toggleRecording(){
-  const button=$("#recordToggle"),status=$("#recordStatus");
-  if(mediaRecorder?.state==="recording"){mediaRecorder.stop();button.classList.remove("recording");button.textContent="Record";status.textContent="Saving video…";return;}
-  const canvas=holder.querySelector("canvas");
-  if(!canvas?.captureStream||!window.MediaRecorder){announce("Video recording is unavailable in this browser.");return;}
-  try{
-    const stream=canvas.captureStream(30),mimeType=MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm";
-    recordingChunks=[];mediaRecorder=new MediaRecorder(stream,{mimeType});
-    mediaRecorder.ondataavailable=event=>{if(event.data.size)recordingChunks.push(event.data);};
-    mediaRecorder.onstop=()=>{const file=new Blob(recordingChunks,{type:"video/webm"}),url=URL.createObjectURL(file),link=document.createElement("a");link.href=url;link.download=`antariksha-${new Date().toISOString().replaceAll(":","-")}.webm`;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent=`Saved ${formatBytes(file.size)} video`;stream.getTracks().forEach(track=>track.stop());};
-    mediaRecorder.start(1000);button.classList.add("recording");button.textContent="Stop";status.textContent="Recording 3D canvas · WebM";
-  }catch(error){announce(`Could not start video recording: ${error.message}`);}
-}
-
 function syncAppearanceControls(){
   const moodEntry=SKY_MOODS[Math.max(0,skyMoodIndex)]||SKY_MOODS[0];
   $("#skyMoodLabel").textContent=moodEntry[1];
@@ -1306,20 +1326,20 @@ async function loadV2Encyclopedia(){
 
 async function init(){
   $("#experience").dataset.mode=currentMode;
-  setLoadStage(22,"MOUNTING WEBGL2 OBSERVATORY");
+  setLoadStage(22,"Starting the 3D picture");
   collapseAllOrbs();
   setupScene();
   layerChoices(currentMode);updateTextureDetailNote();syncAppearanceControls();syncRenderControls();syncSpaceDock();
   if(layerPreferences.constellations)loadConstellations();
   loadV2Encyclopedia();
   try{
-    setLoadStage(48,"LOADING SOLAR SYSTEM & UNIVERSE INDEX");
+    setLoadStage(48,"Reading planets, moons and stars");
     const response=await fetch("/api/catalog");if(!response.ok)throw new Error("Could not load object catalogue.");
     const catalog=await response.json();atlasObjects=catalog.objects;
     sceneView?.setObjects(atlasObjects);drawFilters();drawObjects();
     $("#epochInput").value=new Date().toISOString().slice(0,16);
     const defaultEnd=new Date();defaultEnd.setUTCFullYear(defaultEnd.getUTCFullYear()+1);$("#timeLapseEnd").value=defaultEnd.toISOString().slice(0,16);
-    setLoadStage(74,"PROPAGATING DE430 & SGP4 ORBITS");
+    setLoadStage(74,"Working out where everything is now");
     await loadPositions();
   }catch(error){console.error(error);announce("Could not load the object catalogue.");$("#sceneLoad").classList.add("loaded");}
 }
@@ -1343,7 +1363,7 @@ $("#universeObjectSelect")?.addEventListener("change",event=>{
   selectPoint(record);
 });
 $("#satelliteFeed").addEventListener("change",()=>loadSatellites($("#searchInput").value));
-$("#satelliteCountry")?.addEventListener("change",()=>loadSatellites($("#searchInput").value));
+$("#satelliteCountry")?.addEventListener("change",event=>setSatelliteFilter({country:event.target.value}));
 $("#satelliteObjectSelect")?.addEventListener("change",event=>{
   const id=event.target.value;if(!id)return;
   const record=exploreRecords.find(item=>item.id===id);
@@ -1369,8 +1389,8 @@ $("#hudCollapseAll")?.addEventListener("click",()=>{
 document.querySelectorAll("[data-render-choice]").forEach(btn=>btn.addEventListener("click",()=>setSurfaceRenderMode(btn.dataset.renderChoice)));
 $("#renderMode")?.addEventListener("change",event=>setSurfaceRenderMode(event.target.value));
 $("#modelOpacity")?.addEventListener("input",event=>{
-  const value=Number(event.target.value)||0.95;
-  const targetMode=value<0.99?"transparent":(currentRenderMode==="transparent"?"solid":currentRenderMode);
+  const value=Number(event.target.value)||1;
+  const targetMode=value<0.99?"transparent":(currentRenderMode==="transparent"?"reference":currentRenderMode);
   setSurfaceRenderMode(targetMode,value);
 });
 ["constellationFigures","constellationBoundaries","constellationArtwork","constellationZodiacOnly"].forEach(id=>{
@@ -1445,7 +1465,6 @@ $("#nowButton").addEventListener("click",()=>{setDate(new Date());applyEpoch();}
 $("#dateBack").addEventListener("click",()=>{const date=readEpochDate();date.setUTCDate(date.getUTCDate()-1);setDate(date);applyEpoch();});
 $("#dateForward").addEventListener("click",()=>{const date=readEpochDate();date.setUTCDate(date.getUTCDate()+1);setDate(date);applyEpoch();});
 $("#timeLapseToggle").addEventListener("click",()=>timeLapseActive?stopTimeLapse():startTimeLapse());
-$("#recordToggle").addEventListener("click",toggleRecording);
 $("#distanceFrom").addEventListener("change",updateDistanceMeter);$("#distanceTo").addEventListener("change",updateDistanceMeter);
 $("#railCollapse").addEventListener("click",event=>{const rail=$("#objectRail"),collapsed=rail.classList.toggle("collapsed");event.currentTarget.textContent=collapsed?"⌃":"⌄";event.currentTarget.setAttribute("aria-expanded",String(!collapsed));event.currentTarget.setAttribute("aria-label",collapsed?"Expand object cards":"Minimize object cards");});
 $("#exploreCollapse").addEventListener("click",event=>{const bar=$("#experience .atlas-modebar"),collapsed=bar.classList.toggle("collapsed");event.currentTarget.textContent=collapsed?"⌄":"⌃";event.currentTarget.setAttribute("aria-expanded",String(!collapsed));event.currentTarget.setAttribute("aria-label",collapsed?"Expand exploration controls":"Collapse exploration controls");});
@@ -1535,7 +1554,13 @@ window.__antariksha={
   getModels:()=>localModels,
   focusUniverse:record=>{sceneView?.focusUniverseRecord(record);selectPoint(record);},
   loadModel:id=>{const sel=$("#modelAsset");if(!localModels.some(m=>m.id===id))return false;if(![...sel.options].some(o=>o.value===id)){$("#searchInput").value="";drawModelOptions();}sel.value=id;loadSelectedModel();window.dispatchEvent(new CustomEvent("antariksha:model-selected",{detail:localModels.find(m=>m.id===id)}));return true;},
-  showSatellitesOf:(id,name)=>{populateSatelliteCountries([{id,name,kind:"country",count:0}]);$("#satelliteCountry").value=id;$("#satelliteFeed").value="all";$("#searchInput").value="";if(currentMode==="satellites")loadSatellites("");else setAtlasMode("satellites",true);},
+  getSatelliteFilter:()=>({...satelliteFilter}),
+  setSatelliteFilter:change=>setSatelliteFilter(change),
+  countSatellites:key=>countSatellites(key),
+  getSatellitePlaces:()=>satellitePlaces,
+  getSatelliteTotal:()=>satelliteRecordsAll.length,
+  selectSatellite:id=>{const record=exploreRecords.find(item=>item.id===id);if(record){sceneView?.focusSatelliteRecord(record);selectPoint(record);}},
+  showSatellitesOf:(id,name)=>{satelliteFilter={...satelliteFilter,country:id,use:"",orbit:"",user:"",since:""};populateSatelliteCountries([{id,name,kind:"country",count:0}]);$("#satelliteCountry").value=id;$("#satelliteFeed").value="all";$("#searchInput").value="";if(currentMode==="satellites")loadSatellites("");else setAtlasMode("satellites",true);},
   getUniverseCatalog:()=>currentUniverseCatalog,
   loadUniverse:catalog=>{const sel=$("#universeDataset");if(sel)sel.value=catalog;return loadUniverse(catalog);},
 };

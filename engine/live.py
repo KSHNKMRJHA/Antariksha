@@ -45,6 +45,17 @@ JSON_SOURCES = {
     "fireballs": (JPL + "/fireball.api?limit=100&req-loc=true", 12 * HOUR),
     "earth": (EPIC + "/api/natural", 3 * HOUR),
 }
+WMTS = "https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/1.0.0"
+# What a satellite sees, picture by picture: GIBS layer, area (west, south, east, north), size, minutes between
+# pictures (0: one a day), hours or days back.
+FEEDS = {
+    "east": ("GOES-East_ABI_GeoColor", "-150,-70,0,70", (1500, 1400), 30, 24),
+    "west": ("GOES-West_ABI_GeoColor", "-180,-70,-65,70", (1150, 1400), 30, 24),
+    "himawari": ("Himawari_AHI_Band13_Clean_Infrared", "70,-70,180,70", (1100, 1400), 30, 24),
+    "india": ("VIIRS_NOAA20_CorrectedReflectance_TrueColor", "62,4,100,40", (1900, 1800), 0, 14),
+    "india-night": ("VIIRS_NOAA20_DayNightBand", "62,4,100,40", (1900, 1800), 0, 14),
+    "globe": ("VIIRS_NOAA20_CorrectedReflectance_TrueColor", "-180,-90,180,90", (2400, 1200), 0, 14),
+}
 SUN_VIEWS = {"0171": "Corona", "0193": "Hot corona", "0304": "Flames at the edge", "HMIIC": "Sunspots", "HMIB": "Magnetic map"}
 PARTS = ("wind", "aurora", "sun", "asteroids", "fireballs", "earth")
 
@@ -73,13 +84,15 @@ def _reason(exc: Exception) -> str:
 
 
 def _looks_right(name: str, data: bytes) -> bool:
+    if name.startswith("feed-") and name.endswith(".jpg") and len(data) < 30_000:
+        return False                                # an empty picture: listed already, not there yet
     if name.endswith(".json"):
         try:
             json.loads(data)
             return True
         except ValueError:
             return False
-    return data[:2] == b"\xff\xd8"
+    return data[:5] == b"<Doma" or b"<Domains" in data[:200] if name.endswith(".xml") else data[:2] == b"\xff\xd8"
 
 
 def _get(name: str, url: str, ttl: float) -> tuple[Path | None, str | None]:
@@ -229,6 +242,44 @@ def part(name: str) -> dict:
     return {"part": name, "fetched": stamp, "error": errors[0] if errors else None, "data": data if ages else None}
 
 
+# ── pictures from satellites ──────────────────────────────────────────────
+def feed(name: str) -> dict:
+    """The moments one satellite has pictures of, the newest last. The source itself lists them."""
+    layer, _area, _size, minutes, back = FEEDS[name]
+    now = datetime.now(timezone.utc)
+    if not minutes:
+        # the newest day that the satellite has covered completely
+        days = [(now - timedelta(days=n + 1)).strftime("%Y-%m-%d") for n in range(back)]
+        return {"feed": name, "frames": [{"id": f"feed-{name}-{d}", "time": d} for d in reversed(days)], "error": None}
+    span = f"{now - timedelta(hours=back):%Y-%m-%dT%H:00:00Z}--{now:%Y-%m-%dT%H:59:00Z}"
+    path, error = _get(f"feed-{name}.xml", f"{WMTS}/{layer}/default/2km/all/{span}.xml", 10 * MINUTE)
+    times: list[datetime] = []
+    found = re.search(r"<Domain>([^<]*)</Domain>", path.read_text("utf-8")) if path else None
+    for part_ in (found[1].split(",") if found and found[1] else []):
+        ends = part_.split("/")
+        t, stop = (datetime.strptime(x, "%Y-%m-%dT%H:%M:%SZ") for x in (ends[0], ends[1] if len(ends) > 1 else ends[0]))
+        while t <= stop:
+            times.append(t)
+            t += timedelta(minutes=10)
+    wanted = [t for t in times if t.minute % minutes == 0]
+    if times and times[-1] not in wanted:
+        wanted.append(times[-1])                    # the very newest one always counts
+    return {"feed": name, "frames": [{"id": f"feed-{name}-{t:%Y%m%d%H%M}", "time": f"{t:%Y-%m-%dT%H:%M:00Z}"} for t in wanted], "error": error}
+
+
+def _feed_picture(pid: str) -> tuple[Path | None, str | None] | None:
+    m = re.fullmatch(r"feed-([a-z-]+?)-(\d{12}|\d{4}-\d\d-\d\d)", pid)
+    if not m or m[1] not in FEEDS:
+        return None
+    layer, area, (width, height), minutes, _ = FEEDS[m[1]]
+    if bool(minutes) != (len(m[2]) == 12):
+        return None
+    when = f"{datetime.strptime(m[2], '%Y%m%d%H%M'):%Y-%m-%dT%H:%M:00Z}" if minutes else m[2]
+    _tidy()
+    return _get(pid + ".jpg", f"{GIBS}?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS={layer}&STYLES=&SRS=EPSG:4326"
+                              f"&BBOX={area}&WIDTH={width}&HEIGHT={height}&FORMAT=image/jpeg&TIME={when}", 365 * 24 * HOUR)
+
+
 # ── files ─────────────────────────────────────────────────────────────────
 def picture(pid: str) -> tuple[Path | None, str | None]:
     """sun-<view>, earth-<EPIC identifier> or globe-<date>; anything else is refused."""
@@ -241,7 +292,9 @@ def picture(pid: str) -> tuple[Path | None, str | None]:
         _tidy()
         return _get(pid + ".jpg", f"{GIBS}?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS={GLOBE_LAYER}&STYLES=&SRS=EPSG:4326"
                                   f"&BBOX=-180,-90,180,90&WIDTH=4096&HEIGHT=2048&FORMAT=image/jpeg&TIME={pid[6:]}", 365 * 24 * HOUR)
-    return None, "Unknown picture."
+    if pid == "sun-crown":
+        return _get(pid + ".jpg", NOAA + "/images/animations/ccor1/latest.jpg", 15 * MINUTE)
+    return _feed_picture(pid) or (None, "Unknown picture.")
 
 
 def raw_file(name: str) -> Path | None:
@@ -251,7 +304,7 @@ def raw_file(name: str) -> Path | None:
 
 def _tidy() -> None:
     limit = time.time() - KEEP_PICTURES_DAYS * 24 * HOUR
-    for path in [*_cache_dir.glob("earth-*.jpg"), *_cache_dir.glob("globe-*.jpg")]:
+    for path in [*_cache_dir.glob("earth-*.jpg"), *_cache_dir.glob("globe-*.jpg"), *_cache_dir.glob("feed-*.jpg")]:
         try:
             if path.stat().st_mtime < limit:
                 path.unlink()

@@ -6,6 +6,9 @@ import { spring, step, roll, calm, rubber } from "/ui/glass/motion.js";
 import { glass } from "/ui/glass/lens.js";
 import { clock, frame as clockFrame, RATES, LO, HI } from "/ui/glass/clock.js";
 import { TABS, PLACES, VIEW, SETTINGS, KEYS } from "/ui/glass/catalog.js";
+import * as film from "/ui/glass/record.js";
+import { filterCard, feeds, canSee } from "/ui/glass/satellites.js";
+import { setupPlace, askPlace, rise, direction } from "/ui/glass/place.js";
 
 const $ = (s, n = document) => n.querySelector(s), $$ = (s, n = document) => [...n.querySelectorAll(s)], byId = (id) => document.getElementById(id);
 const root = document.documentElement, A = () => window.__antariksha, S = () => window.__antarikshaStudio;
@@ -15,6 +18,7 @@ const small = () => innerWidth <= 760, calmed = () => root.dataset.reduceMotion 
 const say = (t) => toast(t);
 
 const ic = {
+  small: '<path d="M10 4v6H4M14 4v6h6M10 20v-6H4M14 20v-6h6"/>',
   worlds: '<circle cx="12" cy="12" r="4.6"/><path class="a-spin" d="M16.4 10.2c2.9-.4 4.9 0 5.2 1 .5 1.5-3.4 4-8.7 5.5s-10 1.5-10.500 0c-.3-1 1.300-2.500 4-3.900"/>',
   sky: '<path class="a-draw" d="m4 17 5-8 6 4 5-8"/><circle cx="4" cy="17" r="1.3"/><circle cx="9" cy="9" r="1.3"/><circle cx="15" cy="13" r="1.3"/><circle cx="20" cy="5" r="1.3"/>',
   universe: '<g class="a-spin"><circle cx="12" cy="12" r="1.6"/><path d="M12 7.5c4-1.5 8 1 7.5 5M12 16.5c-4 1.5-8-1-7.500-5M16.500 12c1 4-2 7.500-6 7.500M7.500 12c-1-4 2-7.500 6-7.500"/></g>',
@@ -30,7 +34,7 @@ const ic = {
 };
 const I = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ic[d] || ic.go}</svg>`;
 const LOGO = '<svg viewBox="56 56 400 400" aria-hidden="true"><circle cx="256" cy="256" r="200" fill="#2C5A9A"/><circle cx="256" cy="323" r="133" fill="#5C93D1"/><circle cx="256" cy="367.560" r="88.450" fill="#B5D5F3"/><circle cx="256" cy="397.180" r="58.820" fill="#FFC457"/></svg>';
-export { I, el, esc, clamp, roll };
+export { $, I, el, esc, clamp, roll };
 
 // ── the frame of the screen ───────────────────────────────
 const gs = el(`<div id="gs">
@@ -39,8 +43,11 @@ const gs = el(`<div id="gs">
     <div id="crumb" data-glass="0" role="navigation" aria-label="Where you are"></div>
     <button id="find" class="press" data-glass="0" data-key="Ctrl K">${I("find")}<span>Search planets, stars, options</span><kbd>Ctrl K</kbd></button>
     <button id="view" class="pill press" data-glass="0" data-tip="What you see in space">${I("view")}<span>View</span></button>
+    <button id="sats" class="pill press" data-glass="0" data-tip="Choose satellites by country, purpose, orbit or name">${I("list")}<span>Filter</span></button>
     <button id="shot" class="round press" data-glass="0" data-tip="Save a picture" data-key="C" aria-label="Save a picture">${I("cam")}</button>
     <button id="more" class="round press" data-glass="0" data-tip="More" aria-label="More">${I("more")}</button>
+    <button id="big" class="round press" data-glass="0" data-tip="Full screen" data-key="F" aria-label="Full screen">${I("full")}</button>
+    <button id="leave" class="round press" data-glass="0" data-tip="Save and close" data-key="Ctrl Q" aria-label="Save and close">${I("exit")}</button>
   </header>
   <div id="strip" data-glass="1" role="group" aria-label="Timeline">
     <div class="sline"><b id="sdate"></b><span id="sword"></span><button class="x" data-tip="Close the timeline" aria-label="Close the timeline">${I("x")}</button></div>
@@ -104,7 +111,7 @@ export function openTab(id, { still, back } = {}) {
   const changed = id !== tab; setTab(id); closeMenu(); search(false); tick();
   if (id === "history") { if (!still) run("act:cosmos"); return; }
   endShows(); S()?.closeAll?.();
-  if (MODE[id] && A().getMode() !== MODE[id]) { closeCard(); A().setAtlasMode(MODE[id], true); }
+  if (!(id === "sky" && A().getMode() === "solar") && MODE[id] && A().getMode() !== MODE[id]) { closeCard(); A().setAtlasMode(MODE[id], true); }
   else if (changed && !still) closeCard();
 }
 function setTab(id) {
@@ -127,9 +134,10 @@ export function run(cmd) {
   const act = {
     home, explorer: () => ov("worlds", () => st.explorer.open()), missions: () => { if (A().getMode() !== "solar") A().setAtlasMode("solar", true); ov("worlds", () => st.missions.open()); }, worlds: () => ov("worlds", () => st.worlds.open()),
     models: () => { st.closeAll(); setTab("worlds"); if (A().getMode() !== "models") A().setAtlasMode("models", true); modelsCard(); },
-    instruments: () => { setTab("worlds"); st.instruments.open(); }, satellites: () => openTab("sky"), spacenow: () => ov("sky", () => st.spacenow.open()),
+    instruments: () => { setTab("worlds"); st.instruments.open(); }, satellites: earth, satfilter: () => { earth(); filterCard(); }, spacenow: () => ov("sky", () => st.spacenow.open()),
     galaxy: () => ov("universe", () => st.runAction("galaxy")), journey: () => ov("universe", () => st.runAction("journey")), light: () => { if (A().getMode() !== "solar") A().setAtlasMode("solar", true); st.runAction("light"); },
-    cosmos: () => ov("history", () => st.cosmos.open()), gallery: () => ov("library", () => dispatchEvent(new CustomEvent("antariksha:gallery", { detail: { today: true } }))), media: () => ov("library", () => st.runAction("media")),
+    cosmos: () => ov("history", () => st.cosmos.open()), gallery: () => ov("library", () => dispatchEvent(new CustomEvent("antariksha:gallery", { detail: { today: true } }))),
+    "voice-try": () => window.__antarikshaVoice?.options.preview(), "voice-place": () => { window.__antarikshaVoice?.resetPosition(); toast("The voice card is back in its place"); },
     record, update: () => window.__antarikshaUpdates?.open({ check: true }), "update-history": () => window.__antarikshaUpdates?.open(), "file-check": () => window.__antarikshaFileCheck?.open({ run: true }), tour,
     reset: () => { st.runAction("reset"); for (const x of ALL) if (x.keep && first[x.id] !== undefined) put(x, first[x.id]); localStorage.removeItem(KEEP); redraw(); },
   }[x];
@@ -137,10 +145,30 @@ export function run(cmd) {
 }
 export function home() { endShows(); S()?.closeAll?.(); closeCard(); if (tab !== "worlds" && !MODE[tab]) setTab("worlds"); if (A().getMode() === "models") A().setAtlasMode("solar", true); byId("viewHome").click(); crumbs(); }
 export function freeCamera() { byId("freeCamera").click(); setTimeout(crumbs, 30); }
-function record() {
-  const b = byId("recordToggle"), on = b.classList.contains("recording"); glass.hold = !on; b.click();
-  setTimeout(() => { const now = b.classList.contains("recording"); glass.hold = now; root.classList.toggle("rec", now); byId("recpill")?.remove(); if (now) { el(`<button id="recpill" class="pill press">${I("rec")}<span>Stop the recording</span></button>`, over).onclick = record; toast("Recording. The panels are not in the film"); } else toast("The film is saved in your downloads"); }, 60);
+/** Earth with its satellites. */
+function earth() { closeCard(); S().closeAll(); setTab("sky"); if (A().getMode() !== "satellites") A().setAtlasMode("satellites", true); }
+/** Turns towards a world as it stands in the sky of the Earth, among the real stars. */
+function faceWorld(id) {
+  const was = A().getMode() === "satellites"; earth();
+  setTimeout(() => { const d = direction(id, clock.t), s = A().scene; for (const w of open.values()) if (!w.chip) minimise(w); s.focusSkyDirection(s.skyDirectionForRaDec(d.ra, d.dec), "", true); }, was ? 0 : 1900);
 }
+function record() {
+  if (film.recording()) return film.stop();
+  const began = film.start($("#sceneCanvas canvas"), (r) => {
+    clearInterval(recT); byId("recpill")?.remove(); byId("recordToggle").classList.remove("recording"); lap = null;
+    if (r.error) return toast(r.error);
+    r.downloads ? toast("The film is saved in your downloads") : toast(`The film is saved, ${(r.bytes / 1e6).toFixed(1)} MB`, "Show it", () => fetch("/api/studio/open-captures", { method: "POST" }));
+  });
+  if (!began) return toast("A film can't be recorded here");
+  byId("recordToggle").classList.add("recording");
+  const pill = el(`<button id="recpill" class="press" aria-label="Stop the recording"><i></i><span>Stop</span><output>0:00</output></button>`, document.body);
+  pill.onclick = () => { film.stop(); pill.disabled = true; $("span", pill).textContent = "Saving"; };
+  lap = () => { const s = film.seconds(), o = $("output", pill); if (film.recording()) o.textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, "0")}`; else pill.disabled || (pill.disabled = true, $("span", pill).textContent = "Saving"); };
+  recT = setInterval(() => lap?.(), 300);
+  toast("Recording. The panels are not in the film. F9 stops it");
+}
+let recT = 0, lap = null;
+byId("recordToggle").addEventListener("click", record);
 
 // ── where you are ─────────────────────────────────────────
 let picked = null;   // what the card on the right is about: {name, id, kind}
@@ -161,7 +189,7 @@ function crumbs() {
 let menus = [];
 export function menu(items, x, y, { title, touch, checked } = {}) {
   closeMenu(); hideTip(); const m = el(`<div class="menu ${touch ? "touch" : ""}" data-glass="2" role="menu">${title ? `<h3>${esc(title)}</h3>` : ""}</div>`, over);
-  for (const [i, t, f, key, val] of items) { if (i === "-") { el('<div class="gap"></div>', m); continue; } const on = checked !== undefined && String(val) === String(checked); el(`<button role="${checked !== undefined ? "menuitemradio" : "menuitem"}" ${on ? 'aria-checked="true"' : ""}>${i ? I(i) : ""}<span>${esc(t)}</span>${key ? `<kbd class="end">${key}</kbd>` : on ? `<span class="end">${I("check")}</span>` : ""}</button>`, m).onclick = () => { closeMenu(); tick(); f(); }; }
+  for (const [i, t, f, key, val] of items) { if (i === "-") { el('<div class="gap"></div>', m); continue; } if (i === "=") { el(`<h3>${esc(t)}</h3>`, m); continue; } const on = checked !== undefined && String(val) === String(checked); el(`<button role="${checked !== undefined ? "menuitemradio" : "menuitem"}" ${on ? 'aria-checked="true"' : ""}>${i ? I(i) : ""}<span>${esc(t)}</span>${key ? `<kbd class="end">${key}</kbd>` : on ? `<span class="end">${I("check")}</span>` : ""}</button>`, m).onclick = () => { closeMenu(); tick(); f(); }; }
   const w = m.offsetWidth, h = m.offsetHeight, l = clamp(x + w > innerWidth - 10 ? x - w : x, 10, innerWidth - w - 10), t = clamp(y + h > innerHeight - 10 ? y - h : y, 10, Math.max(10, innerHeight - h - 10));
   m.style.cssText = `left:${l}px;top:${t}px;transform-origin:${x - l}px ${y - t}px`; menus.push(m); (m.querySelector("[aria-checked=true]") || m.querySelector("button"))?.focus({ preventScroll: true }); m.querySelector("[aria-checked=true]")?.scrollIntoView({ block: "center" });
   m.onkeydown = (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const b = $$("button", m); b[(b.indexOf(document.activeElement) + d + b.length) % b.length].focus(); };
@@ -170,16 +198,27 @@ export function menu(items, x, y, { title, touch, checked } = {}) {
 export function closeMenu() { if (!menus.length) return false; menus.forEach((m) => { m.classList.add("out"); setTimeout(() => m.remove(), 160); }); menus = []; return true; }
 addEventListener("pointerdown", (e) => { if (menus.length && !e.target.closest?.(".menu")) closeMenu(); if (searchN.classList.contains("on") && !e.target.closest?.("#search,#find")) search(false); }, true);
 const below = (n, items, o) => { const r = n.getBoundingClientRect(); menu(items, r.right, r.bottom + 8, o); };
+/** The browser's own lists (white, square) are shown as the same glass menu as everything else. */
+function askList(s) {
+  const items = [], r = s.getBoundingClientRect(); s.focus({ preventScroll: true });
+  for (const o of s.querySelectorAll("optgroup,option")) o.matches("optgroup") ? items.push(["=", o.label]) : o.hidden || o.disabled || items.push(["", o.textContent.trim(), () => { if (s.value === o.value) return; s.value = o.value; for (const k of ["input", "change"]) s.dispatchEvent(new Event(k, { bubbles: true })); }, "", o.value]);
+  const m = menu(items, r.left, r.bottom + 6, { checked: s.value }); m.style.minWidth = `${Math.round(r.width)}px`; m.classList.add("long");
+}
+const isList = (e) => { const s = e.target.closest?.("select"); return s && !s.multiple && s.size < 2 && !s.disabled ? s : null; };
+addEventListener("mousedown", (e) => { const s = isList(e); if (s && !e.button) { e.preventDefault(); askList(s); } }, true);
+addEventListener("keydown", (e) => { const s = isList(e); if (s && (e.key === " " || e.key === "Enter" || (e.altKey && e.key === "ArrowDown"))) { e.preventDefault(); e.stopPropagation(); askList(s); } }, true);
 export const pickOne = (n, items, now, f) => { const r = n.getBoundingClientRect(); menu(items.map(([v, t]) => ["", t, () => f(v), "", v]), r.right, r.bottom + 6, { checked: now }); };
 
 $("#view").onclick = () => cardOf === "view" ? closeCard() : viewCard(); $("#shot").onclick = () => S().runAction("capture"); $("#find").onclick = () => search(true);
-$("#more").onclick = () => below($("#more"), [["save", "Save this view", keepView], ["get", "Save positions as a table", () => run("act:export-positions-csv")], ["rec", "Record a film", record], ["full", "Full screen", full, "F"], ["hide", "Hide the controls", () => hideUi(true), "H"], ["-"],
-  ...(small() ? [["gear", "Settings", () => settings()], ["cam", "Save a picture", () => S().runAction("capture")]] : []), ["help", "Show me around", tour, "F2"], ["key", "Keys", () => win("keys"), "?"], ["get", "Check for updates", () => run("act:update")], ["help", "About Antariksha", () => win("about")], ["exit", "Save and close", () => setTimeout(() => S().exit(), 0), "Ctrl Q"]]);
+$("#more").onclick = () => below($("#more"), [["save", "Save this view", keepView], ["get", "Save positions as a table", () => run("act:export-positions-csv")], ["rec", film.recording() ? "Stop the film" : "Record a film", record, "F9"], ...(small() ? [["full", "Full screen", full, "F"]] : []), ["hide", "Hide the controls", () => hideUi(true), "H"], ["-"],
+  ...(small() ? [["gear", "Settings", () => settings()], ["cam", "Save a picture", () => S().runAction("capture")]] : []), ["help", "Show me around", tour, "F2"], ["key", "Keys", () => win("keys"), "?"], ["get", "Check for updates", () => run("act:update")], ["help", "About Antariksha", () => win("about")], ...(small() ? [["exit", "Save and close", () => setTimeout(() => S().exit(), 0), "Ctrl Q"]] : [])]);
 // the camera buttons work for whatever picture is in front: space, the Moon explorer, a globe, a mission
 const front = () => ({ moons: S().explorer, names: S().worlds, guide: S().missions?.guide })[root.dataset.full];
 const closer = (f) => { const v = front(); v ? v.zoom(f) : byId(f < 1 ? "zoomIn" : "zoomOut").click(); };
 $("#free").onclick = freeCamera; $("#in").onclick = () => closer(0.75); $("#out").onclick = () => closer(1.33); $("#home").onclick = () => front() ? front().fit() : home();
 const full = () => byId("fullscreenButton").click();
+$("#big").onclick = full; $("#leave").onclick = () => setTimeout(() => S().exit($("#leave")), 0); $("#sats").onclick = () => cardOf === "satellites" ? closeCard() : filterCard();
+addEventListener("fullscreenchange", () => { const on = Boolean(document.fullscreenElement), b = $("#big"); b.innerHTML = I(on ? "small" : "full"); b.dataset.tip = on ? "Leave full screen" : "Full screen"; b.setAttribute("aria-label", b.dataset.tip); });
 let shy = false, shyAt = 0;
 const hideUi = (on) => { shy = on; root.classList.toggle("gs-hidden", on); if (on) { shyAt = performance.now(); closeMenu(); toast("Controls hidden. Press H or click to bring them back"); } };
 addEventListener("pointerup", () => { if (shy && performance.now() - shyAt > 500) hideUi(false); }, true);
@@ -197,8 +236,8 @@ addEventListener("pointerdown", () => { hideTip(); tipB = null; }, true);
 const cardN = $("#card"); let cardOf = null, live = null; const cx = spring(1, 230, 1, place);
 function place() { const s = small(); cardN.style.transform = calmed() ? "" : s ? `translateY(${cx.x * (cardN.offsetHeight + 90)}px)` : `translateX(${cx.x * 410}px)`; cardN.style.opacity = calmed() ? 1 - cx.x : 1; cardN.style.visibility = cx.x > 0.985 ? "hidden" : "visible"; }
 const X = (tip = "Close") => `<button class="x" data-close aria-label="${tip}" data-tip="${tip}" data-key="Esc">${I("x")}</button>`;
-const head = (t, p, pre = "") => `<div class="head">${pre}<div><h2>${esc(t)}</h2>${p ? `<p>${esc(p)}</p>` : ""}</div>${X()}</div>`;
-function show(kind, html, bind) {
+export const head = (t, p, pre = "") => `<div class="head">${pre}<div><h2>${esc(t)}</h2>${p ? `<p>${esc(p)}</p>` : ""}</div>${X()}</div>`;
+export function show(kind, html, bind) {
   const was = cardOf; cardOf = kind; live = null; keepNodes(cardN);
   cardN.innerHTML = `<div class="grip"></div><div class="body">${html}</div>`; $("[data-close]", cardN)?.addEventListener("click", letGo); bind?.(cardN); cx.go(0);
   if (was && was !== kind) cardN.lastElementChild.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.16,1,.3,1)" });
@@ -215,7 +254,7 @@ cardN.addEventListener("pointerup", drop); cardN.addEventListener("pointercancel
 // Parts of the program that live in a card or window go back to their shelf before it is emptied.
 const shelf = el('<div id="gsshelf" hidden></div>', document.body);
 const keepNodes = (n) => $$("[data-kept]", n).forEach((k) => shelf.append(k));
-const take = (into, ...nodes) => nodes.forEach((n) => { if (typeof n === "string") n = byId(n); if (!n) return; n.dataset.kept = ""; n.hidden = false; into.append(n); });
+export const take = (into, ...nodes) => nodes.forEach((n) => { if (typeof n === "string") n = byId(n); if (!n) return; n.dataset.kept = ""; n.hidden = false; into.append(n); });
 
 const AU = 149597870.7;
 /** The texts of the encyclopedia use long dashes; a comma reads more easily. */
@@ -224,7 +263,8 @@ function objectCard() {
   if (!picked) return; const p = picked, content = byId("detailContent");
   show("object", `<div class="head"><div class="globe" style="${p.pic || ""}"></div><div><h2>${esc(p.name)}</h2><p>${esc(p.kind || "")}</p></div>${X()}</div>
     ${p.id && p.id !== "sun" && A().getMode() === "solar" ? `<dl class="facts"><div><dt>From the Sun</dt><dd id="f-sun"></dd></div>${p.id === "earth" ? "" : `<div><dt>From Earth</dt><dd id="f-earth"></dd></div><div><dt>Light takes</dt><dd id="f-light"></dd></div>`}<div><dt>Date</dt><dd id="f-date"></dd></div></dl>` : ""}
-    <div class="btns"><button class="btn main press" data-fly>${I("go")}Go there</button><button class="btn sq press" data-star aria-label="Save this view" data-tip="Save this view">${I("star")}</button><button class="btn sq press" data-say aria-label="Read aloud" data-tip="Read aloud" data-key="A">${I("voice")}</button>${p.id ? `<button class="btn sq press" data-more aria-label="More" data-tip="More">${I("more")}</button>` : ""}</div><div class="detail"></div>`, (n) => {
+    <div class="btns"><button class="btn main press" data-fly>${I("go")}Go there</button><button class="btn sq press" data-star aria-label="Save this view" data-tip="Save this view">${I("star")}</button><button class="btn sq press" data-say aria-label="Read aloud" data-tip="Read aloud" data-key="A">${I("voice")}</button>${p.id ? `<button class="btn sq press" data-more aria-label="More" data-tip="More">${I("more")}</button>` : ""}</div>${canSee(p.sat) ? `<div class="btns"><button class="btn press" data-sees>${I("cam")}See what it sees</button></div>` : ""}<div class="detail"></div>`, (n) => {
+    $("[data-sees]", n)?.addEventListener("click", () => feeds(canSee(p.sat)));
     take($(".detail", n), content); content.scrollTop = 0; plain(content);
     $("[data-fly]", n).onclick = () => A().goTo(); $("[data-fly]", n).hidden = !A().canGo(); $("[data-star]", n).onclick = keepView;
     $("[data-say]", n).onclick = () => { const v = window.__antarikshaVoice; if (!v) return; if (v.on) v.setOn(false, true); else v.setOn(true, true); };
@@ -241,7 +281,7 @@ const bodyMenu = (p, x, y, touch) => menu([["go", "Go there", () => { A().select
 addEventListener("antariksha:select", (e) => {
   const d = e.detail || {}; if (d.kind === "moon" || !d.name) return;
   const o = d.id && A().getObjects().find((x) => x.id === d.id), src = o?.imageUrl;
-  picked = { name: d.name, id: d.id, kind: d.kind === "body" ? o?.kind || d.category : d.typeLabel || (d.kind === "card" ? (byId("detailContent").querySelector(".detail-type")?.textContent || "").toLowerCase().replace(/^./, (c) => c.toUpperCase()) : d.kind), pic: src ? `background-image:url('${esc(src)}')` : d.kind === "point" && !d.satellite ? "background:radial-gradient(#fff 8%,#9fc4ff66 22%,transparent 62%)" : o ? `background:radial-gradient(circle at 34% 30%,#fff6,transparent 60%),${o.color || "#888"}` : "background:radial-gradient(#fff 6%,#9fc4ff44 24%,transparent 62%)" };
+  picked = { name: d.name, id: d.id, sat: d.satellite ? d.point?.id : null, kind: d.kind === "body" ? o?.kind || d.category : d.typeLabel || (d.kind === "card" ? (byId("detailContent").querySelector(".detail-type")?.textContent || "").toLowerCase().replace(/^./, (c) => c.toUpperCase()) : d.kind), pic: src ? `background-image:url('${esc(src)}')` : d.kind === "point" && !d.satellite ? "background:radial-gradient(#fff 8%,#9fc4ff66 22%,transparent 62%)" : o ? `background:radial-gradient(circle at 34% 30%,#fff6,transparent 60%),${o.color || "#888"}` : "background:radial-gradient(#fff 6%,#9fc4ff44 24%,transparent 62%)" };
   // app.js fills the text after it tells about the choice, for points and cards before: both are ready in a moment
   setTimeout(() => { objectCard(); crumbs(); }, 0);
 });
@@ -321,14 +361,14 @@ let z = 120; const open = new Map();
 function movable(o, bar) {
   const n = o.n; let g;
   bar.addEventListener("pointerdown", (e) => { if (e.target.closest("button,input,select,a") || small()) return; const r = n.getBoundingClientRect(), k = zoom(n); g = { x: e.clientX - r.left, y: e.clientY - r.top, k, w: r.width }; bar.setPointerCapture(e.pointerId); });
-  bar.addEventListener("pointermove", (e) => { if (!g) return; Object.assign(n.style, { left: clamp(e.clientX - g.x, 80 - g.w, innerWidth - 120) / g.k + "px", top: clamp(e.clientY - g.y, 6, innerHeight - 60) / g.k + "px", right: "auto", bottom: "auto", margin: 0 }); });
+  bar.addEventListener("pointermove", (e) => { if (!g) return; Object.assign(n.style, { left: clamp(e.clientX - g.x, 92, innerWidth - 120) / g.k + "px", top: clamp(e.clientY - g.y, 6, innerHeight - 60) / g.k + "px", right: "auto", bottom: "auto", margin: 0 }); });
   for (const k of ["pointerup", "pointercancel"]) bar.addEventListener(k, () => { g = null; });
   bar.addEventListener("dblclick", (e) => { if (!e.target.closest("button")) minimise(o); });
   n.addEventListener("pointerdown", () => { n.style.zIndex = ++z; });
 }
 const zoom = (n) => n.offsetWidth ? n.getBoundingClientRect().width / n.offsetWidth : 1;
 function minimise(o) {
-  o.chip?.remove(); o.chip = el(`<button class="press" data-glass="0" aria-label="Open ${esc(o.title)} again">${I(o.icon || "full")}<span>${esc(o.title)}</span></button>`, $("#chips")); o.chip.onclick = () => restore(o);
+  o.chip?.remove(); o.chip = el(`<button class="press" data-glass="0" data-tip="${esc(o.title)}" aria-label="Open ${esc(o.title)} again">${I(o.icon || "full")}</button>`, $("#chips")); o.chip.onclick = () => restore(o);
   const a = o.n.getBoundingClientRect(), b = o.chip.getBoundingClientRect(), k = zoom(o.n);
   o.n.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${(b.left - a.left) / k}px,${(b.top - a.top) / k}px) scale(${b.width / a.width})`, transformOrigin: "0 0", opacity: 0 }], { duration: calmed() ? 1 : 280, easing: "cubic-bezier(.16,1,.3,1)" }).onfinish = () => o.n.classList.add("gs-min");
 }
@@ -342,7 +382,7 @@ export function frameWin(id, title, html, w = 620, icon) {
   }
   o.n.style.zIndex = ++z; o.at = z; return $(".body", o.n);
 }
-function closeWin(id) { const o = open.get(id); if (!o) return false; open.delete(id); keepNodes(o.n); o.chip?.remove(); o.n.classList.add("out"); setTimeout(() => o.n.remove(), 190); o.closed?.(); return true; }
+export function closeWin(id) { const o = open.get(id); if (!o) return false; open.delete(id); keepNodes(o.n); o.chip?.remove(); o.n.classList.add("out"); setTimeout(() => o.n.remove(), 190); o.closed?.(); return true; }
 const topWin = () => [...open.values()].filter((o) => !o.chip).sort((a, b) => b.n.style.zIndex - a.n.style.zIndex)[0];
 const redraw = () => { if (open.has("settings")) settings(); if (cardOf === "view") viewCard(); };
 
@@ -359,11 +399,10 @@ export function win(id) {
     if (A().getMode() !== "solar") A().setAtlasMode("solar", true); setTab("worlds");
     const b = frameWin(id, "List of all worlds", '<div class="old"></div>', 640, "list"); const s = byId("searchInput"); s.classList.add("field"); take($(".old", b), s, "v2ScopeBar", "filters", "objectGrid"); return b;
   }
-  if (id === "satellites") {
-    if (A().getMode() !== "satellites") openTab("sky");
-    const b = frameWin(id, "Find a satellite", '<p class="lead">Group, country and name work together, so the list gets shorter with each choice.</p><div class="old forms"></div><div class="found"></div>', 560, "sky"), s = byId("searchInput"); s.classList.add("field");
-    take($(".old", b), s, "satelliteFeedWrap", "satelliteCountryWrap", "satelliteObjectWrap", "spacecraftChoiceWrap", "spacecraftModels"); return satList(b);
-  }
+  if (id === "rise") return rise();
+  if (id === "feeds") return feeds();
+  if (id === "place") return askPlace();
+  if (id === "satellites") return run("act:satfilter");
   if (id === "catalogues") {
     if (A().getMode() !== "universe") openTab("universe");
     const sel = byId("universeDataset"), b = frameWin(id, "All catalogues", `<div class="grid">${$$("optgroup", sel).map((g) => `<div><h3>${esc(g.label)}</h3>${$$("option", g).map((o) => `<button class="li" data-c="${o.value}" aria-pressed="${o.value === A().getUniverseCatalog()}">${esc(o.textContent)}</button>`).join("")}</div>`).join("")}</div><div class="old forms"></div>`, 860, "universe");
@@ -374,7 +413,9 @@ export function win(id) {
     const b = frameWin(id, "Constellations", '<input class="field" placeholder="Search the 88 constellations" aria-label="Search the constellations"><div class="pics"></div>', 700, "sky"), f = $("input", b);
     if (!A().getLayer("constellations")) put(opt("figures"), true);
     const draw = () => { const w = f.value.trim().toLowerCase(), c = A().getCards().filter((c) => c.category?.toLowerCase() === "constellation" && `${c.name} ${c.subtitle}`.toLowerCase().includes(w)).sort((p, r) => p.name.localeCompare(r.name)); $(".pics", b).innerHTML = c.map((c) => `<button data-card="${esc(c.id)}">${c.imageUrl ? `<img src="${esc(c.imageUrl)}" alt="" loading="lazy">` : ""}<span>${esc(c.name)}</span></button>`).join("") || '<p class="lead">No constellation with that name.</p>'; };
-    f.oninput = draw; draw(); $(".pics", b).onclick = (e) => { const c = e.target.closest("[data-card]"); if (c) { if (small()) closeWin(id); A().selectCard(c.dataset.card); } }; return b;
+    f.oninput = draw; draw(); $(".pics", b).onclick = (e) => { const c = e.target.closest("[data-card]"); if (!c) return;
+      const far = !["solar", "satellites"].includes(A().getMode()); if (far) A().setAtlasMode("solar", true);
+      small() ? closeWin(id) : minimise(open.get(id)); setTimeout(() => A().selectCard(c.dataset.card), far ? 1900 : 0); }; return b;
   }
   if (id === "saved") {
     const list = S().bookmarks, b = frameWin(id, "Saved views", `${list.length ? list.map((v, i) => `<div class="withsub"><button class="li" data-v="${i}">${I("save")}<span>${esc(v.name)}</span></button><button class="x" data-d="${i}" aria-label="Remove ${esc(v.name)}" data-tip="Remove">${I("bin")}</button></div>`).join("") : '<p class="lead">Nothing saved yet. A view keeps the place, the object and the date.</p>'}<div class="btns"><button class="btn main press" data-add>${I("plus")}Save this view</button></div>`, 480, "save");
@@ -386,10 +427,6 @@ export function win(id) {
 let quiet = null;
 byId("dataLibrary").showModal = function () { if (quiet === this) { quiet = null; return; } win("sources"); };
 byId("aboutDialog").showModal = () => win("about");
-function satList(b) {
-  const draw = () => { const r = A().getRecords()?.slice?.(0, 60) || [], n = $(".found", b); if (!n?.isConnected) return clearInterval(t); if (n._r === A().getRecords()) return; n._r = A().getRecords(); n.innerHTML = r.map((s, i) => `<button class="li" data-i="${i}"><span>${esc(s.name)}</span><small>${Math.round(s.altitudeKm).toLocaleString("en-US")} km up, ${s.speedKmS} km/s</small></button>`).join(""); };
-  const t = setInterval(draw, 400); draw(); $(".found", b).onclick = (e) => { const i = e.target.closest("[data-i]")?.dataset.i; if (i != null) { const s = byId("satelliteObjectSelect"), id = String(A().getRecords()[i].id); if (![...s.options].some((o) => o.value === id)) el(`<option value="${esc(id)}"></option>`, s); s.value = id; s.dispatchEvent(new Event("change", { bubbles: true })); } }; return b;
-}
 let setNow = 0;
 export function settings(flash) {
   if (flash) setNow = Math.max(0, SETTINGS.findIndex(([, r]) => r.some((x) => x.id === flash)));
@@ -398,6 +435,8 @@ export function settings(flash) {
   $$(".side button", b).forEach((x, i) => { x.onclick = () => { setNow = i; draw(); }; }); draw(); if (flash) light(b, flash);
 }
 setInterval(() => $$("[data-live]").forEach((n) => { n.textContent = opt(n.dataset.live).live() || ""; }), 700);
+/** One box of a window over the whole screen, and back. */
+export function whole(n) { document.fullscreenElement === n ? document.exitFullscreen() : n.requestFullscreen?.().catch(() => toast("This screen can't be filled")); }
 /** A question with one line to fill in. */
 export function ask(title, label, value = "", yes = "Save") {
   return new Promise((done) => {
@@ -408,14 +447,14 @@ export function ask(title, label, value = "", yes = "Save") {
 
 // ── spacecraft and small worlds in 3D ─────────────────────
 function modelsCard() {
-  show("models", `${head("Spacecraft in 3D", "Drag to turn, wheel to come closer")}<div class="btns step"><button class="btn sq press" data-s="-1" aria-label="The one before">${I("prev")}</button><div class="cur"><b></b><small></small></div><button class="btn sq press" data-s="1" aria-label="The next one">${I("next")}</button></div><input class="field" placeholder="Voyager, Juno, Hubble" aria-label="Search the 3D models"><div class="list"></div>`, (n) => {
+  show("models", `${head("Spacecraft in 3D", "Drag to turn, wheel to come closer")}<div class="btns step"><button class="btn sq press" data-s="-1" aria-label="The one before">${I("prev")}</button><div class="cur"><b></b><small></small></div><button class="btn sq press" data-s="1" aria-label="The next one">${I("next")}</button></div>${rowsHtml([opt("mplace"), opt("mturn")])}<input class="field" placeholder="Voyager, Juno, Hubble" aria-label="Search the 3D models"><div class="list"></div>`, (n) => {
     const f = $("input", n), models = () => [...(A().getModels() || [])].sort((a, b) => (a.group || "").localeCompare(b.group || "") || a.name.localeCompare(b.name)), cur = () => byId("modelAsset")?.value;
     const draw = () => {
       const w = f.value.trim().toLowerCase(), by = new Map(); for (const m of models()) if (!w || `${m.name} ${m.group}`.toLowerCase().includes(w)) (by.get(m.group) || by.set(m.group, []).get(m.group)).push(m);
       $(".list", n).innerHTML = [...by].map(([g, l]) => `<h3>${esc(g || "Models")}</h3>${l.map((m) => `<button class="li" data-m="${esc(m.id)}" aria-pressed="${m.id === cur()}"><span>${esc(m.name)}</span><small>${(m.bytes / 1e6).toFixed(1)} MB</small></button>`).join("")}`).join("") || `<p class="lead">${models().length ? "No model with that name." : "Reading the list of models…"}</p>`;
       const m = models().find((x) => x.id === cur()); $(".cur b", n).textContent = m?.name || "Pick one"; $(".cur small", n).textContent = m ? /LOADING/i.test(byId("modelStageStatus")?.textContent || "") ? "Loading…" : m.group || "" : "";
     };
-    f.oninput = draw; $(".list", n).onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) { A().loadModel(b.dataset.m); draw(); } };
+    bindRows(n); f.oninput = draw; $(".list", n).onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) { A().loadModel(b.dataset.m); draw(); } };
     $$("[data-s]", n).forEach((b) => { b.onclick = () => { const l = models(), i = l.findIndex((m) => m.id === cur()); A().loadModel(l[(i + Number(b.dataset.s) + l.length) % l.length].id); draw(); }; });
     draw(); let len = -1, id = null, st = ""; live = () => { const s = byId("modelStageStatus")?.textContent; if (models().length !== len || cur() !== id || s !== st) { len = models().length; id = cur(); st = s; draw(); } };
   });
@@ -441,7 +480,7 @@ function dateWin() {
 // The timeline. Above: all 300 years, the handle goes where the pointer goes, from one end to the other
 // in one drag. Below: the days around the date, pulled like a tape. The wheel makes that part wider.
 let stripOn = false, span = 4 * YEAR, center = clock.t, fineGrab = null, events = [];
-const whole = $("#whole"), fine = $("#fine");
+const years = $("#whole"), fine = $("#fine");
 function timeline(on = !stripOn) { stripOn = on; root.classList.toggle("line", on); $("#line").setAttribute("aria-expanded", on); $("#line").setAttribute("aria-pressed", on); if (on) { drawWhole(); paintTime(); if (!events.length) loadEvents(); } }
 $("#line").onclick = () => timeline(); $("#strip .x").onclick = () => timeline(false);
 const KIND = { solar: "Solar eclipse", lunar: "Lunar eclipse", transit: "Transit", conjunction: "Conjunction", opposition: "Opposition" };
@@ -451,17 +490,17 @@ async function loadEvents() {
     events = (d.events || []).map((e) => ({ t: Date.parse(e.maximum), n: e.title || e.name || `${e.kind ? e.kind[0].toUpperCase() + e.kind.slice(1) + " " : ""}${(KIND[e.type] || e.type).toLowerCase()}`, k: e.type })).filter((e) => e.t); if (stripOn) drawWhole(); again();
   } catch { /* the line works without marks */ }
 }
-function drawWhole() { const w = whole.clientWidth, x = (t) => 16 + (t - LO) / (HI - LO) * (w - 32); let s = `<path d="M16 24H${w - 16}" class="base"/>`; for (let y = 1850; y <= 2150; y += 10) { const p = x(Date.UTC(y, 0, 1)), big = y % 50 === 0; s += `<path d="M${p} ${big ? 17 : 20}V24"/>`; if (big) s += `<text x="${clamp(p, 22, w - 22)}" y="42" text-anchor="middle">${y}</text>`; } const n = Date.now(); s += `<circle cx="${x(n)}" cy="24" r="3" class="today"/>`; whole.innerHTML = `<svg>${s}</svg><i class="knob"></i>`; strips(); }
+function drawWhole() { const w = years.clientWidth, x = (t) => 16 + (t - LO) / (HI - LO) * (w - 32); let s = `<path d="M16 24H${w - 16}" class="base"/>`; for (let y = 1850; y <= 2150; y += 10) { const p = x(Date.UTC(y, 0, 1)), big = y % 50 === 0; s += `<path d="M${p} ${big ? 17 : 20}V24"/>`; if (big) s += `<text x="${clamp(p, 22, w - 22)}" y="42" text-anchor="middle">${y}</text>`; } const n = Date.now(); s += `<circle cx="${x(n)}" cy="24" r="3" class="today"/>`; years.innerHTML = `<svg>${s}</svg><i class="knob"></i>`; strips(); }
 function strips() {
-  const w = whole.clientWidth; if (!w) return; $(".knob", whole).style.transform = `translateX(${16 + (clock.t - LO) / (HI - LO) * (w - 32)}px)`; whole.setAttribute("aria-valuenow", clock.date.getUTCFullYear()); whole.setAttribute("aria-valuetext", dateText(clock.date));
+  const w = years.clientWidth; if (!w) return; $(".knob", years).style.transform = `translateX(${16 + (clock.t - LO) / (HI - LO) * (w - 32)}px)`; years.setAttribute("aria-valuenow", clock.date.getUTCFullYear()); years.setAttribute("aria-valuetext", dateText(clock.date));
   const W = fine.clientWidth, x = (t) => W / 2 + (t - center) / span * W, a = center - span / 2, b = center + span / 2; let s = ""; const put2 = (t, big, label) => { const p = x(t).toFixed(1); s += `<path d="M${p} ${big ? 20 : 25}V32"/>`; if (label) s += `<text x="${p}" y="48" text-anchor="middle">${label}</text>`; };
   if (span > 2.5 * YEAR) { const st = span > 60 * YEAR ? 10 : span > 14 * YEAR ? 5 : 1; for (let y = new Date(a).getUTCFullYear(); y <= new Date(b).getUTCFullYear() + 1; y++) { const big = y % st === 0; if (big || span < 60 * YEAR) put2(Date.UTC(y, 0, 1), big, big ? y : ""); } }
   else if (span > 70 * DAY) { const st = span > 1.2 * YEAR ? 3 : 1; for (let d = new Date(Date.UTC(new Date(a).getUTCFullYear(), new Date(a).getUTCMonth(), 1)); +d <= b; d.setUTCMonth(d.getUTCMonth() + 1)) { const m = d.getUTCMonth(), big = m % st === 0; put2(+d, big, big ? m ? MON[m] : d.getUTCFullYear() : ""); } }
   else { const st = span > 30 * DAY ? 7 : span > 10 * DAY ? 2 : 1; for (let t = Math.ceil(a / DAY) * DAY; t <= b; t += DAY) { const d = new Date(t), big = Math.round(t / DAY) % st === 0; put2(t, big, big ? `${d.getUTCDate()} ${MON[d.getUTCMonth()]}` : ""); } }
   let near = null; for (const e of events) if (e.t > a && e.t < b) { const p = x(e.t); s += `<circle cx="${p}" cy="12" r="4.500" class="ev" data-t="${e.t}"><title>${esc(e.n)}, ${short(new Date(e.t))}</title></circle>`; if (Math.abs(e.t - clock.t) < span / 60 && (!near || Math.abs(e.t - clock.t) < Math.abs(near.t - clock.t))) near = e; }
   fine.innerHTML = `<svg>${s}<path d="M${W / 2} 4V34" class="mid"/></svg>`; $("#sword").textContent = near ? near.n : ""; }
-slider(whole, (f) => clock.drag(LO + f * (HI - LO)), { end: () => clock.release(), inset: 16 });
-whole.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key]; if (d) { e.stopImmediatePropagation(); e.preventDefault(); clock.set(clock.t + d * YEAR, { quiet: true }); } if (e.key === "Home" || e.key === "End") { e.stopPropagation(); e.preventDefault(); clock.set(e.key === "Home" ? LO : HI, { quiet: true }); } }, true);
+slider(years, (f) => clock.drag(LO + f * (HI - LO)), { end: () => clock.release(), inset: 16 });
+years.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key]; if (d) { e.stopImmediatePropagation(); e.preventDefault(); clock.set(clock.t + d * YEAR, { quiet: true }); } if (e.key === "Home" || e.key === "End") { e.stopPropagation(); e.preventDefault(); clock.set(e.key === "Home" ? LO : HI, { quiet: true }); } }, true);
 fine.addEventListener("pointerdown", (e) => { if (e.button) return; fineGrab = { x: e.clientX, t: clock.t, ev: e.target.dataset?.t, k: zoom(fine) }; fine.setPointerCapture(e.pointerId); });
 fine.addEventListener("pointermove", (e) => { if (!fineGrab) return; const dx = (e.clientX - fineGrab.x) / fineGrab.k; if (Math.abs(dx) > 3) fineGrab.ev = null; else if (fineGrab.ev) return; let t = clamp(fineGrab.t - dx / fine.clientWidth * span, LO, HI); const n = events.find((v) => Math.abs(v.t - t) < span / 260); if (n) { if (fineGrab.near !== n) tick(5); t = n.t; } fineGrab.near = n; center = t; clock.drag(t); });
 for (const k of ["pointerup", "pointercancel"]) fine.addEventListener(k, () => { if (!fineGrab) return; const ev = fineGrab.ev; fineGrab = null; if (ev) clock.set(Number(ev), { quiet: true }); else clock.release(); });
@@ -509,7 +548,7 @@ export function search(on) { if (on === searchN.classList.contains("on")) return
 q.oninput = () => look(q.value); q.onkeydown = (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); cur = clamp(cur + d, 0, list.length - 1); mark(); $$(".hit", hits)[cur]?.scrollIntoView({ block: "nearest" }); } else if (e.key === "Enter") choose(cur); };
 
 // ── the panels of the program, as windows ─────────────────
-const PANELS = [[".studio-instruments", "Compare and measure", "ruler", ".studio-sheet-head"], [".studio-missions:not(.studio-spacenow)", "Spacecraft missions", "craft", ".studio-sheet-head"], [".studio-spacenow", "Space right now", "sky", ".studio-sheet-head"], [".studio-media", "Films, music and sound", "library", ".studio-media-head"], [".gal", "NASA picture of the day", "library", ".gal-head"], [".studio-updates", "Updates", "get", "header"], [".studio-filecheck", "The program's files", "check", "header"]];
+const PANELS = [[".studio-instruments", "Compare and measure", "ruler", ".studio-sheet-head"], [".studio-missions:not(.studio-spacenow)", "Spacecraft missions", "craft", ".studio-sheet-head"], [".studio-spacenow", "Space right now", "sky", ".studio-sheet-head"], [".gal", "NASA picture of the day", "library", ".gal-head"], [".studio-updates", "Updates", "get", "header"], [".studio-filecheck", "The program's files", "check", "header"]];
 function adopt() {
   for (const [sel, title, icon, bar] of PANELS) {
     const n = $(sel); if (!n || n._gs) continue; const h = $(bar, n) || n.firstElementChild, o = { id: sel, n, title, icon }; n._gs = o; n.classList.add("gs-panel"); n.dataset.glass = "1"; h.classList.add("gs-bar"); movable(o, h);
@@ -517,11 +556,11 @@ function adopt() {
     new MutationObserver(() => { const on = n.classList.contains("is-open"); if (on === o.on) return; o.on = on; if (on) { if (o.chip) { o.chip.remove(); o.chip = null; } n.classList.remove("gs-min"); n.style.zIndex = ++z; if (small()) closeCard(); } else { o.chip?.remove(); o.chip = null; n.classList.remove("gs-min"); } }).observe(n, { attributes: true, attributeFilter: ["class"] });
   }
   for (const s of [".studio-explorer-head", ".studio-explorer-side", ".studio-explorer-foot", ".studio-guide-side", ".studio-guide-bar"]) $$(s).forEach((n) => { n.dataset.glass ??= "1"; });
-  for (const s of [".vo-card", ".studio-screen", ".studio-spotlight", ".studio-exit-pop", ".studio-wow-hud", ".up-pill", ".ux-transport-hud"]) $$(s).forEach((n) => { n.dataset.glass ??= s === ".studio-exit-pop" ? "2" : "1"; });
+  for (const s of [".vo-card", ".studio-exit-pop", ".studio-wow-hud", ".up-pill", ".ux-transport-hud"]) $$(s).forEach((n) => { n.dataset.glass ??= s === ".studio-exit-pop" ? "2" : "1"; });
 }
 
 // ── show me around ────────────────────────────────────────
-const TOUR = [["#rail", "Five windows", "Worlds, Sky, Universe, History and Library. Click one to see what is inside."], ["#find", "Search finds everything", "Planets, stars, dates and every option. The old names work too."], ["#view", "View", "All that you can switch on or off in space, in one card."], ["#time", "Time", "Stop it, let it run at any speed, or pull the timeline from 1850 to 2150."], ["#cams", "Camera", "Free camera, closer, further away, and the whole view."]]; let tn = -1, ring, talk;
+const TOUR = [["#rail", "Five windows", "Worlds, Sky, Universe, History and Library. Click one to see what is inside."], ["#find", "Search finds everything", "Planets, stars, dates and every option. The old names work too."], ["#view", "View", "All that you can switch on or off in space, in one card."], ["#time", "Time", "Stop it, let it run at any speed, or pull the timeline from 1850 to 2150."], ["#cams", "Camera", "Free camera, closer, further away, and the years view."]]; let tn = -1, ring, talk;
 export function tour() { endTour(); endShows(); if (tab !== "worlds" || A().getMode() !== "solar") openTab("worlds"); closeCard(); [...open.keys()].forEach(closeWin); tn = -1; ring = el('<div id="ring"></div>', over); talk = el('<div id="talk" data-glass="2" role="dialog" aria-label="Show me around"></div>', over); nextTour(); }
 function nextTour() { if (++tn >= TOUR.length) return endTour(); const [s, h, p] = TOUR[tn], r = $(s).getBoundingClientRect(), side = r.width < 100 && !small(); ring.style.cssText = `left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px`; talk.innerHTML = `<h3>${h}</h3><p>${p}</p><div class="btns"><button class="btn press">Skip</button><button class="btn main press">${tn === TOUR.length - 1 ? "Done" : `Next, ${tn + 1} of ${TOUR.length}`}</button></div>`; talk.style.left = clamp(side ? r.right + 24 : r.left + r.width / 2 - 150, 12, innerWidth - 312) + "px"; talk.style.top = clamp(r.top > innerHeight / 2 ? r.top - talk.offsetHeight - 22 : side ? r.top + 40 : r.bottom + 22, 12, innerHeight - talk.offsetHeight - 12) + "px"; const [a, b] = $$("button", talk); a.onclick = endTour; b.onclick = nextTour; b.focus({ preventScroll: true }); }
 function endTour() { if (!ring) return false; ring.remove(); talk.remove(); ring = talk = null; try { localStorage.setItem("antariksha.studio.tourSeen", "1"); } catch { /* private */ } return true; }
@@ -537,6 +576,7 @@ function back() {
 }
 addEventListener("keydown", (e) => {
   const t = e.target, typing = t.matches?.("input:not([type=range]),textarea,select,[contenteditable]"), k = e.key, ctrl = e.ctrlKey || e.metaKey, stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+  if (k === "F9") { stop(); return record(); }
   if (k === "Escape") { if (back()) stop(); return; } if ((ctrl && k.toLowerCase() === "k") || (!typing && k === "/")) { stop(); return search(true); }
   const num = /^Digit[1-5]$/.test(e.code) ? Number(e.code.slice(5)) : 0; if (num && !ctrl && !e.shiftKey && (e.altKey || !typing)) { stop(); return openTab(TABS[num - 1][0]); }
   if (typing || ctrl || e.altKey || document.body.classList.contains("studio-overlay-open")) return;
@@ -565,17 +605,17 @@ function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); clockFrame(now);
   if (now - lookAt > 300 && A()?.getMode) {
     lookAt = now; const m = A().getMode(), full = [...(S()?.overlays || [])].find((n) => n.matches(".studio-explorer,.studio-cosmos,.studio-guide"));
-    if (m !== modeWas) { modeWas = m; root.dataset.mode = m; if (m === "models") modelsCard(); else if (cardOf === "models") closeCard(); if (cardOf === "view") viewCard(); const want = { solar: "worlds", satellites: "sky", universe: "universe", models: "worlds" }[m]; if (!S()?.overlays?.size && tab !== want) setTab(want); }
+    if (m !== modeWas) { modeWas = m; root.dataset.mode = m; if (m === "models") modelsCard(); else if (cardOf === "models") closeCard(); if (cardOf === "view") viewCard(); const want = { solar: "worlds", satellites: "sky", universe: "universe", models: "worlds" }[m]; if (!S()?.overlays?.size && tab !== want) setTab(want); if (m !== "satellites" && cardOf === "satellites") closeCard(); }
     if (full && !root.classList.contains("gs-full")) { closeCard(); timeline(false); } root.classList.toggle("gs-full", Boolean(full)); root.dataset.full = full ? full.matches(".studio-cosmos") ? "cosmos" : full.matches(".studio-guide") ? "guide" : full.matches(".studio-worlds") ? "names" : "moons" : ""; if (root.dataset.full === "cosmos") root.classList.remove("lens"); crumbs(); adopt(); if (cardOf === "models") live?.();
   }
   requestAnimationFrame(loop);
 }
-window.__antarikshaShell = { ask, tour, home, search: (on) => search(on), settings: () => open.has("settings") ? closeWin("settings") : settings(), keys: () => win("keys"), freeCamera, win, run, openTab, toast, viewCard, clock, menu, pickOne, slider, I };
+window.__antarikshaShell = { ask, tour, home, search: (on) => search(on), settings: () => open.has("settings") ? closeWin("settings") : settings(), keys: () => win("keys"), freeCamera, win, run, openTab, toast, viewCard, clock, menu, pickOne, slider, I, lookAt: faceWorld };
 
 (function start() {
   if (!A()?.scene || !S()?.prefs || !byId("renderMode")) return setTimeout(start, 60);
   for (const x of ALL) if (x.keep) { first[x.id] = val(x); if (kept[x.id] !== undefined && kept[x.id] !== first[x.id]) x.set(kept[x.id]); }
-  setTab("worlds"); place(); paintPlay(); clock.now(); refresh(); setTimeout(moonNames, 4000);
+  setTab("worlds"); place(); paintPlay(); clock.now(); refresh(); setupPlace(); setTimeout(moonNames, 4000);
   new MutationObserver(refresh).observe(document.body, { attributes: true, attributeFilter: ["data-theme"] });
   addEventListener("resize", () => { place(); if (stripOn) drawWhole(); }); requestAnimationFrame(loop);
 })();

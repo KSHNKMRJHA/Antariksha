@@ -11,7 +11,7 @@ export const glass = {
   clear: 0.8,            // 0 frosted … 1 clear
   tint: [0.35, 0.42, 0.62],
   day: false,
-  hold: false,           // while a video is recorded the picture stays free of panels
+  film: null,            // while a film is recorded: gets each picture before the glass is drawn on it
   scale: 1,              // picture size against the screen's own, set by Quality
   panes: [],
   /** Boxes in the window that names in the 3D picture have to stay clear of. */
@@ -24,7 +24,7 @@ export const glass = {
 window.__glass = glass;
 /** For pictures that are only drawn when something changed: has a panel moved since the last one? */
 let drawnAs = "";
-const signature = () => glass.panes.map((p) => `${p.x | 0},${p.y | 0},${p.w | 0},${p.h | 0},${(p.alpha * 50) | 0}`).join() + glass.mode + glass.clear + glass.tint + glass.day + glass.hold;
+const signature = () => glass.panes.map((p) => `${p.x | 0},${p.y | 0},${p.w | 0},${p.h | 0},${(p.alpha * 50) | 0}`).join() + glass.mode + glass.clear + glass.tint + glass.day;
 glass.moved = () => { measure(performance.now()); return signature() !== drawnAs; };
 
 let scanned = 0;
@@ -57,7 +57,7 @@ function measure(now) {
   seen.forEach((p, i) => {
     for (const q of seen.slice(0, i)) {
       if (p.el.contains(q.el) || q.el.contains(p.el) || Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x) <= 10 || Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y) <= 10) continue;
-      if (p.el.id === "search" || (p.top < 9000 && p.el.matches(".win,.gs-panel,#card"))) back.add(q.el); else small.add(p.el);
+      if (p.el.id === "search" || (p.top < 9000 && p.el.matches(".win,.gs-panel,#card,#rail.open"))) back.add(q.el); else small.add(p.el);
     }
   });
   for (const p of glass.panes) { p.el.classList.toggle("over", small.has(p.el)); p.el.classList.toggle("under", back.has(p.el)); }
@@ -92,13 +92,13 @@ void main() {
   vec2 a = (gl_FragCoord.xy - bend) / res, r = (gl_FragCoord.xy - bend * 1.06) / res, b = (gl_FragCoord.xy - bend * 0.94) / res;
   vec3 hard = vec3(texture2D(sharp, r).r, texture2D(sharp, a).g, texture2D(sharp, b).b);
   vec3 mild = texture2D(soft, a).rgb;
-  float frost = mix(mix(0.75, 0.0, clearness), mix(1.0, 0.18, clearness), card);
+  float frost = mix(mix(0.75, 0.0, clearness), mix(1.0, 0.05, clearness), card);
   vec3 c = mix(hard, mild, clamp(frost + 0.35 * edge * edge, 0.0, 1.0));
-  c = mix(vec3(luma(c)), c, 1.22);
+  c = mix(vec3(luma(c)), c, 1.34);
   // bright things stay visible but never brighter than the words on top
-  float cap = mix(mix(0.42, 0.72, clearness), mix(0.26, 0.42, clearness), card), l = luma(c);
+  float cap = mix(mix(0.42, 0.72, clearness), mix(0.28, 0.56, clearness), card), l = luma(c);
   c *= mix(min(1.0, (cap + 0.18 * (1.0 - exp(-max(0.0, l - cap) * 2.0))) / max(l, 1e-3)), 1.0, day);
-  float body = mix(mix(0.42, 0.10, clearness), mix(0.66, 0.26, clearness), card) + 0.08 * max(0.0, level - 1.0);
+  float body = mix(mix(0.42, 0.06, clearness), mix(0.62, 0.15, clearness), card) + 0.08 * max(0.0, level - 1.0);
   vec3 night = tint * (0.17 + 0.05 * card);
   c = mix(c, mix(night, vec3(0.95, 0.97, 1.0), day), mix(body, 0.45 + 0.4 * body, day));
   float top = clamp(p.y / halfSize.y, -1.0, 1.0);
@@ -141,9 +141,10 @@ export function createLens(renderer, { sun } = {}) {
   return {
     draw() {
       const canvas = renderer.domElement, frame = canvas.getBoundingClientRect();
+      glass.film?.(canvas);
       if (!frame.width) return;
       const list = measure(performance.now()); drawnAs = signature();
-      const shows = glass.mode === "full" && !glass.hold;
+      const shows = glass.mode === "full";
       document.documentElement.classList.toggle("lens", shows);
       if (!shows || !list.length) return;
       fit();

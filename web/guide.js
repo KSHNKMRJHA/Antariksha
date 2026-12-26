@@ -12,6 +12,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import * as THREE from "three";
 import { createLens, glass } from "/ui/glass/lens.js";
+import { stand, sunward } from "/ui/glass/turn.js";
 
 const MAPS = "/data/openspace-0.22.1/sync/http/";
 const J2000_UNIX = 946727935.816;
@@ -24,12 +25,6 @@ const LOOK = {
   neptune: ["neptune_textures/1/neptune.jpg", "#5c86ff", 7], pluto: ["userinterface_maps/1/pluto.jpg", "#d2b79c", 5.5],
 };
 const SMALL = [null, "#c8b89c", 3.5];
-// North pole (right ascension, declination) and prime meridian (at J2000, degrees a day): IAU working group
-const POLES = {
-  sun: [286.13, 63.87, 84.176, 14.1844], mercury: [281.01, 61.41, 329.55, 6.1385], venus: [272.76, 67.16, 160.2, -1.4813688], earth: [0, 90, 190.147, 360.9856235],
-  mars: [317.68, 52.89, 176.63, 350.89198226], jupiter: [268.06, 64.5, 284.95, 870.536], saturn: [40.59, 83.54, 38.9, 810.7939], uranus: [257.31, -15.18, 203.81, -501.16],
-  neptune: [299.36, 43.46, 253.18, 536.3128], pluto: [132.99, -6.16, 302.7, 56.3625],
-};
 // Missions with a 3D model of their spacecraft on this PC (names from /api/openspace/models)
 const CRAFT = { voyager1: "Voyager", voyager2: "Voyager", pioneer10: "Pioneer 10/11", pioneer11: "Pioneer 10/11", newhorizons: "New Horizons", juno: "Juno", dawn: "Dawn", rosetta: "Rosetta", messenger: "MESSENGER", osirisrex: "OSIRIS-REx", juice: "JUICE", bepicolombo: "BepiColombo", perseverance: "Perseverance", solarorbiter: "Solar Orbiter", soho: "SOHO", stereoa: "STEREO", artemis1: "Artemis I", artemis2: "Orion (Artemis II)" };
 const CRAFT_SIZE = 74;   // pixels
@@ -123,13 +118,13 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
   const ink = $("[data-ink]"), g = ink.getContext("2d"), stage = $("[data-stage]");
 
   const cache = new Map();
-  let lens = null, craft = null, craftId = "", pace = 0, scaleWas = 0, reveal = 1;
-  let data = null, at = 0, part = 0, playing = false, frame = 0, before = 0, rest = 0, asked = 0;
+  let lens = null, craft = null, pace = 0, scaleWas = 0;
+  let data = null, at = 0, part = 0, playing = false, frame = 0, before = 0, asked = 0;
   let view = null, goal = null, moved = false, size = [0, 0], fade = 0, dirty = true;
 
   // ── Globes ────────────────────────────────────────────────────────────────
   let gl = null;
-  const globes = new Map(), loader = new THREE.TextureLoader();
+  const globes = new Map();
   function startGl() {
     if (gl) return;
     try {
@@ -147,24 +142,45 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
         vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
         fragmentShader: "uniform sampler2D words; uniform float show; varying vec2 at; void main() { vec4 c = texture2D(words, at); gl_FragColor = vec4(c.rgb * c.a * show, c.a * show + (1.0 - show) * (1.0 - c.a)); }" })));
       gl.page.children[0].frustumCulled = false;
+      gl.old = new THREE.Scene();
+      gl.old.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { map: { value: null }, show: { value: 1 }, k: { value: 1 }, was: { value: new THREE.Vector2() }, now: { value: new THREE.Vector2() } }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+        vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+        fragmentShader: "uniform sampler2D map; uniform float show, k; uniform vec2 was, now; varying vec2 at; void main() { vec2 p = was + (at - now) / k; vec2 e = min(p, 1.0 - p); float in_ = smoothstep(0.0, 0.03, min(e.x, e.y)); gl_FragColor = vec4(texture2D(map, clamp(p, 0.0, 1.0)).rgb, show * in_); }" })));
+      gl.old.children[0].frustumCulled = false;
       gl.eye = new THREE.Camera();
       lens = createLens(renderer);
       ink.style.opacity = 0;
       $("[data-globes]").append(renderer.domElement);
     } catch { gl = { failed: true }; }   // the 2D canvas draws plain discs instead
   }
+  /** Reads a map away from the picture (another thread unpacks it) and hands it to the graphics card before it is needed. */
+  const maps = new THREE.ImageBitmapLoader().setOptions({ imageOrientation: "flipY" });
+  function picture(file, ready) {
+    maps.load(MAPS + file, (image) => {
+      const t = new THREE.Texture(image);
+      t.flipY = false; t.anisotropy = 4; t.needsUpdate = true;
+      gl.renderer.initTexture(t); ready(t); dirty = true;
+    }, undefined, () => {});
+  }
   function globe(id) {
     if (globes.has(id)) return globes.get(id);
     const [map, color] = LOOK[id] || SMALL;
-    const uniforms = { map: { value: null }, has: { value: 0 }, color: { value: new THREE.Color(color).convertLinearToSRGB() }, light: { value: new THREE.Vector3(1, 0, 0) }, own: { value: id === "sun" ? 1 : 0.3 } };
+    const uniforms = { map: { value: null }, has: { value: 0 }, color: { value: new THREE.Color(color).convertLinearToSRGB() }, light: { value: new THREE.Vector3(1, 0, 0) }, own: { value: id === "sun" ? 1 : 0.3 }, lamps: { value: null }, hasLamps: { value: 0 } };
     const mesh = new THREE.Mesh(gl.ball, new THREE.ShaderMaterial({
       uniforms,
       vertexShader: "varying vec2 at; varying vec3 up; void main() { at = uv; up = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: "uniform sampler2D map; uniform float has, own; uniform vec3 color, light; varying vec2 at; varying vec3 up; void main() { vec3 c = mix(color, texture2D(map, at).rgb, has); float day = smoothstep(-0.12, 0.5, dot(normalize(up), light)); gl_FragColor = vec4(c * min(1.15, own + 0.85 * day), 1.0); }",
+      fragmentShader: "uniform sampler2D map; uniform sampler2D lamps; uniform float has, own, hasLamps; uniform vec3 color, light; varying vec2 at; varying vec3 up; void main() { vec3 c = mix(color, texture2D(map, at).rgb, has); float day = smoothstep(-0.12, 0.5, dot(normalize(up), light)); c *= min(1.15, own + 0.85 * day); if (hasLamps > 0.5) c += texture2D(lamps, at).rgb * 1.5 * (1.0 - smoothstep(-0.2, 0.05, dot(normalize(up), light))); gl_FragColor = vec4(c, 1.0); }",
     }));
-    if (map) loader.load(MAPS + map, (t) => { t.anisotropy = 4; uniforms.map.value = t; uniforms.has.value = 1; dirty = true; }, undefined, () => {});
+    if (map) picture(map, (t) => { uniforms.map.value = t; uniforms.has.value = 1; });
+    if (id === "earth") picture("earth_textures/3/earth_night.png", (t) => { uniforms.lamps.value = t; uniforms.hasLamps.value = 1; });
     if (id === "saturn") {
-      const ring = new THREE.Mesh(new THREE.RingGeometry(1.24, 2.27, 128), new THREE.MeshBasicMaterial({ color: "#d9c79c", transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+      // colour and density of the real rings, from the D ring to the F ring
+      const dress = { hue: { value: null }, veil: { value: null }, has: { value: 0 } };
+      const ring = new THREE.Mesh(new THREE.RingGeometry(1.239, 2.27, 192), new THREE.ShaderMaterial({ uniforms: dress, transparent: true, side: THREE.DoubleSide, depthWrite: false,
+        vertexShader: "varying float r; void main() { r = (length(position.xy) - 1.239) / 1.031; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+        fragmentShader: "uniform sampler2D hue, veil; uniform float has; varying float r; void main() { if (has < 1.5) discard; gl_FragColor = vec4(texture2D(hue, vec2(r, 0.5)).rgb, 1.0 - texture2D(veil, vec2(r, 0.5)).r); }" }));
+      picture("saturn_textures/4/color_original_single.png", (t) => { dress.hue.value = t; dress.has.value++; });
+      picture("saturn_textures/4/trans_original_single.png", (t) => { dress.veil.value = t; dress.has.value++; });
       ring.rotation.x = Math.PI / 2;
       mesh.add(ring);
     }
@@ -172,37 +188,41 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     globes.set(id, mesh);
     return mesh;
   }
+  const UPRIGHT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2), POLE = new THREE.Vector3(0, 0, 1), about = new THREE.Quaternion(), toSun = new THREE.Vector3();
+  const unix = (et) => (et + J2000_UNIX) * 1000;
   /** Turns a globe as it stands in space at this time, so that a landing site is where it belongs. */
   function turn(mesh, id, et, spin) {
-    let pole = POLES[id];
-    if (!pole && id !== "moon") return;
-    const d = et / 86400;
-    if (id === "moon") {
-      const e = (125.045 - 0.0529921 * d) * Math.PI / 180;
-      pole = [269.9949 - 3.8787 * Math.sin(e), 66.5392 + 1.5419 * Math.cos(e), 38.3213 + 3.561 * Math.sin(e), 13.17635815];
-    }
-    const [ra, dec, w] = [pole[0], pole[1], (pole[2] + pole[3] * d) % 360].map((v) => v * Math.PI / 180), tilt = 0.40909280422;
-    const ecl = ([x, y, z]) => { const q = [x, y * Math.cos(tilt) + z * Math.sin(tilt), z * Math.cos(tilt) - y * Math.sin(tilt)], c = Math.cos(spin), s = Math.sin(spin); return new THREE.Vector3(c * q[0] - s * q[1], s * q[0] + c * q[1], q[2]); };
-    const north = ecl([Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)]), node = ecl([-Math.sin(ra), Math.cos(ra), 0]);
-    const zero = node.clone().multiplyScalar(Math.cos(w)).addScaledVector(north.clone().cross(node), Math.sin(w));
-    mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(zero, north, zero.clone().cross(north)));
+    if (stand(id, unix(et), mesh.quaternion)) mesh.quaternion.premultiply(UPRIGHT).premultiply(about.setFromAxisAngle(POLE, spin));
+  }
+  /** The way from a body to the Sun at this very moment, so that its day side faces the Sun. */
+  function sunFrom(s, id, place, et) {
+    if (s.around === "sun") return len(place) ? unit(place.map((v) => -v)) : [1, 0, 0];
+    if (s.spin) return [-1, 0, 0];
+    const v = sunward(id, unix(et), toSun) || sunward(s.around, unix(et), toSun);
+    return v ? [v.x, -v.z, v.y] : s.light || [1, 0, 0];
   }
 
   /** The 3D model of this mission's spacecraft, where there is one. */
-  async function fetchCraft(id) {
-    if (gl.failed) return;
-    if (craft) { gl.near.remove(craft); craft = null; }
-    craftId = id;
+  const models = new Map();
+  let modelList = null;
+  function fetchCraft(id) {
     const name = CRAFT[id], studio = window.__antariksha?.scene?.studio?.();
-    if (!name || !studio?.loadCraft) return;
-    try {
-      const list = (await (await fetch("/api/openspace/models")).json()).models, asset = list.find((m) => m.name === name);
-      if (!asset) return;
-      const model = await studio.loadCraft(asset);
-      if (craftId !== id) return;
-      craft = new THREE.Group(); craft.add(model); craft.up.set(0, 0, 1);
-      gl.near.add(craft); dirty = true;
-    } catch { /* the bright dot stays */ }
+    if (gl.failed || !name || !studio?.loadCraft) return Promise.resolve(null);
+    if (!models.has(name)) models.set(name, (async () => {
+      modelList ||= (await (await fetch("/api/openspace/models")).json()).models;
+      const asset = modelList.find((m) => m.name === name);
+      if (!asset) return null;
+      const group = new THREE.Group();
+      group.add(await studio.loadCraft(asset)); group.up.set(0, 0, 1);
+      return group;
+    })().catch(() => { models.delete(name); return null; }));       // the bright dot stays
+    return models.get(name);
+  }
+  function wear(model) {
+    if (craft) gl.near.remove(craft);
+    craft = model;
+    if (craft) gl.near.add(craft);
+    dirty = true;
   }
 
   // ── Camera: a point looked at, a distance and a direction ─────────────────
@@ -241,16 +261,60 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     }
     return v;
   }
-  function look(jump) {
+  // From one picture to the next the eye never stops: the view goes on zooming, the last picture grows or shrinks with it
+  // round the spacecraft and gives way to the new one. "was" is what the last picture showed.
+  const TRIP = 1700, REACH = 24;
+  const craftNow = () => along(data.steps[at].points, timeAt());
+  function where() { view.axes = facing(view); const p = project(craftNow()); return { x: p.x - free.x - free.w / 2, y: p.y - free.y - free.h / 2, k: p.k, et: timeAt(), front: p.front }; }
+  function look(jump, was = null) {
     const to = frameStep(data.steps[at]);
     moved = false;
-    if (jump || !view || REDUCED.matches) { view = to; goal = null; fade = REDUCED.matches ? 0 : 1; }
-    else {
-      const from = { ...view };
-      to.yaw = from.yaw + ((to.yaw - from.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-      goal = { from, to, started: performance.now() };
-    }
+    if (jump || !view || REDUCED.matches) { view = to; goal = null; ghost = 0; fade = REDUCED.matches ? 0 : 1; dirty = true; return; }
+    const from = was || where();
+    const start = { yaw: was?.turned ? to.yaw : view.yaw, lift: was?.turned ? to.lift : view.lift, focal: was?.turned ? to.focal : view.focal };
+    to.yaw = start.yaw + ((to.yaw - start.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    goal = { from, start, to, started: performance.now(), clock: was?.et };
     dirty = true;
+  }
+  /** One moment of the way: the spacecraft slides over the screen while the scale changes by the same factor every second. */
+  function travel(now) {
+    const f = Math.min(1, (now - goal.started) / TRIP), e = f * f * f * (f * (f * 6 - 15) + 10), { from, start, to } = goal;
+    if (f >= 1) { view = to; goal = null; ghost = 0; dirty = true; return; }
+    const p = craftNow();
+    to.axes = facing(to);
+    const end = project(p, to), k1 = end.k, k0 = clamp(from.k, k1 / REACH, k1 * REACH);
+    const k = Math.exp(Math.log(k0) + (Math.log(k1) - Math.log(k0)) * e);
+    const x = from.x + (end.x - free.x - free.w / 2 - from.x) * e, y = from.y + (end.y - free.y - free.h / 2 - from.y) * e;
+    const v = { yaw: start.yaw + (to.yaw - start.yaw) * e, lift: start.lift + (to.lift - start.lift) * e, focal: start.focal + (to.focal - start.focal) * e };
+    v.axes = facing(v);
+    const deep = dot(sub(p, to.focus), to.axes.dir) * e;
+    v.far = v.focal * size[1] / 2 / k + deep;
+    v.focus = [0, 1, 2].map((i) => p[i] - v.axes.right[i] * x / k + v.axes.up[i] * y / k - v.axes.dir[i] * deep);
+    view = v;
+    if (ghost) { ghost = clamp(1 - (f - 0.06) / 0.5, 0, 1); shot.k = k / k0; shot.x1 = x; shot.y1 = y; }
+    dirty = true;
+  }
+  let ghost = 0;
+  const shot = { tex: null, k: 1, x0: 0, y0: 0, x1: 0, y1: 0 };
+  /** Keeps the picture on the screen as it is, without the glass, to let it go slowly. */
+  function keepPicture() {
+    if (!gl || gl.failed || !view || REDUCED.matches) return null;
+    shot.want = true; draw(); shot.want = false;
+    const w = where();
+    Object.assign(shot, { k: 1, x0: w.x, y0: w.y, x1: w.x, y1: w.y });
+    ghost = 1;
+    return w;
+  }
+  function copyPicture() {
+    const { renderer } = gl, b = renderer.getDrawingBufferSize(new THREE.Vector2());
+    if (!shot.tex || shot.tex.image.width !== b.x || shot.tex.image.height !== b.y) { shot.tex?.dispose(); shot.tex = new THREE.FramebufferTexture(b.x, b.y); shot.tex.minFilter = shot.tex.magFilter = THREE.LinearFilter; }
+    renderer.copyFramebufferToTexture(shot.tex);
+  }
+  function drawGhost() {
+    const [w, h] = size, cx = free.x + free.w / 2, cy = free.y + free.h / 2, u = gl.old.children[0].material.uniforms;
+    u.map.value = shot.tex; u.show.value = ghost * ghost * (3 - 2 * ghost); u.k.value = shot.k;
+    u.was.value.set((cx + shot.x0) / w, 1 - (cy + shot.y0) / h); u.now.value.set((cx + shot.x1) / w, 1 - (cy + shot.y1) / h);
+    gl.renderer.render(gl.old, gl.eye);
   }
 
   // ── The drawing ───────────────────────────────────────────────────────────
@@ -310,9 +374,9 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
         mesh.position.set(...sub(b.place, view.focus).map((v) => v / view.far));
         mesh.scale.setScalar(data.bodies[b.id].radius * b.grown / view.far);
         turn(mesh, b.id, et, spin);
-        const light = s.light || (len(b.place) ? unit(b.place.map((v) => -v)) : [1, 0, 0]);
+        const light = sunFrom(s, b.id, b.place, et);
         mesh.material.uniforms.light.value.set(...light);
-        if (b.id !== "sun") mesh.material.uniforms.own.value = clamp(1.05 - b.r / 40, 0.3, 0.85);   // a dot-sized globe has no dark side
+        if (b.id !== "sun") mesh.material.uniforms.own.value = clamp(1.05 - b.r / 40, 0.09, 0.85);   // a dot-sized globe has no dark side
       }
       camera.fov = 2 * Math.atan(1 / view.focal) * 180 / Math.PI;
       camera.setViewOffset(w, h, w / 2 - free.x - free.w / 2, h / 2 - free.y - free.h / 2, w, h);
@@ -388,10 +452,10 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     renderer.autoClear = false; renderer.clearDepth(); renderer.toneMapping = THREE.NoToneMapping;
     renderer.render(scene, camera);
     if (craft && seen) {
-      const at = sub(place, view.focus).map((v) => v / view.far), sunward = s.light || unit(sub(s.around === "sun" ? [0, 0, 0] : [1, 0, 0], s.around === "sun" ? place : [0, 0, 0]));
+      const at = sub(place, view.focus).map((v) => v / view.far), toLight = sunFrom(s, s.around, place, et);
       craft.position.set(...at); craft.scale.setScalar(CRAFT_SIZE / c.k / view.far);
       craft.rotation.set(Math.PI / 2 - 0.35, performance.now() / 9000 % (Math.PI * 2), 0, "ZXY");
-      gl.sun.position.set(...sunward).multiplyScalar(10); gl.sun.position.add(craft.position); gl.sun.target.position.copy(craft.position);
+      gl.sun.position.set(...toLight).multiplyScalar(10); gl.sun.position.add(craft.position); gl.sun.target.position.copy(craft.position);
       renderer.clearDepth(); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
       renderer.render(gl.near, camera);
       renderer.toneMapping = THREE.NoToneMapping;
@@ -399,6 +463,8 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     if (gl.words.image.width !== gl.wide || gl.words.image.height !== gl.high) { gl.words.dispose(); gl.wide = ink.width; gl.high = ink.height; }
     gl.words.needsUpdate = true; gl.page.children[0].material.uniforms.show.value = 1 - fade;
     renderer.render(gl.page, gl.eye);
+    if (shot.want) copyPicture();
+    if (ghost > 0 && !shot.want) drawGhost();
     renderer.autoClear = true;
     lens.draw();
   }
@@ -475,7 +541,8 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     const html = facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
     if ($("[data-facts]").innerHTML !== html) $("[data-facts]").innerHTML = html;
     const fine = (s.end - s.start) < 86400 * 90;
-    $("[data-clock]").textContent = dateOf(et).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", ...(fine ? { hour: "2-digit", minute: "2-digit" } : {}), timeZone: "UTC" }) + (fine ? " UTC" : "");
+    const shownAt = goal?.clock !== undefined && goal.clock < et ? et - (et - goal.clock) * (1 - Math.min(1, (performance.now() - goal.started) / TRIP)) ** 3 : et;
+    $("[data-clock]").textContent = dateOf(shownAt).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", ...(fine ? { hour: "2-digit", minute: "2-digit" } : {}), timeZone: "UTC" }) + (fine ? " UTC" : "");
     const line = $("[data-line]");
     if (document.activeElement !== line || playing) line.value = at + Math.min(0.999, part);
     line.setAttribute("aria-valuetext", `Step ${at + 1}, ${day(et)}`);
@@ -485,13 +552,16 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     playing = on;
     $("[data-play]").innerHTML = on ? `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>Pause` : `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12l10-6z" fill="currentColor"/></svg>Play`;
   }
-  function go(step, where = 0, jump = false) {
-    const old = data.steps[at];
+  function go(step, start = 0, jump = false) {
+    const old = data.steps[at], next = data.steps[clamp(step, 0, data.steps.length - 1)];
+    // the same surroundings and no jump in time: the view only moves on. Otherwise the last picture gives way to the new one
+    const turned = next.around !== old.around || next.spin !== old.spin, far = turned || Math.abs(next.start + (next.end - next.start) * start - timeAt()) > (old.end - old.start) * 0.02;
+    const was = jump || next === old ? null : far ? keepPicture() : null;
     at = clamp(step, 0, data.steps.length - 1);
-    part = clamp(where, 0, 1);
-    rest = 0;
+    part = clamp(start, 0, 1);
+   
     const s = data.steps[at];
-    if (s !== old || jump) { look(jump || s.around !== old.around || s.spin !== old.spin); tell(); showPace(); }
+    if (s !== old || jump) { look(jump, was && { ...was, turned }); tell(); showPace(); }
     dirty = true;
     tick();
   }
@@ -504,43 +574,44 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     before = now;
     if (!data) return;
     const w = stage.clientWidth, h = stage.clientHeight;
-    if (w !== size[0] || h !== size[1]) { if (!w || !h) return; size = [w, h]; free = room(); if (!moved) look(true); dirty = true; }
+    if (w !== size[0] || h !== size[1]) { if (!w || !h) return; size = [w, h]; free = room(); if (!moved && !goal) look(true); dirty = true; }
     if (scaleWas !== glass.scale) { scaleWas = glass.scale; dirty = true; }
-    if (goal) {
-      const f = Math.min(1, (now - goal.started) / 1400), e = f * f * (3 - 2 * f), { from, to } = goal;
-      view = { focal: from.focal + (to.focal - from.focal) * e, focus: mix(from.focus, to.focus, e), far: Math.exp(Math.log(from.far) + (Math.log(to.far) - Math.log(from.far)) * e), yaw: from.yaw + (to.yaw - from.yaw) * e, lift: from.lift + (to.lift - from.lift) * e };
-      if (f >= 1) goal = null;
-      dirty = true;
-    }
+    if (goal) { travel(now); tick(); }
+    else if (ghost) { ghost = Math.max(0, ghost - dt * 4); dirty = true; }
     if (fade) { fade = Math.max(0, fade - dt * 2.2); dirty = true; }
     if (playing) {
       if (part < 1) { part = Math.min(1, part + (pace ? dt * pace / (data.steps[at].end - data.steps[at].start) : dt / data.steps[at].seconds)); dirty = true; tick(); }
-      else if ((rest += dt) > (pace ? 0.8 : 2)) at + 1 < data.steps.length ? go(at + 1) : setPlaying(false);
+      else at + 1 < data.steps.length ? go(at + 1) : setPlaying(false);
     }
     if (dirty || (craft && now - drawn > 32) || glass.moved()) { dirty = false; drawn = now; draw(); }
     $("[data-reset]").hidden = !moved;
   }
 
-  let current = "";
+  let current = "", slow = 0;
   /** How fast it runs; in step with the story the real pace of this step is worked out. */
   function showPace() {
     const s = data.steps[at], per = (s.end - s.start) / s.seconds;
     $("[data-pace]").innerHTML = pace ? PACES.find((p) => p[0] === pace)[1] : `With the story<small>${spanText(per).replace(/^1 /, "1 ")} a second</small>`;
   }
-  function pickPace(e) { window.__antarikshaShell?.pickOne(e, PACES, pace, (v) => { pace = v; showPace(); rest = 0; setPlaying(true); }); }
+  function pickPace(e) { window.__antarikshaShell?.pickOne(e, PACES, pace, (v) => { pace = v; showPace(); setPlaying(true); }); }
   function pickMission(e) { window.__antarikshaShell?.pickOne(e, missions().filter((m) => m.steps?.length).map((m) => [m.id, m.name]), current, (id) => open(id)); }
   function nextMission(by) { const l = missions().filter((m) => m.steps?.length), i = l.findIndex((m) => m.id === current); if (l.length) open(l[(i + by + l.length) % l.length].id); }
 
   async function open(id, step = 0) {
-    const ask = ++asked;
+    const ask = ++asked, running = data && root.classList.contains("is-open");
     startGl();
-    data = null; view = null; size = [0, 0]; current = id;
-    root.classList.add("is-waiting");
-    $("[data-wait]").textContent = "Reading the path…";
-    openOverlay(root, root);
-    cancelAnimationFrame(frame);
-    before = performance.now();
-    frame = requestAnimationFrame(loop);
+    current = id;
+    clearTimeout(slow); root.classList.remove("is-next");
+    if (running) slow = setTimeout(() => { if (ask === asked) { root.classList.add("is-next"); $("[data-wait]").textContent = "Getting the next mission ready…"; } }, 600);   // the mission on the screen goes on until the next one is ready
+    else {
+      data = null; view = null; goal = null; ghost = 0; size = [0, 0];
+      root.classList.add("is-waiting");
+      $("[data-wait]").textContent = "Reading the path…";
+      openOverlay(root, root);
+      cancelAnimationFrame(frame);
+      before = performance.now();
+      frame = requestAnimationFrame(loop);
+    }
     let told = cache.get(id);
     if (!told) {
       try {
@@ -562,11 +633,19 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
         return;
       }
     }
+    // the maps and the spacecraft are made ready first, so that nothing stops once the mission runs
+    if (gl && !gl.failed) for (const b of new Set(told.steps.flatMap((s) => [s.around, ...Object.keys(s.tracks)]))) if (b !== "l1") globe(b).visible = false;
+    const model = fetchCraft(id), ready = await Promise.race([model, new Promise((ok) => setTimeout(() => ok(undefined), 2500))]);
+    clearTimeout(slow); root.classList.remove("is-next");
     if (ask !== asked || !root.classList.contains("is-open")) return;
+    const last = running && data ? keepPicture() : null;
+    if (gl && !gl.failed) { wear(ready || null); if (ready === undefined) model.then((m) => { if (m && ask === asked && data === told) wear(m); }); }
     data = told;
+    // a mission can lack a step whose data is not on this computer
+    at = Math.max(0, data.steps.findIndex((s) => s.index >= step));
     root.classList.remove("is-waiting");
     root.style.setProperty("--mc", data.color);
-    fetchCraft(id); showPace();
+    showPace();
     $("[data-agency]").textContent = data.agency || "Spacecraft";
     $("[data-name]").textContent = data.name;
     $("[data-source]").textContent = `Path: ${data.source}.`;
@@ -575,12 +654,14 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     $("[data-marks]").innerHTML = data.steps.map((s, i) => `<i><span>${i === 0 || data.steps.length < 7 || i % 2 === 0 ? dateOf(s.start + 120).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }) : ""}</span></i>`).join("");
     $("[data-line]").max = data.steps.length - 0.001;
     size = [stage.clientWidth || 800, stage.clientHeight || 500]; free = room();
-    // a mission can lack a step whose data is not on this computer
-    at = Math.max(0, data.steps.findIndex((s) => s.index >= step));
-    go(at, 0, true);
+    if (last) for (const n of root.querySelectorAll(".studio-guide-pick,.studio-guide-now,.studio-guide-facts,.studio-guide-next,.studio-guide-steps")) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
+    if (last) { part = 0; look(false, { ...last, k: frameStepK(), turned: true, et: undefined }); tell(); showPace(); tick(); }
+    else go(at, 0, true);
     setPlaying(!REDUCED.matches);
     announce?.(`${data.name}: ${data.steps[at].title}`);
   }
+  /** A new mission begins a little further out than its first picture, so that it comes nearer while the old one goes. */
+  function frameStepK() { const v = frameStep(data.steps[at]); v.axes = facing(v); return project(along(data.steps[at].points, data.steps[at].start), v).k / 1.8; }
   function stop() { cancelAnimationFrame(frame); setPlaying(false); asked++; }
   // whatever closes the overlay (button, Escape, another window) also stops the drawing
   new MutationObserver(() => { if (!root.classList.contains("is-open")) stop(); }).observe(root, { attributes: true, attributeFilter: ["class"] });

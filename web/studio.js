@@ -12,8 +12,6 @@ import { createCosmos } from "./cosmos.js";
 import { createMissions } from "./missions.js";
 import { createSpaceNow } from "./spacenow.js";
 import { createWorlds } from "./worlds.js";
-import { createSpotlight } from "./spotlight.js";
-import { createMediaHub } from "./mediahub.js";
 import { registerTransport, activeTransport, spaceIsNative, createSpaceGesture, motion } from "./transport.js";
 import { initUx, icon, swapHtml, swap, frecency, createTabbar, progressButton } from "./ui/ux.js";
 import { LANGUAGES } from "./ui/i18n.js";
@@ -23,7 +21,7 @@ const shell = () => window.__antarikshaShell;
 
 // Defaults v2 (requested 2026-12-18): Deep Space, 80% UI, 45% glass, minimal 75% labels
 // without subtitles, Ultra quality, exposure 2.0, true moons on.
-const PREFS_VERSION = 3;
+const PREFS_VERSION = 4;
 const DEFAULTS = Object.freeze({
   _v: PREFS_VERSION,
   theme: "deep",
@@ -50,7 +48,6 @@ const DEFAULTS = Object.freeze({
   lightOrigin: "sun",
   lightSpeed: 600,
   labelDensity: "balanced",
-  spotlight: true,
   // Media & documentary (2026-12-19). New keys fill in from here; no version bump needed.
   mediaVolume: 0.9,
   voiceVolume: 1,
@@ -173,6 +170,7 @@ const migrate = (p) => {
     const { uiScale, glassAlpha, exposure, ...rest } = p;
     p = { ...rest, _v: PREFS_VERSION };
   }
+  if (p?._v === 3) p = { ...p, zen: false, _v: PREFS_VERSION };   // carried over from the old layout, it hid the bar on the left
   return p && p._v === PREFS_VERSION ? upgrade(p) : {};
 };
 function readLocalPrefs() {
@@ -211,9 +209,7 @@ function applyPrefs() {
   armZen();
   wow?.applyPrefs(prefs);
   scene()?.studio?.()?.setLabelDensity?.(prefs.labelDensity);
-  spotlight?.toggle(prefs.spotlight);
   cosmos?.refreshPrefs?.();
-  mediahub?.refreshPrefs?.();
 }
 
 let autoScale = 1;
@@ -398,7 +394,6 @@ function buildSheet() {
         <div class="studio-row"><span>Label density <small class="studio-muted">declutter catalogue &amp; satellite labels</small></span>
           <div class="studio-seg" role="group" aria-label="Label density">${[["minimal", "Few"], ["balanced", "Balanced"], ["all", "All"]].map(([v, n]) => `<button type="button" data-label-density="${v}" aria-pressed="false">${n}</button>`).join("")}</div></div>
         <div class="studio-row"><span>Time scrubber <small class="studio-muted">1850–2150 timeline with events</small></span><button type="button" class="studio-switch" role="switch" data-switch="scrubber" aria-label="Time scrubber"></button></div>
-        <div class="studio-row"><span>Universe spotlight <small class="studio-muted">featured objects &amp; catalogue icons</small></span><button type="button" class="studio-switch" role="switch" data-switch="spotlight" aria-label="Universe spotlight"></button></div>
       </section>
 
       <section class="studio-section" data-sheet-sec="rendering">
@@ -448,7 +443,6 @@ function buildSheet() {
       <section class="studio-section" data-sheet-sec="media">
         <span class="studio-kicker">Media &amp; audio</span>
         <div class="studio-actions">
-          <button type="button" class="studio-btn is-primary" data-action="media">${icon("media")}Media panel (P)</button>
           <button type="button" class="studio-btn" data-action="cosmos">${icon("burst")}Documentary</button>
         </div>
         ${[["mediaVolume", "Master volume"], ["voiceVolume", "Narration"], ["musicVolume", "Music"], ["sfxVolume", "Sound effects"]].map(([k, n]) => `
@@ -660,7 +654,7 @@ let palette, paletteInput, paletteList;
 let instruments;
 let explorer;
 let wow;
-let cosmos, missions, spacenow, worlds, spotlight, mediahub;
+let cosmos, missions, spacenow, worlds;
 let bodies = [];
 
 function showGalaxy() {
@@ -718,14 +712,12 @@ function commands() {
     { group: "Spectacle", glyph: "", title: prefs.spheresMusic ? "Music of the spheres: off" : "Music of the spheres: on", hint: "S", run: () => setPref("spheresMusic", !prefs.spheresMusic) },
   );
   list.push(
-    { group: "Media", glyph: "", title: "Media panel: play video, audio, YouTube or a music bed", hint: "P", run: () => mediahub.open() },
     { group: "Media", ic: "play", title: "Play / pause what is in front", hint: "Space", run: () => toggleTransport() },
     { group: "Media", ic: "freeze", title: motion.frozen ? "Let 3D motion move again" : "Freeze 3D motion (drift, rotation, twinkle)", hint: "Space ×2", run: () => { motion.toggle("palette"); showHud({ kind: "motion", time: null, frozen: motion.frozen, motionApplies: true, label: "" }); } },
     { group: "Media", ic: "burst", title: "Cosmic history documentary, English narration", run: () => { setPref("docLang", "en"); setPref("docVoice", true); setPref("docPace", "documentary"); cosmos.open({ fresh: true }); } },
     { group: "Media", ic: "burst", title: "ब्रह्मांड का इतिहास: हिन्दी डॉक्यूमेंट्री (Cosmic history, Hindi narration)", run: () => { setPref("docLang", "hi"); setPref("docVoice", true); setPref("docPace", "documentary"); cosmos.open({ fresh: true }); } },
     { group: "Media", ic: "captions", title: prefs.docCaptions ? "Documentary captions: off" : "Documentary captions: on", run: () => setPref("docCaptions", !prefs.docCaptions) },
     { group: "Media", ic: "refresh", title: "Rescan the media folder", run: () => cosmos.rescanMedia().then(() => announce("Media folder rescanned.")) },
-    { group: "Media", glyph: "", title: "Stop all media (screen, sky video, music bed)", run: () => mediahub.stopAll() },
   );
   for (const t of [["distance", "Distance & light-time", "↔"], ["sky", "Sky view from Earth (phase, elongation, size)", ""], ["worlds", "Compare worlds (weight, age, gravity)", ""], ["orbits", "Orbits & Hohmann transfer planner", "⟳"], ["units", "Unit & magnitude converter", "⇄"], ["events", "Eclipses & Jupiter-moon events (from your site)", "◑"], ["panchang", "Panchang: tithi, nakshatra, yoga, karana", "☸"]])
     list.push({ group: "Instruments", glyph: t[2], title: t[1], hint: t[0] === "distance" ? "I" : "", run: () => instruments.open(t[0]) });
@@ -898,7 +890,6 @@ async function runAction(action) {
   if (action === "cosmos") { closeAll(); return cosmos.open(); }
   if (action === "missions") { closeAll(); return missions.open(); }
   if (action === "spacenow") { closeAll(); return spacenow.open(); }
-  if (action === "media") { closeAll(); return mediahub.open(); }
   if (action === "export-positions-csv") return exportPositions("csv");
   if (action === "export-positions-json") return exportPositions("json");
   if (action === "export-view") return exportView();
@@ -996,7 +987,7 @@ function mountSafeExit() {
   document.addEventListener("click", () => { if (!exitPop.hidden && !exiting) closeExitPop(false); });
 }
 
-const exitAnchor = () => document.getElementById("studioFileButton") || exitBtn;
+const exitAnchor = () => document.getElementById("leave") || document.getElementById("studioFileButton") || exitBtn;
 
 function openExitPop() {
   if (!exitPop || exiting) return;
@@ -1025,7 +1016,6 @@ async function safeExit(btn) {
   exiting = true;
   const prog = progressButton(btn).start(true);
   try {
-    try { mediahub?.stopAll?.(); } catch { /* nothing playing */ }
     cosmos?.savePlace?.();
     try { window.speechSynthesis?.cancel(); } catch { /* no speech engine */ }
     prefs.lastSession = sessionSnapshot();
@@ -1392,10 +1382,8 @@ function registerTransports() {
   const pressed = (id) => document.getElementById(id)?.getAttribute("aria-pressed") === "true";
   registerTransport("cosmos", { label: "Cosmic history", owners: [cosmos.element], motion: true, toggle: () => cosmos.togglePlay(), playing: () => cosmos.playing });
   registerTransport("explorer", { label: "Moon explorer", owners: [explorer.element], toggle: () => explorer.togglePlay(), playing: () => explorer.playing });
-  registerTransport("mediahub", { label: "Media", owners: [mediahub.element], toggle: () => mediahub.togglePlay(), playing: () => mediahub.playing });
   registerTransport("journey", { label: "Zoom journey", priority: 50, active: () => wow.journeyActive, toggle: () => wow.toggleJourneyPause(), playing: () => wow.journeyPlaying });
   registerTransport("light", { label: "Light sphere", priority: 40, active: () => wow.lightActive, toggle: () => wow.toggleLightPause(), playing: () => wow.lightPlaying });
-  registerTransport("screen", { label: "Media screen", priority: 30, active: () => mediahub.screenOpen, toggle: () => mediahub.screenToggle(), playing: () => mediahub.screenPlaying });
   registerTransport("atlas", {
     label: "Time", priority: 0, motion: () => true,
     toggle: () => window.__antarikshaClock?.toggle(),
@@ -1441,7 +1429,6 @@ window.addEventListener("keydown", (e) => {
   if (lower === "b") return cosmos.open();
   if (lower === "v") return missions.open();
   if (lower === "w") return spacenow.open();
-  if (lower === "p") return mediahub.open();
   if (lower === "j") return wow.journeyActive ? wow.stopJourney(true) : wow.startJourney();
   if (lower === "r") return wow.toggleLight(prefs.lightOrigin, prefs.lightSpeed);
   if (lower === "s") { setPref("spheresMusic", !prefs.spheresMusic); return announce(prefs.spheresMusic ? "Music of the spheres on: play the time-lapse to hear the planets" : "Music of the spheres off"); }
@@ -1663,15 +1650,13 @@ function boot() {
   missions = createMissions({ openOverlay, closeOverlay, announce });
   spacenow = createSpaceNow({ openOverlay, closeOverlay, announce });
   worlds = createWorlds({ openOverlay, closeOverlay, announce });
-  mediahub = createMediaHub({ openOverlay, closeOverlay, announce, getPrefs: () => prefs, setPref, cosmos });
   registerTransports();
   mountTransportHud();
   // automation / deep links (tests, future plugins)
-  window.__antarikshaStudio = { ...(window.__antarikshaStudio || {}), cosmos, mediahub, worlds, toggleTransport, spacePress, motion, openOverlay, closeOverlay,
+  window.__antarikshaStudio = { ...(window.__antarikshaStudio || {}), cosmos, worlds, toggleTransport, spacePress, motion, openOverlay, closeOverlay,
     // what the glass shell (ui/glass/shell.js) builds on
     instruments, explorer, wow, missions, spacenow, overlays, closeAll, runAction, setPref, saveBookmark, applyBookmark, deleteBookmark, pictureNow, refreshMoons,
     exit: openExitPop, credits: CREDITS_HTML, get prefs() { return prefs; }, get bookmarks() { return bookmarks; }, DEFAULTS, sheet };
-  spotlight = createSpotlight({ announce });
   mountTopBar();
   mountWorkspaceTabs();
   mountModelPicker();

@@ -12,7 +12,7 @@
 //            Read aloud and a slideshow.
 //   Links    window "antariksha:gallery" {cardId | date | today} opens it; on
 //            "antariksha:select" the inspector gets an "APOD photos (n)" button;
-//            voiceover.js and mediahub.js ask window.__antarikshaGallery.
+//            voiceover.js asks window.__antarikshaGallery.
 //   Overlay  opened with the studio's openOverlay (backdrop, Esc, shortcuts pause);
 //            Esc steps back from the detail to the grid first (panel.__dismiss).
 //   Conventions: docs/DESIGN-SYSTEM.md (Spatial Glass), docs/GALLERY.md.
@@ -174,7 +174,6 @@ function buildPanel() {
         <div class="gal-exp" data-exp></div>
         <footer class="gal-actions">
           <button type="button" class="studio-btn" data-read>${icon("voice")}Read aloud</button>
-          <button type="button" class="studio-btn" data-screen title="Show this picture in the floating media screen">${icon("media")}On screen</button>
           <a class="studio-btn" data-page target="_blank" rel="noopener noreferrer">${icon("external")}APOD page</a>
           <span class="gal-show">
             <button type="button" class="studio-btn is-primary" data-play aria-label="Start slideshow">${swapHtml(["play", "pause"])}<span>Slideshow</span></button>
@@ -236,7 +235,6 @@ function onClick(e) {
   if (b.dataset.ver !== undefined) { showFile(Number(b.dataset.ver)); return; }
   if (b.dataset.zoom) { const z = b.dataset.zoom; if (z === "0") fitZoom(); else if (z === "1") zoomTo(1); else zoomBy(z === "+1" ? 1.5 : 1 / 1.5); return; }
   if (b.hasAttribute("data-read")) return readAloud(b);
-  if (b.hasAttribute("data-screen")) return toScreen();
   if (b.hasAttribute("data-play")) return det.playing ? stopShow() : startShow();
   if (b.dataset.fly) return flyTo(b.dataset.fly);
   if (b.dataset.objf) { f.obj = b.dataset.objf; closeDetail(); refresh(); return; }
@@ -573,14 +571,6 @@ async function readAloud(btn) {
   s.speak(u);
   pulse(btn);
 }
-function toScreen() {
-  const d = view[det.i], fl = d?.files[det.file];
-  const hub = window.__antarikshaStudio?.mediahub;
-  if (!fl || !hub?.play || !IMG_EXT.test(fl.name)) return announce?.("The media screen is not available.");
-  hub.play({ kind: "image", name: `${d.date ? d.date + " · " : ""}${d.title}`, url: imageUrl(fl), local: true }, "screen");
-  close();
-}
-
 // object chips: the same path search uses (app.js selectCardById through the bridge)
 function flyTo(cid) {
   const app = window.__antariksha;

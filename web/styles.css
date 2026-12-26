@@ -173,140 +173,42 @@ button {
   pointer-events: none;
 }
 
+/* Start: a pane of clear glass over the stars, what is being read, and who made it */
 .scene-load {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: radial-gradient(circle at 50% 42%, #131936 0%, #070a15 60%, #03050b 100%);
-  color: var(--ink);
-  transition: opacity 0.65s ease, visibility 0.65s ease;
-}
-
-.scene-load.loaded {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.loader-stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 10px;
-  padding: clamp(20px, 4vw, 36px);
-  max-inline-size: min(420px, 90dvw);
-}
-
-.loader-orbit {
-  position: relative;
-  inline-size: clamp(104px, 11vw, 128px);
-  block-size: clamp(104px, 11vw, 128px);
+  z-index: 9000;
   display: grid;
   place-items: center;
+  color: #f5f1e6;
+  font-family: Anek, "Segoe UI", system-ui, sans-serif;
+  background:
+    radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 27% 64%, #dfe8ff, transparent), radial-gradient(2px 2px at 41% 14%, #ffe9c4, transparent),
+    radial-gradient(1px 1px at 47% 82%, #fff, transparent), radial-gradient(1.5px 1.5px at 58% 33%, #cfdcff, transparent), radial-gradient(1px 1px at 66% 71%, #fff, transparent),
+    radial-gradient(2px 2px at 78% 19%, #fff, transparent), radial-gradient(1px 1px at 86% 52%, #ffe9c4, transparent), radial-gradient(1.5px 1.5px at 93% 80%, #dfe8ff, transparent), radial-gradient(1px 1px at 7% 78%, #fff, transparent),
+    radial-gradient(circle 160vmax at 50% calc(100% + 130vmax), #071430 0, #0b2350 91%, #1c4a92 91.8%, #6db0ff 92.2%, #2a62b4 92.7%, #12284f 94%, transparent 98%),
+    linear-gradient(#04060e, #0a1124);
+  transition: opacity 0.7s ease, visibility 0.7s ease;
 }
-
-.loader-emblem {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  overflow: visible;
-  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--violet) 35%, transparent));
+.scene-load.loaded { opacity: 0; visibility: hidden; pointer-events: none; }
+.loader-stage {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  inline-size: min(360px, 88dvw);
+  padding: 34px 32px 28px;
+  border-radius: 38px;
+  background: linear-gradient(#ffffff1f, #ffffff0a 45%) rgb(20 26 42 / 0.28);
+  -webkit-backdrop-filter: blur(4px) saturate(1.5);
+  backdrop-filter: blur(4px) saturate(1.5);
+  box-shadow: inset 0 0 0 1px #ffffff2e, inset 0 1.5px 0 #ffe0a88c, inset 0 -10px 24px -14px #7fa3e08c, 0 30px 70px -30px #000;
 }
-
-.loader-icon-img {
-  position: relative;
-  z-index: 1;
-  inline-size: 62%;
-  block-size: 62%;
-  border-radius: 16px;
-  box-shadow: 0 10px 30px rgba(8, 10, 28, 0.8), 0 0 24px rgba(190, 168, 255, 0.3);
-}
-
-.loader-ring-outer {
-  fill: none;
-  stroke: rgba(168, 192, 255, 0.18);
-  stroke-width: 1;
-  stroke-dasharray: 4 6;
-  transform-origin: 60px 60px;
-  animation: spin 18s linear infinite;
-}
-
-.loader-ellipse-a {
-  fill: none;
-  stroke: #c8b5ff;
-  stroke-width: 2;
-  opacity: 0.85;
-  transform-origin: 60px 60px;
-  animation: spin 12s linear infinite reverse;
-}
-
-.loader-ellipse-b {
-  fill: none;
-  stroke: #78e8cf;
-  stroke-width: 1.5;
-  opacity: 0.78;
-  transform-origin: 60px 60px;
-  animation: spin 9s linear infinite;
-}
-
-.loader-sun {
-  fill: #ffd984;
-  filter: drop-shadow(0 0 12px rgba(255, 210, 110, 0.8));
-}
-
-.loader-moon-a {
-  fill: var(--mint);
-}
-
-.loader-moon-b {
-  fill: #d8c8ff;
-}
-
-.loader-brand {
-  font: 700 clamp(1.45rem, 1.15rem + 1.3vw, 2rem) / 1.05 var(--display);
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  background: linear-gradient(120deg, #ffffff 10%, color-mix(in srgb, var(--violet) 55%, white) 55%, #8cf2cf 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.loader-sub {
-  font: 600 0.68rem / 1.3 var(--mono);
-  letter-spacing: 0.16em;
-  color: var(--mint);
-}
-
-.loader-progress {
-  inline-size: min(240px, 72vw);
-  block-size: 4px;
-  margin-top: 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-
-#sceneLoadBar {
-  display: block;
-  inline-size: 16%;
-  block-size: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--violet-deep), var(--mint), var(--gold));
-  transition: inline-size 0.3s ease;
-}
-
-.loader-status {
-  margin-top: 2px;
-  color: var(--muted);
-  font: 600 0.68rem / 1.4 var(--mono);
-  letter-spacing: 0.14em;
-}
+.loader-icon-img { border-radius: 24px; }
+.loader-brand { font: 600 34px/1 Anek, "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
+.loader-progress { inline-size: 100%; block-size: 6px; margin-block-start: 8px; border-radius: 3px; background: #ffffff1f; overflow: hidden; }
+#sceneLoadBar { display: block; inline-size: 16%; block-size: 100%; border-radius: inherit; background: #ffc661; transition: inline-size 0.3s ease; }
+.loader-status { color: #ccd2dc; font: 400 16px/1.3 Anek, "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
+.loader-credit { position: absolute; inset: auto 24px 22px; margin: 0; color: #dbe3f2; font: 400 15px/1.4 Anek, "Segoe UI", system-ui, sans-serif; text-align: center; text-wrap: balance; text-shadow: 0 1px 4px #000a; }
 
 @keyframes spin {
   to {
