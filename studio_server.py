@@ -75,6 +75,7 @@ import landings
 import track
 import version
 import worlds
+import taskbar
 
 STUDIO_VERSION = version.VERSION   # from the file VERSION, see engine/version.py
 STUDIO_EDITION = "Antariksha Studio"
@@ -954,6 +955,7 @@ def main(argv: list[str] | None = None) -> None:
 
     threading.Thread(target=_prewarm, name="spice-prewarm", daemon=True).start()
     threading.Thread(target=_updates_auto_loop, name="update-auto", daemon=True).start()
+    taskbar.keep_icon(USER_ROOT / "app-window-profile", STUDIO_ROOT)
     if not args.no_window:
         threading.Timer(0.6, _open_window, args=(url, not args.browser)).start()
     try:
