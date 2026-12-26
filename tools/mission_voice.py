@@ -26,7 +26,9 @@ The scripts are plain text, one file per mission and language: tools/mission_scr
       media/voiceover/missions/<lang>/script.csv: one row for each file to record
 
   python tools/mission_voice.py link --lang hi
-      links every recording that lies in media/voiceover/missions/<lang>/ (mp3, m4a, ogg, wav), unlinks missing ones
+      links every recording that lies in media/voiceover/missions/<lang>/ (mp3, m4a, ogg, wav), unlinks missing ones.
+      A file of the same name ending in .words.json, [[word, start, end], ...] in seconds as ElevenLabs gives them,
+      tells when each sentence begins; without it that is guessed from the number of letters.
 """
 from __future__ import annotations
 
@@ -99,6 +101,21 @@ def parts(lang: str, mission: str, story: dict):
     yield f"{mission}-end", story["title"], story["end"]
 
 
+def times(text: str, words: list) -> list[float] | None:
+    """When each sentence begins, and last when the recording ends. None if the words are not those of the script."""
+    words = [w for w in words if not re.fullmatch(r"\[.*\]", w[0])]        # [slowly] is an instruction, nobody says it
+    lines = [line.split() for line in spoken(text).split("\n")]
+    if [w[0] for w in words] != [w for line in lines for w in line]:
+        return None
+    out, n = [], 0
+    for line in lines:
+        for i, word in enumerate(line):
+            if i == 0 or line[i - 1][-1] in ".!?।":
+                out.append(words[n][1])
+            n += 1
+    return [*out, words[-1][2]]
+
+
 def pack_path(lang: str) -> Path:
     return PACKS / f"{lang}.json"
 
@@ -121,7 +138,7 @@ def cmd_build(_a) -> None:
             for name, _, part in parts(lang, mission, story):
                 was = before.get(name, {})
                 if was.get("audio") and was.get("text") == part["text"]:
-                    part["audio"] = was["audio"]
+                    part.update({k: was[k] for k in ("audio", "times") if k in was})
         save(lang, {"schema": "antariksha.mission-voice/1", "lang": lang, **head, "audioBase": f"/media/voiceover/missions/{lang}/", "missions": stories})
 
 
@@ -183,9 +200,13 @@ def cmd_link(a) -> None:
     for mission, story in pack["missions"].items():
         for name, _, part in parts(a.lang, mission, story):
             part.pop("audio", None)
+            part.pop("times", None)
             file = next((f for e in AUDIO if (f := MEDIA / a.lang / f"{name}{e}").is_file()), None)
             if file:
                 part["audio"] = file.name
+                heard = file.with_suffix(".words.json")
+                if heard.is_file() and (found := times(part["text"], json.loads(heard.read_text(encoding="utf-8")))):
+                    part["times"] = found
                 count += 1
     save(a.lang, pack)
     print(f"{count} recordings linked")

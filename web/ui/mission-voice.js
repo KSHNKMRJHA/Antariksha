@@ -46,7 +46,8 @@ function sentences(part, role, base) {
       from += text.length + 1;
     }
   });
-  for (const x of out) x.share = [x.share[0] / (from - 1), x.share[1] / (from - 1)];
+  const t = part.times?.length === out.length + 1 ? part.times : null, all = t ? t[out.length] : from - 1;   // measured, or guessed from the letters
+  out.forEach((x, n) => { x.share = t ? [t[n] / all, t[n + 1] / all] : x.share.map((v) => v / all); });
   return out;
 }
 
