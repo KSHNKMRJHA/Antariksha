@@ -4,6 +4,9 @@ Every file is pinned: a fixed https address and its SHA-256. A file with another
 opened. The one exception is the llama.cpp program: GitHub states its sum for the pinned release, that sum is asked
 for over https and kept, and later copies must match it.
 
+Search by meaning also needs onnxruntime and tokenizers. pip brings them from PyPI over https, wheels only, into
+Tara's own folder; pip checks them against the sums that PyPI states, they are not pinned here.
+
 Models are GGUF and ONNX files, which hold numbers and no program code.
 """
 from __future__ import annotations

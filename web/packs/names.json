@@ -1379,6 +1379,31 @@
 "ब्रह्मांड का इतिहास",
 "महाविस्फोट"
 ],
+"place:tara:ask": [
+"tara",
+"sahayak",
+"tara se poochho",
+"तारा",
+"सहायक",
+"तारा से पूछो"
+],
+"place:tara:learn": [
+"seekho",
+"padhai",
+"paath",
+"prashnottari",
+"सीखो",
+"पढ़ाई",
+"पाठ",
+"प्रश्नोत्तरी"
+],
+"place:tara:you": [
+"aaj raat aasman mein",
+"sujhav",
+"aaj raat kya dikhega",
+"आज रात आसमान में",
+"सुझाव"
+],
 "place:act:gallery": [
 "aaj ki tasveer",
 "nasa photo",

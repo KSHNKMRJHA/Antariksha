@@ -37,6 +37,7 @@ PLACES = {
     "win:rise": "suryoday, suryast, chand kab niklega, suraj kab ugega, सूर्योदय, सूर्यास्त, चाँद कब निकलेगा", "uni:stars": "tare, paas ke tare, तारे, पास के तारे", "act:galaxy": "akashganga, mandakini, आकाशगंगा, मंदाकिनी",
     "uni:exoplanets": "doosre taron ke grah, exoplanet, दूसरे तारों के ग्रह", "uni:galaxies": "paas ki akashganga, पड़ोसी आकाशगंगाएँ", "uni:quasars": "door ka brahmand, quasar, दूर का ब्रह्मांड", "win:catalogues": "sabhi catalogue, सभी सूचियाँ",
     "act:journey": "brahmand ki yatra, zoom yatra, ब्रह्मांड की यात्रा", "act:light": "roshni ke saath, prakash ki gati, प्रकाश की गति, रोशनी के साथ", "act:cosmos": "brahmand ka itihas, big bang, mahavisphot, ब्रह्मांड का इतिहास, महाविस्फोट",
+    "tara:ask": "tara, sahayak, tara se poochho, तारा, सहायक, तारा से पूछो", "tara:learn": "seekho, padhai, paath, prashnottari, सीखो, पढ़ाई, पाठ, प्रश्नोत्तरी", "tara:you": "aaj raat aasman mein, sujhav, aaj raat kya dikhega, आज रात आसमान में, सुझाव",
     "act:gallery": "aaj ki tasveer, nasa photo, आज की तस्वीर, नासा की तस्वीर", "act:isro": "isro ki photo, isro tasveer, इसरो की तस्वीरें", "act:deepzoom": "webb ki tasveer, hubble, nebula photo, वेब की तस्वीरें, हबल", "act:open-captures": "meri tasveer, meri photo, मेरी तस्वीरें",
     "win:downloads": "download, satellite data, डाउनलोड", "win:saved": "sahej kar rakhe drishya, saved, सहेजे हुए दृश्य", "act:record": "video banao, record karo, film, वीडियो बनाओ, रिकॉर्ड", "win:sources": "srot, data kahan se, स्रोत, डेटा कहाँ से",
 }

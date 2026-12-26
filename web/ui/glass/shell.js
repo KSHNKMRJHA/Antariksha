@@ -15,6 +15,7 @@ import { maps } from "/ui/glass/maps.js";
 import { live as liveWin, web } from "/ui/glass/live.js";
 import { downloads } from "/ui/glass/store.js";
 import { setupPlace, askPlace, rise, direction } from "/ui/glass/place.js";
+import { tara, startTara, fold, otherNames, byMeaning, wantsTara } from "/ui/glass/tara.js";
 
 const $ = (s, n = document) => n.querySelector(s), $$ = (s, n = document) => [...n.querySelectorAll(s)], byId = (id) => document.getElementById(id);
 const root = document.documentElement, A = () => window.__antariksha, S = () => window.__antarikshaStudio;
@@ -36,6 +37,7 @@ const ic = {
   x: '<path d="m7 7 10 10M17 7 7 17"/>', min: '<path d="M7 14h10"/>', star: '<path d="m12 4 2.400 5 5.500.7-4 3.800 1 5.500-4.900-2.700L7.100 19l1-5.500-4-3.800 5.500-.7z"/>', go: '<path d="M5 12h13M13 7l5 5-5 5"/>', voice: '<path d="M5 10v4h3l4 3V7L8 10zM15.500 9.500a4 4 0 0 1 0 5M18 7a8 8 0 0 1 0 10"/>',
   save: '<path d="M7 4h10v16l-5-4-5 4z"/>', full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', hide: '<path d="M4 12c3-5 13-5 16 0-3 5-13 5-16 0zM5 19 19 5"/>', get: '<path d="M12 5v10M8 11.500l4 4 4-4M5 19h14"/>', help: '<path d="M9 9.500a3 3 0 1 1 4 2.800c-.8.300-1 .8-1 1.700M12 17.500h.01"/><circle cx="12" cy="12" r="8.500"/>', exit: '<path d="M12 4v8M7.500 7a7 7 0 1 0 9 0"/>',
   list: '<path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/>', check: '<path d="m6 12.500 4 4 8-9"/>', file: '<path d="M7 4h7l4 4v12H7zM14 4v4h4"/>', ruler: '<path d="M4 9h16v6H4zM8 9v2.500M12 9v3.500M16 9v2.500"/>', key: '<rect x="3" y="7" width="18" height="11" rx="3"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 14.500h8"/>',
+  tara: '<path class="a-spin" d="M12 3.500c.900 5.200 3.300 7.600 8.500 8.500-5.200.900-7.600 3.300-8.500 8.500-.900-5.200-3.300-7.600-8.500-8.500 5.200-.900 7.600-3.300 8.500-8.500z"/>',
   bin: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>', find: '<circle cx="11" cy="11" r="6"/><path d="m15.6 15.6 4.4 4.400"/>', craft: '<path d="M10 8h4v8h-4zM10 12H4M20 12h-6M4 9v6M7 9v6M17 9v6M20 9v6M12 8V5"/>', rec: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.500" fill="currentColor"/>',
 };
 const I = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ic[d] || ic.go}</svg>`;
@@ -48,6 +50,7 @@ const gs = el(`<div id="gs">
   <header id="top">
     <div id="crumb" data-glass="0" role="navigation" aria-label="Where you are"></div>
     <button id="find" class="press" data-glass="0" data-key="Ctrl K">${I("find")}<span>Search planets, stars, options</span><kbd>Ctrl K</kbd></button>
+    <button id="tara" class="pill press" data-glass="0" data-tip="Tara: ask, suggestions, learning" data-key="Q">${I("tara")}<span>Tara</span></button>
     <button id="view" class="pill press" data-glass="0" data-tip="What you see in space">${I("view")}<span>View</span></button>
     <button id="sats" class="pill press" data-glass="0" data-tip="Choose satellites by country, purpose, orbit or name">${I("list")}<span>Filter</span></button>
     <button id="shot" class="round press" data-glass="0" data-tip="Save a picture" data-key="C" aria-label="Save a picture">${I("cam")}</button>
@@ -135,6 +138,7 @@ export function run(cmd) {
   const [kind, x] = cmd.split(":"), st = S(), ov = (id, f) => { setTab(id); f(); };
   closeMenu(); search(false);
   if (kind === "win") return win(x);
+  if (kind === "tara") return tara(x);
   if (kind === "live") return liveWin(x);
   if (kind === "web") return web(x);
   if (kind === "tool") { setTab("sky"); return st.instruments.open(x); }
@@ -218,8 +222,8 @@ addEventListener("mousedown", (e) => { const s = isList(e); if (s && !e.button) 
 addEventListener("keydown", (e) => { const s = isList(e); if (s && (e.key === " " || e.key === "Enter" || (e.altKey && e.key === "ArrowDown"))) { e.preventDefault(); e.stopPropagation(); askList(s); } }, true);
 export const pickOne = (n, items, now, f) => { const r = n.getBoundingClientRect(); menu(items.map(([v, t]) => ["", t, () => f(v), "", v]), r.right, r.bottom + 6, { checked: now }); };
 
-$("#view").onclick = () => cardOf === "view" ? closeCard() : viewCard(); $("#shot").onclick = () => S().runAction("capture"); $("#find").onclick = () => search(true);
-$("#more").onclick = () => below($("#more"), [["save", "Save this view", keepView], ["get", "Save positions as a table", () => run("act:export-positions-csv")], ["rec", film.recording() ? "Stop the film" : "Record a film", record, "F9"], ...(small() ? [["full", "Full screen", full, "F"]] : []), ["hide", "Hide the controls", () => hideUi(true), "H"], ["-"],
+$("#view").onclick = () => cardOf === "view" ? closeCard() : viewCard(); $("#shot").onclick = () => S().runAction("capture"); $("#find").onclick = () => search(true); $("#tara").onclick = () => tara();
+$("#more").onclick = () => below($("#more"), [...(small() ? [["tara", "Tara", () => tara(), "Q"], ["-"]] : []), ["save", "Save this view", keepView], ["get", "Save positions as a table", () => run("act:export-positions-csv")], ["rec", film.recording() ? "Stop the film" : "Record a film", record, "F9"], ...(small() ? [["full", "Full screen", full, "F"]] : []), ["hide", "Hide the controls", () => hideUi(true), "H"], ["-"],
   ...(small() ? [["gear", "Settings", () => settings()], ["cam", "Save a picture", () => S().runAction("capture")]] : []), ["help", "Show me around", tour, "F2"], ["key", "Keys", () => win("keys"), "?"], ["get", "Check for updates", () => run("act:update")], ["help", "About Antariksha", () => win("about")], ...(small() ? [["exit", "Save and close", () => setTimeout(() => S().exit(), 0), "Ctrl Q"]] : [])]);
 // the camera buttons work for whatever picture is in front: space, the Moon explorer, a globe, a mission
 const front = () => ({ moons: S().explorer, names: S().worlds, guide: S().missions?.guide })[root.dataset.full];
@@ -340,7 +344,8 @@ export function slider(n, on, { end, inset = 8 } = {}) {
   for (const k of ["pointerup", "pointercancel"]) n.addEventListener(k, () => { if (n._drag) { n._drag = false; end?.(); } });
   n.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); on(clamp((parseFloat(n.style.getPropertyValue("--v")) || 0) + d * 0.02, 0, 1), e); end?.(); } });
 }
-function put(x, v) {
+function put(x, v, quiet) {
+  if (!quiet) dispatchEvent(new CustomEvent("antariksha:option", { detail: { id: x.id, value: v, t: x.t } }));
   if (x.keep) { kept[x.id] = v; try { localStorage.setItem(KEEP, JSON.stringify(kept)); } catch { /* full */ } }
   Promise.resolve(x.set(v)).then(refresh); refresh(); if (typeof v !== "number") tick();
 }
@@ -354,6 +359,12 @@ function refresh() {
   $$("[data-num]").forEach((b) => { if (b !== document.activeElement) b.value = val(opt(b.dataset.num)); });
   root.classList.toggle("day", document.body.dataset.theme === "day"); glass.day = document.body.dataset.theme === "day"; root.classList.toggle("ui-small", S().prefs.uiSize < 1);
 }
+/** For Tara: the options by their name in catalog.js, their values now, and a change that can be undone. */
+export const options = {
+  get: opt, now: (id) => { const x = opt(id); return x && val(x); }, word: (id, v) => { const x = opt(id); return x.t === "sw" ? (v ? "on" : "off") : x.t === "sl" ? (x.f ? x.f(v) : String(v)) : name(x, v); },
+  set: (id, v) => { const x = opt(id); if (x && String(val(x)) !== String(v)) put(x, v, true); },
+  kept: () => ({ ...kept }), all: ALL,
+};
 let viewTab = 0;
 const tabsHtml = (names, on) => `<div class="tabs" role="tablist">${names.map((n, i) => `<button role="tab" aria-selected="${i === on}">${esc(n)}</button>`).join("")}</div>`;
 export function viewCard(flash) {
@@ -439,6 +450,7 @@ export function win(id) {
     $$("[data-v]", b).forEach((n) => { n.onclick = () => S().applyBookmark(Number(n.dataset.v)); }); $$("[data-d]", b).forEach((n) => { n.onclick = () => { S().deleteBookmark(Number(n.dataset.d)); win("saved"); }; }); $("[data-add]", b).onclick = async () => { await S().saveBookmark(); win("saved"); }; return b;
   }
   if (id === "date") return dateWin();
+  if (id === "tara") return tara();
 }
 // the two old dialogs open as windows here
 let quiet = null;
@@ -525,45 +537,60 @@ fine.addEventListener("wheel", (e) => { e.preventDefault(); span = clamp(span * 
 fine.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); clock.set(clock.t + d * Math.max(DAY, span / 60), { quiet: true }); } });
 
 // ── search: objects, places, every option, old names, dates ─
-const q = byId("q"), hits = byId("hits"), G = ["In space", "Windows and tools", "Options", "Dates"]; let list = [], cur = 0, INDEX = null;
+const q = byId("q"), hits = byId("hits"), G = ["In space", "Windows and tools", "Options", "Dates", "By meaning", "Tara"]; let list = [], cur = 0, INDEX = null, missions = [], thinking = 0;
 function index() {
-  const I2 = [];
-  A().getObjects().forEach((b) => I2.push({ n: b.name, s: b.kind, g: 0, pic: b.imageUrl, i: "worlds", run: () => { S().closeAll(); if (A().getMode() !== "solar") A().setAtlasMode("solar", true); setTab("worlds"); setTimeout(() => A().selectObject(b.id), 60); } }));
+  const I2 = [], byName = new Map(A().getCards().map((c) => [c.name.toLowerCase(), `card:${c.id}`])), cardKey = (n) => byName.get(n.toLowerCase());
+  A().getObjects().forEach((b) => I2.push({ n: b.name, s: b.kind, g: 0, k: cardKey(b.name), pic: b.imageUrl, i: "worlds", run: () => { S().closeAll(); if (A().getMode() !== "solar") A().setAtlasMode("solar", true); setTab("worlds"); setTimeout(() => A().selectObject(b.id), 60); } }));
   const have = new Set(I2.map((x) => x.n.toLowerCase()));
-  A().getCards().filter((c) => !have.has(c.name.toLowerCase())).forEach((c) => I2.push({ n: c.name, s: (c.subtitle || c.category || "").replace(/_/g, " "), was: (c.category || "").replace(/_/g, " "), g: 0, pic: c.imageUrl, i: "star", run: () => { S().closeAll(); if (A().getMode() === "models") A().setAtlasMode("solar", true); A().selectCard(c.id); } }));
+  A().getCards().filter((c) => !have.has(c.name.toLowerCase())).forEach((c) => I2.push({ n: c.name, s: (c.subtitle || c.category || "").replace(/_/g, " "), was: (c.category || "").replace(/_/g, " "), g: 0, k: `card:${c.id}`, pic: c.imageUrl, i: "star", run: () => { S().closeAll(); if (A().getMode() === "models") A().setAtlasMode("solar", true); A().selectCard(c.id); } }));
   A().getCards().forEach((c) => have.add(c.name.toLowerCase()));
-  (window.__moonNames || []).forEach((m) => { if (!have.has(m.name.toLowerCase())) I2.push({ n: m.name, s: `Moon of ${m.of}`, g: 0, i: "worlds", run: () => S().explorer.open(m.sys) }); });
-  for (const [id, n, d] of TABS) { I2.push({ n, s: d, g: 1, i: id, run: () => openTab(id) }); for (const p of PLACES[id]) I2.push({ n: p.n, s: p.h || `In ${n}`, was: p.was || p.find, old: p.was ? 1 : 0, key: p.key, g: 1, i: id, run: () => run(p.run) }); }
+  (window.__moonNames || []).forEach((m) => { if (!have.has(m.name.toLowerCase())) I2.push({ n: m.name, s: `Moon of ${m.of}`, g: 0, k: `moon:${m.name}`, i: "worlds", run: () => S().explorer.open(m.sys) }); });
+  for (const m of missions) I2.push({ n: m.name, s: "Spacecraft, fly along", g: 0, k: `mission:${m.id}`, i: "craft", run: () => S().missions.follow(m.id) });
+  for (const [id, n, d] of TABS) { I2.push({ n, s: d, g: 1, i: id, run: () => openTab(id) }); for (const p of PLACES[id]) I2.push({ n: p.n, s: p.h || `In ${n}`, was: p.was || p.find, old: p.was ? 1 : 0, key: p.key, g: 1, k: `place:${p.run}`, i: id, run: () => run(p.run) }); }
   const inWin = (tab, n, s, find, go, i = tab) => I2.push({ n, s, was: find, g: 1, i, run: () => { setTab(tab); go(S()); } });
   inWin("sky", "Asteroids we are watching", "Space right now", "risk list, Sentry, Torino scale, impact, chance of hitting Earth, Bennu, Apophis", (s) => s.spacenow.open("risk"));
   for (const [site, place, n] of GROUND_PLACES) inWin("worlds", n, "The Moon's ground, in 3D", "landing site, dark crater, south pole, permanent shadow", (s) => s.ground.open(site, place));
   for (const [id, n] of [["chandrayaan3", "Chandrayaan-3"], ["mangalyaan", "Mangalyaan, Mars Orbiter Mission"], ["aditya", "Aditya-L1"]]) inWin("library", `Photos: ${n}`, "Photos from ISRO", "gallery", (s) => s.pictures.open("isro", id));
   for (const [id, n] of DEEP_PICTURES) inWin("library", `Picture: ${n}`, "Webb and Hubble, up close", "deep zoom", (s) => s.pictures.open("deep", id));
-  for (const x of ALL) { const h = x.home; I2.push({ n: h.up ? `${h.up.n}: ${x.n.toLowerCase()}` : x.n, s: `${h.where}, ${h.sec}`, was: [x.was, x.id === "place" ? "" : (x.o || []).map((o) => o[1]).join(", ")].filter(Boolean).join(", "), old: 1, key: x.key, g: 2, i: h.where === "View" ? "view" : "gear", run: () => h.where === "View" ? viewCard(x.id) : settings(x.id) }); }
-  $$("#universeDataset option").forEach((o) => I2.push({ n: o.textContent, s: "Catalogue in Universe", g: 1, i: "universe", run: () => run("uni:" + o.value) }));
+  for (const x of ALL) { const h = x.home; I2.push({ n: h.up ? `${h.up.n}: ${x.n.toLowerCase()}` : x.n, s: `${h.where}, ${h.sec}`, was: [x.was, x.id === "place" ? "" : (x.o || []).map((o) => o[1]).join(", ")].filter(Boolean).join(", "), old: 1, key: x.key, g: 2, k: `opt:${x.id}`, i: h.where === "View" ? "view" : "gear", run: () => h.where === "View" ? viewCard(x.id) : settings(x.id) }); }
+  $$("#universeDataset option").forEach((o) => I2.push({ n: o.textContent, s: "Catalogue in Universe", g: 1, k: `uni:${o.value}`, i: "universe", run: () => run("uni:" + o.value) }));
   const today = Date.now(), wait = (e) => (e.t >= today ? e.t - today : 1e14 - e.t);   // the next ones first, then the past
   [...events].sort((a, b) => wait(a) - wait(b)).forEach((e) => I2.push({ n: e.n, s: short(new Date(e.t)), was: "eclipse", g: 3, i: "line", run: () => { timeline(true); clock.set(e.t); } }));
   [["View", "view", () => viewCard(), "", "Options, layers"], ["Free camera", "free", freeCamera, "O"], ["Save a picture", "cam", () => S().runAction("capture"), "C", "Snapshot"], ["Timeline", "line", () => timeline(true), "", "Time scrubber, time-lapse"], ["Date and time", "history", () => win("date"), "", "Epoch, ephemeris"], ["Full screen", "full", full, "F"], ["Hide the controls", "hide", () => hideUi(true), "H", "Panels"], ["Save and close", "exit", () => setTimeout(() => S().exit(), 0), "Ctrl Q", "Safe exit"]].forEach(([n, i, f, key, was]) => I2.push({ n, i, key, s: "Button on the screen", was, old: 1, g: 1, run: () => f() }));
+  for (const x of I2) { x.alt = (otherNames[x.k] || []).map(fold); x.fn = fold(x.n); }
   return I2;
 }
+/** What search knows, for Tara: an entry by its key, and the lines that only this page knows. */
+export const known = { find: (k) => (INDEX ||= index()).find((x) => x.k === k), lines: () => (INDEX ||= index()).filter((x) => x.k && !/^(card|mission):/.test(x.k)).map((x) => [x.k, [x.n, x.s, x.was, ...(otherNames[x.k] || [])].filter(Boolean).join(", ").slice(0, 480)]), again: () => again() };
 /** New things to find arrived: search again when someone is waiting for them. */
 function again() { INDEX = null; if (searchN.classList.contains("on") && q.value) look(q.value); }
-async function moonNames() { try { const d = await (await fetch("/api/moons?elements=1")).json(); window.__moonNames = Object.entries(d.systems).flatMap(([sys, s]) => s.moons.map((m) => ({ name: m.name, sys, of: sys[0].toUpperCase() + sys.slice(1) }))); again(); } catch { /* without the moons */ } }
+async function moonNames() { fetch("/api/missions").then((r) => r.json()).then((d) => { missions = (d.missions || []).map((m) => ({ id: m.id, name: m.name })); again(); }).catch(() => {}); try { const d = await (await fetch("/api/moons?elements=1")).json(); window.__moonNames = Object.entries(d.systems).flatMap(([sys, s]) => s.moons.map((m) => ({ name: m.name, sys, of: sys[0].toUpperCase() + sys.slice(1) }))); again(); } catch { /* without the moons */ } }
 function look(t, fresh) {
   t = t.trim().toLowerCase(); let r; INDEX ||= index();
   if (!t) r = ["Jupiter", "Moon explorer", "Spacecraft missions", "Constellations", "Eclipses and events", "NASA picture of the day", "Glass", "Quality"].map((n) => INDEX.find((x) => x.n === n)).filter(Boolean);
   else {
-    const words = t.split(/\s+/), sc = (x) => { const n = x.n.toLowerCase(), h = `${n} ${x.s} ${x.was || ""}`.toLowerCase(); return n === t ? -1 : n.startsWith(t) ? 0 : n.includes(t) ? 1 : (x.was || "").toLowerCase().includes(t) ? 2 : words.every((w) => h.includes(w)) ? 3 : 9; };
+    const words = t.split(/\s+/), ft = fold(t), sc = (x) => { const n = x.n.toLowerCase(), h = `${n} ${x.s} ${x.was || ""}`.toLowerCase(); return n === t ? -1 : ft && (x.fn === ft || x.alt.includes(ft)) ? -0.5 : n.startsWith(t) ? 0 : n.includes(t) ? 1 : ft.length > 1 && x.alt.some((a) => a.startsWith(ft)) ? 1.5 : (x.was || "").toLowerCase().includes(t) ? 2 : words.every((w) => h.includes(w)) ? 3 : 9; };
     r = INDEX.map((x) => [x, sc(x)]).filter((a) => a[1] < 9).sort((a, b) => a[1] - b[1] || a[0].g - b[0].g || a[0].n.length - b[0].n.length).slice(0, 40).map((a) => a[0]);
     const y = t.match(/^(1[89]\d\d|20\d\d|21[0-4]\d)(-\d\d?)?(-\d\d?)?$/), at = y && Date.UTC(+y[1], y[2] ? -y[2] - 1 : clock.date.getUTCMonth(), y[3] ? -y[3] : clock.date.getUTCDate(), 12); if (y) r.unshift({ n: `Go to ${short(new Date(at))}`, s: "Date", g: 3, i: "line", run: () => clock.set(at) });
     const seen = []; r.forEach((x) => { if (!seen.includes(x.g)) seen.push(x.g); }); r = seen.flatMap((g) => r.filter((x) => x.g === g).slice(0, 14));
   }
-  list = r; cur = 0; hits.innerHTML = r.length ? "" : `<p class="none">Nothing called “${esc(t)}”. Try a planet, a year such as 1969, or a word such as sound.</p>`; let g = -1;
+  const known_ = new Set(r.map((x) => x.k)), had = r, turn = ++thinking;
+  const asked = t && wantsTara(t) ? [{ n: `Ask Tara: ${q.value.trim()}`, s: "In your own words", g: 5, i: "tara", run: () => tara("ask", q.value.trim()) }] : [];
+  // nothing carries this name: a request comes first, otherwise what is meant
+  const row = (more) => (had.length || !window.__antarikshaTara?.mind.ask ? [...had, ...more, ...asked] : [...asked, ...more]);
+  paint(row([]), t, fresh, 0);
+  if (t.length > 3) byMeaning(t).then((keys) => {
+    if (turn !== thinking) return; const now = list[cur], more = keys.filter((k) => !known_.has(k)).map(known.find).filter(Boolean).slice(0, 6).map((x) => ({ ...x, g: 4, key: null, old: 0 }));
+    if (more.length) { const next = row(more); paint(next, t, false, cur ? Math.max(0, next.indexOf(now)) : 0); }
+  });
+}
+function paint(r, t, fresh, at) {
+  list = r; cur = at; hits.innerHTML = r.length ? "" : `<p class="none">Nothing called “${esc(t)}”. Try a planet, a year such as 1969, or a word such as sound.</p>`; let g = -1;
   r.forEach((x, i) => {
     if (t && x.g !== g) { g = x.g; el(`<h3>${G[g]}</h3>`, hits); }
     const was = t && x.old && x.was && !x.n.toLowerCase().includes(t) && x.was.split(",").map((w) => w.trim()).find((w) => w.toLowerCase().includes(t));
-    const b = el(`<button class="hit ${fresh && i < 12 ? "in" : ""} ${i ? "" : "on"}" role="option" style="--n:${i}"><i ${x.pic ? `style="background-image:url('${esc(x.pic)}')"` : ""}>${x.pic ? "" : I(x.i)}</i><span>${esc(x.n)}<small>${esc(x.s)}${was ? `. Was: ${esc(was)}` : ""}</small></span>${x.key ? `<kbd>${x.key}</kbd>` : ""}</button>`, hits); b.onclick = () => choose(i); b.onpointermove = () => { if (cur !== i) { cur = i; mark(); } };
-  }); hits.scrollTop = 0;
+    const b = el(`<button class="hit ${fresh && i < 12 ? "in" : ""} ${i === cur ? "on" : ""}" role="option" style="--n:${i}"><i ${x.pic ? `style="background-image:url('${esc(x.pic)}')"` : ""}>${x.pic ? "" : I(x.i)}</i><span>${esc(x.n)}<small>${esc(x.s)}${was ? `. Was: ${esc(was)}` : ""}</small></span>${x.key ? `<kbd>${x.key}</kbd>` : ""}</button>`, hits); b.onclick = () => choose(i); b.onpointermove = () => { if (cur !== i) { cur = i; mark(); } };
+  }); if (!at) hits.scrollTop = 0;
 }
 const mark = () => $$(".hit", hits).forEach((h, i) => h.classList.toggle("on", i === cur)), choose = (i) => { const x = list[i]; if (!x) return; search(false); x.run(); };
 export function search(on) { if (on === searchN.classList.contains("on")) return false; searchN.classList.toggle("on", on); if (on) { closeMenu(); hideTip(); shutRail(); q.value = ""; look("", true); if (!events.length) loadEvents(); q.focus({ preventScroll: true }); } else q.blur(); return true; }
@@ -602,7 +629,7 @@ addEventListener("keydown", (e) => {
   if (k === "Escape") { if (back()) stop(); return; } if ((ctrl && k.toLowerCase() === "k") || (!typing && k === "/")) { stop(); return search(true); }
   const num = /^Digit[1-5]$/.test(e.code) ? Number(e.code.slice(5)) : 0; if (num && !ctrl && !e.shiftKey && (e.altKey || !typing)) { stop(); return openTab(TABS[num - 1][0]); }
   if (typing || ctrl || e.altKey || document.body.classList.contains("studio-overlay-open")) return;
-  const f = { h: () => hideUi(!shy), l: () => { const x = opt("names"), v = !val(x); put(x, v); toast(v ? "Names on" : "Names off"); }, "+": () => closer(0.75), "=": () => closer(0.75), "-": () => closer(1.33) }[k.length === 1 ? k.toLowerCase() : k]; if (f) { stop(); f(); }
+  const f = { q: () => tara(), h: () => hideUi(!shy), l: () => { const x = opt("names"), v = !val(x); put(x, v); toast(v ? "Names on" : "Names off"); }, "+": () => closer(0.75), "=": () => closer(0.75), "-": () => closer(1.33) }[k.length === 1 ? k.toLowerCase() : k]; if (f) { stop(); f(); }
 }, true);
 
 // ── right click and long press on the 3D picture ──────────
@@ -627,17 +654,17 @@ function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); clockFrame(now);
   if (now - lookAt > 300 && A()?.getMode) {
     lookAt = now; const m = A().getMode(), full = [...(S()?.overlays || [])].find((n) => n.matches(".studio-explorer,.studio-cosmos,.studio-guide"));
-    if (m !== modeWas) { modeWas = m; root.dataset.mode = m; if (m === "models") modelsCard(); else if (cardOf === "models") closeCard(); if (cardOf === "view") viewCard(); const want = { solar: "worlds", satellites: "sky", universe: "universe", models: "worlds" }[m]; if (!S()?.overlays?.size && tab !== want) setTab(want); if (m !== "satellites" && cardOf === "satellites") closeCard(); }
+    if (m !== modeWas) { modeWas = m; root.dataset.mode = m; dispatchEvent(new CustomEvent("antariksha:mode", { detail: m })); if (m === "models") modelsCard(); else if (cardOf === "models") closeCard(); if (cardOf === "view") viewCard(); const want = { solar: "worlds", satellites: "sky", universe: "universe", models: "worlds" }[m]; if (!S()?.overlays?.size && tab !== want) setTab(want); if (m !== "satellites" && cardOf === "satellites") closeCard(); }
     if (full && !root.classList.contains("gs-full")) { closeCard(); timeline(false); } root.classList.toggle("gs-full", Boolean(full)); root.dataset.full = full ? full.matches(".studio-cosmos") ? "cosmos" : full.matches(".studio-guide") ? "guide" : full.matches(".studio-worlds") ? "names" : "moons" : ""; if (root.dataset.full === "cosmos") root.classList.remove("lens"); crumbs(); adopt(); if (cardOf === "models") live?.();
   }
   requestAnimationFrame(loop);
 }
-window.__antarikshaShell = { ask, tour, home, search: (on) => search(on), settings: () => open.has("settings") ? closeWin("settings") : settings(), keys: () => win("keys"), freeCamera, win, run, openTab, toast, viewCard, clock, menu, pickOne, slider, I, lookAt: faceWorld };
+window.__antarikshaShell = { tara, ask, tour, home, search: (on) => search(on), settings: () => open.has("settings") ? closeWin("settings") : settings(), keys: () => win("keys"), freeCamera, win, run, openTab, toast, viewCard, clock, menu, pickOne, slider, I, lookAt: faceWorld };
 
 (function start() {
   if (!A()?.scene || !S()?.prefs || !byId("renderMode")) return setTimeout(start, 60);
   for (const x of ALL) if (x.keep) { first[x.id] = val(x); if (kept[x.id] !== undefined && kept[x.id] !== first[x.id]) x.set(kept[x.id]); }
-  setTab("worlds"); place(); paintPlay(); clock.now(); refresh(); setupPlace(); setTimeout(moonNames, 4000);
+  setTab("worlds"); place(); paintPlay(); clock.now(); refresh(); setupPlace(); startTara(); setTimeout(moonNames, 4000);
   new MutationObserver(refresh).observe(document.body, { attributes: true, attributeFilter: ["data-theme"] });
   addEventListener("resize", () => { place(); if (stripOn) drawWhole(); }); requestAnimationFrame(loop);
 })();

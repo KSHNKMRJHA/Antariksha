@@ -134,6 +134,32 @@ def plain_name(text: str) -> str | None:
     return names().get(fold(bare))
 
 
+COUNT = {w: n for n, row in enumerate(("a an ek एक one", "do two दो", "teen tin three तीन", "char four चार", "panch paanch five पाँच पांच", "chhe chhah chhai six छह छः", "sat saat seven सात", "aath ath eight आठ", "nau nine नौ", "das ten दस"), 1) for w in map(fold, row.split())}
+SPAN = [("day", r"days?|din|dino|दिन|दिनों"), ("week", r"weeks?|hafte|hafta|saptah|हफ्ते|हफ़्ते|हफ्ता|सप्ताह"), ("month", r"months?|mahine|mahina|महीने|महीना"), ("year", r"years?|sal|saal|varsh|साल|वर्ष")]
+AHEAD, BACK = r"ahead|later|forward|from now|age|aage|bad|baad|आगे|बाद", r"ago|back|backwards?|earlier|before|pehle|pahle|piche|पहले|पीछे"
+
+
+def moved_date(text: str, today: date) -> date | None:
+    """"5 days ahead", "do hafte pehle", "पाँच दिन आगे": counted here, because language models count dates badly."""
+    said = fold(text.translate(DIGITS))
+    if len(said.split()) > 8 or not re.search(rf"(?:^| )({'|'.join(map(fold, (AHEAD + '|' + BACK).split('|')))})(?= |$)", said):
+        return None
+    for unit, forms in SPAN:
+        m = re.search(rf"(\S+) ({'|'.join(fold(f.replace('?', '')) + ('?' if f.endswith('?') else '') for f in forms.split('|'))})(?= |$)", said)
+        if not m or not (n := int(m[1]) if m[1].isdigit() else COUNT.get(m[1])) or n > 3000:
+            continue
+        n = -n if re.search(rf"(?:^| )({'|'.join(map(fold, BACK.split('|')))})(?= |$)", said) else n
+        if unit in ("day", "week"):
+            return today + timedelta(days=n * (7 if unit == "week" else 1))
+        months = today.year * 12 + today.month - 1 + n * (12 if unit == "year" else 1)
+        year, month = divmod(months, 12)
+        if not 1 <= year <= 9998:
+            return None
+        last = (date(year + month // 11, (month + 1) % 12 + 1, 1) - timedelta(days=1)).day
+        return date(year, month + 1, min(today.day, last))
+    return None
+
+
 # ── the model as a separate program ───────────────────────────────────────
 def _chip() -> str:
     return tara_memory.chip()
@@ -471,6 +497,12 @@ def ask(body: dict) -> dict:
         return {"error": "Type a question first."}
     if key := plain_name(text):
         return {"do": "go", "key": key, "name": card_text(key)[0], "ms": 0}
+    try:
+        today = date.fromisoformat(str(body.get("today")))
+    except ValueError:
+        today = datetime.now().date()
+    if day := moved_date(text, today):
+        return _carry_out({"action": "set_date", "value": day.isoformat()}, text, body) | {"ms": 0}
     if not tara_files.ready("ask"):
         return {"do": "find", "q": text, "model": False}
     if not _one.acquire(timeout=1):
@@ -478,10 +510,6 @@ def ask(body: dict) -> dict:
     began = time.time()
     try:
         _wake()
-        try:
-            today = date.fromisoformat(str(body.get("today")))
-        except ValueError:
-            today = datetime.now().date()
         said = _say(_orders(today), text + _hints(text), _schema(), 80)
         out = _carry_out(said, text, body)
         return out | {"ms": int(1000 * (time.time() - began))}

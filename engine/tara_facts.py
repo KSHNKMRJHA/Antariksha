@@ -78,11 +78,14 @@ def check() -> dict:
     return {"looked": looked, "found": found, "fetched": table["fetched"], "sources": table["sources"]}
 
 
+DOWN = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
 def _write(form: str, value: float) -> str:
     if "km" in form:
         return f"{value:,.0f} km" if value >= 100 else f"{value:g} km"
     a, b = f"{value:.2e}".split("e")
-    return f"{a} × 10^{int(b)} kg"
+    return f"{a} × 10{str(int(b)).translate(DOWN)} kg"
 
 
 # ── new satellites ────────────────────────────────────────────────────────
