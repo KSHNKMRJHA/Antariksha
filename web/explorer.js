@@ -709,7 +709,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
     // transport (Space) — see transport.js
     togglePlay: () => clock.toggle(),
     get playing() { return state.playing; },
-    async open(system) {
+    async open(system, moon) {
       initThree();
       const sel = app()?.scene?.studio?.().selectedId;
       const target = system || (SYSTEMS.some((s) => s.id === sel) ? sel : state.system);
@@ -718,6 +718,9 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
       state.simTime = clock.t;
       if (!raf) raf = requestAnimationFrame(frame);
       await switchSystem(target);
+      const m = moon && state.moons.find((x) => x.name.toLowerCase() === moon.toLowerCase());
+      if (m) select(m, true);
+      return !moon || Boolean(m);
     },
   };
 }

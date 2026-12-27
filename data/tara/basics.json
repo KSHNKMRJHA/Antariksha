@@ -1,0 +1,441 @@
+{
+ "about": "What Tara can look up besides the cards: units, a table of the worlds and short explanations. Numbers of the worlds are those of the cards; day lengths, speeds: NASA Planetary Fact Sheet. Written by hand, checked against NASA pages where a number stands.",
+ "units": [
+  "1 minute = 60 seconds; 1 hour = 60 minutes = 3,600 seconds; 1 day = 24 hours = 1,440 minutes = 86,400 seconds; 1 week = 7 days = 168 hours.",
+  "An ordinary calendar year on Earth has 365 days = 8,760 hours. A leap year has 366 days = 8,784 hours. The average year has 365.25 days = 8,766 hours = 31,557,600 seconds.",
+  "Speed of light: 299,792.458 km/s. Light year: 9,460,730,000,000 km = 63,241 AU. 1 AU (Earth to Sun) = 149,597,870.7 km. 1 parsec = 3.2616 light years.",
+  "1 mile = 1.609344 km; 1 km = 1,000 m; 1 tonne = 1,000 kg. Kelvin = Celsius + 273.15.",
+  "Speeds: passenger jet about 900 km/h; car on a motorway about 100 km/h; walking about 5 km/h; riding a bicycle about 20 km/h; sound in air 0.343 km/s; International Space Station 7.66 km/s; Voyager 1 about 17 km/s; escape from Earth 11.2 km/s.",
+  "From Earth: Moon 384,400 km; Venus 38,200,000 km at its closest; Mars 54,600,000 km at its closest and about 225,000,000 km on average; Jupiter 588,500,000 km at its closest; Saturn about 1,200,000,000 km at its closest; the nearest large galaxy, Andromeda, 2,500,000 light years. From the Moon the distances to the planets are almost the same as from Earth.",
+  "Ways to calculate: weight on a world = weight on Earth * its gravity / 9.81. Age on a world = age / its year. Time = distance / speed. How many of one world fit into another = (large radius / small radius) ** 3. Days in a world's own year = its year / its day from noon to noon."
+ ],
+ "worlds": [
+  "Mercury: 57,900,000 km from the Sun; radius 2,439.7 km; mass 3.301e23 kg; gravity 3.70 m/s²; year 87.97 Earth days; turns once in 1,407.6 hours; day from noon to noon 4,222.6 hours; 0 moons; 167 °C; moves at 47.4 km/s",
+  "Venus: 108,200,000 km from the Sun; radius 6,051.8 km; mass 4.867e24 kg; gravity 8.87 m/s²; year 224.70 Earth days; turns once in 5,832.5 (backwards) hours; day from noon to noon 2,802.0 hours; 0 moons; 464 °C; moves at 35.0 km/s",
+  "Earth: 149,600,000 km from the Sun; radius 6,371.0 km; mass 5.972e24 kg; gravity 9.81 m/s²; year 365.26 Earth days; turns once in 23.93 hours; day from noon to noon 24.0 hours; 1 moons; 15 °C; moves at 29.8 km/s",
+  "Mars: 227,900,000 km from the Sun; radius 3,389.5 km; mass 6.417e23 kg; gravity 3.71 m/s²; year 686.98 Earth days; turns once in 24.62 hours; day from noon to noon 24.66 hours; 2 moons; -65 °C; moves at 24.1 km/s",
+  "Jupiter: 778,500,000 km from the Sun; radius 69,911 km; mass 1.898e27 kg; gravity 24.79 m/s²; year 4,332.59 Earth days; turns once in 9.93 hours; day from noon to noon 9.93 hours; 115 moons; -110 °C; moves at 13.1 km/s",
+  "Saturn: 1,430,000,000 km from the Sun; radius 58,232 km; mass 5.683e26 kg; gravity 10.44 m/s²; year 10,759.22 Earth days; turns once in 10.70 hours; day from noon to noon 10.70 hours; 293 moons; -140 °C; moves at 9.7 km/s",
+  "Uranus: 2,870,000,000 km from the Sun; radius 25,362 km; mass 8.681e25 kg; gravity 8.87 m/s²; year 30,688.5 Earth days; turns once in 17.24 (backwards) hours; day from noon to noon 17.24 hours; 29 moons; -195 °C; moves at 6.8 km/s",
+  "Neptune: 4,500,000,000 km from the Sun; radius 24,622 km; mass 1.024e26 kg; gravity 11.15 m/s²; year 60,182 Earth days; turns once in 16.11 hours; day from noon to noon 16.11 hours; 16 moons; -200 °C; moves at 5.4 km/s",
+  "Pluto (dwarf planet): 5,906,000,000 km from the Sun; radius 1,188.3 km; mass 1.303e22 kg; gravity 0.62 m/s²; year 90,560 Earth days; turns once in 153.3 (backwards) hours; day from noon to noon 153.3 hours; 5 moons; -225 °C; moves at 4.7 km/s",
+  "Moon: 384,400 km from Earth; radius 1,737.4 km; mass 7.346e22 kg; gravity 1.62 m/s²; circles Earth in 27.32 days; full moon to full moon 29.53 days",
+  "Sun: a star; radius 695,700 km; mass 1.989e30 kg; gravity 274 m/s²; surface 5,500 °C; age 4,600,000,000 years"
+ ],
+ "topics": [
+  {
+   "id": "solar-system",
+   "name": "The Solar System",
+   "words": "solar system planets order saur mandal सौर मंडल ग्रह कितने how many planets",
+   "text": "The Solar System has 8 planets. In order from the Sun: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune. The first four are rocky, Jupiter and Saturn are gas giants, Uranus and Neptune are ice giants. It formed about 4.6 billion years ago from a cloud of gas and dust. Dwarf planets such as Pluto, Ceres, Eris, Haumea and Makemake also circle the Sun."
+  },
+  {
+   "id": "records",
+   "name": "Records of the planets",
+   "words": "biggest smallest hottest coldest fastest largest planet sabse bada chota garam thanda grah सबसे बड़ा छोटा गर्म ठंडा ग्रह",
+   "text": "Biggest planet: Jupiter. Smallest: Mercury. Hottest: Venus. Coldest: Neptune and Uranus. Fastest on its path: Mercury. Fastest spin: Jupiter. Slowest spin: Venus. Most known moons: Saturn. Lightest for its size: Saturn, less dense than water. Closest to Earth on average over time: Mercury; the one that comes closest: Venus."
+  },
+  {
+   "id": "day-night",
+   "name": "Day and night",
+   "words": "why day and night din raat kyu hoti hai दिन रात क्यों earth rotation spin",
+   "text": "Day and night come from Earth turning on its axis once a day. The side that faces the Sun has day, the other side night. Earth turns from west to east, so the Sun seems to rise in the east."
+  },
+  {
+   "id": "seasons",
+   "name": "The seasons",
+   "words": "seasons summer winter mausam garmi sardi kyu ऋतु मौसम गर्मी सर्दी axis tilt",
+   "text": "Seasons come from the tilt of Earth's axis, 23.44 degrees, not from the distance to the Sun. The half tilted towards the Sun gets higher Sun and longer days, which is summer. Earth is even closest to the Sun in early January."
+  },
+  {
+   "id": "leap-year",
+   "name": "Leap years",
+   "words": "leap year february 29 lip varsh लीप वर्ष",
+   "text": "Earth needs about 365.24 days from one spring to the next. A calendar year has 365 days, so an extra day is added nearly every four years. Years that end in 00 are leap years only if they can be divided by 400."
+  },
+  {
+   "id": "moon-phases",
+   "name": "Phases of the Moon",
+   "words": "moon phases full moon new moon purnima amavasya चाँद की कलाएँ पूर्णिमा अमावस्या chand ka aakar",
+   "text": "The Moon shines with sunlight, and half of it is always lit. While it circles Earth we see more or less of the lit half, which gives the phases. From one full moon to the next takes 29.53 days. Earth's shadow is not the cause."
+  },
+  {
+   "id": "moon-side",
+   "name": "The far side of the Moon",
+   "words": "same side of the moon far side dark side chand ka peeche ka hissa tidally locked चाँद का एक ही चेहरा",
+   "text": "The Moon turns once in the same time as it circles Earth, 27.32 days, so we always see the same side. This is called tidal locking. The far side gets as much sunlight as the near side."
+  },
+  {
+   "id": "moon-origin",
+   "name": "How the Moon formed",
+   "words": "how did the moon form chand kaise bana चाँद कैसे बना origin",
+   "text": "The leading idea is that a body about the size of Mars hit the young Earth about 4.5 billion years ago. The thrown-out rock gathered in orbit and became the Moon."
+  },
+  {
+   "id": "eclipses",
+   "name": "Eclipses",
+   "words": "solar lunar eclipse why grahan kyu lagta hai surya chandra grahan सूर्य ग्रहण चंद्र ग्रहण कैसे",
+   "text": "In a solar eclipse the Moon passes between Sun and Earth, and its shadow falls on Earth. In a lunar eclipse Earth is between Sun and Moon, and the Moon goes through Earth's shadow. It does not happen every month because the Moon's path is tilted by about 5 degrees."
+  },
+  {
+   "id": "blood-moon",
+   "name": "Why the Moon turns red in an eclipse",
+   "words": "blood moon red moon laal chand लाल चाँद",
+   "text": "During a total lunar eclipse the only sunlight that reaches the Moon has passed through Earth's air. The air scatters blue light away and lets red light through, so the Moon looks red."
+  },
+  {
+   "id": "tides",
+   "name": "Tides",
+   "words": "tides ocean high tide low tide jwar bhata ज्वार भाटा समुद्र",
+   "text": "Tides come mainly from the Moon's gravity, which pulls the near side of Earth more than the far side. The Sun helps with a bit less than half that strength. Most coasts have two high tides in about 24 hours and 50 minutes."
+  },
+  {
+   "id": "sky-blue",
+   "name": "Why the sky is blue",
+   "words": "why is the sky blue aasman neela kyu आसमान नीला क्यों sunset red",
+   "text": "Air scatters blue light much more than red light, so blue reaches the eye from the whole sky. At sunset the light goes through more air, the blue is lost on the way, and the Sun looks red."
+  },
+  {
+   "id": "space-black",
+   "name": "Why space is dark",
+   "words": "why is space black dark night antariksh kala kyu अंतरिक्ष काला क्यों",
+   "text": "Space looks black because there is almost nothing there to scatter light into the eye. The night sky is dark between the stars because the universe has a limited age and expands, so light from the farthest stars has not reached us or is stretched beyond what eyes see."
+  },
+  {
+   "id": "space-sound",
+   "name": "Sound in space",
+   "words": "sound in space noise awaaz antariksh me sunai अंतरिक्ष में आवाज़",
+   "text": "Sound needs a material to travel through. Space is nearly empty, so nobody could hear a sound there. Astronauts talk by radio."
+  },
+  {
+   "id": "space-cold",
+   "name": "How cold space is",
+   "words": "temperature of space how cold antariksh kitna thanda अंतरिक्ष तापमान",
+   "text": "The faint afterglow of the Big Bang gives empty space a temperature of 2.7 K, about -270 °C. Near a star, an object in sunlight can still become hot."
+  },
+  {
+   "id": "space-start",
+   "name": "Where space begins",
+   "words": "where does space start karman line antariksh kahan se shuru अंतरिक्ष कहाँ से शुरू",
+   "text": "There is no sharp edge. The Karman line at 100 km above the sea is the most used border. The air there is already far too thin for a plane."
+  },
+  {
+   "id": "weightless",
+   "name": "Why astronauts float",
+   "words": "weightless float astronauts zero gravity iss bharheen भारहीन तैरते",
+   "text": "Gravity at the height of the Space Station is still about 90 percent of that on the ground. Astronauts float because they and the station fall around Earth together. This is free fall."
+  },
+  {
+   "id": "no-suit",
+   "name": "A person in space without a suit",
+   "words": "without spacesuit human body in space bina suit ke insaan बिना सूट",
+   "text": "Without a suit a person would lose consciousness after about 10 to 15 seconds from lack of oxygen and would die within a few minutes. The body would swell, but it would not explode or freeze at once."
+  },
+  {
+   "id": "gravity",
+   "name": "Gravity",
+   "words": "what is gravity gurutvakarshan kya hai गुरुत्वाकर्षण क्या है",
+   "text": "Gravity is the pull between all things that have mass. More mass pulls harder, and the pull gets weaker with the square of the distance. Einstein described it as mass bending space and time."
+  },
+  {
+   "id": "orbit",
+   "name": "Why planets stay in orbit",
+   "words": "why planets orbit dont fall into the sun grah suraj ke chakkar kyu ग्रह सूर्य के चक्कर क्यों orbit",
+   "text": "A planet moves sideways fast enough that it keeps missing the Sun while the Sun's gravity bends its path. Closer planets move faster. The paths are slightly oval, as Kepler found."
+  },
+  {
+   "id": "round",
+   "name": "Why planets are round",
+   "words": "why are planets round grah gol kyu ग्रह गोल क्यों",
+   "text": "A large world has enough gravity to pull its material as close to the centre as it can get, which makes a ball. Small asteroids are too light for that and stay lumpy."
+  },
+  {
+   "id": "rings",
+   "name": "Planets with rings",
+   "words": "which planets have rings chhalle valay वलय छल्ले",
+   "text": "All four giant planets have rings: Jupiter, Saturn, Uranus and Neptune. Only Saturn's are bright. They are made mostly of water ice, from grains to pieces as large as a house."
+  },
+  {
+   "id": "star",
+   "name": "What a star is",
+   "words": "what is a star tara kya hota hai तारा क्या है",
+   "text": "A star is a hot ball of gas, mostly hydrogen and helium, held together by its own gravity. In its core hydrogen is fused into helium, and that gives off the light and heat."
+  },
+  {
+   "id": "star-colour",
+   "name": "Colours of stars",
+   "words": "star colour color blue red star taron ka rang तारों का रंग",
+   "text": "The colour of a star shows how hot its surface is. Red stars are the coolest, about 3,000 K, yellow ones like the Sun are near 5,800 K, and blue ones are above 10,000 K."
+  },
+  {
+   "id": "twinkle",
+   "name": "Why stars twinkle",
+   "words": "twinkle tare timtimate kyu तारे टिमटिमाते क्यों",
+   "text": "Stars twinkle because moving air bends their light a little, again and again. Planets twinkle much less because they are close enough to look like tiny discs. Seen from space, stars do not twinkle."
+  },
+  {
+   "id": "star-life",
+   "name": "How a star lives and dies",
+   "words": "life of a star death birth tara kaise marta hai तारे का जन्म मृत्यु",
+   "text": "Stars form in clouds of gas and dust. A star like the Sun shines for about 10 billion years, swells to a red giant and ends as a white dwarf. Stars with more than about 8 times the Sun's mass live only millions of years and end as a supernova, leaving a neutron star or a black hole."
+  },
+  {
+   "id": "sun-end",
+   "name": "The end of the Sun",
+   "words": "when will the sun die suraj kab khatam hoga सूर्य कब खत्म",
+   "text": "The Sun is about 4.6 billion years old and will shine for about 5 billion years more. Then it swells to a red giant, sheds its outer gas and becomes a white dwarf. It is too light to explode or to become a black hole."
+  },
+  {
+   "id": "sun-energy",
+   "name": "Why the Sun shines",
+   "words": "why does the sun shine burn sun energy fusion suraj kyu chamakta hai सूर्य कैसे चमकता है",
+   "text": "The Sun does not burn with fire. In its core, at about 15 million °C, hydrogen is fused into helium. About 4 million tonnes of matter become energy every second. The light needs 8.3 minutes to reach Earth."
+  },
+  {
+   "id": "sunspots",
+   "name": "Sunspots and solar storms",
+   "words": "sunspot solar flare storm saur toofan सौर तूफान सनस्पॉट",
+   "text": "Sunspots are cooler, darker places where strong magnetic fields hold back heat. Their number rises and falls in a cycle of about 11 years. Flares and clouds of gas thrown out by the Sun can disturb radio, satellites and power lines."
+  },
+  {
+   "id": "aurora",
+   "name": "Northern lights",
+   "words": "aurora northern lights dhruviya jyoti ध्रुवीय ज्योति",
+   "text": "Auroras appear when particles from the Sun follow Earth's magnetic field to the poles and hit the air at 100 to 300 km height. Oxygen glows green and red, nitrogen blue and purple."
+  },
+  {
+   "id": "nearest-star",
+   "name": "The nearest stars",
+   "words": "nearest star closest to earth sabse paas ka tara proxima centauri सबसे पास का तारा",
+   "text": "The nearest star is the Sun. The next one is Proxima Centauri, 4.24 light years away, in the Alpha Centauri system."
+  },
+  {
+   "id": "light-year",
+   "name": "What a light year is",
+   "words": "what is a light year prakash varsh kya hai प्रकाश वर्ष क्या है",
+   "text": "A light year is a distance, not a time: how far light travels in one year, about 9.46 trillion km."
+  },
+  {
+   "id": "look-back",
+   "name": "Looking into the past",
+   "words": "look back in time past light old starlight ateet अतीत",
+   "text": "Light needs time to reach us, so we see things as they were when it left. We see the Sun as it was 8.3 minutes ago, and the Andromeda galaxy as it was about 2.5 million years ago."
+  },
+  {
+   "id": "black-hole",
+   "name": "Black holes",
+   "words": "what is a black hole how form black hole kaise banta hai kya hai ब्लैक होल कृष्ण विवर",
+   "text": "A black hole is a place where gravity is so strong that not even light gets out. Many form when the core of a very heavy star collapses. Its border is called the event horizon. It does not suck everything in: far away it pulls like any other thing of the same mass. The Milky Way has one giant black hole in its centre, Sagittarius A*, and an estimated 100 million smaller ones; only a few dozen of these have been found so far."
+  },
+  {
+   "id": "neutron-star",
+   "name": "Neutron stars and pulsars",
+   "words": "neutron star pulsar न्यूट्रॉन तारा पल्सर",
+   "text": "A neutron star is the core left after a heavy star explodes. It holds more mass than the Sun in a ball about 20 km across. A pulsar is a neutron star that turns fast and sends out beams, which reach us as regular pulses."
+  },
+  {
+   "id": "white-dwarf",
+   "name": "White dwarfs",
+   "words": "white dwarf shwet vaman श्वेत वामन",
+   "text": "A white dwarf is the hot core that stays when a star like the Sun has used up its fuel. It has about the size of Earth and cools for billions of years."
+  },
+  {
+   "id": "supernova",
+   "name": "Supernovas",
+   "words": "supernova star explosion tara visfot सुपरनोवा",
+   "text": "A supernova is the explosion of a star. For weeks it can shine as bright as a whole galaxy. It spreads elements such as oxygen and iron that later become part of new stars, planets and living things."
+  },
+  {
+   "id": "nebula",
+   "name": "Nebulas",
+   "words": "what is a nebula niharika kya hai नीहारिका",
+   "text": "A nebula is a cloud of gas and dust in space. In some of them new stars form, others are gas thrown out by dying stars."
+  },
+  {
+   "id": "galaxy",
+   "name": "Galaxies",
+   "words": "what is a galaxy akashganga kya hai how many stars आकाशगंगा गैलेक्सी तारे कितने",
+   "text": "A galaxy is a huge group of stars, gas, dust and dark matter held together by gravity. Our galaxy, the Milky Way, is about 100,000 light years across and has 100 to 400 billion stars. The Sun is about 26,000 light years from its centre and needs about 230 million years for one trip around it."
+  },
+  {
+   "id": "how-many-galaxies",
+   "name": "How many galaxies there are",
+   "words": "number of galaxies kitni galaxy hain कितनी आकाशगंगाएँ",
+   "text": "Nobody can count them all. Estimates for the part of the universe that we can see go from about 200 billion to 2 trillion galaxies."
+  },
+  {
+   "id": "andromeda",
+   "name": "The crash with Andromeda",
+   "words": "andromeda milky way collision takkar टक्कर",
+   "text": "Andromeda, about 2.5 million light years away, is coming closer. The two galaxies may merge in some billions of years; newer studies say that it is far from certain. Stars are so far apart that they would hardly ever hit each other."
+  },
+  {
+   "id": "big-bang",
+   "name": "The Big Bang and the age of the universe",
+   "words": "age of the universe how old kitna purana umar ब्रह्मांड कितना पुराना उम्र big bang beginning of universe brahmand kaise bana ब्रह्मांड कैसे बना बिग बैंग",
+   "text": "The universe began about 13.8 billion years ago in a very hot and dense state and has expanded ever since. It was not an explosion in a place: space itself grew. What was before it is not known."
+  },
+  {
+   "id": "universe-size",
+   "name": "How big the universe is",
+   "words": "size of universe how big end edge brahmand kitna bada ब्रह्मांड कितना बड़ा",
+   "text": "The part that we can see is about 93 billion light years across. How large the whole universe is, and whether it ends at all, is not known."
+  },
+  {
+   "id": "dark-matter",
+   "name": "Dark matter and dark energy",
+   "words": "dark matter dark energy डार्क मैटर डार्क एनर्जी",
+   "text": "Ordinary matter is only about 5 percent of the universe. About 27 percent is dark matter, seen only by its gravity, and about 68 percent is dark energy, which makes the expansion faster. What they are is not known."
+  },
+  {
+   "id": "exoplanets",
+   "name": "Planets of other stars",
+   "words": "exoplanets planets around other stars dusre taron ke grah दूसरे तारों के ग्रह",
+   "text": "Planets of other stars are called exoplanets. More than 6,000 are confirmed. Most were found because they dim their star a little when they pass in front of it."
+  },
+  {
+   "id": "aliens",
+   "name": "Life outside Earth",
+   "words": "aliens life in space alien hote hai kya एलियन जीवन",
+   "text": "No life outside Earth has been found yet. The search looks at Mars, at the oceans under the ice of Europa and Enceladus, and at the air of planets of other stars."
+  },
+  {
+   "id": "human-mars",
+   "name": "People on Mars",
+   "words": "humans on mars live colony mangal par insaan मंगल पर इंसान",
+   "text": "Nobody has been to Mars yet, only robots. A trip takes about 7 to 9 months with today's rockets. The air is thin carbon dioxide, so people would need suits and closed homes."
+  },
+  {
+   "id": "moon-landing",
+   "name": "People on the Moon",
+   "words": "who walked on the moon first man neil armstrong chand par pehla insaan चाँद पर पहला इंसान apollo",
+   "text": "Neil Armstrong was the first person on the Moon, on 20 July 1969 with Apollo 11, followed by Buzz Aldrin. Twelve people walked there between 1969 and 1972."
+  },
+  {
+   "id": "first-space",
+   "name": "Firsts in space",
+   "words": "first human in space yuri gagarin first satellite sputnik first indian rakesh sharma antariksh me pehla bharatiya पहला अंतरिक्ष यात्री राकेश शर्मा",
+   "text": "First satellite: Sputnik 1, 4 October 1957. First person in space: Yuri Gagarin, 12 April 1961. First woman: Valentina Tereshkova, 1963. First Indian in space: Rakesh Sharma, 1984. First spacewalk: Alexei Leonov, 1965."
+  },
+  {
+   "id": "chandrayaan",
+   "name": "India at the Moon",
+   "words": "chandrayaan 3 india moon landing vikram pragyan चंद्रयान",
+   "text": "Chandrayaan-3 landed on 23 August 2023 near the Moon's south pole. India became the fourth country with a soft landing on the Moon and the first near the south pole. The lander is Vikram, the rover Pragyan."
+  },
+  {
+   "id": "rocket",
+   "name": "How rockets work",
+   "words": "how do rockets work rocket kaise udta hai रॉकेट कैसे",
+   "text": "A rocket throws gas out at the back at high speed, and that pushes it forward. It carries its own oxygen, so it works in empty space. To stay in a low orbit it must reach about 7.8 km/s."
+  },
+  {
+   "id": "asteroid-comet",
+   "name": "Asteroids, comets and meteors",
+   "words": "difference asteroid comet meteor meteorite ulka dhumketu उल्का धूमकेतु क्षुद्रग्रह",
+   "text": "Asteroids are rocky or metallic, most of them between Mars and Jupiter. Comets are icy and grow a tail near the Sun. A meteor is the streak of light when a small piece burns in the air. A meteorite is a piece that reaches the ground."
+  },
+  {
+   "id": "dinosaurs",
+   "name": "The asteroid of the dinosaurs",
+   "words": "dinosaur asteroid extinction डायनासोर",
+   "text": "About 66 million years ago an asteroid about 10 km wide hit near today's Chicxulub in Mexico. Most dinosaurs died out after it; birds are their descendants."
+  },
+  {
+   "id": "pluto-status",
+   "name": "Why Pluto is a dwarf planet",
+   "words": "why is pluto not a planet pluto grah kyu nahi प्लूटो ग्रह क्यों नहीं",
+   "text": "In 2006 the astronomers' union decided that a planet must circle the Sun, be round and have cleared its path. Pluto shares its region with many other icy bodies, so it is a dwarf planet."
+  },
+  {
+   "id": "mars-red",
+   "name": "Why Mars is red",
+   "words": "why is mars red mangal laal kyu मंगल लाल क्यों",
+   "text": "Mars is red because its dust and rocks hold iron that has rusted. Fine red dust also colours its sky."
+  },
+  {
+   "id": "venus-hot",
+   "name": "Why Venus is the hottest",
+   "words": "why is venus hotter than mercury shukra garam kyu शुक्र सबसे गर्म क्यों",
+   "text": "Venus has a thick air of carbon dioxide that traps heat, the greenhouse effect. So it is hotter than Mercury, although Mercury is closer to the Sun and has almost no air."
+  },
+  {
+   "id": "earth-age",
+   "name": "The age of Earth",
+   "words": "how old is earth prithvi ki umar पृथ्वी की उम्र",
+   "text": "Earth is about 4.54 billion years old."
+  },
+  {
+   "id": "earth-spin",
+   "name": "How fast Earth moves",
+   "words": "earth speed rotation kitni speed se ghumti hai पृथ्वी की गति",
+   "text": "At the equator Earth turns with about 1,670 km/h. Around the Sun it moves with about 29.8 km/s, which is about 107,000 km/h. We do not feel it because the motion is steady and everything moves along."
+  },
+  {
+   "id": "earth-water",
+   "name": "Water on Earth",
+   "words": "water on earth ocean percent pani kitna पृथ्वी पर पानी",
+   "text": "Oceans cover about 71 percent of Earth. About 97 percent of all water is salt water."
+  },
+  {
+   "id": "naked-eye",
+   "name": "Planets without a telescope",
+   "words": "planets visible naked eye bina telescope ke बिना दूरबीन",
+   "text": "Mercury, Venus, Mars, Jupiter and Saturn can be seen without a telescope. Uranus is just visible under a very dark sky. Neptune needs binoculars or a telescope."
+  },
+  {
+   "id": "telescopes",
+   "name": "Telescopes in space",
+   "words": "hubble james webb telescope why space telescope दूरबीन",
+   "text": "Telescopes work better above the air, which blurs pictures and blocks much infrared and ultraviolet light. Hubble has circled Earth since 1990. James Webb, launched on 25 December 2021, works in infrared about 1.5 million km from Earth."
+  },
+  {
+   "id": "space-junk",
+   "name": "Space junk",
+   "words": "space junk debris antariksh kachra अंतरिक्ष कचरा",
+   "text": "Old satellites, rocket stages and broken pieces circle Earth at 7 to 8 km/s. Even a small piece can destroy a satellite. Radar follows tens of thousands of pieces larger than about 10 cm."
+  },
+  {
+   "id": "constellations",
+   "name": "Constellations",
+   "words": "what is a constellation how many nakshatra tara mandal तारामंडल कितने",
+   "text": "A constellation is one of 88 agreed regions of the sky. Its stars only look close together; they are usually at very different distances. India's tradition divides the Moon's path into 27 nakshatras."
+  },
+  {
+   "id": "pole-star",
+   "name": "The Pole Star",
+   "words": "pole star north star dhruv tara ध्रुव तारा",
+   "text": "The Pole Star, Polaris, stands almost exactly above Earth's north pole, so it hardly moves while the other stars turn around it. It is not the brightest star; that is Sirius."
+  },
+  {
+   "id": "wormhole",
+   "name": "Wormholes and time travel",
+   "words": "wormhole time travel samay yatra वर्महोल समय यात्रा",
+   "text": "Wormholes follow from Einstein's equations, but none has ever been found. Moving clocks and clocks in strong gravity run slower, which is measured with satellites; travel into the past is not known to be possible."
+  },
+  {
+   "id": "mountains-earth",
+   "name": "The highest mountains on Earth",
+   "words": "highest tallest mountain on earth mount everest sabse uncha pahad parvat dharti सबसे ऊँचा पहाड़ पर्वत एवरेस्ट",
+   "text": "Mount Everest is the highest above the sea: 8,849 m, on the border of Nepal and China (Tibet). Measured from its foot on the sea floor, Mauna Kea in Hawaii is taller, more than 9,300 m. The top of Chimborazo in Ecuador is the point farthest from Earth's centre, because Earth bulges at the equator. The highest mountain of India is Kangchenjunga, 8,586 m, on the border with Nepal; the highest wholly inside India is Nanda Devi, 7,816 m."
+  },
+  {
+   "id": "mountains-moon",
+   "name": "The highest mountains on the Moon",
+   "words": "highest tallest mountain on the moon mons huygens chand par sabse uncha pahad lunar mountains चाँद चंद्रमा पर सबसे ऊँचा पहाड़",
+   "text": "The highest point of the Moon, the Selenean summit, lies on the far side at the rim of the crater Engel'gardt, 10,786 m above the mean level, but its slopes are gentle. Mons Huygens is often called the tallest mountain: it rises about 5,300 m above the plain of Mare Imbrium, in the Montes Apenninus on the near side."
+  },
+  {
+   "id": "mountains-mars",
+   "name": "The highest mountain on Mars",
+   "words": "highest tallest mountain on mars olympus mons largest volcano solar system mangal par sabse uncha pahad jwalamukhi मंगल पर सबसे ऊँचा पहाड़ ज्वालामुखी",
+   "text": "Olympus Mons on Mars is the tallest volcano known in the solar system, almost 22 km high and about 600 km wide. Only the central peak of the crater Rheasilvia on Vesta is about as tall."
+  },
+  {
+   "id": "indians-in-space",
+   "name": "Indians in space",
+   "words": "first indian in space rakesh sharma pehla bharatiya antariksh yatri kaun kalpana chawla sunita williams shubhanshu shukla पहला भारतीय अंतरिक्ष यात्री राकेश शर्मा",
+   "text": "Rakesh Sharma was the first Indian in space: in April 1984 he flew on Soyuz T-11 to the Soviet station Salyut 7 and stayed almost eight days. Shubhanshu Shukla was the second, and the first Indian on the International Space Station, on the Axiom-4 mission in June and July 2025. Kalpana Chawla, born in Karnal, flew for NASA in 1997 and died in the Columbia accident in 2003."
+  }
+ ]
+}

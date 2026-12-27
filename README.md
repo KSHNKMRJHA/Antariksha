@@ -107,6 +107,7 @@ This repository holds the code; the data comes with the release. The screen is p
 engine is Python, and nothing has to be compiled.
 
 - Start options: `--browser` (a normal tab), `--no-window` (server only), `--port 8030`.
+- Tara, the smart engine, is `engine/tara*.py` with `data/tara/`. What she remembers and her optional downloads live in `user/tara/`. `tools/tara_train/measure.py` scores her on fixed lists of requests.
 - Settings, saved views and snapshots live in `user/` inside the app folder. Copy the folder and everything moves with it.
 - Windows with Python 3.14 uses the bundled packages. Other systems install `numpy`, `sgp4` and `spiceypy` once
   (`pip install --user -r requirements.txt`). Without them the app still runs, with a simpler formula for the planets.

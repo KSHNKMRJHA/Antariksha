@@ -1,0 +1,221 @@
+{
+"about": "Questions that need a sum, a basic fact or the model's own knowledge. how: one of the ways the answer may come. The first list was written before the way of answering was tried. It was then used to find faults, so questions_2.json is the honest measure.",
+"facts": [
+[
+"total hours of day in eath in earth 1 year",
+[
+"8,760",
+"8,766",
+"8760",
+"8766"
+]
+],
+[
+"how many seconds are in one year",
+[
+"31,557,600",
+"31,536,000",
+"31,55"
+]
+],
+[
+"mars ke ek saal mein kitne ghante hote hain",
+[
+"16,48"
+]
+],
+[
+"If I weigh 70 kg on Earth, what would I weigh on Jupiter?",
+[
+"176.",
+"177"
+]
+],
+[
+"mera vajan 60 kg hai to mangal par kitna hoga",
+[
+"22.7",
+"22.6"
+]
+],
+[
+"I am 25 years old, how old am I on Venus?",
+[
+"40.6"
+]
+],
+[
+"how long does sunlight take to reach Neptune",
+[
+"250",
+"4.17",
+"4.2",
+"4.1"
+]
+],
+[
+"How many Earths fit inside Jupiter?",
+[
+"1,321",
+"1,3"
+]
+],
+[
+"सूर्य के अंदर कितनी पृथ्वी समा सकती हैं?",
+[
+"1.3",
+"1,30",
+"13 लाख"
+]
+],
+[
+"how long would a jet plane take to fly to the moon",
+[
+"17.8",
+"427",
+"18 days"
+]
+],
+[
+"agar car se mangal jaye to kitne saal lagenge",
+[
+"260",
+"259",
+" 62",
+"256",
+"257"]
+],
+[
+"How many days does Jupiter have in its own year?",
+[
+"10,47",
+"10,4",
+"4,332"
+]
+],
+[
+"what is the biggest planet",
+[
+"jupiter"
+]
+],
+[
+"sabse garam grah kaunsa hai",
+[
+"venus",
+"shukra"
+]
+],
+[
+"आसमान नीला क्यों दिखता है?",
+[
+"नील"
+]
+],
+[
+"why do we have seasons",
+[
+"tilt",
+"axis"
+]
+],
+[
+"how does a black hole form",
+[
+"collaps"
+]
+],
+[
+"brahmand kitna purana hai",
+[
+"13.8"
+]
+],
+[
+"Who was the first person on the moon?",
+[
+"Armstrong"
+]
+],
+[
+"how many planets are in the solar system",
+[
+"8",
+"eight"
+]
+],
+[
+"which is farther from the sun, Uranus or Saturn?",
+[
+"uranus"
+]
+],
+[
+"kya antariksh mein awaaz sunai deti hai",
+[
+"nahi",
+"nahin"
+]
+],
+[
+"what is the distance between Mars and Jupiter orbits",
+[
+"550"
+]
+],
+[
+"How many times bigger is the Sun than the Moon?",
+[
+"400"
+]
+],
+[
+"What is photosynthesis?",
+[
+"light"
+]
+],
+[
+"who invented the telescope",
+[
+"Lippershey",
+"Galileo"
+]
+],
+[
+"bharat ki rajdhani kya hai",
+[
+"delhi"
+]
+],
+[
+"what is the largest known star",
+[
+"Stephenson",
+"UY Scuti",
+"VY Canis",
+"WOH"
+]
+],
+[
+"What is the Fermi paradox?",
+[
+"life",
+"alien",
+"civili"
+]
+],
+[
+"how many hours in a week",
+[
+"168"
+]
+]
+],
+"absent": [
+"What is the phone number of Mars?",
+"Who will win the election in 2031?",
+"What did Galileo eat when he found Europa?",
+"mera naam kya hai"
+]
+}

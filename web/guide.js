@@ -671,6 +671,7 @@ export function createGuide({ openOverlay, closeOverlay, announce, showInAtlas, 
     window.__antarikshaVoice?.hush();
     showVoice();
     current = id;
+    dispatchEvent(new CustomEvent("antariksha:mission", { detail: { id, name: missions().find((m) => m.id === id)?.name || id } }));
     clearTimeout(slow); root.classList.remove("is-next");
     if (running) slow = setTimeout(() => { if (ask === asked) { root.classList.add("is-next"); $("[data-wait]").textContent = "Getting the next mission ready…"; } }, 600);   // the mission on the screen goes on until the next one is ready
     else {

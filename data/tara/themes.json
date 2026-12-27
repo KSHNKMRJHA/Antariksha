@@ -1,0 +1,287 @@
+{
+ "note": "Explorations by theme for Tara. match = words in the wish (regular expression), stops = card and the reason, written by hand.",
+ "themes": [
+  {
+   "name": "Worlds with volcanoes, of fire and of ice",
+   "match": "volcan|jwalamukhi|jvalamukhi|lava|ज्वालामुखी",
+   "stops": [
+    {
+     "key": "card:moon/io",
+     "why": "The most volcanic world we know, heated by the pull of Jupiter."
+    },
+    {
+     "key": "card:solar/venus",
+     "why": "Covered in lava plains, with signs that some volcanoes are still active."
+    },
+    {
+     "key": "card:solar/mars",
+     "why": "Home of Olympus Mons, the tallest volcano known in the solar system."
+    },
+    {
+     "key": "card:solar/earth",
+     "why": "Volcanoes still build new land here, mostly along the edges of the plates."
+    },
+    {
+     "key": "card:moon/triton",
+     "why": "Voyager 2 saw dark plumes of nitrogen gas rise from its frozen ground."
+    },
+    {
+     "key": "card:solar/ceres",
+     "why": "Ahuna Mons is a mountain built by salty ice instead of molten rock."
+    }
+   ]
+  },
+  {
+   "name": "Icy worlds and hidden oceans",
+   "match": "\\bic[ey]|\\bocean|frozen|baraf|\\bbarf|samundar|samudra|may have life|could have life|life beyond|alien|habitab|बर्फ|समुद्र|जीवन",
+   "stops": [
+    {
+     "key": "card:moon/europa",
+     "why": "A salty ocean very probably lies under its cracked ice, a good place to look for life."
+    },
+    {
+     "key": "card:moon/ganymede",
+     "why": "The largest moon, with a salty ocean deep between layers of ice."
+    },
+    {
+     "key": "card:moon/callisto",
+     "why": "An old, cratered crust that may hide an ocean far below."
+    },
+    {
+     "key": "card:moon/titan",
+     "why": "Water ocean below the ice, and lakes of liquid methane on top."
+    },
+    {
+     "key": "card:moon/triton",
+     "why": "A frozen moon that may still keep liquid water inside."
+    },
+    {
+     "key": "card:solar/pluto",
+     "why": "Its bright heart is a plain of slowly moving nitrogen ice."
+    },
+    {
+     "key": "card:solar/ceres",
+     "why": "The bright spots are salts left behind by brine from below."
+    }
+   ]
+  },
+  {
+   "name": "The extremes of the solar system",
+   "match": "extreme.*(solar|planet)|(solar|planet).*extreme",
+   "stops": [
+    {
+     "key": "card:solar/mercury",
+     "why": "The smallest planet, closest to the Sun, with burning days and freezing nights."
+    },
+    {
+     "key": "card:solar/venus",
+     "why": "The hottest planet, because its thick air keeps the heat in."
+    },
+    {
+     "key": "card:solar/jupiter",
+     "why": "The largest planet, heavier than all the other planets together."
+    },
+    {
+     "key": "card:moon/io",
+     "why": "The world with the most active volcanoes."
+    },
+    {
+     "key": "card:solar/neptune",
+     "why": "The farthest planet, with the fastest winds ever measured on one."
+    },
+    {
+     "key": "card:solar/sedna",
+     "why": "One of the longest journeys around the Sun that we know."
+    }
+   ]
+  },
+  {
+   "name": "The most extreme places we know",
+   "match": "extreme|record|weird|strange|crazy|ajeeb|अजीब",
+   "stops": [
+    {
+     "key": "card:solar/venus",
+     "why": "The hottest planet: lead would melt on its ground."
+    },
+    {
+     "key": "card:moon/io",
+     "why": "The world with the most active volcanoes."
+    },
+    {
+     "key": "card:solar/sedna",
+     "why": "One of the longest journeys around the Sun that we know."
+    },
+    {
+     "key": "card:star/betelgeuse",
+     "why": "A star so large that it would swallow the inner planets."
+    },
+    {
+     "key": "card:dso/m1",
+     "why": "The remains of an exploded star, with a fast spinning pulsar inside."
+    },
+    {
+     "key": "card:dso/cygnus_x_1",
+     "why": "A black hole that pulls gas from the star beside it."
+    },
+    {
+     "key": "card:dso/m87",
+     "why": "A galaxy with a giant black hole, the first one ever pictured."
+    }
+   ]
+  },
+  {
+   "name": "Black holes, small and giant",
+   "match": "black ?hole|ब्लैक ?होल",
+   "stops": [
+    {
+     "key": "card:dso/cygnus_x_1",
+     "why": "The first object widely accepted as a black hole, beside a blue star."
+    },
+    {
+     "key": "card:dso/sgr_a_star",
+     "why": "The giant black hole in the middle of our own galaxy."
+    },
+    {
+     "key": "card:dso/m87",
+     "why": "The first black hole ever pictured, with a jet of fast particles."
+    },
+    {
+     "key": "card:dso/centaurus_a",
+     "why": "A nearby galaxy whose black hole throws out jets seen in radio light."
+    },
+    {
+     "key": "card:dso/m104",
+     "why": "The Sombrero Galaxy, with a very heavy black hole in its middle."
+    },
+    {
+     "key": "card:dso/m77",
+     "why": "A bright galaxy core, powered by a black hole behind dust."
+    }
+   ]
+  },
+  {
+   "name": "Worlds with rings",
+   "match": "\\brings\\b|\\bringed\\b|with rings?\\b|\\bchhalle|वलय|छल्ले",
+   "stops": [
+    {
+     "key": "card:solar/saturn",
+     "why": "The brightest rings of all, made mostly of water ice."
+    },
+    {
+     "key": "card:solar/uranus",
+     "why": "Narrow, dark rings around a planet that lies on its side."
+    },
+    {
+     "key": "card:solar/neptune",
+     "why": "Thin rings with arcs, where the dust is packed closer."
+    },
+    {
+     "key": "card:solar/jupiter",
+     "why": "A faint dust ring, found by Voyager 1."
+    },
+    {
+     "key": "card:solar/haumea",
+     "why": "A dwarf planet with a ring, found when it passed in front of a star."
+    },
+    {
+     "key": "card:solar/quaoar",
+     "why": "Its rings lie farther out than anyone expected."
+    }
+   ]
+  },
+  {
+   "name": "Beautiful nebulae",
+   "match": "nebula|niharika|नीहारिका|निहारिका",
+   "stops": [
+    {
+     "key": "card:dso/m42",
+     "why": "A nursery of new stars that you can see without a telescope."
+    },
+    {
+     "key": "card:dso/eta_carinae_nebula",
+     "why": "A huge southern cloud around one of the most violent stars."
+    },
+    {
+     "key": "card:dso/m16",
+     "why": "Home of the Pillars of Creation, where stars are still forming."
+    },
+    {
+     "key": "card:dso/m8",
+     "why": "The Lagoon Nebula, a glowing cloud crossed by a dark lane."
+    },
+    {
+     "key": "card:dso/m57",
+     "why": "The Ring Nebula, the shell of a star like the Sun at its end."
+    },
+    {
+     "key": "card:dso/helix_nebula",
+     "why": "One of the nearest shells left by a dying star."
+    },
+    {
+     "key": "card:dso/m1",
+     "why": "The Crab Nebula, left by a star that people saw explode in 1054."
+    }
+   ]
+  },
+  {
+   "name": "Storms and wild weather",
+   "match": "storm|weather|\\bwinds?\\b|toofan|tufan|mausam|तूफ़ान|तूफान|मौसम",
+   "stops": [
+    {
+     "key": "card:solar/jupiter",
+     "why": "The Great Red Spot is a storm wider than the Earth."
+    },
+    {
+     "key": "card:solar/saturn",
+     "why": "A six-sided jet stream circles its north pole."
+    },
+    {
+     "key": "card:solar/neptune",
+     "why": "The fastest winds measured on any planet."
+    },
+    {
+     "key": "card:solar/mars",
+     "why": "Dust storms can grow until they cover the whole planet."
+    },
+    {
+     "key": "card:solar/venus",
+     "why": "Clouds of sulphuric acid race around the planet in a few days."
+    },
+    {
+     "key": "card:moon/titan",
+     "why": "Methane falls as rain and fills rivers and lakes."
+    },
+    {
+     "key": "card:solar/sun",
+     "why": "Its own storms can reach the Earth and light up the polar sky."
+    }
+   ]
+  },
+  {
+   "name": "Where stars are young",
+   "match": "(young|new|baby|newborn) stars?\\b|stars? (being )?born|birth of stars|naye taar|तारों का जन्म|नए तारे",
+   "stops": [
+    {
+     "key": "card:dso/m42",
+     "why": "A nursery of new stars that you can see without a telescope."
+    },
+    {
+     "key": "card:dso/m16",
+     "why": "The Pillars of Creation, columns of gas where stars are still forming."
+    },
+    {
+     "key": "card:dso/m17",
+     "why": "A bright cloud lit by the hot young stars inside it."
+    },
+    {
+     "key": "card:dso/tarantula_nebula",
+     "why": "A giant nursery in the Large Magellanic Cloud, a neighbour galaxy."
+    },
+    {
+     "key": "card:dso/m45",
+     "why": "The Pleiades, a young family of blue stars that still travel together."
+    }
+   ]
+  }
+ ]
+}
