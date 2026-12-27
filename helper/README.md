@@ -22,7 +22,7 @@ only `AntarikshaHelper.exe`; it has 7-Zip built in and keeps no installer or ser
 | Path | What |
 |---|---|
 | `engine/` | the engine, with no user interface: `release.go` finds a release, `folder.go` inspects the target, `engine.go` schedules, `download.go`, `unpack.go`, `index.go`, `choices.go` and `repair.go` do the work |
-| `ui/` | the page shown in the window (Spatial Glass, night and daylight) |
+| `ui/` | the page shown in the window (the Studio's clear glass, night and daylight). `earth.js` draws the Earth behind it from NASA's Blue Marble and Black Marble, and stops moving on a PC without a graphics card |
 | `window.go`, `sys_windows.go` | the WebView2 window, folder dialog, shortcut. Without WebView2 the page opens in the default browser |
 | `main.go` | start-up and the command line |
 | `assets/` | 7-Zip 26.06 (`7za.exe`, x64) with its licence, and the icon |
@@ -57,7 +57,8 @@ update then uploads one new zip and lists the unchanged ones.
 
 `tools/choices.json` names what can be left out or added. `tools/release_update.py` works out the sizes and writes the list
 into `parts.json` as `choices`, so a release can add a choice without a new helper. `engine/choices.json` is the same list
-for releases up to v3.2.0, which carry none. Extra files are pinned by size and SHA-256, come only from the addresses in
+for releases up to v3.2.0, which carry none; it was made with `--choices FILE --base v3.2.0 --coming tara`, and what only the next
+Studio brings is marked `early` there. Extra files are pinned by size and SHA-256, come only from the addresses in
 `engine/choices.go`, and go only into `user/tara/` or `data/pictures/originals/`. A choice that is switched off is no longer
 downloaded or updated; files already on the PC stay. `installed.json` keeps the decision (`skip`, `skipPaths`).
 

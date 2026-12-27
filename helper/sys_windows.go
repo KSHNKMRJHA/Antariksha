@@ -62,7 +62,7 @@ func showWebView(url string, onQuit func(func())) bool {
 	if err != nil {
 		return false
 	}
-	width, height := windowSize(1120, 760)
+	width, height := windowSize(1240, 820)
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
 		AutoFocus: true,
 		DataPath:  filepath.Join(data, "webview"),

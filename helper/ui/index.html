@@ -10,56 +10,63 @@
 <body data-view="setup">
 <canvas id="sky" aria-hidden="true"></canvas>
 
-<header class="glass bar">
-  <img src="brand.png" alt="" width="30" height="30">
-  <div class="brand"><b>ANTARIKSHA <span>HELPER</span></b><small id="tagline">STUDIO · DOWNLOAD AND REPAIR</small></div>
-  <ol class="steps" aria-label="Steps"><li data-step="setup">Set up</li><li data-step="work">Download</li><li data-step="done">Ready</li></ol>
-  <button class="pill" id="theme" type="button" aria-label="Switch between night and daylight">Daylight</button>
+<header class="bar">
+  <div class="brand glass"><img src="brand.png" alt="" width="34" height="34"><b>Antariksha</b><span>Helper</span></div>
+  <ol class="steps glass" aria-label="Steps"><li data-step="setup">Set up</li><li data-step="work">Download</li><li data-step="done">Ready</li></ol>
+  <button class="round glass" id="theme" type="button" aria-label="Switch between night and daylight"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.5 1.5M16.9 16.9l1.5 1.5M18.4 5.6l-1.5 1.5M7.1 16.9l-1.5 1.5"/></g><path class="moon" d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7Z"/></svg></button>
 </header>
 
 <main>
   <!-- 1. Set up -->
   <section id="setup" class="view">
     <form class="glass panel" id="form">
-      <div class="scroll">
+      <div class="intro">
         <h1>Set up Antariksha Studio</h1>
         <p class="lead" id="releaseLine">Looking up the latest release…</p>
-
-        <h2>What to install</h2>
-        <label class="choice"><input type="checkbox" id="core" checked>
-          <span><b>Studio</b><small>The program, its data, missions and films</small></span><em id="coreSize">–</em></label>
-        <details class="parts" id="skipBox" hidden>
-          <summary>Choose parts of the Studio <span id="skipLine"></span></summary>
-          <div class="choices small" id="skipList"></div>
-          <p class="note" id="skipNote"></p>
-        </details>
-
-        <h2>Extras, if you want them</h2>
-        <div class="choices small" id="extras">
-          <label class="choice"><input type="checkbox" id="apod">
-            <span><b>APOD gallery</b><small>NASA's Astronomy Picture of the Day, with its texts</small></span><em id="apodSize">–</em></label>
-        </div>
-
+      </div>
+      <div class="scroll">
         <h2>Where to put it</h2>
         <div class="path"><input id="dir" type="text" spellcheck="false" autocomplete="off" aria-label="Program folder" aria-describedby="dirNote">
           <button type="button" class="btn" id="browse">Browse…</button></div>
         <p class="note" id="dirNote" role="status"></p>
 
-        <div class="pair">
-          <div><h2 id="dlLabel">Files downloaded at the same time</h2>
-            <div class="stepper" data-field="downloads" data-min="1" data-max="8" role="group" aria-labelledby="dlLabel"></div></div>
-          <div><h2 id="upLabel">Zips unpacked at the same time</h2>
-            <div class="stepper" data-field="unpacks" data-min="1" data-max="4" role="group" aria-labelledby="upLabel"></div></div>
+        <h2>The Studio</h2>
+        <label class="choice main"><input type="checkbox" id="core" checked>
+          <span><b>Antariksha Studio</b><small>The program, its data, missions and films</small></span><em id="coreSize">–</em></label>
+        <div id="skipBox" hidden>
+          <p class="sub"><b>What comes with it</b> <span id="skipLine"></span></p>
+          <div class="choices" id="skipList"></div>
+          <p class="note" id="skipNote"></p>
         </div>
 
-        <h2 id="zipLabel">After a zip is unpacked</h2>
-        <div class="seg" role="radiogroup" aria-labelledby="zipLabel" id="zipSeg">
-          <label><input type="radio" name="zips" value="ask"><span>Ask me</span></label>
-          <label><input type="radio" name="zips" value="auto"><span>Delete it</span></label>
-          <label><input type="radio" name="zips" value="keep"><span>Keep it</span></label>
+        <div id="taraBox" hidden>
+          <h2>Tara, who answers your questions</h2>
+          <div class="choices" id="tara"></div>
+          <p class="note" id="taraNote"></p>
         </div>
-        <p class="note" id="zipNote"></p>
 
+        <h2>More pictures</h2>
+        <div class="choices" id="extras">
+          <label class="choice"><input type="checkbox" id="apod">
+            <span><b>APOD gallery</b><small>NASA's Astronomy Picture of the Day, with its texts</small></span><em id="apodSize">–</em></label>
+        </div>
+
+        <details class="more">
+          <summary>How it downloads <span id="howLine"></span></summary>
+          <div class="pair">
+            <div><h3 id="dlLabel">Files downloaded at the same time</h3>
+              <div class="stepper" data-field="downloads" data-min="1" data-max="8" role="group" aria-labelledby="dlLabel"></div></div>
+            <div><h3 id="upLabel">Zips unpacked at the same time</h3>
+              <div class="stepper" data-field="unpacks" data-min="1" data-max="4" role="group" aria-labelledby="upLabel"></div></div>
+          </div>
+          <h3 id="zipLabel">After a zip is unpacked</h3>
+          <div class="seg" role="radiogroup" aria-labelledby="zipLabel" id="zipSeg">
+            <label><input type="radio" name="zips" value="ask"><span>Ask me</span></label>
+            <label><input type="radio" name="zips" value="auto"><span>Delete it</span></label>
+            <label><input type="radio" name="zips" value="keep"><span>Keep it</span></label>
+          </div>
+          <p class="note" id="zipNote"></p>
+        </details>
         <label class="switch" id="deepRow" hidden><input type="checkbox" id="deep"><span>Read every existing file to find hidden damage <small>Slower: about 10 minutes on a hard drive</small></span></label>
       </div>
       <footer><p id="need" role="status"></p><button class="btn accent" id="start" type="submit" disabled>Start</button></footer>
@@ -68,10 +75,10 @@
 
   <!-- 2. Work -->
   <section id="work" class="view">
-    <div class="glass dial">
+    <div class="dial">
       <svg viewBox="0 0 300 300" role="img" aria-labelledby="dialText"><title id="dialText">Progress of every part</title><g id="rings"></g></svg>
       <div class="dial-mid"><b id="pct">0%</b><small id="pctNote"></small></div>
-      <dl class="stats">
+      <dl class="stats glass">
         <div><dt>Speed</dt><dd id="speed">–</dd></div><div><dt>Time left</dt><dd id="eta">–</dd></div>
         <div><dt>Downloaded</dt><dd id="amount">–</dd></div><div><dt>Free space</dt><dd id="free">–</dd></div>
       </dl>
@@ -111,5 +118,6 @@
 <p class="credit"><span id="helperVersion"></span> <button type="button" id="credit">Unpacks with 7-Zip by Igor Pavlov (GNU LGPL)</button></p>
 <div id="toast" class="glass toast" role="alert" hidden></div>
 <script src="app.js"></script>
+<script src="earth.js"></script>
 </body>
 </html>

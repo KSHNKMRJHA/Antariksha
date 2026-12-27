@@ -89,6 +89,7 @@ type Folder struct {
 	Has      []string `json:"has"`      // kinds already complete
 	Skip     []string `json:"skip"`     // choices left out of the Studio that is there
 	Extras   []string `json:"extras"`   // extra choices that are already complete
+	Tara     bool     `json:"tara"`     // this Studio already has Tara
 	Problem  string   `json:"problem"`
 }
 
@@ -133,6 +134,8 @@ func Inspect(path string, rel *Release, o Options) Folder {
 			f.Extras = append(f.Extras, c.ID)
 		}
 	}
+	st, err := os.Stat(filepath.Join(path, "data", "tara"))
+	f.Tara = err == nil && st.IsDir()
 	left := o.leftOut(rec)
 	skip := rel.skipped(left)
 	var staged, zips, unpacked int64

@@ -31,6 +31,8 @@ type Choice struct {
 	Files []File `json:"files,omitempty"`
 
 	Bytes int64 `json:"bytes"` // download size
+
+	Early bool `json:"early,omitempty"` // for something the next Studio brings; only in the helper's own list
 }
 
 type File struct {

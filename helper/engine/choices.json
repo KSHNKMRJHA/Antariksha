@@ -1,8 +1,41 @@
 [
  {
+  "id": "isro-photos",
+  "title": "ISRO gallery",
+  "note": "Chandrayaan, Mangalyaan, Aditya",
+  "paths": [
+   "data/isro/"
+  ],
+  "in": {
+   "Antariksha-v3.2.0-update-01.zip": 49045393
+  }
+ },
+ {
+  "id": "webb-hubble",
+  "title": "Webb and Hubble pictures",
+  "note": "Twelve large pictures to zoom into",
+  "paths": [
+   "data/pictures/"
+  ],
+  "in": {
+   "Antariksha-v3.2.0-update-01.zip": 55112528
+  }
+ },
+ {
+  "id": "moon-ground",
+  "title": "The Moon's ground",
+  "note": "Landing sites and dark craters in 3D",
+  "paths": [
+   "data/ground/"
+  ],
+  "in": {
+   "Antariksha-v3.2.0-update-01.zip": 112082409
+  }
+ },
+ {
   "id": "film-4k",
   "title": "Cosmos film in 4K",
-  "note": "All 24 chapters for 4K screens. Without it they play in 1440p",
+  "note": "Left out, it plays in 1440p",
   "paths": [
    "media/cosmos/video/4k/"
   ],
@@ -15,7 +48,7 @@
  {
   "id": "moons-jupiter",
   "title": "Moons of Jupiter",
-  "note": "JPL's exact paths. Without them Jupiter has no moons",
+  "note": "Left out, Jupiter has none",
   "paths": [
    "data/openspace-0.22.1/sync/http/jupiter_kernels/"
   ],
@@ -27,7 +60,7 @@
  {
   "id": "moons-saturn",
   "title": "Moons of Saturn",
-  "note": "JPL's exact paths. Without them Saturn has no moons",
+  "note": "Left out, Saturn has none",
   "paths": [
    "data/openspace-0.22.1/sync/http/saturn_kernels/"
   ],
@@ -39,7 +72,7 @@
  {
   "id": "moons-uranus",
   "title": "Moons of Uranus",
-  "note": "JPL's exact paths. Without them Uranus has no moons",
+  "note": "Left out, Uranus has none",
   "paths": [
    "data/openspace-0.22.1/sync/http/uranus_kernels/"
   ],
@@ -53,7 +86,7 @@
  {
   "id": "moons-neptune",
   "title": "Moons of Neptune",
-  "note": "JPL's exact paths. Without them Neptune has no moons",
+  "note": "Left out, Neptune has none",
   "paths": [
    "data/openspace-0.22.1/sync/http/neptune_kernels/"
   ],
@@ -63,37 +96,73 @@
   }
  },
  {
-  "id": "isro-photos",
-  "title": "ISRO gallery",
-  "note": "Photos from Chandrayaan-3, Mangalyaan and Aditya-L1",
-  "paths": [
-   "data/isro/"
-  ],
-  "in": {
-   "Antariksha-v3.2.0-update-01.zip": 49045393
-  }
+  "id": "tara-ask",
+  "title": "Ask Tara",
+  "note": "Answers your questions on this PC, without internet",
+  "early": true,
+  "files": [
+   {
+    "path": "user/tara/models/tara-base-q4.gguf",
+    "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf",
+    "bytes": 2740937888,
+    "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+   },
+   {
+    "path": "user/tara/llama/b13723",
+    "holds": "llama-server.exe",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13723/llama-b13723-bin-win-vulkan-x64.zip",
+    "bytes": 31191811,
+    "sha256": "739307e99597efa807d3690d4a3ead65d5a2239006b55f6073b507b4a58776a0"
+   }
+  ]
  },
  {
-  "id": "webb-hubble",
-  "title": "Webb and Hubble pictures",
-  "note": "Twelve large pictures, ready for the screen",
-  "paths": [
-   "data/pictures/"
-  ],
-  "in": {
-   "Antariksha-v3.2.0-update-01.zip": 55112528
-  }
+  "id": "tara-hear",
+  "title": "Talk to Tara",
+  "note": "She listens and answers aloud. Your recording stays on this PC",
+  "needs": "tara-ask",
+  "early": true,
+  "files": [
+   {
+    "path": "user/tara/models/qwen3-asr-0.6b-q8.gguf",
+    "url": "https://huggingface.co/ggml-org/Qwen3-ASR-0.6B-GGUF/resolve/main/Qwen3-ASR-0.6B-Q8_0.gguf",
+    "bytes": 804749536,
+    "sha256": "05c9e10cecb37f6fc0cac0e786195dba82f12c15021f0b8a09473dbf3b6f090d"
+   },
+   {
+    "path": "user/tara/models/qwen3-asr-0.6b-ear-q8.gguf",
+    "url": "https://huggingface.co/ggml-org/Qwen3-ASR-0.6B-GGUF/resolve/main/mmproj-Qwen3-ASR-0.6B-Q8_0.gguf",
+    "bytes": 214392544,
+    "sha256": "3b5e371a03e7d14bc1b5a66f38ff3c5eec3a99b3f96deb72b3814da9adafb16d"
+   },
+   {
+    "path": "user/tara/llama/b13723",
+    "holds": "llama-server.exe",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13723/llama-b13723-bin-win-vulkan-x64.zip",
+    "bytes": 31191811,
+    "sha256": "739307e99597efa807d3690d4a3ead65d5a2239006b55f6073b507b4a58776a0"
+   }
+  ]
  },
  {
-  "id": "moon-ground",
-  "title": "The Moon's ground",
-  "note": "Landing sites and dark craters in 3D, from measured heights",
-  "paths": [
-   "data/ground/"
-  ],
-  "in": {
-   "Antariksha-v3.2.0-update-01.zip": 112082409
-  }
+  "id": "tara-find",
+  "title": "Search by meaning",
+  "note": "Finds things by what you mean",
+  "early": true,
+  "files": [
+   {
+    "path": "user/tara/models/granite-97m.onnx",
+    "url": "https://huggingface.co/ibm-granite/granite-embedding-97m-multilingual-r2/resolve/main/onnx/model_quint8_avx2.onnx",
+    "bytes": 98247878,
+    "sha256": "a6022dd8220ea6f6595562a1328ee216f4a94faa55362f2f4747c80f1e78772e"
+   },
+   {
+    "path": "user/tara/models/granite-97m-tokens.json",
+    "url": "https://huggingface.co/ibm-granite/granite-embedding-97m-multilingual-r2/resolve/main/tokenizer.json",
+    "bytes": 25301672,
+    "sha256": "4f2842d568e2724370aec203652a42ac783c7937f8347a1a2cc7506d71f1582f"
+   }
+  ]
  },
  {
   "id": "originals",

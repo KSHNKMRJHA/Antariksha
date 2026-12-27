@@ -15,6 +15,7 @@ texts appear in the app under **Studio → Open source**, in `vendor/` and here.
 | SpiceyPy | 8.4.0 | MIT, © Andrew Annex | Python wrapper for NAIF CSPICE (bundled wheel) |
 | NAIF CSPICE | N0067 | NAIF rules: free to use and redistribute, no warranty | Ephemeris engine inside SpiceyPy |
 | pyfive | 1.3.1 | BSD-3-Clause, © Jonathan J. Helmus and contributors (`engine/pyfive/LICENSE`) | Reads the lightning files of GOES (bundled, shortened) |
+| Anek Latin (`web/ui/glass/anek.woff2`, `helper/ui/anek.woff2`) | variable | SIL Open Font License 1.1 (scripts.sil.org/OFL), © 2021 The Anek Project Authors | Letters of the Studio and the helper |
 | Python | 3.10+ | PSF License | Runtime (not bundled) |
 
 ## Data

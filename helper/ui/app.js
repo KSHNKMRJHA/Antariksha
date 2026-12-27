@@ -31,9 +31,8 @@ function show(v) {
 
 function theme(t) {
   document.documentElement.dataset.theme = t;
-  $("theme").textContent = t === "day" ? "Night" : "Daylight";
 }
-$("theme").onclick = () => { const t = document.documentElement.dataset.theme === "day" ? "night" : "day"; theme(t); drawSky(); api("theme", { name: t }).catch(() => {}); };
+$("theme").onclick = () => { const t = document.documentElement.dataset.theme === "day" ? "night" : "day"; theme(t); api("theme", { name: t }).catch(() => {}); };
 
 // ── Steppers ───────────────────────────────────────────────────────────────
 const steppers = [...document.querySelectorAll(".stepper")].map((box) => {
@@ -44,7 +43,7 @@ const steppers = [...document.querySelectorAll(".stepper")].map((box) => {
   const step = (d) => {
     opt[field] = Math.min(+max, Math.max(+min, opt[field] + d));
     steppers.forEach((s) => s());
-    if (live) api("tune", { downloads: opt.downloads, unpacks: opt.unpacks }).catch(toast); else inspect();
+    if (live) api("tune", { downloads: opt.downloads, unpacks: opt.unpacks }).catch(toast); else { renderSetup(); inspect(); }
   };
   less.onclick = () => step(-1); more.onclick = () => step(1);
   return () => { out.textContent = opt[field]; less.disabled = opt[field] <= +min; more.disabled = opt[field] >= +max; };
@@ -58,6 +57,7 @@ const ZIP_NOTE = {
 };
 // The release lists what can be left out of the Studio (choice.extra false) or added to it (true).
 const switches = new Map(); let choiceKey = "", syncedFolder = "";
+const isTara = (c) => c.id.startsWith("tara-");
 const on = (c) => c.extra ? opt.with.includes(c.id) : !opt.skip.includes(c.id);
 function turn(c, yes) {
   const list = c.extra ? "with" : "skip";
@@ -79,9 +79,9 @@ function buildChoices() {
     box.type = "checkbox"; box.id = `choice-${c.id}`;
     box.onchange = () => { turn(c, box.checked); renderSetup(); inspect(); };
     text.append(el("b", "", c.title), el("small", "", c.note)); row.append(box, text, note);
-    $(c.extra ? "extras" : "skipList").append(row); switches.set(c.id, { c, row, box, note });
+    $(isTara(c) ? "tara" : c.extra ? "extras" : "skipList").append(row); switches.set(c.id, { c, row, box, note });
   }
-  $("skipBox").hidden = !list.some((c) => !c.extra);
+  $("skipBox").hidden = !list.some((c) => !c.extra); $("taraBox").hidden = !list.some(isTara);
 }
 function renderChoices(installed) {
   let out = 0, n = 0;
@@ -92,7 +92,8 @@ function renderChoices(installed) {
     if (!c.extra && !on(c)) { out += c.bytes; n++; }
   }
   $("coreSize").textContent = size(release.core - out);
-  $("skipLine").textContent = n ? `${n} left out, saves ${size(out)}` : "Everything is included";
+  $("skipLine").textContent = n ? `${n} left out, saves ${size(out)}` : "everything is included";
+  $("taraNote").textContent = folder?.tara || !release.choices.some((c) => c.early) ? "" : `Tara comes with the Studio after ${release.version}. Files you download now will be ready for her.`;
   $("skipNote").textContent = installed ? "Parts you switch off are no longer downloaded or updated. Files that are already here stay." : "You can add a part later: open the helper again and switch it on.";
 }
 let inspectTimer, inspectRun = 0;
@@ -109,6 +110,7 @@ async function doInspect() {
 }
 function renderSetup() {
   $("zipNote").textContent = ZIP_NOTE[opt.zips];
+  $("howLine").textContent = `${count(opt.downloads, "file")} at once, then ${{ ask: "ask before deleting zips", auto: "delete the zips", keep: "keep the zips" }[opt.zips]}`;
   document.querySelector(`[name=zips][value=${opt.zips}]`).checked = true; // may have changed during the last run
   if (!release.version) { $("start").disabled = true; return; }
   $("apodSize").textContent = size(release.apod);
@@ -213,7 +215,7 @@ function rings(parts) {
   const g = $("rings"), key = parts.map((p) => p.name).join();
   if (key !== ringKey) {
     ringKey = key; g.replaceChildren();
-    for (const [core, r] of [[true, 112], [false, 134]]) {
+    for (const [core, r] of [[true, 118], [false, 137]]) {
       const set = parts.filter((p) => (p.kind === "core") === core), total = set.reduce((n, p) => n + p.bytes, 0), pad = set.length > 1 ? 0.035 : 0.0001;
       let at = 0;
       for (const p of set) {
@@ -290,7 +292,7 @@ async function poll() {
   try { s = await api("state"); misses = 0; } catch { if (++misses === 4) toast("The helper has stopped. Open it again to continue where it left off."); return; }
   if (!opt) {
     $("helperVersion").textContent = `Helper ${s.helper}.`;
-    opt = { ...s.settings, replace: false, deep: false, skip: s.settings.skip || [], with: s.settings.with || [] }; theme(s.settings.theme || "night"); drawSky();
+    opt = { ...s.settings, replace: false, deep: false, skip: s.settings.skip || [], with: s.settings.with || [] }; theme(s.settings.theme || "night");
     $("dir").value = opt.dir; $("core").checked = opt.core; $("apod").checked = opt.apod;
     document.querySelector(`[name=zips][value=${opt.zips}]`).checked = true; steppers.forEach((f) => f());
   }
@@ -307,16 +309,3 @@ async function poll() {
   else { show("work"); renderWork(j); }
 }
 (async function loop() { await poll(); setTimeout(loop, 500); })();
-
-// ── Sky: the Studio's dotted orbits, drawn once ────────────────────────────
-function drawSky() {
-  const c = $("sky"), k = devicePixelRatio || 1, w = c.width = innerWidth * k, h = c.height = innerHeight * k, x = c.getContext("2d");
-  const day = document.documentElement.dataset.theme === "day"; let seed = 7;
-  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < 260; i++) { x.fillStyle = day ? `rgba(63,80,112,${0.1 + rnd() * 0.25})` : `rgba(225,228,255,${0.15 + rnd() * 0.6})`; const r = (rnd() < 0.08 ? 1.3 : 0.7) * k; x.fillRect(rnd() * w, rnd() * h, r, r); }
-  x.translate(w * 0.5, h * 0.56); x.rotate(-0.05);
-  for (const [i, r] of [0.05, 0.09, 0.13, 0.19, 0.29, 0.41, 0.54, 0.68].entries()) {
-    x.beginPath(); x.setLineDash([1.5 * k, (3 + i * 0.6) * k]); x.strokeStyle = day ? "rgba(63,80,112,.45)" : `rgba(190,180,220,${0.5 - i * 0.035})`; x.lineWidth = k; x.ellipse(0, 0, r * w, r * w * 0.36, 0, 0, 7); x.stroke();
-  }
-}
-addEventListener("resize", drawSky);

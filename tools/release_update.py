@@ -105,12 +105,13 @@ def file_list(tag: str, part: dict) -> dict[str, dict]:
             for i in z.infolist() if not i.is_dir()}
 
 
-def choices(ref: str, packed: dict[str, dict[str, int]]) -> list[dict]:
+def choices(ref: str, packed: dict[str, dict[str, int]], coming: str | None = None) -> list[dict]:
     """What the helper offers to leave out or add (tools/choices.json), with sizes for this release.
 
     packed: zip name -> file -> bytes in the zip. Files that an update zip replaces do not count in the big zips.
+    coming: a branch with things this release does not have yet; what is listed only there is marked "early".
     """
-    def read(path: str) -> dict | None:
+    def read(path: str, ref: str) -> dict | None:
         found = git("ls-tree", "--name-only", ref, "--", path).strip()
         return json.loads(git("show", f"{ref}:{path}")) if found else None
 
@@ -118,7 +119,9 @@ def choices(ref: str, packed: dict[str, dict[str, int]]) -> list[dict]:
     for c in json.loads((STUDIO / "tools/choices.json").read_text("utf-8"))["choices"]:
         source, part = c.pop("from", None), c.pop("part", None)
         if source:
-            data = read(source)
+            data = read(source, ref)
+            if data is None and coming:
+                data, c["early"] = read(source, coming), True
             if data is None:
                 continue
             c["files"] = _tara(data, part) if part else _originals(data)
@@ -192,6 +195,7 @@ def main(argv=None) -> None:
     ap.add_argument("--remove", action="append", default=[], metavar="PATH", help="file of the big zips to retire")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--choices", metavar="FILE", help="only write the list of choices for the published release --base")
+    ap.add_argument("--coming", metavar="REF", help="with --choices: also list what only this branch has, marked as early")
     a = ap.parse_args(argv)
     if not re.fullmatch(r"v\d+\.\d+\.\d+", a.version):
         ap.error("the version must look like v2.0.1")
@@ -205,7 +209,7 @@ def main(argv=None) -> None:
     if a.choices:       # for the helper itself: the choices of a release that does not list them
         with ThreadPoolExecutor(6) as pool:
             list(pool.map(lambda p: file_list(base, p), core))
-        text = json.dumps(choices(a.ref, _packed(core)), indent=1, ensure_ascii=False) + "\n"
+        text = json.dumps(choices(a.ref, _packed(core), a.coming), indent=1, ensure_ascii=False) + "\n"
         Path(a.choices).write_text(text, encoding="utf-8", newline="\n")
         return
     with ThreadPoolExecutor(6) as pool:

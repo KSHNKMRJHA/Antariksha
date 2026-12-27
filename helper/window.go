@@ -240,7 +240,7 @@ func (a *app) state() any {
 func choicesFor(rel *engine.Release) []map[string]any {
 	out := []map[string]any{}
 	for _, c := range rel.Choices {
-		out = append(out, map[string]any{"id": c.ID, "title": c.Title, "note": c.Note, "needs": c.Needs, "bytes": c.Bytes, "extra": len(c.Files) > 0})
+		out = append(out, map[string]any{"id": c.ID, "title": c.Title, "note": c.Note, "needs": c.Needs, "bytes": c.Bytes, "extra": len(c.Files) > 0, "early": c.Early})
 	}
 	return out
 }
