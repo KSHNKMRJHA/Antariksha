@@ -2,7 +2,7 @@
 // Settings (for you, learn, my setups, memory, downloads), the one question at the first start, notes about events, and
 // search by meaning. engine/tara.py does the thinking on this PC. What she
 // decides is carried out here with the program's own buttons, and every change of an option can be undone.
-import { $, I, el, esc, clamp, frameWin, closeWin, closeRun, shrink, toast, run, options, known, settings, menu, ask as askLine } from "/ui/glass/shell.js";
+import { $, I, el, esc, clamp, frameWin, closeWin, closeRun, closer, shrink, toast, run, options, known, settings, menu, ask as askLine } from "/ui/glass/shell.js";
 import { clock } from "/ui/glass/clock.js";
 import { direction, heightOf } from "/ui/glass/place.js";
 import { size } from "/ui/glass/store.js";
@@ -238,13 +238,17 @@ async function send(q, spoken) {
   if (await said === false && call) { callSays("This PC has no voice for this language"); await later(2500); }
 }
 /** Does what Tara chose. Only these actions exist. */
-async function carry(d) { const did = ["go", "moon", "date", "set", "open", "close", "satellites"].includes(d.do); if (did) away(); return { ...await act(d), did, lang: d.lang }; }
+async function carry(d) { const did = ["go", "moon", "place", "zoom", "time", "notes", "date", "set", "open", "close", "satellites"].includes(d.do); if (did) away(); return { ...await act(d), did, lang: d.lang }; }
 async function act(d) {
   if (d.key) lastKey = d.key;
   if (d.do === "go") { goKey(d.key); return { text: `Here is ${d.name}.` }; }
   if (d.do === "moon") { run("act:home"); return { text: await S().explorer.open(d.system, d.name) ? `Here is ${d.name}, on its orbit in the moon explorer.` : `The moon explorer is open, but I can't see ${d.name} there.` }; }
   if (d.do === "date") { if (["universe", "models"].includes(A().getMode())) run("act:home"); clock.set(Date.parse(`${d.date}T12:00:00Z`)); return { text: `The clock is at ${new Date(`${d.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.` }; }
-  if (d.do === "set") { const { said, before } = change({ [d.option]: d.to }); return said.length ? { text: `${said[0]}.`, undo: () => { for (const [id, v] of Object.entries(before)) options.set(id, v); } } : { text: "It is set like that already." }; }
+  if (d.do === "place") { const w = S().worlds; run("act:worlds"); await w.open(d.world, d.index, d.site); return { text: `Here is ${d.name}, ${d.world === "moon" ? "on the Moon" : `on ${d.world[0].toUpperCase()}${d.world.slice(1)}`}.` }; }
+  if (d.do === "zoom") { if (d.way === "whole") $("#home").click(); for (let i = 0; i < 4 && d.way !== "whole"; i++) { closer(d.way === "in" ? 0.82 : 1.22); await later(70); } return { text: d.way === "in" ? "Closer." : d.way === "out" ? "Farther away." : "Here is all of it." }; }
+  if (d.do === "time") { if (!d.rate) { if (clock.playing) clock.toggle(); return { text: "The time stands still." }; } if (d.rate === 1) clock.now(); else clock.play(d.rate); return { text: d.rate === 1 ? "The clock shows the real time." : `Time runs at ${d.said}.` }; }
+  if (d.do === "notes") { const x = S().explorer; if (d.on && !x.element.classList.contains("is-open")) { run("act:explorer"); await later(1500); } const b = $('[data-toggle="sound"]', x.element); if ((b.getAttribute("aria-pressed") === "true") !== d.on) b.click(); return { text: d.on ? "The moons play their notes, one for each time a large moon passes the line to the Sun." : "The moons are quiet." }; }
+  if (d.do === "set") { const { said, before } = change(d.options || { [d.option]: d.to }); return said.length ? { text: `${said.join(", ")}.`, undo: () => { for (const [id, v] of Object.entries(before)) options.set(id, v); } } : { text: "It is set like that already." }; }
   if (d.do === "open") { run(d.run); return { text: `${known.find(`place:${d.run}`)?.n || "The window"} is open.` }; }
   if (d.do === "close") return { text: closeRun(d.run) ? `${(d.run && known.find(`place:${d.run}`)?.n) || "The window"} is closed.` : "That window is not open." };
   if (d.do === "bye") { if (!call) return { text: "There is no call at the moment." }; ending = true; return { text: "Goodbye, and clear skies!" }; }

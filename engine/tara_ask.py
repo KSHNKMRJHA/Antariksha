@@ -120,6 +120,39 @@ MOONS = {m: planet for planet, row in {
     "uranus": "miranda", "neptune": "nereid naiad thalassa despina galatea larissa proteus", "pluto": "nix hydra kerberos styx"}.items() for m in row.split()}
 
 
+# how fast the clock can run: seconds for each second (web/ui/glass/clock.js)
+PACE = {"stop": 0, "real time": 1, "1 minute a second": 60, "10 minutes a second": 600, "1 hour a second": 3600, "6 hours a second": 21600, "1 day a second": 86400,
+        "1 week a second": 604800, "1 month a second": 2592000, "1 year a second": 31557600, "1 day back a second": -86400, "1 year back a second": -31557600}
+
+
+ENDS = re.compile(r"\bcall\b|phone|hang up|bye|alvida|talk (?:to you )?later|कॉल|फ़?ोन|बाय|अलविदा", re.I)
+SEVERAL = re.compile(r"\band\b|\baur\b|,|&|\ball\b|\bsa+b\w*|everything|\bboth\b|\bdono|और|सब|सभी|दोनों", re.I)
+LANDED = re.compile(r"\bland|\bsite\b|touch(?:ed)? down|utr[aie]|उतर", re.I)
+
+
+def place(target: str, world: str = "", text: str = "") -> dict | None:
+    """A crater, sea, mountain or landing site on the maps of the Studio."""
+    import landings
+    import worlds
+    there, want, said = world.strip().lower(), fold(target), f" {fold(text)} "
+    there = there if there in worlds.name_counts() else ""
+    sites = [(w, i, s["name"], fold(s["name"]), fold(re.match(r"[^ (]*(?: \d+)?", s["name"])[0])) for w, list_ in landings.sites().items() if there in ("", w) for i, s in enumerate(list_)]
+    for right in (lambda full, short: want == full, lambda full, short: f" {full} " in said and LANDED.search(text),
+                  lambda full, short: f" {short} " in said and short not in ("mars", "lunar", "deep", "blue", "galileo", "") and LANDED.search(text)):      # "Chandrayaan 3" is Chandrayaan-3 Vikram
+        if hit := next(((w, i, n) for w, i, n, full, short in sites if right(full, short)), None):
+            return {"do": "place", "world": hit[0], "site": hit[1], "name": hit[2]}
+    if len(want) < 3:
+        return None
+    bare = re.sub(r"\b(the|crater|mount|mountain|mons|sea|valley|of|on|landing|site|moon|mars)\b", " ", want).strip()
+    for words in dict.fromkeys((target, want, bare)):
+        hits = [h for h in worlds.search(words, 60) if there in ("", h["world"])] if len(words) > 2 else []
+        if hits:
+            if re.search(r"\b(?:mount|mons|mountain)", f"{want} {text.lower()}"):        # Huygens is a crater on Mars and a mountain on the Moon
+                hits.sort(key=lambda h: not h["type"].startswith("Mons"))
+            return {"do": "place", "world": hits[0]["world"], "index": hits[0]["index"], "name": hits[0]["name"]}
+    return None
+
+
 def small_moon(target: str) -> dict | None:
     name = re.sub(r"^(?:the )?(?:moon )?| (?:moon|chand)$", "", fold(target)).strip()
     return {"do": "moon", "system": MOONS[name], "name": name.title()} if name in MOONS and name not in names() else None
@@ -185,8 +218,15 @@ def _schema() -> dict:
     by_values: dict[tuple, list[str]] = {}      # a setting can only get a word that it knows
     for key, s in a["settings"].items():
         by_values.setdefault(tuple(s["values"]), []).append(key)
+    switches = [k for k, s in a["settings"].items() if set(s["values"]) == {"on", "off"}]
+    several = one("settings", {"type": "array", "items": {"enum": switches}, "minItems": 2, "maxItems": 8}, {"enum": ["on", "off"]})
     return {"anyOf": [
         one("go_to", name, none),
+        one("place", name, name),
+        one("zoom", none, {"enum": ["in", "out", "whole"]}),
+        one("time", none, {"enum": list(PACE)}),
+        one("moon_notes", none, {"enum": ["on", "off"]}),
+        several,
         one("set_date", none, {"type": "string", "pattern": "^[12][0-9]{3}-[01][0-9]-[0-3][0-9]$"}),
         *(one("setting", {"enum": keys}, {"enum": list(values)}) for values, keys in by_values.items()),
         one("open", {"enum": list(a["windows"])}, none),
@@ -208,9 +248,10 @@ def _orders(today: date) -> str:
     examples = [
         ("shukra par chalo", say("go_to", "Venus")), ("the icy moon of Jupiter with an ocean", say("go_to", "Europa")),
         ("agle mahine ki 5 tareekh", say("set_date", "", f"{(today.replace(day=1) + timedelta(days=32)).replace(day=5)}")),
-        ("labels hata do", say("setting", "names", "off")), ("bahut andhera hai, kuch dikh nahi raha", say("setting", "brightness", "up")),
+        ("zoom in a bit", say("zoom", "", "in")), ("show me tycho crater", say("place", "Tycho", "Moon")), ("mangal ka sabse uncha pahad dikhao", say("place", "Olympus Mons", "Mars")), ("run time at 60x", say("time", "", "1 minute a second")), ("samay roko", say("time", "", "stop")),
+        ("play the notes of the moons", say("moon_notes", "", "on")), ("stars aur Kuiper belt dono dikhao", say("settings", ["stars", "kuiper_belt"], "on")), ("remove the labels and the clouds", say("settings", ["names", "earth_clouds"], "off")), ("labels hata do", say("setting", "names", "off")), ("bahut andhera hai, kuch dikh nahi raha", say("setting", "brightness", "up")),
         ("my laptop gets hot", say("setting", "quality", "low")), ("read to me in tamil", say("setting", "voice_language", "tamil")),
-        ("grahan kab lagega", say("open", "eclipses")), ("close the eclipse window", say("close", "eclipses")), ("close this menu", say("close")), ("ok end this call now", say("end_call")), ("open the galaxy", say("open", "milky_way")), ("russian communication satellites", say("satellites", "Russia", "communication")),
+        ("grahan kab lagega", say("open", "eclipses")), ("aaj suraj kab dhalega", say("open", "rise_set")), ("close the eclipse window", say("close", "eclipses")), ("close this menu", say("close")), ("ok end this call now", say("end_call")), ("open the galaxy", say("open", "milky_way")), ("russian communication satellites", say("satellites", "Russia", "communication")),
         ("give me a tour of the outer planets", say("explore", "giant planets")), ("plan an exploration of worlds with volcanoes", say("explore", "worlds with volcanoes")),
         ("plan a trip to mars", say("route", "Earth > Mars")), ("fastest path from earth to saturn via jupiter", say("route", "Earth > Jupiter > Saturn", "quick")), ("शुक्र इतना चमकीला क्यों है", say("question", "Venus")),
         ("mangal kitna door hai", say("question", "Mars")), ("ek saal mein kitne second hote hain", say("question")), ("black holes kaise bante hain", say("question")),
@@ -218,13 +259,18 @@ def _orders(today: date) -> str:
     ]
     return f"""You control Antariksha, a 3D space program. Turn the user's message (English, Hindi or Hinglish) into ONE action as JSON. Today is {today:%Y-%m-%d} ({today:%A}).
 go_to: fly to a world, star, galaxy or spacecraft. target = its ENGLISH name (Surya=Sun, Budh=Mercury, Shukra=Venus, Prithvi=Earth, Chand=Moon, Mangal=Mars, Brihaspati or Guru=Jupiter, Shani=Saturn, Arun=Uranus, Varun=Neptune). If the user describes a world, work out which one it is.
-set_date: move the clock. value = YYYY-MM-DD, worked out from today or from a known historic event.
+place: show a crater, sea, mountain, valley or landing site of a spacecraft by its name on the map of a moon or planet other than Earth. target = its official name (Olympus Mons, Mare Imbrium, Tycho), value = the world in English.
+zoom: in = closer, out = farther, whole = show all of it again.
+time: how fast the clock runs, or stop. Not for a jump to a date. value = one of: {", ".join(PACE)}. 60x = 1 minute a second, 600x (six hundred x) = 10 minutes a second, 3600x = 1 hour a second. "forward" alone = 1 day a second.
+moon_notes: the notes that the moons play in the moon explorer.
+settings: only if the user names two or more options, or says all; they all go on, or all go off. target = the list of just those that were named. For one option use setting.
+set_date: move the clock. value = YYYY-MM-DD, worked out from today or from a known historic event. Also when the user asks how the sky looked on a date.
 setting: change an option. hatao, chhupao, band karo, hide = off. dikhao, chalu karo, show = on.
 {lines}
 open: open a window.
 {windows}
 close: close a window that is open. target = the window, or "" for the one in front, a menu, or if it is not said which.
-end_call: the user wants to stop talking or end this call.
+end_call: only if the user says that the call should end, or says goodbye. "Be quiet" is setting voice off.
 satellites: list satellites. target = country in English, value = what they are for.
 explore: a guided tour or a plan with several places to see. target = its subject in English, with every wish the user names.
 route: plan the flight of a spacecraft: path, launch date, how long a journey takes. target = the worlds in order, in English, with " > " between them, from Earth if no start is named. value = quick only if the user wants it fast.
@@ -375,6 +421,21 @@ def _chosen(subject: str, text: str, keys: list[str], many: int) -> tuple[list |
 def _carry_out(said: dict, text: str, body: dict) -> dict:
     """From the model's choice to something the page can do. Every value is looked up again in our own lists."""
     action, target, value, a = said.get("action"), str(said.get("target") or ""), str(said.get("value") or ""), actions()
+    if action == "settings" and isinstance(said.get("target"), list) and value in ("on", "off"):
+        known = [a["settings"][k]["option"] for k in dict.fromkeys(said["target"]) if k in a["settings"] and value in a["settings"][k]["values"]]
+        if not SEVERAL.search(text):            # "constellation lines" is one option, whatever the model adds to it
+            known = known[:1]
+        return {"do": "set", "options": {k: value == "on" for k in known}} if known else {"do": "unclear"}
+    if action == "place":
+        if not (there := place(target, value, text)) and (key := resolve(target)):      # a whole world, not a place on one
+            return {"do": "go", "key": key, "name": card_text(key)[0]}
+        return there or {"do": "note", "text": f"I found no place called {target[:48]} on the maps of the moons and planets."}
+    if action == "zoom" and value in ("in", "out", "whole"):
+        return {"do": "zoom", "way": value}
+    if action == "time" and value in PACE:
+        return {"do": "time", "rate": PACE[value], "said": value}
+    if action == "moon_notes":
+        return {"do": "notes", "on": value != "off"}
     if action == "go_to":
         if moon := small_moon(target):
             return moon
@@ -395,7 +456,7 @@ def _carry_out(said: dict, text: str, body: dict) -> dict:
     if action == "close" and (not target or target in a["windows"]):
         return {"do": "close", "run": a["windows"][target]["run"] if target else ""}
     if action == "end_call":
-        return {"do": "bye"}
+        return {"do": "bye" if ENDS.search(text) else "unclear"}
     if action == "satellites" and value in a["satellites"]:
         return {"do": "satellites", "country": target[:48], "use": a["satellites"][value] if USES.search(text) else ""}      # "all satellites of India" has no use
     if action == "explore" and not TOURS.search(text):

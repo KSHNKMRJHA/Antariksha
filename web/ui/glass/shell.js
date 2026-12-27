@@ -228,7 +228,7 @@ $("#more").onclick = () => below($("#more"), [["save", "Save this view", keepVie
   ...(small() ? [["gear", "Settings", () => settings()], ["cam", "Save a picture", () => S().runAction("capture")]] : []), ["help", "Show me around", tour, "F2"], ["key", "Keys", () => win("keys"), "?"], ["get", "Check for updates", () => run("act:update")], ["help", "About Antariksha", () => win("about")], ...(small() ? [["exit", "Save and close", () => setTimeout(() => S().exit(), 0), "Ctrl Q"]] : [])]);
 // the camera buttons work for whatever picture is in front: space, the Moon explorer, a globe, a mission
 const front = () => ({ moons: S().explorer, names: S().worlds, guide: S().missions?.guide })[root.dataset.full];
-const closer = (f) => { const v = front(); v ? v.zoom(f) : byId(f < 1 ? "zoomIn" : "zoomOut").click(); };
+export const closer = (f) => { const v = front(); v ? v.zoom(f) : byId(f < 1 ? "zoomIn" : "zoomOut").click(); };
 $("#free").onclick = freeCamera; $("#in").onclick = () => closer(0.75); $("#out").onclick = () => closer(1.33); $("#home").onclick = () => front() ? front().fit() : home();
 const full = () => byId("fullscreenButton").click();
 $("#big").onclick = full; $("#leave").onclick = () => setTimeout(() => S().exit($("#leave")), 0); $("#sats").onclick = () => cardOf === "satellites" ? closeCard() : filterCard();
