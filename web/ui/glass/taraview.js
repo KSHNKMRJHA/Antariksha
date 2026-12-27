@@ -12,7 +12,7 @@ const planet = (id) => PLANETS.find((p) => p[0] === id), day = (t) => new Date(t
 const card = (key) => key?.startsWith("card:") ? A().getCards().find((c) => c.id === key.slice(5)) : null, plain = (t) => (t || "").replace(/\s*—\s*/g, ", ");
 const long = (d) => d < 700 ? `${Math.round(d)} days` : `${(d / 365.25).toFixed(1)} years`;
 
-const TITLES = { start: "Plans", object: "About", plan: "Exploration", route: "Flight", history: "Chat history" }, MOST = 3;
+const TITLES = { start: "Plans", object: "About", plan: "Exploration", route: "Flight", table: "Table", history: "Chat history" }, MOST = 3;
 let does = {}, cards = [], here = null, host = null, now = { kind: "start" }, count = 0;
 /** does: goKey, post, tell, tour, send, plans(), reload() from tara.js */
 export function viewer(actions) { does = actions; }
@@ -36,7 +36,7 @@ export function pop(what) {
 export function look(what) { if (!here || !alive().includes(here)) return pop(what); now = here.now = what; $(".bar h2", here.win).textContent = TITLES[what.kind]; draw(); }
 
 function draw() {
-  if (!host?.isConnected) return; const n = { start, object, plan, route, history }[now.kind](now), box = host.closest(".body"); host.replaceChildren(n); box.scrollTop = 0; n._after?.();
+  if (!host?.isConnected) return; const n = { start, object, plan, route, table, history }[now.kind](now), box = host.closest(".body"); host.replaceChildren(n); box.scrollTop = 0; n._after?.();
 }
 const pane = (html) => el(`<div>${html}</div>`), pic = (key) => { const c = card(key); return c?.imageUrl ? `style="background-image:url('${esc(c.imageUrl)}')"` : ""; };
 
@@ -64,6 +64,12 @@ function stopOf(key, text = "") {
 async function keep(plan, button) {
   const name = await askLine("Keep this plan", "Name", plan.name, "Keep"); if (!name) return;
   try { await does.post("memory", { do: "plan-save", plan: { ...plan, name } }); await does.reload(); now.name = name; toast(`Kept: ${name}`); draw(); } catch (e) { does.tell(e); }
+}
+
+// ── all planets, or the moons of one, with their numbers ──
+function table(t) {
+  const n = pane(`<h2>${esc(t.name)}</h2><div class="list">${t.rows.map((r) => `<button class="li" data-k="${esc(r.key)}"><span>${esc(r.name)}<small>${r.facts.map(esc).join("<br>")}</small></span>${I("go")}</button>`).join("")}</div>`);
+  $$("[data-k]", n).forEach((b) => { b.onclick = () => does.goKey(b.dataset.k); }); return n;
 }
 
 // ── the chats that were kept ──────────────────────────────

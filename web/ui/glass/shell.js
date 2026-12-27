@@ -558,8 +558,13 @@ function index() {
   A().getCards().forEach((c) => have.add(c.name.toLowerCase()));
   (window.__moonNames || []).forEach((m) => { if (!have.has(m.name.toLowerCase())) I2.push({ n: m.name, s: `Moon of ${m.of}`, g: 0, k: `moon:${m.name}`, i: "worlds", run: () => S().explorer.open(m.sys) }); });
   for (const m of missions) I2.push({ n: m.name, s: "Spacecraft, fly along", g: 0, k: `mission:${m.id}`, i: "craft", run: () => S().missions.follow(m.id) });
-  for (const [id, n, d] of TABS) { I2.push({ n, s: d, g: 1, i: id, run: () => openTab(id) }); for (const p of PLACES[id]) I2.push({ n: p.n, s: p.h || `In ${n}`, was: p.was || p.find, old: p.was ? 1 : 0, key: p.key, g: 1, k: `place:${p.run}`, i: id, run: () => run(p.run) }); }
-  const inWin = (tab, n, s, find, go, i = tab) => I2.push({ n, s, was: find, g: 1, i, run: () => { setTab(tab); go(S()); } });
+  for (const [id, n, d] of TABS) { I2.push({ n, s: d, g: 1, k: `tab:${id}`, i: id, run: () => openTab(id) }); for (const p of PLACES[id]) I2.push({ n: p.n, s: p.h || `In ${n}`, tell: p.tell, was: p.was || p.find, old: p.was ? 1 : 0, key: p.key, g: 1, k: `place:${p.run}`, i: id, run: () => run(p.run) }); }
+  const inWin = (tab, n, s, find, go, i = tab) => I2.push({ n, s, was: find, g: 1, k: `in:${n}`, i, run: () => { setTab(tab); go(S()); } });
+  inWin("sky", "Aurora now, northern and southern lights", "Space right now", "aurora borealis, australis, polar lights, dhruviya jyoti, where to see the aurora tonight", (s) => s.spacenow.open("aurora"));
+  inWin("sky", "The Sun today", "Space right now", "picture of the Sun now, corona, sunspots, flames, SDO", (s) => s.spacenow.open("sun"));
+  inWin("sky", "Solar wind now", "Space right now", "geomagnetic storm, Kp, speed of the solar wind", (s) => s.spacenow.open("wind"));
+  inWin("sky", "Asteroids passing Earth", "Space right now", "close approach, flyby this week, near Earth", (s) => s.spacenow.open("asteroids"));
+  inWin("sky", "Fireballs", "Space right now", "bolide, meteor explosions on the globe", (s) => s.spacenow.open("fireballs"));
   inWin("sky", "Asteroids we are watching", "Space right now", "risk list, Sentry, Torino scale, impact, chance of hitting Earth, Bennu, Apophis", (s) => s.spacenow.open("risk"));
   for (const [site, place, n] of GROUND_PLACES) inWin("worlds", n, "The Moon's ground, in 3D", "landing site, dark crater, south pole, permanent shadow", (s) => s.ground.open(site, place));
   for (const [id, n] of [["chandrayaan3", "Chandrayaan-3"], ["mangalyaan", "Mangalyaan, Mars Orbiter Mission"], ["aditya", "Aditya-L1"]]) inWin("library", `Photos: ${n}`, "Photos from ISRO", "gallery", (s) => s.pictures.open("isro", id));
@@ -568,10 +573,12 @@ function index() {
   $$("#universeDataset option").forEach((o) => I2.push({ n: o.textContent, s: "Catalogue in Universe", g: 1, k: `uni:${o.value}`, i: "universe", run: () => run("uni:" + o.value) }));
   const today = Date.now(), wait = (e) => (e.t >= today ? e.t - today : 1e14 - e.t);   // the next ones first, then the past
   [...events].sort((a, b) => wait(a) - wait(b)).forEach((e) => I2.push({ n: e.n, s: short(new Date(e.t)), was: "eclipse", g: 3, i: "line", run: () => { timeline(true); clock.set(e.t); } }));
-  [["View", "view", () => viewCard(), "", "Options, layers"], ["Free camera", "free", freeCamera, "O"], ["Save a picture", "cam", () => S().runAction("capture"), "C", "Snapshot"], ["Timeline", "line", () => timeline(true), "", "Time scrubber, time-lapse"], ["Date and time", "history", () => win("date"), "", "Epoch, ephemeris"], ["Full screen", "full", full, "F"], ["Hide the controls", "hide", () => hideUi(true), "H", "Panels"], ["Save and close", "exit", () => setTimeout(() => S().exit(), 0), "Ctrl Q", "Safe exit"]].forEach(([n, i, f, key, was]) => I2.push({ n, i, key, s: "Button on the screen", was, old: 1, g: 1, run: () => f() }));
+  [["View", "view", () => viewCard(), "", "Options, layers"], ["Free camera", "free", freeCamera, "O"], ["Save a picture", "cam", () => S().runAction("capture"), "C", "Snapshot"], ["Timeline", "line", () => timeline(true), "", "Time scrubber, time-lapse"], ["Date and time", "history", () => win("date"), "", "Epoch, ephemeris"], ["Full screen", "full", full, "F"], ["Hide the controls", "hide", () => hideUi(true), "H", "Panels"], ["Save and close", "exit", () => setTimeout(() => S().exit(), 0), "Ctrl Q", "Safe exit, close the application, close the program, quit the app, program band karo, application band karo"]].forEach(([n, i, f, key, was]) => I2.push({ n, k: `btn:${i}`, i, key, s: "Button on the screen", was, old: 1, g: 1, run: () => f() }));
   for (const x of I2) { x.alt = (otherNames[x.k] || []).map(fold); x.fn = fold(x.n); }
   return I2;
 }
+/** Where the person is, in the words of the line on top. */
+export const here = () => ({ view: $$("#crumbs button, #crumbs span").map((n) => n.textContent.trim()).filter(Boolean).join(", "), picked: picked?.name || "" });
 /** What search knows, for Tara: an entry by its key, and the lines that only this page knows. */
 export const known = { find: (k) => (INDEX ||= index()).find((x) => x.k === k), lines: () => (INDEX ||= index()).filter((x) => x.k && !/^(card|mission):/.test(x.k)).map((x) => [x.k, [x.n, x.s, x.was, ...(otherNames[x.k] || [])].filter(Boolean).join(", ").slice(0, 480)]), again: () => again() };
 /** New things to find arrived: search again when someone is waiting for them. */

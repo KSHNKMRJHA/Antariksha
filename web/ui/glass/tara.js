@@ -3,10 +3,11 @@
 // search by meaning. engine/tara.py does the thinking on this PC. What she
 // decides is carried out here with the program's own buttons, and every change of an option can be undone.
 import { $, I, el, esc, clamp, frameWin, closeWin, closeRun, closer, shrink, toast, run, options, known, settings, menu, ask as askLine } from "/ui/glass/shell.js";
+import { controls, screen, press, sheets, start } from "/ui/glass/tarasees.js";
 import { clock } from "/ui/glass/clock.js";
 import { direction, heightOf } from "/ui/glass/place.js";
 import { size } from "/ui/glass/store.js";
-import { hush, listen, listening, speak, spectrum, stopListening } from "/ui/glass/taravoice.js";
+import { hush, listen, listening, speak, speakOpen, spectrum, stopListening } from "/ui/glass/taravoice.js";
 import { fly, look, pop, sweep, viewer } from "/ui/glass/taraview.js";
 
 const A = () => window.__antariksha, S = () => window.__antarikshaStudio, $$ = (s, n) => [...n.querySelectorAll(s)], later = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -40,8 +41,8 @@ async function setMind(key, v) {
 // ── search by meaning ─────────────────────────────────────
 let sent = "", wait = 0;
 async function teach() {
-  const lines = known.lines(), mark = `${lines.length}|${mind.find}`; if (mark === sent) return; sent = mark;
-  await post("corpus", { items: lines }).catch(() => { sent = ""; });
+  const lines = known.lines(), mark = `${lines.length}|${mind.find}|${speechSynthesis?.getVoices().length}`; if (mark === sent) return; sent = mark;
+  await post("corpus", { items: lines, controls: controls(), sheets: sheets() }).catch(() => { sent = ""; });
 }
 /** Keys of what is meant, the nearest first. Waits until the typing pauses. */
 export async function byMeaning(t) {
@@ -168,8 +169,8 @@ async function openChat(id) {
 
 /** Shows what an answer is about: its objects side by side, a sum, a plan or a flight. */
 function present(d, m) {
-  if (["plan", "tonight", "route"].includes(d.do)) return;
-  const keys = [...new Set([...(d.sources || []).map((s) => s.key), d.key].filter((k) => k?.startsWith("card:")))].slice(0, 3);
+  if (["plan", "tonight", "route", "table"].includes(d.do)) return;
+  const keys = [...new Set([...(d.sources || []).filter((s) => s.main).map((s) => s.key), d.key].filter((k) => k?.startsWith("card:")))].slice(0, 3);
   if (d.do === "answer" && keys.length) pop({ kind: "object", keys: keys.length ? keys : [d.key], sum: m.sum });
 }
 
@@ -178,23 +179,40 @@ let call = null, ending = false, spoke = "";
 const plain = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 /** Is it her own voice, back through the microphone? Then the words are those that she has just said. */
 const echo = (t) => { const a = plain(t), b = plain(spoke); return a.split(" ").length > 2 && (b.includes(a) || a.includes(b) && b.split(" ").length > 2); };
+/** "Stop" while she speaks needs no answer: she is silent already. */
+const HUSH = /^(?:tara[, ]+)?(?:ok(?:ay)?[, ]+)?(?:stop|stop it|stop talking|stop speaking|wait|wait a (?:moment|minute)|quiet|be quiet|enough|ruko|ruk jao|bas|bas karo|chup|chup raho|रुको|रुक जाओ|बस|चुप)[.!।]*$/i;
 const BYE = /^(?:ok(?:ay)? )?(?:bye|bye bye|goodbye|good bye|end (?:the |this |my )?call(?: now)?|hang up|(?:stop|close|cut|finish|disconnect) (?:the |this )?call(?: now)?|alvida|call (?:band|khatam) karo|phone rakho|बाय|अलविदा|कॉल (?:बंद|खत्म|ख़त्म) करो|फ़?ोन रखो)[.!।]*$/i;
 const callSays = (t) => { const p = box && $(".mouth [role=status]", box); if (p) p.textContent = t; const c = call?.pill && $("span", call.pill); if (c) c.textContent = t || "Tara"; };
+/** Says something in a call and listens meanwhile. Gives the words that the person said into it. Was it only her own voice, or a noise, she goes on. */
+async function aloud(me, text, lang) {
+  let at = 0, deaf = 1; spoke = text;
+  while (call === me) {
+    callSays("Tara is speaking"); if (me.mute) { await speak(text, lang, show, at); return ""; }
+    const r = await speakOpen(text, lang, show, at, deaf); if (call !== me) return "";
+    if (r.voice === false) { callSays("This PC has no voice for this language"); await later(2500); return ""; }
+    if (!r.sound) return ""; at = r.at; callSays("Listening…");
+    const { text: words } = await post("hear", { wav: r.sound, lang: options.now("vlang") }); if (call !== me) return "";
+    if (words && !echo(words)) return words; deaf = Math.min(1.7, deaf * 1.3);
+  }
+  return "";
+}
 async function startCall() {
   if (call) return side("call"); const n = box && $(".desk", box); if (!n) return;
   for (const what of ["ask", "hear"]) if (!filesNow[what].ready) { side("chat"); if (!$(`.need.${what}`, n)) { const d = download(what); d.classList.add(what); $(".mouth", n).before(d); } return toast("A call needs her language model and her speech model"); }
   if (listening()) stopListening(); hush(); const me = call = { mute: false, from: performance.now(), pill: el('<div id="callpill" role="status"><i></i><span>Tara</span><button class="press">End call</button></div>', document.body) }; $("button", me.pill).onclick = () => endCall(); side("call"); ending = false; spoke = "";
   const watch = setInterval(() => { if (call !== me) return clearInterval(watch); const w = box?.closest(".win"); if (!w?.isConnected || w.classList.contains("out")) return endCall(); me.pill.classList.toggle("on", w.classList.contains("gs-min")); }, 300);
   post("warm", {}).catch(() => {}); post("warm", { what: "hear" }).catch(() => {});
-  callSays("Tara is speaking"); await speak("Hello, this is Tara. What would you like to know?", "en", show);
-  let nothing = 0;
+  let nothing = 0, words = await aloud(me, "Hello, this is Tara. What would you like to know?", "en");
   while (call === me) {
     if (me.mute) { callSays("Your microphone is off"); await later(250); continue; }
     try {
-      callSays("Listening…"); const sound = await listen(show); if (call !== me) break; if (me.mute) continue;
-      if (!sound) { if (++nothing > 6) { toast("The call ended, because I heard nothing for a while"); break; } if (sound === null) await later(250); continue; }
-      show?.set("think"); callSays("Writing down what you said…"); const { text } = await post("hear", { wav: sound, lang: options.now("vlang") }); if (call !== me) break;
-      if (!text) { show?.set("idle"); continue; } nothing = 0; if (echo(text)) { spoke = ""; continue; } if (BYE.test(text.trim())) break; callSays("Thinking…"); await send(text, true); if (ending) break; await later(350);
+      let text = words; words = "";
+      if (!text) {
+        callSays("Listening…"); const sound = await listen(show); if (call !== me) break; if (me.mute) continue;
+        if (!sound) { if (++nothing > 6) { toast("The call ended, because I heard nothing for a while"); break; } if (sound === null) await later(250); continue; }
+        show?.set("think"); callSays("Writing down what you said…"); ({ text } = await post("hear", { wav: sound, lang: options.now("vlang") })); if (call !== me) break;
+      }
+      if (!text) { show?.set("idle"); continue; } nothing = 0; if (echo(text)) { spoke = ""; continue; } if (BYE.test(text.trim())) break; if (HUSH.test(text.trim())) continue; callSays("Thinking…"); const m = await send(text, true); if (call !== me) break; if (m?.text) words = await aloud(me, m.text, m.lang || "en"); if (ending) break; if (!words) await later(350);
     } catch (e) { toast(e.message); break; }
   }
   if (call === me) endCall();
@@ -219,7 +237,8 @@ function bubble(m) {
   if (m.own) el('<p class="soft">From the language model itself, not from the Studio\'s cards. It may be wrong.</p>', n);
   if (m.from?.length) el(`<p class="soft">From ${m.from.map((s) => s.key ? `<button data-go="${esc(s.key)}">${esc(s.name)}</button>` : esc(s.name)).join(", ")}${m.note ? `. ${esc(m.note)}` : ""}</p>`, n), bindGo(n);
   if (m.pages?.length) el(`<p class="soft">Looked up on the web: ${m.pages.map((p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.name)}</a>`).join(", ")}</p>`, n);
-  if (m.look) el(`<button class="btn press">${m.look.kind === "route" ? "Show the flight" : "Show the plan"}</button>`, n).onclick = () => pop(m.look);
+  if (m.ask) el(`<button class="btn press">${esc(m.ask.name)}</button>`, n).onclick = () => m.ask.go();
+  if (m.look) el(`<button class="btn press">${{ route: "Show the flight", table: "Show the table" }[m.look.kind] || "Show the plan"}</button>`, n).onclick = () => pop(m.look);
   if (m.undo) el('<button class="btn press">Undo</button>', n).onclick = (e) => { m.undo(); m.undo = null; e.currentTarget.remove(); };
   return n;
 }
@@ -229,16 +248,27 @@ async function send(q, spoken) {
   const m = put({ wait: 1 }), began = performance.now(); let slow = 0, frames = 0, on = true;
   (function count() { frames++; if (on) requestAnimationFrame(count); })();
   const clockT = setInterval(() => { slow = Math.round((performance.now() - began) / 1000); const p = m.n && $("p", m.n); if (p && m.wait && slow > 5) p.textContent = `Thinking, ${slow} s`; }, 1000);
-  try { const d = await post("ask", { q, today: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), picked: pickedKey, last: lastKey, before }); Object.assign(m, await carry(d, q)); present(d, m); } catch (e) { m.text = e.message; }
+  try { await teach(); const d = await post("ask", { q, screen: screen(), sheets: sheets(), place: (({ lat, lon }) => ({ lat, lon }))(A().getObserver()), today: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), picked: pickedKey, last: lastKey, before }); Object.assign(m, await carry(d, q)); present(d, m); } catch (e) { m.text = e.message; }
   on = false; clearInterval(clockT); busy = false; m.wait = 0; keepChat();
-  show?.set("idle"); let said = null; if (m.text && (spoken || loud)) { if (call) callSays("Tara is speaking"); spoke = m.text; said = speak(m.text, m.lang || "en", show); } if (m.did) toast(m.text, m.undo ? "Undo" : "", () => { m.undo?.(); m.undo = null; });
+  show?.set("idle"); if (m.text && (spoken || loud)) { if (call) callSays("Tara is speaking"); spoke = m.text; if (!call) speak(m.text, m.lang || "en", show); } if (m.did) toast(m.text, m.undo ? "Undo" : "", () => { m.undo?.(); m.undo = null; });
   const old = m.n; m.n = bubble(m); if (old?.isConnected) { old.replaceWith(m.n); m.n.scrollIntoView({ block: "nearest" }); }
   const rate = frames / ((performance.now() - began) / 1000);
   if (performance.now() - began > 4000 && rate < 15 && mind.chip === "auto" && !document.hidden) toast("The 3D picture became slow while Tara was thinking", "Use the processor", () => { setMind("chip", "cpu"); toast("Tara now thinks on the processor"); });
-  if (await said === false && call) { callSays("This PC has no voice for this language"); await later(2500); }
+  return m;
+}
+/** Several things one after another, with the pauses the person asked for. A new word from the person ends it. */
+let walk = 0; const FLIES = /^(go|moon|place|open|date)$/;
+async function steps(list) {
+  const mine = ++walk, said = []; let first = true;
+  for (const s of list) {
+    const pause = s.after ? s.after * 1000 : first ? 0 : FLIES.test(s.do) ? 4500 : 500; first = false;
+    await later(pause); if (mine !== walk) return { text: `${said.join(" ")} I stopped there.`.trim() };
+    const done = await act(s); if (done.ask) return { text: `${said.join(" ")} ${done.text}`.trim(), ask: done.ask }; if (done.text) { said.push(done.text); toast(done.text); }
+  }
+  return { text: said.join(" ") };
 }
 /** Does what Tara chose. Only these actions exist. */
-async function carry(d) { const did = ["go", "moon", "place", "zoom", "time", "notes", "date", "set", "open", "close", "satellites"].includes(d.do); if (did) away(); return { ...await act(d), did, lang: d.lang }; }
+async function carry(d) { const did = ["go", "moon", "place", "zoom", "time", "notes", "date", "set", "open", "close", "press", "steps", "satellites"].includes(d.do); if (did && !["press", "close"].includes(d.do)) away(); return { ...await act(d), did, lang: d.lang }; }
 async function act(d) {
   if (d.key) lastKey = d.key;
   if (d.do === "go") { goKey(d.key); return { text: `Here is ${d.name}.` }; }
@@ -249,13 +279,17 @@ async function act(d) {
   if (d.do === "time") { if (!d.rate) { if (clock.playing) clock.toggle(); return { text: "The time stands still." }; } if (d.rate === 1) clock.now(); else clock.play(d.rate); return { text: d.rate === 1 ? "The clock shows the real time." : `Time runs at ${d.said}.` }; }
   if (d.do === "notes") { const x = S().explorer; if (d.on && !x.element.classList.contains("is-open")) { run("act:explorer"); await later(1500); } const b = $('[data-toggle="sound"]', x.element); if ((b.getAttribute("aria-pressed") === "true") !== d.on) b.click(); return { text: d.on ? "The moons play their notes, one for each time a large moon passes the line to the Sun." : "The moons are quiet." }; }
   if (d.do === "set") { const { said, before } = change(d.options || { [d.option]: d.to }); return said.length ? { text: `${said.join(", ")}.`, undo: () => { for (const [id, v] of Object.entries(before)) options.set(id, v); } } : { text: "It is set like that already." }; }
-  if (d.do === "open") { run(d.run); return { text: `${known.find(`place:${d.run}`)?.n || "The window"} is open.` }; }
-  if (d.do === "close") return { text: closeRun(d.run) ? `${(d.run && known.find(`place:${d.run}`)?.n) || "The window"} is closed.` : "That window is not open." };
+  if (d.do === "steps") return steps(d.steps);
+  if (d.ask) { const go = () => { d.key ? start(d.key) : press(d.ref, d.value); }; return { text: `That is for you to press: "${d.name}".`, ask: { name: d.name, go } }; }
+  if (d.do === "open") { const n = start(d.key); return { text: n ? `${n} is open.` : "I could not open that." }; }
+  if (d.do === "press") return { text: press(d.ref, d.value) || "That button is gone. Ask me once more." };
+  if (d.do === "close") return { text: closeRun(d.run) ? `${d.name || "The window"} is closed.` : "That window is not open." };
   if (d.do === "bye") { if (!call) return { text: "There is no call at the moment." }; ending = true; return { text: "Goodbye, and clear skies!" }; }
   if (d.do === "satellites") return satellites(d);
   if (d.do === "plan" || d.do === "tonight") { const p = d.do === "plan" ? { kind: "plan", name: d.name, stops: d.stops, own: d.own } : tonightPlan(); pop(p); return { text: p.stops.length ? `Here is a plan with ${p.stops.length} stops: ${p.stops.map((s) => s.name).join(", ")}. You can change it, keep it or start it.` : "No bright planet is high enough tonight.", look: p }; }
   if (d.do === "route") { const p = { ...d, kind: "route" }, l = d.legs, on = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); pop(p); return { text: `${d.name}: leave on ${on(l[0].leave)} and arrive on ${on(l.at(-1).arrive)}. ${l.length === 1 ? `The flight takes ${l[0].days < 700 ? `${l[0].days} days` : `${(l[0].days / 365.25).toFixed(1)} years`}.` : ""}${d.notes.length ? ` ${d.notes.join(" ")}` : ""}`, look: p }; }
   if (d.do === "answer") return { text: d.answer || "I found no words for that. Please ask once more.", from: d.sources, sum: d.sum, pages: d.pages };
+  if (d.do === "table") { const p = { ...d, kind: "table" }; pop(p); return { text: `${d.name}: ${d.rows.map((r) => r.name).join(", ")}. Their data is in the table beside the chat.`, look: p }; }
   if (d.do === "note") return { text: d.text };
   if (d.do === "find") { const keys = (await byMeaning(d.q)).filter((k) => known.find(k)).slice(0, 5); return keys.length ? { text: "This comes closest:", keys } : { text: "I found nothing like that. Try other words." }; }
   return { text: "I could not work that out. Please say it in other words." };

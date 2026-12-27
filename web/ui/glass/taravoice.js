@@ -40,30 +40,57 @@ function wav(parts) {
   const u = new Uint8Array(b); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s);
 }
 let ear = null;
+/** The microphone, piece by piece: hears(piece, loudness, milliseconds). */
+async function open(hears, show) {
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error("This window can't use a microphone.");
+  let stream, ctx; const shut = () => { stream?.getTracks().forEach((t) => t.stop()); ctx?.close().catch(() => {}); };
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    ctx = new AudioContext({ sampleRate: RATE }); const url = URL.createObjectURL(new Blob([CHUNK], { type: "text/javascript" })); await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url); await ctx.resume();
+    const from = ctx.createMediaStreamSource(stream), look = ctx.createAnalyser(), node = new AudioWorkletNode(ctx, "tara-ear"), mute = ctx.createGain(); look.fftSize = 512; look.smoothingTimeConstant = 0.6; mute.gain.value = 0;
+    from.connect(look); from.connect(node); node.connect(mute).connect(ctx.destination);
+    node.port.onmessage = ({ data }) => hears(data, Math.sqrt(data.reduce((a, x) => a + x * x, 0) / data.length), (1000 * data.length) / RATE);
+    return { look, shut: () => { node.port.onmessage = null; shut(); } };
+  } catch (e) {
+    shut(); throw new Error(e.name === "NotAllowedError" ? "The microphone is blocked. Allow it for the Studio, also in Windows under Settings, Privacy, Microphone." : e.name === "NotFoundError" ? "No microphone was found." : e.message);
+  }
+}
 /** Listens until the person stops speaking, presses again, or half a minute is over. Gives the sound, or "" when nothing was said. */
 export async function listen(show) {
   if (ear) { ear(); return null; }
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error("This window can't use a microphone.");
-  let cancelled = false, end = () => { cancelled = true; }; ear = () => end(); let stream, ctx;
+  let cancelled = false, end = () => { cancelled = true; }, m; ear = () => end(); const parts = []; let all = 0, spoken = 0, quiet = 0, floor = 0.004;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-    if (cancelled) return "";
-    ctx = new AudioContext({ sampleRate: RATE }); const url = URL.createObjectURL(new Blob([CHUNK], { type: "text/javascript" })); await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url); await ctx.resume();
-    const from = ctx.createMediaStreamSource(stream), look = ctx.createAnalyser(), node = new AudioWorkletNode(ctx, "tara-ear"), mute = ctx.createGain(); look.fftSize = 512; look.smoothingTimeConstant = 0.6; mute.gain.value = 0;
-    from.connect(look); from.connect(node); node.connect(mute).connect(ctx.destination); show?.set("listen", look);
-    const parts = []; let all = 0, spoken = 0, quiet = 0, floor = 0.004;
-    await new Promise((ok) => {
-      if (cancelled) return ok(); end = ok;
-      node.port.onmessage = ({ data }) => {
-        parts.push(data); all += data.length; const loud = Math.sqrt(data.reduce((a, x) => a + x * x, 0) / data.length), ms = (1000 * data.length) / RATE;
-        if (loud > Math.max(0.012, floor * 3)) { spoken += ms; quiet = 0; } else { quiet += ms; floor += (loud - floor) * 0.02; }
-        if ((spoken > 200 && quiet > SILENCE) || (spoken <= 200 && all > RATE * 8) || all > RATE * LONGEST) ok();
-      };
+    m = await open((data, loud, ms) => {
+      parts.push(data); all += data.length;
+      if (loud > Math.max(0.012, floor * 3)) { spoken += ms; quiet = 0; } else { quiet += ms; floor += (loud - floor) * 0.02; }
+      if ((spoken > 200 && quiet > SILENCE) || (spoken <= 200 && all > RATE * 8) || all > RATE * LONGEST) end();
+    }); if (cancelled) return ""; show?.set("listen", m.look);
+    await new Promise((ok) => { if (cancelled) ok(); end = ok; }); return spoken > 200 ? wav(parts) : "";
+  } finally { ear = null; m?.shut(); show?.set("idle"); }
+}
+/** Speaks and listens at the same time. As soon as the person talks she is silent and hears them out.
+    Gives { sound, at }: what was said, and the sentence where she stopped; sound is "" when nobody spoke.
+    Her own voice comes back through the microphone, so the first moments of it tell how loud that is here. ``deaf`` makes it harder to stop her. */
+export async function speakOpen(text, lang, show, at = 0, deaf = 1) {
+  let m = null, hers = true, leak = 0.01, heard = 0, hot = 0, spoken = 0, quiet = 0, all = 0, done = () => {}, stopped = false; const parts = [], over = new Promise((ok) => { done = ok; }); ear = () => { stopped = true; hush(); done(); };
+  try {
+    m = await open((data, loud, ms) => {
+      parts.push(data);
+      if (hers) {
+        if (parts.length > (RATE * 0.5) / data.length) parts.shift();                          // the beginning of the first word is kept
+        if (!synth.speaking) return; heard += ms; const line = Math.max(0.02, leak * 1.9) * deaf;
+        if (heard < 700 || loud < line) { leak = Math.max(leak * 0.9995, loud); hot = Math.max(0, hot - ms / 2); } else hot += ms;
+        if (hot > 240) { hers = false; spoken = hot; all = 0; hush(); show?.set("listen", m.look); }
+        return;
+      }
+      all += data.length; if (loud > 0.014) { spoken += ms; quiet = 0; } else quiet += ms;
+      if (quiet > SILENCE || all > RATE * LONGEST) done();
     });
-    node.port.onmessage = null; return spoken > 200 ? wav(parts) : "";
-  } catch (e) {
-    throw new Error(e.name === "NotAllowedError" ? "The microphone is blocked. Allow it for the Studio, also in Windows under Settings, Privacy, Microphone." : e.name === "NotFoundError" ? "No microphone was found." : e.message);
-  } finally { ear = null; stream?.getTracks().forEach((t) => t.stop()); ctx?.close().catch(() => {}); show?.set("idle"); }
+  } catch { /* without a microphone she just speaks */ }
+  try {
+    const said = await speak(text, lang, show, at); if (hers || stopped) return { sound: "", at: said.at, voice: said.did };
+    await over; return { sound: stopped ? "" : wav(parts), at: said.at, voice: true };
+  } finally { ear = null; m?.shut(); show?.set("idle"); }
 }
 export const listening = () => Boolean(ear);
 export const stopListening = () => ear?.();
@@ -71,15 +98,16 @@ export const stopListening = () => ear?.();
 // ── speaking ──────────────────────────────────────────────
 let turn = 0;
 export function hush() { turn++; synth?.cancel(); }
-/** Reads a text aloud, sentence by sentence. False when this PC has no voice for the language. */
-export async function speak(text, lang, show) {
+/** Reads a text aloud, sentence by sentence, from sentence ``at`` on. did: false when this PC has no voice for the language; at: the sentence where it was stopped. */
+export async function speak(text, lang, show, at = 0) {
   const mine = ++turn, V = window.__antarikshaVoice; synth?.cancel(); V?.stop?.();
-  if (!synth || !V?.utterance) return false;
-  const pack = await V.pack(lang).catch(() => null); let did = false;
-  for (const s of text.replace(/×/g, lang === "hi" ? " गुणा " : " times ").match(/[^.!?।]+(?:[.!?।]+(?=\s|$)|[.!?।](?=\S)[^.!?।]*)*/g) || [text]) {
-    if (mine !== turn) break; const u = s.trim() && V.utterance(s.trim(), lang, pack?.tts); if (!u) continue; did = true; show?.set("speak");
-    await new Promise((ok) => { let on = 0; u.onstart = () => { on = setInterval(() => show?.word(3), 260); }; u.onboundary = (e) => { clearInterval(on); on = setInterval(() => show?.word(3), 420); show?.word(e.charLength || 4); }; u.onend = u.onerror = () => { clearInterval(on); ok(); }; synth.speak(u); });
+  if (!synth || !V?.utterance) return { did: false, at };
+  const pack = await V.pack(lang).catch(() => null); let did = false, n = 0;
+  const all = text.replace(/×/g, lang === "hi" ? " गुणा " : " times ").match(/[^.!?।]+(?:[.!?।]+(?=\s|$)|[.!?।](?=\S)[^.!?।]*)*/g) || [text];
+  for (n = at; n < all.length; n++) {
+    const s = all[n]; if (mine !== turn) break; const u = s.trim() && V.utterance(s.trim(), lang, pack?.tts); if (!u) continue; did = true; show?.set("speak");
+    await new Promise((ok) => { let on = 0; u.onstart = () => { on = setInterval(() => show?.word(3), 260); }; u.onboundary = (e) => { clearInterval(on); on = setInterval(() => show?.word(3), 420); show?.word(e.charLength || 4); }; u.onend = u.onerror = () => { clearInterval(on); ok(); }; synth.speak(u); }); if (mine !== turn) break;
   }
   for (let i = 0; i < 40 && mine === turn && synth.speaking; i++) await new Promise((ok) => setTimeout(ok, 100));      // some voices report the end too early
-  if (mine === turn) show?.set("idle"); return did;
+  if (mine === turn) show?.set("idle"); return { did, at: n };
 }

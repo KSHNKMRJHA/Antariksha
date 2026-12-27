@@ -74,6 +74,11 @@ function dayOf(id, t, home) {
   return out;
 }
 const WAYS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"], hour = (t) => (t ? new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "none");
+/** The same as lines of words, for Tara. */
+export function riseLines(t) {
+  const o = A().getObserver(), home = { lat: o.lat, lon: o.lon };
+  return [`${read() ? "" : "The user has not set a place yet, so these times are only for "}${o.name || "the place set in the Studio"}, ${new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, local time`, ...WORLDS.map(([id, n]) => { const d = dayOf(id, t, home), now = heightOf(direction(id, t), t, home); return `${n}: rises ${hour(d.rise)}, highest ${hour(d.top)}, sets ${hour(d.set)}, now ${now.up > 0 ? `${Math.round(now.up)}° up in the ${WAYS[Math.round(now.way / 45) % 8]}` : "below the horizon"}`; })];
+}
 export function rise() {
   const o = A().getObserver(), saved = read(), home = { lat: o.lat, lon: o.lon };
   const b = frameWin("rise", "When does it rise?", `<p class="lead"></p><table class="rise"><thead><tr><th></th><th>Rises</th><th>Highest</th><th>Sets</th><th>Now</th><th></th></tr></thead><tbody>${WORLDS.map(([id, n]) => `<tr data-w="${id}"><th>${n}</th><td></td><td></td><td></td><td></td><td><button class="btn press">See it</button></td></tr>`).join("")}</tbody></table><div class="btns"><button class="btn press" data-place>${I("home")}Another place</button><button class="btn press" data-date>${I("history")}Another date</button></div>`, 660, "history");

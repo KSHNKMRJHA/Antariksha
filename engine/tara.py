@@ -22,7 +22,9 @@ import tara_chats
 import tara_facts
 import tara_files
 import tara_find
+import tara_hands
 import tara_memory
+import tara_mind
 import tara_plan
 import tara_voice
 
@@ -63,6 +65,8 @@ def post(part: str, body: dict) -> dict | None:
     if part == "files":
         return tara_files.act(body, stop=_stop)
     if part == "corpus":
+        tara_hands.learn(body.get("controls"))
+        tara_mind.learn(body.get("sheets"))
         return tara_find.corpus(body.get("items"))
     if part == "find":
         return tara_find.find(body.get("q"), body.get("limit"))
