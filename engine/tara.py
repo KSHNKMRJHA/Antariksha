@@ -3,7 +3,9 @@
   tara_memory   what the person looked at and set, setups, suggestions, what to look at next, topics and quiz
   tara_find     search by meaning, with a small model (98 MB, fetched on request)
   tara_ask      requests and questions in words, with a language model (2.7 GB, fetched on request)
-  tara_files    the downloads of both models, checked against known sums
+  tara_voice    hears speech, with a speech model (1 GB, fetched on request)
+  tara_run      runs the language model and the speech model as programs of their own
+  tara_files    the downloads of the models, checked against known sums
   tara_facts    card values against JPL's tables, new satellites, missing files
 
 Everything runs on this PC. ``get`` and ``post`` are called by studio_server.py, which has already made sure
@@ -18,6 +20,7 @@ import tara_facts
 import tara_files
 import tara_find
 import tara_memory
+import tara_voice
 
 
 def configure(root: Path, data_root: Path, user_root: Path) -> None:
@@ -52,7 +55,7 @@ def post(part: str, body: dict) -> dict | None:
     if part == "memory":
         return tara_memory.act(body)
     if part == "files":
-        return tara_files.act(body, stop=tara_ask.stop)
+        return tara_files.act(body, stop=_stop)
     if part == "corpus":
         return tara_find.corpus(body.get("items"))
     if part == "find":
@@ -60,12 +63,19 @@ def post(part: str, body: dict) -> dict | None:
     if part == "ask":
         return tara_ask.ask(body)
     if part == "warm":
-        return tara_ask.warm()
+        return tara_voice.warm() if body.get("what") == "hear" else tara_ask.warm()
+    if part == "hear":
+        return tara_voice.hear(body)
     if part == "stop":
-        tara_ask.stop()
+        _stop()
         return {"ok": True}
     return None
 
 
-def close() -> None:
+def _stop() -> None:
     tara_ask.stop()
+    tara_voice.stop()
+
+
+def close() -> None:
+    _stop()

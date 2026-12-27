@@ -32,6 +32,7 @@ _lock = threading.RLock()
 _cache: dict | None = None
 _cards: dict[str, dict] = {}
 _topics: list[dict] = []
+_basics: dict = {}
 
 
 def configure(home: Path, data_root: Path) -> None:
@@ -50,6 +51,16 @@ def cards() -> dict[str, dict]:
         except (OSError, ValueError, KeyError):
             pass
     return _cards
+
+
+def basics() -> dict:
+    """Units, a table of the worlds and short explanations, for questions that no card answers."""
+    if not _basics:
+        try:
+            _basics.update(json.loads((_data / "tara" / "basics.json").read_text("utf-8")))
+        except (OSError, ValueError):
+            _basics.update(units=[], worlds=[], topics=[])
+    return _basics
 
 
 def _topic_list() -> list[dict]:

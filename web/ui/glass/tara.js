@@ -1,10 +1,11 @@
 // Tara, the smart engine of the Studio: her window (ask, for you, learn, my setups, memory), the one question at the
 // first start, notes about events, and search by meaning. engine/tara.py does the thinking on this PC. What she
 // decides is carried out here with the program's own buttons, and every change of an option can be undone.
-import { $, I, el, esc, clamp, frameWin, closeWin, toast, run, options, known, ask as askLine } from "/ui/glass/shell.js";
+import { $, I, el, esc, clamp, frameWin, closeWin, shrink, toast, run, options, known, ask as askLine } from "/ui/glass/shell.js";
 import { clock } from "/ui/glass/clock.js";
 import { direction, heightOf } from "/ui/glass/place.js";
 import { size } from "/ui/glass/store.js";
+import { hush, listen, listening, speak, spectrum, stopListening } from "/ui/glass/taravoice.js";
 
 const A = () => window.__antariksha, S = () => window.__antarikshaStudio, $$ = (s, n) => [...n.querySelectorAll(s)], later = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const HEAD = { "Content-Type": "application/json" }, DAY = 864e5;
@@ -49,6 +50,7 @@ export const wantsTara = (t) => /\s/.test(t) && t.length > 6;
 
 // ── opening things, and undoing changes ───────────────────
 function goKey(key) {
+  shrink("tara");                                             // she fills the screen, so she makes room for what is shown
   if (key.startsWith("sat:")) return satellite(key.slice(4));
   const x = known.find(key); if (x) return x.run();
   if (key.startsWith("mission:")) return S().missions.follow(key.slice(8));
@@ -79,7 +81,7 @@ let at = "ask", box = null, draw = 0;
 export async function tara(tab, question) {
   if (TABS.some((t) => t[0] === tab)) at = tab;
   const b = frameWin("tara", "Tara", `<div class="tabs" role="tablist">${TABS.map(([id, n]) => `<button role="tab" data-t="${id}" aria-selected="${id === at}">${n}</button>`).join("")}</div><div class="tara"></div>`, 640, "tara");
-  box = $(".tara", b); $$("[data-t]", b).forEach((t) => { t.onclick = () => { at = t.dataset.t; paint(); }; });
+  b.closest(".win").classList.add("full"); box = $(".tara", b); $$("[data-t]", b).forEach((t) => { t.onclick = () => { at = t.dataset.t; paint(); }; });
   try { await load(); } catch (e) { box.innerHTML = `<p class="lead">${esc(e.message)}</p>`; return b; }
   await paint(); if (question) send(question); return b;
 }
@@ -93,7 +95,7 @@ const page = (html) => el(`<div>${html}</div>`), li = (key, name, small, icon = 
 const bindGo = (n) => $$("[data-go]", n).forEach((b) => { b.onclick = () => goKey(b.dataset.go); });
 
 // ── her two downloads ─────────────────────────────────────
-const NEED = { find: ["Search by meaning", "Finds “moon with methane lakes” without the name. Works in English, Hindi and Hinglish."], ask: ["Ask in your own words", "The language model Qwen3.5 4B and the program that runs it. She then answers from the Studio's cards, with no internet."] };
+const NEED = { find: ["Search by meaning", "Finds “moon with methane lakes” without the name. Works in English, Hindi and Hinglish."], ask: ["Ask in your own words", "The language model Qwen3.5 4B and the program that runs it. She then answers with no internet."], hear: ["Speak to Tara", "A speech model for Hindi, English and other languages. What you say stays on this PC."] };
 function download(what) {
   const n = el('<div class="need"></div>'); let timer = 0;
   const show = () => {
@@ -112,36 +114,58 @@ function download(what) {
 // ── ask ───────────────────────────────────────────────────
 const talk = []; let busy = false, lastKey = "", pickedKey = "";
 const TRY = ["Moon with volcanoes", "शनि के छल्ले किससे बने हैं?", "Indian navigation satellites", "names hatao", "Tour of the giant planets", "How hot is Venus?"];
+let show = null, loud = false; try { loud = localStorage.getItem("antariksha.tara.loud") === "1"; } catch { /* asked again next time */ }
 async function askPage() {
-  const n = page(`<div class="talk" aria-live="polite"></div><form class="btns ask"><input class="field" maxlength="300" placeholder="Ask or tell me what to do" aria-label="Your question" autocomplete="off"><button class="btn main sq press" aria-label="Send">${I("go")}</button></form><p class="soft">Facts come from the Studio's cards. English, Hindi and Hinglish.</p>`), t = $(".talk", n), f = $("form", n);
+  hush(); const n = page(`<div class="talk" aria-live="polite"></div><div class="mouth"><canvas aria-hidden="true"></canvas><p class="soft" role="status"></p></div>
+    <form class="btns ask"><button type="button" class="btn sq press" data-loud aria-pressed="${loud}" aria-label="Read every answer aloud" data-tip="Read every answer aloud">${I("voice")}</button><input class="field" maxlength="300" placeholder="Ask or tell me what to do" aria-label="Your question" autocomplete="off"><button type="button" class="btn main sq press" data-mic aria-label="Speak" data-tip="Speak">${I("mic")}</button><button class="btn sq press" aria-label="Send">${I("go")}</button></form>
+    <p class="soft">Facts come from the Studio's cards first. What the model answers by itself is marked. English, Hindi and Hinglish.</p>`), t = $(".talk", n), f = $("form", n), field = $("input", f);
+  n.className = "askpage"; show?.stop(); show = spectrum($("canvas", n));
   if (!filesNow.ask.ready) { t.before(download("ask")); }
   for (const m of talk) t.append(bubble(m));
   if (!talk.length) { const c = el('<div class="tries"></div>', t); for (const q of TRY) el(`<button class="btn press">${esc(q)}</button>`, c).onclick = () => send(q); }
-  f.onsubmit = (e) => { e.preventDefault(); const q = f.firstElementChild.value.trim(); if (q) { f.firstElementChild.value = ""; send(q); } };
-  n._after = () => { if (innerWidth > 760) f.firstElementChild.focus({ preventScroll: true }); if (mind.ask) post("warm", {}).catch(() => {}); };
+  f.onsubmit = (e) => { e.preventDefault(); const q = field.value.trim(); if (q) { field.value = ""; send(q); } };
+  $("[data-loud]", f).onclick = (e) => { loud = !loud; e.currentTarget.setAttribute("aria-pressed", loud); try { localStorage.setItem("antariksha.tara.loud", loud ? "1" : "0"); } catch { /* only for now */ } if (!loud) hush(); toast(loud ? "Tara reads every answer aloud" : "Tara speaks only when you speak to her"); };
+  $("[data-mic]", f).onclick = () => hearMe(n);
+  n._after = () => { if (innerWidth > 760) field.focus({ preventScroll: true }); t.scrollTop = t.scrollHeight; if (mind.ask) post("warm", {}).catch(() => {}); };
   return n;
+}
+/** One press: she listens until the person stops speaking. A second press ends it at once. */
+async function hearMe(n) {
+  if (listening()) return stopListening(); hush();
+  const state = $("[role=status]", n), mic = $("[data-mic]", n), say = (t) => { state.textContent = t; };
+  if (!filesNow.hear.ready) { if (!$(".need.ears", n)) { const d = download("hear"); d.classList.add("ears"); $(".mouth", n).before(d); } return toast("The speech model has to be downloaded first"); }
+  mic.setAttribute("aria-pressed", "true"); say("Listening…"); post("warm", { what: "hear" }).catch(() => {});
+  try {
+    const sound = await listen(show); if (!sound) return say("I heard nothing. Press the microphone and speak.");
+    show.set("think"); say("Writing down what you said…"); const { text } = await post("hear", { wav: sound }); say(""); show.set("idle");
+    if (text) await send(text, true); else say("I could not make out any words. Try again.");
+  } catch (e) { say(e.message); show.set("idle"); } finally { mic.setAttribute("aria-pressed", "false"); }
 }
 function bubble(m) {
   const n = el(`<div class="say ${m.me ? "me" : ""}">${m.wait ? '<p class="soft">Thinking…</p>' : `<p>${esc(m.text)}</p>`}</div>`);
   if (m.keys?.length) { const l = el('<div class="list"></div>', n); for (const k of m.keys) { const x = known.find(k); if (x) el(li(k, x.n, x.s), l); } bindGo(n); }
-  if (m.from?.length) el(`<p class="soft">From ${m.from.map((s) => `<button data-go="${esc(s.key)}">${esc(s.name)}</button>`).join(", ")}${m.note ? `. ${esc(m.note)}` : ""}</p>`, n), bindGo(n);
+  if (m.sum) el(`<p class="soft">Sum: ${esc(m.sum)}</p>`, n);
+  if (m.own) el('<p class="soft">From the language model itself, not from the Studio\'s cards. It may be wrong.</p>', n);
+  if (m.from?.length) el(`<p class="soft">From ${m.from.map((s) => s.key ? `<button data-go="${esc(s.key)}">${esc(s.name)}</button>` : esc(s.name)).join(", ")}${m.note ? `. ${esc(m.note)}` : ""}</p>`, n), bindGo(n);
   if (m.undo) el('<button class="btn press">Undo</button>', n).onclick = (e) => { m.undo(); m.undo = null; e.currentTarget.remove(); };
   return n;
 }
 function put(m) { talk.push(m); if (talk.length > 40) talk.shift(); const t = box && $(".talk", box); if (!t) return m; $(".tries", t)?.remove(); m.n = bubble(m); t.append(m.n); m.n.scrollIntoView({ block: "nearest" }); return m; }
-async function send(q) {
-  if (busy) return toast("One moment, she is still thinking"); busy = true; put({ me: 1, text: q });
+async function send(q, spoken) {
+  if (busy) return toast("One moment, she is still thinking"); busy = true; hush(); put({ me: 1, text: q }); show?.set("think");
   const m = put({ wait: 1 }), began = performance.now(); let slow = 0, frames = 0, on = true;
   (function count() { frames++; if (on) requestAnimationFrame(count); })();
   const clockT = setInterval(() => { slow = Math.round((performance.now() - began) / 1000); const p = m.n && $("p", m.n); if (p && m.wait && slow > 5) p.textContent = `Thinking, ${slow} s`; }, 1000);
   try { Object.assign(m, await carry(await post("ask", { q, today: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), picked: pickedKey, last: lastKey }), q)); } catch (e) { m.text = e.message; }
   on = false; clearInterval(clockT); busy = false; m.wait = 0;
+  show?.set("idle"); if (m.text && (spoken || loud)) speak(m.text, m.lang || "en", show); if (m.did) toast(m.text, m.undo ? "Undo" : "", () => { m.undo?.(); m.undo = null; });
   const old = m.n; m.n = bubble(m); if (old?.isConnected) { old.replaceWith(m.n); m.n.scrollIntoView({ block: "nearest" }); }
   const rate = frames / ((performance.now() - began) / 1000);
   if (performance.now() - began > 4000 && rate < 15 && mind.chip === "auto" && !document.hidden) toast("The 3D picture became slow while Tara was thinking", "Use the processor", () => { setMind("chip", "cpu"); toast("Tara now thinks on the processor"); });
 }
 /** Does what Tara chose. Only these actions exist. */
-async function carry(d, q) {
+async function carry(d) { const did = ["go", "date", "set", "open", "satellites", "tour"].includes(d.do); if (did) shrink("tara"); return { ...await act(d), did, lang: d.lang }; }
+async function act(d) {
   if (d.key) lastKey = d.key;
   if (d.do === "go") { goKey(d.key); return { text: `Here is ${d.name}.` }; }
   if (d.do === "date") { if (["universe", "models"].includes(A().getMode())) run("act:home"); clock.set(Date.parse(`${d.date}T12:00:00Z`)); return { text: `The clock is at ${new Date(`${d.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.` }; }
@@ -149,7 +173,7 @@ async function carry(d, q) {
   if (d.do === "open") { run(d.run); return { text: `${known.find(`place:${d.run}`)?.n || "The window"} is open.` }; }
   if (d.do === "satellites") return satellites(d);
   if (d.do === "tour") { tour(d); return { text: `A tour with ${d.stops.length} stops: ${d.stops.map((s) => s.name).join(", ")}.` }; }
-  if (d.do === "answer") return d.how === "absent" ? { text: `The cards of the Studio don't say that about ${d.name}.`, from: d.sources } : { text: d.answer, from: d.sources, note: d.how === "card" ? "In the words of the card" : "" };
+  if (d.do === "answer") return d.how === "absent" ? { text: d.name ? `I don't know that about ${d.name}.` : "I don't know that." } : { text: d.answer, from: d.sources, note: d.how === "card" ? "In the words of the card" : "", sum: d.sum, own: d.how === "own" };
   if (d.do === "note") return { text: d.text };
   if (d.do === "find") { const keys = (await byMeaning(d.q)).filter((k) => known.find(k)).slice(0, 5); return keys.length ? { text: "This comes closest:", keys } : { text: "I found nothing like that. Try other words." }; }
   return { text: "I can help with space and with this program. Try “go to Titan” or “how far is Mars?”." };
@@ -262,9 +286,9 @@ async function memoryPage() {
     ${m.auto.length ? `<h3>Habits you agreed to</h3><div class="list">${m.auto.map((a, i) => { const x = options.get(a.option); return x ? `<div class="row"><span>${esc(x.n)}: ${esc(options.word(a.option, a.value))}<small>When you open ${PLACE[a.mode]}</small></span><button class="btn press" data-a="${i}">Stop</button></div>` : ""; }).join("")}</div>` : ""}
     <h3>What I remember</h3>${m.seen.length ? `<div class="list short">${m.seen.map((s) => `<div class="withsub">${li(s.key, s.name, `${s.times} ${s.times === 1 ? "time" : "times"}, ${new Date(s.last * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`)}<button class="x" data-f="${esc(s.key)}" aria-label="Forget ${esc(s.name)}" data-tip="Forget">${I("bin")}</button></div>`).join("")}</div><div class="btns"><button class="btn press" data-all>${I("bin")}Forget everything</button></div>` : '<p class="soft">Nothing yet.</p>'}<p class="soft">Only in this file on your PC: ${esc(m.file)}</p>
     <h3>The numbers on the cards</h3><div class="facts-check"><div class="btns"><button class="btn press" data-check>Compare with JPL's table</button></div></div><h3>Her downloads</h3><div class="files"></div>`);
-  for (const w of ["find", "ask"]) $(".files", n).append(download(w)); bindGo(n);
+  for (const w of ["find", "ask", "hear"]) $(".files", n).append(download(w)); bindGo(n);
   $$("[data-sw]", n).forEach((b) => { b.onclick = async () => { const v = b.getAttribute("aria-checked") !== "true"; b.setAttribute("aria-checked", v); options.get(b.dataset.sw).set(v); }; });
-  $$("[data-h]", n).forEach((b) => { b.onclick = () => run(h.list[b.dataset.h].do); }); $$("[data-a]", n).forEach((b) => { b.onclick = async () => { const a = m.auto[b.dataset.a]; await post("memory", { do: "habit-stop", mode: a.mode, option: a.option }).catch(tell); await load(); paint(); }; });
+  $$("[data-h]", n).forEach((b) => { b.onclick = () => { shrink("tara"); run(h.list[b.dataset.h].do); }; }); $$("[data-a]", n).forEach((b) => { b.onclick = async () => { const a = m.auto[b.dataset.a]; await post("memory", { do: "habit-stop", mode: a.mode, option: a.option }).catch(tell); await load(); paint(); }; });
   $$("[data-f]", n).forEach((b) => { b.onclick = async () => { await post("memory", { do: "forget", key: b.dataset.f }).catch(tell); b.closest(".withsub").remove(); }; });
   $("[data-all]", n)?.addEventListener("click", async (e) => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.lastChild.data = "Press again to forget all of it"; return; } await post("memory", { do: "forget" }).catch(tell); await load(); toast("Forgotten"); paint(); });
   $("[data-check]", n).onclick = async (e) => { e.currentTarget.disabled = true; try { const d = await get("facts"); $(".facts-check", n).innerHTML = `<p class="lead">${d.looked} sizes and masses compared with JPL's tables of ${esc(d.fetched)}. ${d.found.length ? `${d.found.length} differ:` : "All agree."}</p><div class="list">${d.found.map((f) => li(f.key, `${f.name}, ${f.what.toLowerCase()}`, f.off === null ? `The card names two values, ${f.card}` : `Card ${f.card}. JPL ${f.jpl}`)).join("")}</div>`; bindGo(n); } catch (x) { tell(x); } }; return n;

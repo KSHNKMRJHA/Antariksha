@@ -38,6 +38,7 @@ const ic = {
   save: '<path d="M7 4h10v16l-5-4-5 4z"/>', full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', hide: '<path d="M4 12c3-5 13-5 16 0-3 5-13 5-16 0zM5 19 19 5"/>', get: '<path d="M12 5v10M8 11.500l4 4 4-4M5 19h14"/>', help: '<path d="M9 9.500a3 3 0 1 1 4 2.800c-.8.300-1 .8-1 1.700M12 17.500h.01"/><circle cx="12" cy="12" r="8.500"/>', exit: '<path d="M12 4v8M7.500 7a7 7 0 1 0 9 0"/>',
   list: '<path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/>', check: '<path d="m6 12.500 4 4 8-9"/>', file: '<path d="M7 4h7l4 4v12H7zM14 4v4h4"/>', ruler: '<path d="M4 9h16v6H4zM8 9v2.500M12 9v3.500M16 9v2.500"/>', key: '<rect x="3" y="7" width="18" height="11" rx="3"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 14.500h8"/>',
   tara: '<path class="a-spin" d="M12 3.500c.900 5.200 3.300 7.600 8.500 8.500-5.200.900-7.600 3.300-8.500 8.500-.900-5.200-3.300-7.600-8.500-8.500 5.200-.900 7.600-3.300 8.500-8.500z"/>',
+  mic: '<rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',
   bin: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>', find: '<circle cx="11" cy="11" r="6"/><path d="m15.6 15.6 4.4 4.400"/>', craft: '<path d="M10 8h4v8h-4zM10 12H4M20 12h-6M4 9v6M7 9v6M17 9v6M20 9v6M12 8V5"/>', rec: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.500" fill="currentColor"/>',
 };
 const I = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ic[d] || ic.go}</svg>`;
@@ -402,6 +403,8 @@ export function frameWin(id, title, html, w = 620, icon) {
   }
   o.n.style.zIndex = ++z; o.at = z; return $(".body", o.n);
 }
+/** Puts a window away into its small button. */
+export function shrink(id) { const o = open.get(id); if (o && !o.chip) minimise(o); }
 export function closeWin(id) { const o = open.get(id); if (!o) return false; open.delete(id); keepNodes(o.n); o.chip?.remove(); o.n.classList.add("out"); setTimeout(() => o.n.remove(), 190); o.closed?.(); return true; }
 const topWin = () => [...open.values()].filter((o) => !o.chip).sort((a, b) => b.n.style.zIndex - a.n.style.zIndex)[0];
 const redraw = () => { if (open.has("settings")) settings(); if (cardOf === "view") viewCard(); };

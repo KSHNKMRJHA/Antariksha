@@ -55,11 +55,12 @@ def main() -> None:
             print(f"actions: {right} of {len(book['actions'])}")
         if a.only in (None, "facts"):
             right = 0
+            tara_ask.warm()
             for q, words in book["facts"]:
                 got = ask(q)
                 ok = got.get("do") == "answer" and any(w.lower() in got["answer"].lower() for w in words)
                 right += ok
-                print(f"  {'ok ' if ok else 'BAD'} {q} -> [{got.get('how') or got.get('do')}] {got.get('answer') or got.get('error', '')}")
+                print(f"  {'ok ' if ok else 'BAD'} {q} -> [{got.get('how') or got.get('do')}] {got.get('answer') or got.get('error', '')} {got.get('sum', '')} {(got.get('ms') or 0) / 1000:.0f} s")
             print(f"facts: {right} of {len(book['facts'])}")
         if a.only in (None, "absent"):
             right = 0

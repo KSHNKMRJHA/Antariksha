@@ -93,6 +93,7 @@ CAPTURE_DIR = USER_ROOT / "captures"
 PREFS_FILE = USER_ROOT / "prefs.json"
 BOOKMARKS_FILE = USER_ROOT / "bookmarks.json"
 MAX_JSON_BODY = 256 * 1024
+MAX_SPEECH_BODY = 2 * 1024 * 1024            # half a minute of speech for Tara
 MAX_CAPTURE_BODY = 40 * 1024 * 1024
 MAX_FILM_PIECE = 256 * 1024 * 1024
 CACHE_DIR = USER_ROOT / "cache"
@@ -677,7 +678,7 @@ class StudioHandler(core.AtlasHandler):
         if query is not None:
             answer = tara.get(part, query)
         else:
-            body = self._read_body_json()
+            body = self._read_body_json(MAX_SPEECH_BODY if part == "hear" else MAX_JSON_BODY)
             if not isinstance(body, dict):
                 return self.send_json({"error": "Expected a JSON object."}, 400)
             answer = tara.post(part, body)
@@ -831,9 +832,9 @@ class StudioHandler(core.AtlasHandler):
             raise ValueError("Request body is empty or too large.")
         return self.rfile.read(length)
 
-    def _read_body_json(self):
+    def _read_body_json(self, most: int = MAX_JSON_BODY):
         try:
-            return json.loads(self._read_body(MAX_JSON_BODY).decode("utf-8"))
+            return json.loads(self._read_body(most).decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
             return None
 
