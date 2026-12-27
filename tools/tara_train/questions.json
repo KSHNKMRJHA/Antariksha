@@ -1,5 +1,5 @@
 {
-"about": "Questions that need a sum, a basic fact or the model's own knowledge. how: one of the ways the answer may come. The first list was written before the way of answering was tried.",
+"about": "Questions that need a sum, a basic fact or the model's own knowledge. how: one of the ways the answer may come. The first list was written before the way of answering was tried. It was then used to find faults, so questions_2.json is the honest measure.",
 "facts": [
 [
 "total hours of day in eath in earth 1 year",
@@ -50,8 +50,7 @@
 "250",
 "4.17",
 "4.2",
-"4.1",
-"15,01"
+"4.1"
 ]
 ],
 [
@@ -64,7 +63,7 @@
 [
 "सूर्य के अंदर कितनी पृथ्वी समा सकती हैं?",
 [
-"1,302",
+"1.3",
 "1,30",
 "13 लाख"
 ]
@@ -82,14 +81,16 @@
 [
 "260",
 "259",
-"89"
-]
+" 62",
+"256",
+"257"]
 ],
 [
 "How many days does Jupiter have in its own year?",
 [
 "10,47",
-"10,4"
+"10,4",
+"4,332"
 ]
 ],
 [

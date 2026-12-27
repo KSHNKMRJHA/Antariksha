@@ -6,7 +6,8 @@
   "Speed of light: 299,792.458 km/s. Light year: 9,460,730,000,000 km = 63,241 AU. 1 AU (Earth to Sun) = 149,597,870.7 km. 1 parsec = 3.2616 light years.",
   "1 mile = 1.609344 km; 1 km = 1,000 m; 1 tonne = 1,000 kg. Kelvin = Celsius + 273.15.",
   "Speeds: passenger jet about 900 km/h; car on a motorway about 100 km/h; walking about 5 km/h; sound in air 0.343 km/s; International Space Station 7.66 km/s; Voyager 1 about 17 km/s; escape from Earth 11.2 km/s.",
-  "To compare weight: weight on a world = weight on Earth x its gravity / 9.81. Age on a world = age in Earth days / its year in Earth days. Time = distance / speed. How many Earths fit inside = (radius / 6371)**3."
+  "From Earth: Moon 384,400 km; Venus 38,200,000 km at its closest; Mars 54,600,000 km at its closest and about 225,000,000 km on average; Jupiter 588,500,000 km at its closest; Saturn about 1,200,000,000 km at its closest.",
+  "Ways to calculate: weight on a world = weight on Earth * its gravity / 9.81. Age on a world = age / its year. Time = distance / speed. How many of one world fit into another = (large radius / small radius) ** 3. Days in a world's own year = its year / its day from noon to noon."
  ],
  "worlds": [
   "Mercury: 57,900,000 km from the Sun; radius 2,439.7 km; mass 3.301e23 kg; gravity 3.70 m/s²; year 87.97 Earth days; turns once in 1,407.6 hours; day from noon to noon 4,222.6 hours; 0 moons; 167 °C; moves at 47.4 km/s",
@@ -270,8 +271,8 @@
   },
   {
    "id": "big-bang",
-   "name": "The Big Bang",
-   "words": "big bang beginning of universe brahmand kaise bana ब्रह्मांड कैसे बना बिग बैंग",
+   "name": "The Big Bang and the age of the universe",
+   "words": "age of the universe how old kitna purana umar ब्रह्मांड कितना पुराना उम्र big bang beginning of universe brahmand kaise bana ब्रह्मांड कैसे बना बिग बैंग",
    "text": "The universe began about 13.8 billion years ago in a very hot and dense state and has expanded ever since. It was not an explosion in a place: space itself grew. What was before it is not known."
   },
   {
