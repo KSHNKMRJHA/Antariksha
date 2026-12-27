@@ -132,7 +132,7 @@ footer p { flex: 1; min-width: 0; color: var(--muted); }
 .credit { position: relative; align-self: flex-start; flex: none; margin: -4px var(--m) 10px; padding: 4px 12px; border-radius: 13px; background: color-mix(in oklab, var(--sky) 55%, transparent); font-size: 13px; color: var(--muted); } .credit button { border: 0; padding: 0; background: none; color: inherit; cursor: pointer; } .credit button:hover { text-decoration: underline; }
 .toast { position: fixed; z-index: 5; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: min(560px, 90vw); padding: 13px 22px; border-radius: 26px; }
 
-@media (max-width: 860px) { .view { justify-content: center; } #work .panel { flex-basis: 440px; } .dial { flex-basis: 280px; min-width: 250px; } }
+@media (max-width: 860px) { :root:not([data-theme="day"]) { --face: linear-gradient(#ffffff14, #ffffff05 40%) rgb(14 19 31 / .8); } .view { justify-content: center; } #work .panel { flex-basis: 440px; } .dial { flex-basis: 280px; min-width: 250px; } }
 @media (max-width: 700px) { .steps { display: none; } .bar { grid-template-columns: 1fr auto; } #work { flex-direction: column; justify-content: flex-start; } .dial { display: none; } .choices, .pair { grid-template-columns: 1fr; } #work .panel { flex: 0 1 auto; } }
 @media (max-height: 640px) { .legend { display: none; } h2 { margin-top: 14px; } .intro { padding-top: 16px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

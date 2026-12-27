@@ -35,7 +35,7 @@
  {
   "id": "film-4k",
   "title": "Cosmos film in 4K",
-  "note": "Left out, it plays in 1440p",
+  "note": "Off: it plays in 1440p",
   "paths": [
    "media/cosmos/video/4k/"
   ],
@@ -48,7 +48,7 @@
  {
   "id": "moons-jupiter",
   "title": "Moons of Jupiter",
-  "note": "Left out, Jupiter has none",
+  "note": "Off: Jupiter has no moons",
   "paths": [
    "data/openspace-0.22.1/sync/http/jupiter_kernels/"
   ],
@@ -60,7 +60,7 @@
  {
   "id": "moons-saturn",
   "title": "Moons of Saturn",
-  "note": "Left out, Saturn has none",
+  "note": "Off: Saturn has no moons",
   "paths": [
    "data/openspace-0.22.1/sync/http/saturn_kernels/"
   ],
@@ -72,7 +72,7 @@
  {
   "id": "moons-uranus",
   "title": "Moons of Uranus",
-  "note": "Left out, Uranus has none",
+  "note": "Off: Uranus has no moons",
   "paths": [
    "data/openspace-0.22.1/sync/http/uranus_kernels/"
   ],
@@ -86,7 +86,7 @@
  {
   "id": "moons-neptune",
   "title": "Moons of Neptune",
-  "note": "Left out, Neptune has none",
+  "note": "Off: Neptune has no moons",
   "paths": [
    "data/openspace-0.22.1/sync/http/neptune_kernels/"
   ],
