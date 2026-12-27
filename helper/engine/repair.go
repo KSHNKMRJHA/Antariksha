@@ -33,6 +33,9 @@ import (
 // The quick check compares sizes, and reads a file only when an older version had the same size.
 // Options.Deep reads every file.
 func (e *Engine) compare(ctx context.Context, t *task) error {
+	if t.file != nil {
+		return e.compareExtra(ctx, t)
+	}
 	var index []Entry
 	r, fromRecord := e.recorded(t)
 	if fromRecord {
@@ -64,7 +67,7 @@ func (e *Engine) compare(ctx context.Context, t *task) error {
 	var need []Entry
 	var other []string
 	backup, missing := map[string]bool{}, 0
-	for i, f := range index {
+	for i, f := range wanted(index, e.skip) {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -115,13 +118,13 @@ func (e *Engine) compare(ctx context.Context, t *task) error {
 		if err != nil {
 			return err
 		}
-		wanted := map[string]bool{}
+		lacks := map[string]bool{}
 		for _, f := range need {
-			wanted[f.Path] = true
+			lacks[f.Path] = true
 		}
 		index, need = e.rel.effective(t.Part, list), nil
 		for _, f := range index {
-			if wanted[f.Path] {
+			if lacks[f.Path] {
 				need = append(need, f)
 			}
 		}
@@ -129,6 +132,7 @@ func (e *Engine) compare(ctx context.Context, t *task) error {
 
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	t.left = len(index) > 0 && len(wanted(index, e.skip)) == 0
 	t.need, t.missing, t.other, t.index, t.backup = need, missing, other, index, backup
 	if len(need) == 0 {
 		return e.remember(t)
@@ -146,7 +150,11 @@ func (e *Engine) compare(ctx context.Context, t *task) error {
 	if t.own != "" {
 		left = 0
 	}
-	if single >= 0 && float64(single) < 0.6*float64(left) {
+	limit := 0.6
+	if len(e.skip) > 0 {
+		limit = wholeZip
+	}
+	if single >= 0 && float64(single) < limit*float64(left) {
 		t.single, t.size, t.done = true, single, 0
 	}
 	return nil
@@ -160,12 +168,33 @@ func (e *Engine) recorded(t *task) (PartEntry, bool) {
 		return r, false
 	}
 	// The record is enough to see that all is well; restoring needs the positions from GitHub.
-	for _, f := range e.rel.effective(t.Part, r.Files) {
+	for _, f := range wanted(e.rel.effective(t.Part, r.Files), e.skip) {
 		if st, err := os.Stat(filepath.Join(e.dir, filepath.FromSlash(f.Path))); err != nil || st.Size() != f.Size {
 			return r, false
 		}
 	}
 	return r, true
+}
+
+// wholeZip is the share of a zip above which the whole zip is fetched although some of it was left out.
+const wholeZip = 0.9
+
+func (e *Engine) compareExtra(ctx context.Context, t *task) error {
+	ok := t.file.present(e.dir)
+	if ok && e.opt.Deep && t.file.Holds == "" {
+		sum, err := sha256File(ctx, filepath.Join(e.dir, filepath.FromSlash(t.file.Path)))
+		if err != nil {
+			return err
+		}
+		ok = sum == t.SHA256
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	t.index, t.need = []Entry{}, nil
+	if !ok {
+		t.need = []Entry{{Path: t.file.Path, Size: t.Bytes}}
+	}
+	return nil
 }
 
 // indexOf prefers a zip that is already on this PC over asking GitHub.
@@ -272,19 +301,24 @@ func (m manifest) vouches(path, rel string, size int64) (listed, newer bool) {
 	if !ok || want.Bytes != size {
 		return false, false
 	}
-	sum, err := sha256File(path)
+	sum, err := sha256File(context.Background(), path)
 	listed = err == nil && sum == want.SHA256
 	return listed, listed && want.Source != ""
 }
 
-func sha256File(path string) (string, error) {
+func sha256File(ctx context.Context, path string) (string, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return "", err
 	}
 	defer f.Close()
 	h := sha256.New()
-	_, err = io.Copy(h, f)
+	_, err = io.Copy(h, readerFunc(func(b []byte) (int, error) {
+		if ctx.Err() != nil {
+			return 0, ctx.Err()
+		}
+		return f.Read(b)
+	}))
 	return hex.EncodeToString(h.Sum(nil)), err
 }
 
@@ -293,14 +327,14 @@ func sha256File(path string) (string, error) {
 func (e *Engine) patchManifest() error {
 	var paths []string
 	for _, t := range e.tasks {
-		if t.restored == 0 || e.updated == "" && len(t.Paths) == 0 {
+		if t.restored == 0 || t.file != nil || e.updated == "" && len(t.Paths) == 0 {
 			continue
 		}
 		list := t.need
 		if list == nil {
 			list = t.index // a first installation
 		}
-		for _, f := range list {
+		for _, f := range wanted(list, e.skip) {
 			if f.Path != "MANIFEST.json" {
 				paths = append(paths, f.Path)
 			}
@@ -330,7 +364,7 @@ func (e *Engine) patchManifest() error {
 		if err != nil {
 			return err
 		}
-		sum, err := sha256File(path)
+		sum, err := sha256File(context.Background(), path)
 		if err != nil {
 			return err
 		}
@@ -394,7 +428,15 @@ func (e *Engine) fetchSingles(ctx context.Context, t *task) error {
 	sort.Slice(todo, func(i, j int) bool { return todo[i].offset < todo[j].offset })
 	var before int64
 	for tries := 0; len(todo) > 0; {
-		n, err := e.fetchRun(ctx, t, todo, stage, before)
+		var n int
+		var err error
+		if todo[0].packed >= bigFile {
+			if err = e.fetchBig(ctx, t, todo[0], stage, before); err == nil {
+				n = 1
+			}
+		} else {
+			n, err = e.fetchRun(ctx, t, todo, stage, before)
+		}
 		if n > 0 {
 			tries = 0
 		}
@@ -428,12 +470,115 @@ func (e *Engine) fetchSingles(ctx context.Context, t *task) error {
 	return e.remember(t)
 }
 
+// bigFile is where a file is worth continuing after a lost connection or a restart.
+const bigFile = 64 << 20
+
+// fetchBig restores one large file. Its packed bytes are kept on disk, so it goes on where it stopped.
+func (e *Engine) fetchBig(ctx context.Context, t *task, f Entry, stage string, before int64) error {
+	head, err := fetchRange(ctx, t.Part, f.offset, 30)
+	if err != nil {
+		return err
+	}
+	if string(head[:4]) != "PK\x03\x04" {
+		return permanent{errors.New("the zip on GitHub does not match its file list")}
+	}
+	start := f.offset + 30 + int64(binary.LittleEndian.Uint16(head[26:])) + int64(binary.LittleEndian.Uint16(head[28:]))
+	part := work(e.dir, "zips", fmt.Sprintf("file-%08x-%d.part", f.CRC, f.packed))
+	if err := os.MkdirAll(filepath.Dir(part), 0o755); err != nil {
+		return permanent{err}
+	}
+	out, err := os.OpenFile(part, os.O_RDWR|os.O_CREATE, 0o644)
+	if err != nil {
+		return permanent{err}
+	}
+	defer out.Close()
+	have, err := out.Seek(0, io.SeekEnd)
+	if err != nil {
+		return permanent{err}
+	}
+	if have > f.packed {
+		have = 0
+		if err := out.Truncate(0); err != nil {
+			return permanent{err}
+		}
+	}
+	for tries := 0; have < f.packed; {
+		body, err := openRange(ctx, t.Part, start+have, f.packed-have)
+		if err == nil {
+			e.set(t, func() { t.note = "" })
+			sink := &diskWriter{f: out}
+			from := have
+			_, err = io.Copy(sink, readerFunc(func(b []byte) (int, error) {
+				n, err := body.Read(b)
+				have += int64(n)
+				e.set(t, func() { t.done = min(t.size, before+have) })
+				return n, err
+			}))
+			body.Close()
+			if sink.err != nil {
+				return permanent{sink.err}
+			}
+			if have > from {
+				tries = 0
+			}
+			if err == nil && have == f.packed {
+				break
+			}
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		var p permanent
+		if errors.As(err, &p) {
+			return p
+		}
+		if tries++; tries >= maxTries {
+			return permanent{fmt.Errorf("the connection kept failing: %w", err)}
+		}
+		e.set(t, func() { t.note = "Connection lost, trying again" })
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(min(time.Second<<tries, 30*time.Second)):
+		}
+	}
+	if _, err := out.Seek(0, io.SeekStart); err != nil {
+		return permanent{err}
+	}
+	var data io.Reader = bufio.NewReaderSize(out, 1<<20)
+	switch f.method {
+	case 0:
+	case 8:
+		data = flate.NewReader(data)
+	default:
+		return permanent{fmt.Errorf("%s uses an unknown compression", f.Path)}
+	}
+	tmp := filepath.Join(stage, "file")
+	err = writeChecked(tmp, data, f)
+	out.Close()
+	var disk permanent
+	if errors.As(err, &disk) {
+		return err // the download itself is fine
+	}
+	if rerr := os.Remove(part); err == nil && rerr != nil {
+		return permanent{rerr}
+	}
+	if err != nil {
+		return err
+	}
+	if err := e.place(t, tmp, f.Path); err != nil {
+		return permanent{err}
+	}
+	e.set(t, func() { t.restored++ })
+	return nil
+}
+
 // fetchRun restores the first run of nearby files with one request and says how many it finished.
 func (e *Engine) fetchRun(ctx context.Context, t *task, todo []Entry, stage string, before int64) (int, error) {
 	const header, slack, gap = 30, 128 << 10, 512 << 10 // slack covers the local header's name and extra field
 	end := func(f Entry) int64 { return min(f.offset+header+slack+f.packed, t.Bytes) }
 	last := 0
-	for last+1 < len(todo) && todo[last+1].offset-end(todo[last]) < gap {
+	for last+1 < len(todo) && todo[last+1].packed < bigFile && todo[last+1].offset-end(todo[last]) < gap {
 		last++
 	}
 	from := todo[0].offset

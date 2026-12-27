@@ -24,14 +24,18 @@ const (
 )
 
 type Options struct {
-	Dir       string `json:"dir"`
-	Core      bool   `json:"core"`
-	Apod      bool   `json:"apod"`
-	Downloads int    `json:"downloads"` // files downloaded at the same time
-	Unpacks   int    `json:"unpacks"`   // zips unpacked at the same time
-	Zips      string `json:"zips"`
-	Replace   bool   `json:"replace"` // also replace files that differ from the release
-	Deep      bool   `json:"deep"`    // read every existing file instead of comparing sizes
+	Dir  string `json:"dir"`
+	Core bool   `json:"core"`
+	Apod bool   `json:"apod"`
+	// Skip names choices to leave out. Without a list the folder's own record decides, so an update
+	// never brings back what the user left out. Files that are already there are not deleted.
+	Skip      []string `json:"skip"`
+	With      []string `json:"with"`      // extra choices to add
+	Downloads int      `json:"downloads"` // files downloaded at the same time
+	Unpacks   int      `json:"unpacks"`   // zips unpacked at the same time
+	Zips      string   `json:"zips"`
+	Replace   bool     `json:"replace"` // also replace files that differ from the release
+	Deep      bool     `json:"deep"`    // read every existing file instead of comparing sizes
 	// Plan only finds out what the job would change; see Engine.Plan. The job ends as "planned".
 	Plan bool `json:"-"`
 	// Undo is a folder on the same drive. Files that are replaced or retired are moved there, and
@@ -40,6 +44,13 @@ type Options struct {
 }
 
 func (o Options) wants(kind string) bool { return kind == "core" && o.Core || kind == "apod" && o.Apod }
+
+func (o Options) leftOut(rec *Record) []string {
+	if o.Skip == nil {
+		return rec.Skip
+	}
+	return o.Skip
+}
 
 // Normalize clamps the options to what the engine supports.
 func (o Options) Normalize() Options {
@@ -76,6 +87,7 @@ type task struct {
 	index    []Entry // set by compare
 	need     []Entry
 	missing  int
+	left     bool // the user left out everything in this zip
 	restored int
 	backup   map[string]bool // files edited by the user that are about to be replaced
 	other    []string        // files whose content differs from the release
@@ -94,10 +106,11 @@ type PartView struct {
 	Phase    string  `json:"phase"`
 	Progress float64 `json:"progress"`
 	Zip      string  `json:"zip"`
-	Size     int64   `json:"size"`     // bytes to download for this part
-	Single   bool    `json:"single"`   // only single files are restored
-	Missing  int     `json:"missing"`  // files the check found missing
-	Restored int     `json:"restored"` // files put in place in this run
+	Size     int64   `json:"size"`           // bytes to download for this part
+	Single   bool    `json:"single"`         // only single files are restored
+	Missing  int     `json:"missing"`        // files the check found missing
+	Restored int     `json:"restored"`       // files put in place in this run
+	Left     bool    `json:"left,omitempty"` // the user left out everything in this part
 	Error    string  `json:"error,omitempty"`
 	Note     string  `json:"note,omitempty"`
 }
@@ -139,6 +152,7 @@ type Engine struct {
 	rec      *Record
 	manifest manifest
 	tasks    []*task
+	skip     []string // folders the user left out
 	state    string
 	blocked  string
 	freed    int64
@@ -158,7 +172,7 @@ func New(sevenZip string) *Engine { return &Engine{SevenZip: sevenZip, state: "i
 // Start begins (or resumes) installing rel into o.Dir. It returns at once; watch Snapshot.
 func (e *Engine) Start(rel *Release, o Options) error {
 	o = o.Normalize()
-	if !o.Core && !o.Apod {
+	if !o.Core && !o.Apod && len(o.With) == 0 {
 		return errors.New("choose at least one thing to install")
 	}
 	f := Inspect(o.Dir, rel, o)
@@ -169,7 +183,7 @@ func (e *Engine) Start(rel *Release, o Options) error {
 		return errors.New("the Studio is not installed in this folder")
 	}
 	if !o.Core && f.State != "managed" && f.State != "existing" {
-		return errors.New("the APOD gallery needs the Studio; install both")
+		return errors.New("the extras need the Studio; install both")
 	}
 	if newer(f.Version, rel.Version) {
 		return fmt.Errorf("this Studio is already at %s, which is newer than the release found online (%s)", f.Version, rel.Version)
@@ -203,6 +217,11 @@ func (e *Engine) Start(rel *Release, o Options) error {
 		e.updated = e.rec.Version
 	}
 	e.changing = f.Version != rel.Version
+	if o.Core {
+		e.rec.Skip = o.leftOut(e.rec)
+	}
+	e.skip = rel.skipped(e.rec.Skip)
+	e.rec.SkipPaths = e.skip
 	e.tasks, e.blocked, e.freed, e.meter = nil, "", 0, meter{}
 	e.manifest, _ = loadManifest(o.Dir)
 	for _, p := range rel.Parts {
@@ -215,10 +234,14 @@ func (e *Engine) Start(rel *Release, o Options) error {
 				t.done = p.Bytes
 			}
 		}
-		if f.State != "new" {
+		// The check also finds out which parts of a zip were left out.
+		if f.State != "new" || p.Kind == "core" && len(e.skip) > 0 {
 			t.phase = Unchecked
 		}
 		e.tasks = append(e.tasks, t)
+	}
+	for _, p := range rel.extras(o.With) {
+		e.tasks = append(e.tasks, &task{Part: p, phase: Unchecked, size: p.Bytes, done: partialSize(o.Dir, p)})
 	}
 	e.run()
 	return nil
@@ -227,6 +250,10 @@ func (e *Engine) Start(rel *Release, o Options) error {
 // hold keeps other copies of the helper out of the folder while this one changes it.
 func (e *Engine) hold(dir string) error {
 	unlock, err := lockFile(work(dir, "lock"))
+	for i := 0; err != nil && i < 5; i++ { // a program that is just being started can hold it for a moment
+		time.Sleep(50 * time.Millisecond)
+		unlock, err = lockFile(work(dir, "lock"))
+	}
 	if err != nil {
 		return errors.New("the Antariksha Helper is already open for this folder; close its window first, then try again")
 	}
@@ -351,6 +378,9 @@ func (e *Engine) schedule() {
 			continue
 		}
 		need := t.Bytes + t.Bytes/5
+		if t.file != nil && t.file.Holds == "" {
+			need = 0 // only moved
+		}
 		if e.free < claimed+need {
 			e.blocked = "space"
 			break
@@ -400,7 +430,7 @@ func (e *Engine) launch(t *task, phase string, work func(context.Context, *task)
 		case err == nil && phase == Comparing:
 			if t.phase = Queued; len(t.need) == 0 {
 				t.phase = Installed
-				if _, err := os.Stat(e.zipPath(t)); err == nil && t.own == "" {
+				if _, err := os.Stat(e.zipPath(t)); err == nil && t.own == "" && t.file == nil {
 					t.zip = "present" // left from an earlier run
 				}
 				if t.zip == "present" && e.opt.Zips == ZipsAuto && !e.opt.Plan {
@@ -448,6 +478,11 @@ func (e *Engine) finish() {
 	}
 	_ = e.rec.save(e.dir)
 	_ = os.RemoveAll(work(e.dir, "stage"))
+	if left, err := filepath.Glob(work(e.dir, "zips", "file-*.part")); err == nil { // see fetchBig
+		for _, f := range left {
+			_ = os.Remove(f)
+		}
+	}
 	_ = os.Remove(work(e.dir, "zips")) // only succeeds when it is empty
 	e.halt("done")
 	e.releaseIfIdle()
@@ -610,6 +645,7 @@ func (e *Engine) Snapshot() Snapshot {
 		switch {
 		case t.phase == Unchecked || t.phase == Comparing:
 			s.Checking++
+		case t.phase == Installed && t.left:
 		case t.phase == Installed && t.restored == 0 && t.index != nil && len(t.need) == 0:
 			s.Kept++
 		default:
@@ -624,7 +660,7 @@ func (e *Engine) Snapshot() Snapshot {
 		s.OtherN += len(t.other)
 		s.Other = append(s.Other, t.other[:min(len(t.other), 100-len(s.Other))]...)
 		s.Parts = append(s.Parts, PartView{Name: t.Name, Kind: t.Kind, Bytes: t.Bytes, Size: t.size, Done: t.done, Phase: t.phase,
-			Progress: t.progress, Zip: t.zip, Single: t.single, Missing: t.missing, Restored: t.restored, Error: t.err, Note: t.note})
+			Progress: t.progress, Zip: t.zip, Single: t.single, Missing: t.missing, Restored: t.restored, Left: t.left, Error: t.err, Note: t.note})
 	}
 	s.Updated = e.updated
 	if e.saved {

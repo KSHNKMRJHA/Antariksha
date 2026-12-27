@@ -31,9 +31,8 @@ function show(v) {
 
 function theme(t) {
   document.documentElement.dataset.theme = t;
-  $("theme").textContent = t === "day" ? "Night" : "Daylight";
 }
-$("theme").onclick = () => { const t = document.documentElement.dataset.theme === "day" ? "night" : "day"; theme(t); drawSky(); api("theme", { name: t }).catch(() => {}); };
+$("theme").onclick = () => { const t = document.documentElement.dataset.theme === "day" ? "night" : "day"; theme(t); api("theme", { name: t }).catch(() => {}); };
 
 // ── Steppers ───────────────────────────────────────────────────────────────
 const steppers = [...document.querySelectorAll(".stepper")].map((box) => {
@@ -44,7 +43,7 @@ const steppers = [...document.querySelectorAll(".stepper")].map((box) => {
   const step = (d) => {
     opt[field] = Math.min(+max, Math.max(+min, opt[field] + d));
     steppers.forEach((s) => s());
-    if (live) api("tune", { downloads: opt.downloads, unpacks: opt.unpacks }).catch(toast); else inspect();
+    if (live) api("tune", { downloads: opt.downloads, unpacks: opt.unpacks }).catch(toast); else { renderSetup(); inspect(); }
   };
   less.onclick = () => step(-1); more.onclick = () => step(1);
   return () => { out.textContent = opt[field]; less.disabled = opt[field] <= +min; more.disabled = opt[field] >= +max; };
@@ -56,20 +55,69 @@ const ZIP_NOTE = {
   auto: "Each zip is deleted once its files are checked and in place. Needs the least space.",
   keep: "The zips stay in the program folder, so you can install again without downloading.",
 };
+// The release lists what can be left out of the Studio (choice.extra false) or added to it (true).
+const switches = new Map(); let choiceKey = "", syncedFolder = "";
+const isTara = (c) => c.id.startsWith("tara-");
+const on = (c) => c.extra ? opt.with.includes(c.id) : !opt.skip.includes(c.id);
+function turn(c, yes) {
+  const list = c.extra ? "with" : "skip";
+  opt[list] = opt[list].filter((id) => id !== c.id);
+  if (yes === c.extra) opt[list].push(c.id);
+  for (const o of release.choices) {
+    if (yes && o.id === c.needs && !on(o)) turn(o, true);
+    if (!yes && o.needs === c.id && on(o) && !folder?.extras?.includes(o.id)) turn(o, false);
+  }
+}
+function buildChoices() {
+  const list = release.choices || [], key = list.map((c) => c.id).join();
+  if (key === choiceKey) return;
+  choiceKey = key; switches.forEach((s) => s.row.remove()); switches.clear();
+  const known = (extra) => (id) => list.some((c) => c.id === id && c.extra === extra);
+  opt.with = opt.with.filter(known(true)); opt.skip = opt.skip.filter(known(false)); // saved for another release
+  for (const c of list) {
+    const row = el("label", "choice"), box = el("input"), text = el("span"), note = el("em");
+    box.type = "checkbox"; box.id = `choice-${c.id}`;
+    box.onchange = () => { turn(c, box.checked); renderSetup(); inspect(); };
+    text.append(el("b", "", c.title), el("small", "", c.note)); row.append(box, text, note);
+    $(isTara(c) ? "tara" : c.extra ? "extras" : "skipList").append(row); switches.set(c.id, { c, row, box, note });
+  }
+  $("skipBox").hidden = !list.some((c) => !c.extra); $("taraBox").hidden = !list.some(isTara);
+}
+function renderChoices(installed) {
+  let out = 0, n = 0;
+  for (const { c, box, note } of switches.values()) {
+    const here = c.extra && !!folder?.extras?.includes(c.id);
+    box.checked = here || on(c); box.disabled = here; // the helper never deletes what is there
+    note.textContent = here ? "Installed" : size(c.bytes);
+    if (!c.extra && !on(c)) { out += c.bytes; n++; }
+  }
+  $("coreSize").textContent = size(release.core - out);
+  $("skipLine").textContent = n ? `${n} left out, saves ${size(out)}` : "everything is included";
+  $("taraNote").textContent = folder?.tara || !release.choices.some((c) => c.early) ? "" : `Tara comes with the Studio after ${release.version}. Files you download now will be ready for her.`;
+  $("skipNote").textContent = installed ? "Parts you switch off are no longer downloaded or updated. Files that are already here stay." : "You can add a part later: open the helper again and switch it on.";
+}
 let inspectTimer, inspectRun = 0;
 function inspect(wait = 0) { clearTimeout(inspectTimer); inspectTimer = setTimeout(doInspect, wait); }
 async function doInspect() {
   if (!opt || !release.version) return;
   const run = ++inspectRun;
-  try { const f = await api("inspect", opt); if (run === inspectRun) { folder = f; renderSetup(); } } catch (e) { toast(e); }
+  try { const f = await api("inspect", opt); if (run !== inspectRun) return;
+    folder = f; renderSetup();
+    if (syncedFolder === f.path || f.problem) return;
+    syncedFolder = f.path; // a Studio that is already there says itself what was left out
+    if (f.state === "managed" && f.skip.join() !== opt.skip.join()) { opt.skip = [...f.skip]; renderSetup(); inspect(); }
+   } catch (e) { toast(e); }
 }
 function renderSetup() {
   $("zipNote").textContent = ZIP_NOTE[opt.zips];
+  $("howLine").textContent = `${count(opt.downloads, "file")} at once, then ${{ ask: "ask before deleting zips", auto: "delete the zips", keep: "keep the zips" }[opt.zips]}`;
   document.querySelector(`[name=zips][value=${opt.zips}]`).checked = true; // may have changed during the last run
   if (!release.version) { $("start").disabled = true; return; }
-  $("coreSize").textContent = size(release.core); $("apodSize").textContent = size(release.apod);
+  $("apodSize").textContent = size(release.apod);
+  const installed = folder?.state === "managed" || folder?.state === "existing";
+  buildChoices(); renderChoices(installed);
   if (!folder) return;
-  const f = folder, note = $("dirNote"), installed = f.state === "managed" || f.state === "existing";
+  const f = folder, note = $("dirNote");
   const update = f.state === "managed" && f.version && f.version !== release.version;
   const complete = !update && f.state === "managed" && f.parts === 0;
   $("deepRow").hidden = !installed && f.state !== "resume";
@@ -90,7 +138,7 @@ function renderSetup() {
     : f.state === "existing" ? "The check shows how much is missing." : installed ? `Only missing files are downloaded, ${size(f.download)} at most.` : `${size(f.download)} to download. Needs about ${size(f.need)} free.`;
   $("need").className = tight ? "bad" : "";
   $("start").textContent = update ? `Update to ${release.version}` : complete ? "Check files" : installed ? "Check and complete" : f.state === "resume" ? "Continue" : "Start download";
-  $("start").disabled = !!f.problem || (tight && opt.zips === "auto") || !(opt.core || opt.apod);
+  $("start").disabled = !!f.problem || (tight && opt.zips === "auto") || !(opt.core || opt.apod || opt.with.length);
 }
 $("dir").oninput = () => { opt.dir = $("dir").value; $("start").disabled = true; inspect(350); };
 for (const k of ["core", "apod", "deep"]) $(k).onchange = () => { opt[k] = $(k).checked; inspect(); };
@@ -106,7 +154,12 @@ $("form").onsubmit = async (e) => {
 };
 
 // ── 2. Work ────────────────────────────────────────────────────────────────
-const label = (p) => `${p.kind === "apod" ? "APOD gallery" : "Studio"} ${p.name.match(/(\d+)\.zip$/)?.[1].replace(/^0/, "") ?? ""}`;
+const label = (p) => {
+  const extra = switches.get(p.kind)?.c;
+  if (!extra) return zipLabel(p);
+  return p.name.startsWith(`${p.kind}-llama`) ? "Tara: the program that runs her" : p.kind === "originals" ? `${extra.title}: ${p.name.slice(10, -4)}` : extra.title;
+};
+const zipLabel = (p) => `${p.kind === "apod" ? "APOD gallery" : "Studio"} ${p.name.match(/(\d+)\.zip$/)?.[1].replace(/^0/, "") ?? ""}`;
 function describe(p) {
   const pct = `${Math.floor(p.progress * 100)}%`;
   switch (p.phase) {
@@ -120,7 +173,7 @@ function describe(p) {
     case "failed": return [p.error, "Failed", 0];
   }
   const zip = { present: "zip still here", deleting: "deleting the zip", deleted: "zip deleted", yours: "your own zip was kept" }[p.zip];
-  const what = p.restored ? `${count(p.restored, "file")} put in place` : "Already complete, nothing downloaded";
+  const what = p.left ? "Left out, as you chose" : p.restored ? `${count(p.restored, "file")} put in place` : "Already complete, nothing downloaded";
   return [zip ? `${what}, ${zip}` : what, size(p.bytes), 1];
 }
 const rows = new Map(); let ringKey = "";
@@ -162,8 +215,8 @@ function rings(parts) {
   const g = $("rings"), key = parts.map((p) => p.name).join();
   if (key !== ringKey) {
     ringKey = key; g.replaceChildren();
-    for (const [kind, r] of [["core", 112], ["apod", 134]]) {
-      const set = parts.filter((p) => p.kind === kind), total = set.reduce((n, p) => n + p.bytes, 0), pad = set.length > 1 ? 0.035 : 0.0001;
+    for (const [core, r] of [[true, 118], [false, 137]]) {
+      const set = parts.filter((p) => (p.kind === "core") === core), total = set.reduce((n, p) => n + p.bytes, 0), pad = set.length > 1 ? 0.035 : 0.0001;
       let at = 0;
       for (const p of set) {
         const span = p.bytes / total * (2 * Math.PI - pad * set.length), s = document.createElementNS("http://www.w3.org/2000/svg", "g");
@@ -239,7 +292,7 @@ async function poll() {
   try { s = await api("state"); misses = 0; } catch { if (++misses === 4) toast("The helper has stopped. Open it again to continue where it left off."); return; }
   if (!opt) {
     $("helperVersion").textContent = `Helper ${s.helper}.`;
-    opt = { ...s.settings, replace: false, deep: false }; theme(s.settings.theme || "night"); drawSky();
+    opt = { ...s.settings, replace: false, deep: false, skip: s.settings.skip || [], with: s.settings.with || [] }; theme(s.settings.theme || "night");
     $("dir").value = opt.dir; $("core").checked = opt.core; $("apod").checked = opt.apod;
     document.querySelector(`[name=zips][value=${opt.zips}]`).checked = true; steppers.forEach((f) => f());
   }
@@ -256,16 +309,3 @@ async function poll() {
   else { show("work"); renderWork(j); }
 }
 (async function loop() { await poll(); setTimeout(loop, 500); })();
-
-// ── Sky: the Studio's dotted orbits, drawn once ────────────────────────────
-function drawSky() {
-  const c = $("sky"), k = devicePixelRatio || 1, w = c.width = innerWidth * k, h = c.height = innerHeight * k, x = c.getContext("2d");
-  const day = document.documentElement.dataset.theme === "day"; let seed = 7;
-  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < 260; i++) { x.fillStyle = day ? `rgba(63,80,112,${0.1 + rnd() * 0.25})` : `rgba(225,228,255,${0.15 + rnd() * 0.6})`; const r = (rnd() < 0.08 ? 1.3 : 0.7) * k; x.fillRect(rnd() * w, rnd() * h, r, r); }
-  x.translate(w * 0.5, h * 0.56); x.rotate(-0.05);
-  for (const [i, r] of [0.05, 0.09, 0.13, 0.19, 0.29, 0.41, 0.54, 0.68].entries()) {
-    x.beginPath(); x.setLineDash([1.5 * k, (3 + i * 0.6) * k]); x.strokeStyle = day ? "rgba(63,80,112,.45)" : `rgba(190,180,220,${0.5 - i * 0.035})`; x.lineWidth = k; x.ellipse(0, 0, r * w, r * w * 0.36, 0, 0, 7); x.stroke();
-  }
-}
-addEventListener("resize", drawSky);

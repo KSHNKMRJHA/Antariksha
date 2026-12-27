@@ -100,8 +100,54 @@ class RemoteZip(io.RawIOBase):
 
 def file_list(tag: str, part: dict) -> dict[str, dict]:
     z = zipfile.ZipFile(RemoteZip(asset(part.get("release", tag), part["name"]), part["bytes"]))
+    part["packed"] = {i.filename[len(ROOT):]: i.compress_size for i in z.infolist() if not i.is_dir()}
     return {i.filename[len(ROOT):]: {"p": i.filename[len(ROOT):], "s": i.file_size, "c": i.CRC}
             for i in z.infolist() if not i.is_dir()}
+
+
+def choices(ref: str, packed: dict[str, dict[str, int]], coming: str | None = None) -> list[dict]:
+    """What the helper offers to leave out or add (tools/choices.json), with sizes for this release.
+
+    packed: zip name -> file -> bytes in the zip. Files that an update zip replaces do not count in the big zips.
+    coming: a branch with things this release does not have yet; what is listed only there is marked "early".
+    """
+    def read(path: str, ref: str) -> dict | None:
+        found = git("ls-tree", "--name-only", ref, "--", path).strip()
+        return json.loads(git("show", f"{ref}:{path}")) if found else None
+
+    out = []
+    for c in json.loads((STUDIO / "tools/choices.json").read_text("utf-8"))["choices"]:
+        source, part = c.pop("from", None), c.pop("part", None)
+        if source:
+            data = read(source, ref)
+            if data is None and coming:
+                data, c["early"] = read(source, coming), True
+            if data is None:
+                continue
+            c["files"] = _tara(data, part) if part else _originals(data)
+        else:
+            sizes = {zip_name: sum(n for f, n in files.items() if f.startswith(tuple(c["paths"]))) for zip_name, files in packed.items()}
+            c["in"] = {k: v for k, v in sizes.items() if v}
+            if not c["in"]:
+                sys.exit(f"tools/choices.json: no file of this release is in {c['paths']}")
+        out.append(c)
+    return out
+
+
+def _originals(index: dict) -> list[dict]:
+    # ESA's own files; the copies in the data repository have the same SHA-256 and a steadier server.
+    at = "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-webb-hubble"
+    return [{"path": f"data/pictures/originals/{p['id']}.tif", "url": f"{at}/{p['id']}.tif", "bytes": p["bytes"], "sha256": p["sha256"]}
+            for p in index["pictures"]]
+
+
+def _tara(data: dict, part: str) -> list[dict]:
+    want = data["parts"][part]
+    files = [{"path": f"user/tara/models/{f['name']}", "url": f["url"], "bytes": f["bytes"], "sha256": f["sha256"]} for f in want["files"]]
+    if "llama" in want.get("needs", []):
+        llama = data["llama"]
+        files.append({"path": f"user/tara/llama/{llama['build']}", "holds": "llama-server.exe", **llama["files"]["win-x64"]})
+    return files
 
 
 def latest_tag() -> str:
@@ -135,21 +181,37 @@ def repo_files(ref: str) -> dict[str, bytes]:
     return out
 
 
+def _packed(parts: list[dict]) -> dict[str, dict[str, int]]:
+    newer = {f for p in parts for f in p.get("paths", [])}
+    return {p["name"]: {f: n for f, n in p.pop("packed").items() if "paths" in p or f not in newer} for p in parts}
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("version", help="tag of the new release, such as v2.0.1")
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--out")
     ap.add_argument("--ref", default="origin/main", help="git commit to ship (default: origin/main; run git fetch first)")
     ap.add_argument("--base", help="release to build on (default: the latest published one)")
     ap.add_argument("--remove", action="append", default=[], metavar="PATH", help="file of the big zips to retire")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--choices", metavar="FILE", help="only write the list of choices for the published release --base")
+    ap.add_argument("--coming", metavar="REF", help="with --choices: also list what only this branch has, marked as early")
     a = ap.parse_args(argv)
     if not re.fullmatch(r"v\d+\.\d+\.\d+", a.version):
         ap.error("the version must look like v2.0.1")
 
+    if not a.out and not a.choices:
+        ap.error("--out is needed")
+
     base = a.base or latest_tag()
     prev = json.loads(get(asset(base, f"Antariksha-{base}-parts.json")))
     core = prev["sets"]["core"]
+    if a.choices:       # for the helper itself: the choices of a release that does not list them
+        with ThreadPoolExecutor(6) as pool:
+            list(pool.map(lambda p: file_list(base, p), core))
+        text = json.dumps(choices(a.ref, _packed(core), a.coming), indent=1, ensure_ascii=False) + "\n"
+        Path(a.choices).write_text(text, encoding="utf-8", newline="\n")
+        return
     with ThreadPoolExecutor(6) as pool:
         lists = list(pool.map(lambda p: file_list(base, p), core))
     shipped: dict[str, dict] = {}       # what the big zips hold
@@ -218,12 +280,17 @@ def main(argv=None) -> None:
         seen = {(e["s"], e["c"]) for e in history.get(path, [])} - {now}
         old += [{"p": path, "s": s, "c": c} for s, c in sorted(seen)]
 
-    sets = {kind: [{**p, "release": p.get("release", base)} for p in parts if "paths" not in p]
+    sets = {kind: [{**{k: v for k, v in p.items() if k != "packed"}, "release": p.get("release", base)} for p in parts if "paths" not in p]
             for kind, parts in prev["sets"].items()}
     sets["core"].append({"name": name, "bytes": len(blob), "sha256": hashlib.sha256(blob).hexdigest(),
                          "files": len(update), "paths": sorted(update), "old": old})
+    with zipfile.ZipFile(out / name) as z:
+        packed = {i.filename[len(ROOT):]: i.compress_size for i in z.infolist()}
+    parts = [{"name": p["name"], "packed": p["packed"]} for p in core if "paths" not in p]
+    parts.append({"name": name, "packed": packed, "paths": sorted(update)})
     parts_name = f"Antariksha-{a.version}-parts.json"
-    manifest = {"version": a.version, "sets": sets, "removed": sorted(removed.values(), key=lambda e: e["p"])}
+    manifest = {"version": a.version, "sets": sets, "removed": sorted(removed.values(), key=lambda e: e["p"]),
+                "choices": choices(a.ref, _packed(parts))}
     (out / parts_name).write_text(json.dumps(manifest, indent=1), encoding="utf-8", newline="\n")
     script = git("show", f"{a.ref}:restore_data.py").decode("utf-8").replace("\r\n", "\n")
     script, n = re.subn(r'(?m)^DEFAULT_VERSION = .*$', f'DEFAULT_VERSION = "{a.version}"', script)

@@ -497,7 +497,7 @@ export function createGround({ openOverlay, closeOverlay, announce }) {
     /** Opens the ground of a place: southpole, chandrayaan3 or change6; and a crater of it, if wanted. */
     async open(site = "southpole", at) {
       openOverlay(panel);
-      if (!state.list) try { state.list = (await (await fetch("/data/ground/index.json")).json()).sites; } catch { announce?.("The ground data could not be read"); return; }
+      if (!state.list) try { state.list = (await (await fetch("/data/ground/index.json")).json()).sites; } catch { announce?.("The Moon's ground is not installed. Open Antariksha Helper and switch it on."); return; }
       await visit(site, at);
     },
     get eye() { return eye; }, get ready() { return Boolean(land); }, wake,

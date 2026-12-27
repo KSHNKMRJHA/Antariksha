@@ -7,8 +7,8 @@ zip parts on the [releases page](https://github.com/KSHNKMRJHA/Antariksha/releas
 
 ## Easiest on Windows: the Antariksha Helper
 
-Download `AntarikshaHelper.exe` from the release page and open it. Choose the folder, with or without the
-APOD gallery, and how many files to download at once. It resumes after an interruption, uses zips you
+Download `AntarikshaHelper.exe` from the release page and open it. Choose the folder, the parts you want
+(such as the 4K film, the moons of each giant planet or the APOD gallery), and how many files to download at once. It resumes after an interruption, uses zips you
 already downloaded, and restores missing or deleted files later. Source: [helper/](helper/README.md).
 
 ## The restore script (any system)
@@ -56,6 +56,8 @@ A fix never needs the big zips again. Every update zip holds all changes since v
 3. Create a **draft** release `v2.0.2` and upload everything from that folder, plus `AntarikshaHelper.exe`
    (from the newest *Antariksha Helper* workflow run on `main`).
 4. Check the draft, then publish it as **Latest**. Installed helpers offer the update the next time they open.
+
+New downloads that people should be able to choose go into `tools/choices.json`; the helper then shows them by itself.
 
 The version number needs no editing: `release_update.py` writes it into the file `VERSION`, and the window title, the
 brand, Settings, the About page and the engine all read it from there.

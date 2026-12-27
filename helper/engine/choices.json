@@ -1,0 +1,247 @@
+[
+ {
+  "id": "isro-photos",
+  "title": "ISRO gallery",
+  "note": "Chandrayaan, Mangalyaan, Aditya",
+  "paths": [
+   "data/isro/"
+  ],
+  "in": {
+   "Antariksha-v3.2.0-update-01.zip": 49045393
+  }
+ },
+ {
+  "id": "webb-hubble",
+  "title": "Webb and Hubble pictures",
+  "note": "Twelve large pictures to zoom into",
+  "paths": [
+   "data/pictures/"
+  ],
+  "in": {
+   "Antariksha-v3.2.0-update-01.zip": 55112528
+  }
+ },
+ {
+  "id": "moon-ground",
+  "title": "The Moon's ground",
+  "note": "Landing sites and dark craters in 3D",
+  "paths": [
+   "data/ground/"
+  ],
+  "in": {
+   "Antariksha-v3.2.0-update-01.zip": 112082409
+  }
+ },
+ {
+  "id": "film-4k",
+  "title": "Cosmos film in 4K",
+  "note": "Off: it plays in 1440p",
+  "paths": [
+   "media/cosmos/video/4k/"
+  ],
+  "in": {
+   "Antariksha-v2.0.0-core-09.zip": 743785472,
+   "Antariksha-v2.0.0-core-10.zip": 1895987346,
+   "Antariksha-v2.0.0-core-11.zip": 1273329590
+  }
+ },
+ {
+  "id": "moons-jupiter",
+  "title": "Moons of Jupiter",
+  "note": "Off: Jupiter has no moons",
+  "paths": [
+   "data/openspace-0.22.1/sync/http/jupiter_kernels/"
+  ],
+  "in": {
+   "Antariksha-v2.0.0-core-01.zip": 921358336,
+   "Antariksha-v2.0.0-core-02.zip": 1136581632
+  }
+ },
+ {
+  "id": "moons-saturn",
+  "title": "Moons of Saturn",
+  "note": "Off: Saturn has no moons",
+  "paths": [
+   "data/openspace-0.22.1/sync/http/saturn_kernels/"
+  ],
+  "in": {
+   "Antariksha-v2.0.0-core-05.zip": 624325632,
+   "Antariksha-v2.0.0-core-06.zip": 1222916096
+  }
+ },
+ {
+  "id": "moons-uranus",
+  "title": "Moons of Uranus",
+  "note": "Off: Uranus has no moons",
+  "paths": [
+   "data/openspace-0.22.1/sync/http/uranus_kernels/"
+  ],
+  "in": {
+   "Antariksha-v2.0.0-core-06.zip": 169928704,
+   "Antariksha-v2.0.0-core-07.zip": 2062529536,
+   "Antariksha-v2.0.0-core-08.zip": 2062529536,
+   "Antariksha-v2.0.0-core-09.zip": 386885632
+  }
+ },
+ {
+  "id": "moons-neptune",
+  "title": "Moons of Neptune",
+  "note": "Off: Neptune has no moons",
+  "paths": [
+   "data/openspace-0.22.1/sync/http/neptune_kernels/"
+  ],
+  "in": {
+   "Antariksha-v2.0.0-core-04.zip": 1741490176,
+   "Antariksha-v2.0.0-core-05.zip": 1100187648
+  }
+ },
+ {
+  "id": "tara-ask",
+  "title": "Ask Tara",
+  "note": "Answers your questions on this PC, without internet",
+  "early": true,
+  "files": [
+   {
+    "path": "user/tara/models/tara-base-q4.gguf",
+    "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf",
+    "bytes": 2740937888,
+    "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+   },
+   {
+    "path": "user/tara/llama/b13723",
+    "holds": "llama-server.exe",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13723/llama-b13723-bin-win-vulkan-x64.zip",
+    "bytes": 31191811,
+    "sha256": "739307e99597efa807d3690d4a3ead65d5a2239006b55f6073b507b4a58776a0"
+   }
+  ]
+ },
+ {
+  "id": "tara-hear",
+  "title": "Talk to Tara",
+  "note": "She listens and answers aloud. Your recording stays on this PC",
+  "needs": "tara-ask",
+  "early": true,
+  "files": [
+   {
+    "path": "user/tara/models/qwen3-asr-0.6b-q8.gguf",
+    "url": "https://huggingface.co/ggml-org/Qwen3-ASR-0.6B-GGUF/resolve/main/Qwen3-ASR-0.6B-Q8_0.gguf",
+    "bytes": 804749536,
+    "sha256": "05c9e10cecb37f6fc0cac0e786195dba82f12c15021f0b8a09473dbf3b6f090d"
+   },
+   {
+    "path": "user/tara/models/qwen3-asr-0.6b-ear-q8.gguf",
+    "url": "https://huggingface.co/ggml-org/Qwen3-ASR-0.6B-GGUF/resolve/main/mmproj-Qwen3-ASR-0.6B-Q8_0.gguf",
+    "bytes": 214392544,
+    "sha256": "3b5e371a03e7d14bc1b5a66f38ff3c5eec3a99b3f96deb72b3814da9adafb16d"
+   },
+   {
+    "path": "user/tara/llama/b13723",
+    "holds": "llama-server.exe",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13723/llama-b13723-bin-win-vulkan-x64.zip",
+    "bytes": 31191811,
+    "sha256": "739307e99597efa807d3690d4a3ead65d5a2239006b55f6073b507b4a58776a0"
+   }
+  ]
+ },
+ {
+  "id": "tara-find",
+  "title": "Search by meaning",
+  "note": "Finds things by what you mean",
+  "early": true,
+  "files": [
+   {
+    "path": "user/tara/models/granite-97m.onnx",
+    "url": "https://huggingface.co/ibm-granite/granite-embedding-97m-multilingual-r2/resolve/main/onnx/model_quint8_avx2.onnx",
+    "bytes": 98247878,
+    "sha256": "a6022dd8220ea6f6595562a1328ee216f4a94faa55362f2f4747c80f1e78772e"
+   },
+   {
+    "path": "user/tara/models/granite-97m-tokens.json",
+    "url": "https://huggingface.co/ibm-granite/granite-embedding-97m-multilingual-r2/resolve/main/tokenizer.json",
+    "bytes": 25301672,
+    "sha256": "4f2842d568e2724370aec203652a42ac783c7937f8347a1a2cc7506d71f1582f"
+   }
+  ]
+ },
+ {
+  "id": "originals",
+  "title": "Webb and Hubble originals",
+  "note": "The untouched files, for zooming down to every pixel",
+  "needs": "webb-hubble",
+  "files": [
+   {
+    "path": "data/pictures/originals/weic2205a.tif",
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-webb-hubble/weic2205a.tif",
+    "bytes": 143651652,
+    "sha256": "591c5b9f712816805c3dc4a6ff17844bbb41b27cd455a9ca3f85e0c53c24beed"
+   },
+   {
+    "path": "data/pictures/originals/weic2216b.tif",
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-webb-hubble/weic2216b.tif",
+    "bytes": 171385582,
+    "sha256": "3a0b5a62fa7f27d292d7e87c483a9faea0e7aa70829e6de28b61229a12b509d8"
+   },
+   {
+    "path": "data/pictures/originals/weic2316a.tif",
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-webb-hubble/weic2316a.tif",
+    "bytes": 458815388,
+    "sha256": "6c08b75a55182e10c6227f1363cae462294eac91ed3205c2bc6430ed7731d8d8"
+   },
+   {
+    "path": "data/pictures/originals/weic2208a.tif",
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-webb-hubble/weic2208a.tif",
+    "bytes": 157960220,
+    "sha256": "5c5223805036a71905ba1abbe23116526b14f2c754ad0e2be97ea29a56ad5016"
+   },
+   {
+    "path": "data/pictures/originals/weic2305a.tif",
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-webb-hubble/weic2305a.tif",
+    "bytes": 178516060,
+    "sha256": "321baf4fa2bfcc54f8ca6ed3195202a2c9e9960d1c6ce31ab2a2436abd7e4149"
+   },
+   {
+    "path": "data/pictures/originals/heic2501a.tif",
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-webb-hubble/heic2501a.tif",
+    "bytes": 1041062950,
+    "sha256": "6269ab7ce68705c356c2aa8856eff1d3b77ac031c44576ee97d0adabd1a82688"
+   },
+   {
+    "path": "data/pictures/originals/heic1901a.tif",
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-webb-hubble/heic1901a.tif",
+    "bytes": 1698411358,
+    "sha256": "f0a0c5248c6bc0e6ae630e6bfaa8bed77d31e8f4f9800aa3c9728c75a13047e0"
+   },
+   {
+    "path": "data/pictures/originals/heic0506a.tif",
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-webb-hubble/heic0506a.tif",
+    "bytes": 214777324,
+    "sha256": "9cf357d97517f106aae003c05b164941bc5bc3b0e7dc42f7937c0e12add0692e"
+   },
+   {
+    "path": "data/pictures/originals/heic0710a.tif",
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-webb-hubble/heic0710a.tif",
+    "bytes": 723041350,
+    "sha256": "352d45226135cf5e8265fa6cf00304ad0cc564acd566a6277d4e781951f457fb"
+   },
+   {
+    "path": "data/pictures/originals/heic0601a.tif",
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-webb-hubble/heic0601a.tif",
+    "bytes": 403820444,
+    "sha256": "afd0a10f5a8c8518d26a453df2a9315d15ad4abf0087297266196a2dd8116f69"
+   },
+   {
+    "path": "data/pictures/originals/heic1206a.tif",
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-webb-hubble/heic1206a.tif",
+    "bytes": 674341562,
+    "sha256": "fac067f356742be3fa4b0162467cae132033a32595edc4fbdf3c1529fa1ab94d"
+   },
+   {
+    "path": "data/pictures/originals/heic0611b.tif",
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-webb-hubble/heic0611b.tif",
+    "bytes": 115354336,
+    "sha256": "cc3c49f5ef5f681e88d7abb3657d26075410cc249d7f2105aa1fcaaa2a5c93fa"
+   }
+  ]
+ }
+]

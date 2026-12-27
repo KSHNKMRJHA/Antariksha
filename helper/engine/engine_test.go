@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -26,6 +27,7 @@ type fakeGitHub struct {
 	*httptest.Server
 	zips    map[string][]byte
 	parts   map[string][]Part
+	choices []Choice
 	apiDown bool
 	latest  string // where github.com's "latest release" link leads
 	slow    time.Duration
@@ -36,6 +38,49 @@ type fakeGitHub struct {
 	fault  func(name string, hit int, w http.ResponseWriter, body []byte) bool
 
 	active, peak atomic.Int32
+	bytes        atomic.Int64
+	cut          func(name string, n int64) bool // drop this answer half-way
+}
+
+// cutWriter counts what is sent and can drop the connection in the middle of an answer.
+type cutWriter struct {
+	http.ResponseWriter
+	g    *fakeGitHub
+	name string
+	left int64 // -1 until the length is known, -2 for no limit
+}
+
+func (c *cutWriter) WriteHeader(code int) {
+	n, _ := strconv.ParseInt(c.Header().Get("Content-Length"), 10, 64)
+	if c.left = -2; c.g.cut != nil && c.g.cut(c.name, n) {
+		c.left = n / 2
+	}
+	c.ResponseWriter.WriteHeader(code)
+}
+
+func (c *cutWriter) Write(b []byte) (int, error) {
+	if c.left >= 0 {
+		if c.left -= int64(len(b)); c.left <= 0 {
+			panic(http.ErrAbortHandler)
+		}
+	}
+	c.g.bytes.Add(int64(len(b)))
+	return c.ResponseWriter.Write(b)
+}
+
+func storedZip(t *testing.T, files map[string][]byte) []byte {
+	t.Helper()
+	var b bytes.Buffer
+	z := zip.NewWriter(&b)
+	for n, c := range files {
+		w, err := z.CreateHeader(&zip.FileHeader{Name: n, Method: zip.Store})
+		if err != nil {
+			t.Fatal(err)
+		}
+		w.Write(c)
+	}
+	z.Close()
+	return b.Bytes()
 }
 
 func makeZip(t *testing.T, files map[string][]byte) []byte {
@@ -93,7 +138,7 @@ func (g *fakeGitHub) serve(w http.ResponseWriter, r *http.Request) {
 		})
 	case strings.HasSuffix(name, "-parts.json"):
 		version := strings.TrimSuffix(strings.TrimPrefix(name, "Antariksha-"), "-parts.json")
-		json.NewEncoder(w).Encode(map[string]any{"version": version, "sets": g.parts})
+		json.NewEncoder(w).Encode(map[string]any{"version": version, "sets": g.parts, "choices": g.choices})
 	default:
 		body, ok := g.zips[name]
 		if !ok {
@@ -115,7 +160,7 @@ func (g *fakeGitHub) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		time.Sleep(g.slow)
-		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(body))
+		http.ServeContent(&cutWriter{ResponseWriter: w, g: g, name: name, left: -1}, r, name, time.Time{}, bytes.NewReader(body))
 	}
 }
 

@@ -39,6 +39,8 @@ type Part struct {
 	// was not edited by the user, so an update may replace it.
 	Old []Entry `json:"old,omitempty"`
 	URL string  `json:"-"`
+
+	file *File // set when this is an extra file, not a zip of the Studio
 }
 
 // Release is what the parts.json of a GitHub release describes.
@@ -47,6 +49,8 @@ type Release struct {
 	Parts   []Part `json:"parts"`
 	// Removed lists files of older zips that this release no longer has.
 	Removed []Entry `json:"removed,omitempty"`
+	// Choices is what the user can leave out or add.
+	Choices []Choice `json:"choices"`
 
 	owner map[string]string // path -> name of the update zip that holds it, "" for removed files
 }
@@ -188,6 +192,7 @@ func (s Source) load(ctx context.Context, tag, asset string) (*Release, error) {
 		Version string            `json:"version"`
 		Sets    map[string][]Part `json:"sets"`
 		Removed []Entry           `json:"removed"`
+		Choices []Choice          `json:"choices"`
 	}
 	if err := getJSON(ctx, base+tag+"/"+asset, &m); err != nil {
 		return nil, err
@@ -214,6 +219,9 @@ func (s Source) load(ctx context.Context, tag, asset string) (*Release, error) {
 	}
 	if rel.Version == "" || rel.Bytes("core") == 0 {
 		return nil, fmt.Errorf("the parts list of %s is not valid", tag)
+	}
+	if err := rel.setChoices(m.Choices, s.Web != ""); err != nil {
+		return nil, err
 	}
 	return rel, nil
 }
