@@ -53,6 +53,15 @@ def path(name: str) -> Path:
     return folder() / name
 
 
+def trained() -> list[str]:
+    """What our own training made (tools/tara_train): the whole model, or only the part that was learned, laid over the free model."""
+    if (whole := path("tara-4b-q4_k_m.gguf")).is_file():
+        return ["--model", str(whole)]
+    if (part := path("tara-learned.gguf")).is_file():
+        return ["--model", str(path("tara-base-q4.gguf")), "--lora", str(part)]
+    return []
+
+
 def _whole(what: str) -> bool:
     return all(path(f["name"]).is_file() and path(f["name"]).stat().st_size == f["bytes"] for f in FILES[what])
 

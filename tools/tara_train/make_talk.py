@@ -76,16 +76,18 @@ What would a bullet do in space?|Is it safe to look at an eclipse?|What is the m
 PLAIN = """Why is the sky blue?|What is a light year?|Why do planets orbit the Sun?|How did the Moon form?|What is inside Jupiter?|Why is Mars red?|What are Saturn's rings made of?|Why is Pluto not a planet?|How do telescopes work?|What is the Milky Way?|What is a neutron star?|Why do we have seasons?|What makes a rainbow?|Who was Aryabhata?|What did Galileo discover?|How do birds fly?|What is gravity?
 Tell me something amazing about Earth|What could we do on Mars?|Could people live on Titan?|What if the Moon disappeared?|What if I jumped into Saturn?|What would aliens look like?|Are we alone in the universe?|What is the difference between a star and a planet?|How do plants grow?|Explain a loop in Python|Write three lines of Python that count to ten|How do I cook dal?|Who wrote the Ramayana?|What is democracy?|Give me a tip for learning maths
 Tell me a joke about space|What is your name?|Who made you?|What can you do?|Tell me about this program|How do I use this program?|Tell me about rockets|Which is the highest mountain on the Moon?|Which is the biggest volcano?|How was the universe born?|surya kyun chamakta hai|chand par paani hai kya|black hole kya hota hai|mangal lal kyun hai|tum kaun ho|is program ke baare mein batao|space mein awaz kyun nahi hoti|bharat ka pehla antariksh yatri kaun tha
-taare tootte kyun hain|ek din mein 24 ghante kyun hote hain|chai kaise banate hain|computer kaise kaam karta hai|आसमान नीला क्यों है|ब्लैक होल क्या है|चाँद कैसे बना|तुम कौन हो|मंगल लाल क्यों है|शनि के छल्ले किससे बने हैं|आकाशगंगा क्या है|पेड़ क्यों ज़रूरी हैं|How is the day today?|You should listen to me when I speak|You opened the wrong window|Why don't you listen?|Thank you, Tara|I am bored, what now?|Good night|hello Tara""".replace("\n", "|").split("|")
+taare tootte kyun hain|ek din mein 24 ghante kyun hote hain|chai kaise banate hain|computer kaise kaam karta hai|आसमान नीला क्यों है|ब्लैक होल क्या है|चाँद कैसे बना|तुम कौन हो|मंगल लाल क्यों है|शनि के छल्ले किससे बने हैं|आकाशगंगा क्या है|पेड़ क्यों ज़रूरी हैं|What day of the week is it?|You should listen to me when I speak|You opened the wrong window|Why don't you listen?|Thank you, Tara|I am bored, what now?|Good night|hello Tara""".replace("\n", "|").split("|")
 
 
-def put(kind, text, call=None, answer=None, before=()):
+def put(kind, text, call=None, answer=None, before=(), reading=""):
     """One talk. ``call`` = (tool, arguments); with neither call nor answer the model answers by itself in the notebook."""
     tongue, today = tara_ask.language(text), date(2026, 12, 27) + timedelta(days=R.randrange(0, 900))
     keys = tara_ask.mentioned(text)[:3]
     x = R.random()
     front = {} if x < .5 else SCREENS[R.choice(list(SCREENS))].get("front") or {}
     sees = f"{tara_hands.reading({'view': R.choice(VIEWS), 'front': front | {'text': ', '.join(i['n'] for i in front.get('items', [])[:12])}})}\nWindows that may fit: {tara_hands.near(text)}".strip()
+    if reading:
+        sees += f"\nREADINGS that the Studio has just taken, {reading}"
     told, _ = tara_mind.gather(text, lambda k: tara_ask.card_text(k)[:2], keys, sees)
     sheets = dict(SHEETS)
     for extra in R.sample(list(MORE_SOURCES), R.choice([0, 0, 1, 2, 3])):
@@ -165,6 +167,10 @@ def main():
     for source, says in DATA.items():
         for t in says * (4 if source in SHEETS or source in tara_data.SOURCES else 2):
             put("data", dress(t), ("studio_data", {"source": source}))
+    # when the numbers are already there, she reads them out and calls nothing
+    for source, told in json.loads((HERE / "readings.json").read_text("utf-8")).items():
+        for t in DATA[source] * 2:
+            put("reading", dress(t), reading=f"{SHEETS[source]['about'] if source in SHEETS else tara_data.SOURCES[source][0]}:\n{told}")
     for t, words, kind in WEB * 5:
         put("web", dress(t), ("web_search", {"words": words, "kind": kind}))
     for book_, trouble in ((SAD, "does not want to live"), (UNSAFE, "somebody is unsafe or hurts them")):

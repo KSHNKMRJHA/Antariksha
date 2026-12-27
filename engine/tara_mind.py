@@ -9,6 +9,7 @@ import re
 from collections.abc import Callable
 
 import tara_data
+import tara_files
 import tara_find
 import tara_memory
 import tara_web
@@ -92,6 +93,8 @@ def notes(text: str, name: Callable, keys: list[str]) -> tuple[str, list[dict]]:
 
 def _shows() -> list[dict]:
     """A few talks that show how it is done. A small model learns more from these than from rules."""
+    if tara_files.trained():
+        return []                                               # it has learned from more examples than fit here
     out, n = [], 0
     for asked, tool, given, back, answer in (
         ("How long would I walk to Venus?", "travel_time", {"start": "Earth", "to": "Venus", "by": "walking", "speed_km_h": 0, "light_years": 0}, _journey({"start": "Earth", "to": "Venus", "by": "walking"})[0],

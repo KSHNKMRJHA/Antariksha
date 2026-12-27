@@ -8,13 +8,17 @@ What it does, one after the other: loads the free model, tests it, lets it answe
 again, writes report.md and the result. It measures its own speed first and takes only as many examples as fit in --hours.
 """
 import argparse
+import gc
 import json
 import lzma
+import os
 import random
 import re
+import shutil
 import time
 from pathlib import Path
 
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")              # one card does the whole work; two would only wait for each other
 HERE = Path(__file__).parent
 T0 = time.time()
 
@@ -35,16 +39,18 @@ def load(a):
         from transformers import AutoModelForCausalLM, AutoTokenizer
         tok = AutoTokenizer.from_pretrained(a.base)
         model = AutoModelForCausalLM.from_pretrained(a.base, dtype=torch.float32)
+        model.gradient_checkpointing_enable()
+        model.enable_input_require_grads()
         names = {n.rsplit(".", 1)[-1] for n, m in model.named_modules() if isinstance(m, torch.nn.Linear)} - {"lm_head"}
         say("learns in", sorted(names))
-        return get_peft_model(model, LoraConfig(r=8, lora_alpha=8, target_modules=sorted(names), task_type="CAUSAL_LM")), tok
+        return get_peft_model(model, LoraConfig(r=8, lora_alpha=8, target_modules=sorted(names), task_type="CAUSAL_LM")), tok, tok
     from unsloth import FastVisionModel
     model, tok = FastVisionModel.from_pretrained(a.base, max_seq_length=a.longest, load_in_4bit=False, use_gradient_checkpointing="unsloth")
     model = FastVisionModel.get_peft_model(model, finetune_vision_layers=False, finetune_language_layers=True, finetune_attention_modules=True, finetune_mlp_modules=True, r=16, lora_alpha=16, lora_dropout=0, bias="none", random_state=27)
     inner = getattr(tok, "tokenizer", tok)
     if not inner.chat_template:
         inner.chat_template = tok.chat_template
-    return model, inner
+    return model, inner, tok
 
 
 def ready(model, small, learn):
@@ -71,26 +77,39 @@ def answers(model, tok, asks, most, size, until=None):
     out, order = [None] * len(asks), sorted(range(len(asks)), key=lambda i: len(asks[i]))
     tok.padding_side = "left"
     stop = [tok.convert_tokens_to_ids("<|im_end|>"), tok.convert_tokens_to_ids("<|endoftext|>")]
-    for at in range(0, len(order), size):
+    at = shown = 0
+    while at < len(order):
         if until and time.time() > until:
             say(f"time is up, {at} of {len(order)} answers")
             break
         some = order[at:at + size]
         x = tok([asks[i] for i in some], return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
-        with torch.inference_mode():
-            y = model.generate(**x, max_new_tokens=most, do_sample=False, use_cache=True, eos_token_id=stop, pad_token_id=tok.pad_token_id)
+        try:
+            with torch.inference_mode():
+                y = model.generate(**x, max_new_tokens=most, do_sample=False, use_cache=True, eos_token_id=stop, pad_token_id=tok.pad_token_id)
+        except torch.cuda.OutOfMemoryError:
+            if size == 1:
+                raise
+            size = max(1, size // 2)
+            say(f"too much for this card; now {size} at a time")
+            gc.collect()
+            torch.cuda.empty_cache()
+            continue
         for i, row in zip(some, y[:, x["input_ids"].shape[1]:]):
             ids = row.tolist()
             ends = [k for k, t in enumerate(ids) if t in stop]
             out[i] = tok.decode(ids[:ends[0]], skip_special_tokens=False).strip() if ends else None      # an answer cut in the middle is no example
-        if at // size % 10 == 0:
-            say(f"{min(at + size, len(order))} of {len(order)}")
+        at += len(some)
+        if at - shown >= 100 or at == len(order):
+            shown = at
+            say(f"{at} of {len(order)}")
     return out
 
 
 def same(kind, want, got):
     if got is None:
         return False
+    want = want.replace("<|im_end|>", "").strip()
     if kind == "order":
         try:
             return json.loads(want) == json.loads(got)
@@ -156,7 +175,7 @@ def learn(model, tok, rows, a, steps=-1, epochs=2.0, rate=1e-4, save=True):
     import torch
     from transformers import Trainer, TrainingArguments
     gpu = torch.cuda.is_available()
-    args = TrainingArguments(output_dir=str(a.work / "steps"), per_device_train_batch_size=a.batch, gradient_accumulation_steps=max(1, 8 // a.batch), max_steps=steps, num_train_epochs=epochs, learning_rate=rate, warmup_steps=20 if steps < 0 else 1, lr_scheduler_type="cosine",
+    args = TrainingArguments(output_dir=str(a.work / "steps"), per_device_train_batch_size=a.batch, gradient_accumulation_steps=max(1, (2 if a.small else 8) // a.batch), max_steps=steps, num_train_epochs=epochs, learning_rate=rate, warmup_steps=20 if steps < 0 else 1, lr_scheduler_type="cosine",
                              weight_decay=.01, fp16=gpu and not torch.cuda.is_bf16_supported(including_emulation=False), bf16=gpu and torch.cuda.is_bf16_supported(including_emulation=False), logging_steps=20, save_strategy="steps" if save else "no", save_steps=150, save_total_limit=2, save_only_model=True, report_to="none",
                              train_sampling_strategy="group_by_length", remove_unused_columns=False, seed=27, use_cpu=not gpu, dataloader_num_workers=0)
     t = time.time()
@@ -179,14 +198,14 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
     a.work.mkdir(parents=True, exist_ok=True)
     R = random.Random(27)
-    model, tok = load(a)
+    model, tok, whole = load(a)
     say("model ready:", a.base)
 
     orders, talk, unseen = read("orders.jsonl.xz"), read("talk.jsonl.xz"), read("test.jsonl.xz")
     teacher, talk = talk[0]["teacher"], talk[1:]
     short = talk[0]["messages"][0]["content"]
     if a.small:
-        orders, talk, unseen, a.general = R.sample(orders, 12), R.sample(talk, 12), R.sample(unseen, 4), 4
+        orders, talk, unseen, a.general, teacher = R.sample(orders, 6), R.sample(sorted(talk, key=lambda x: len(json.dumps(x)))[:60], 9), R.sample(unseen, 2), 2, short
 
     # some questions are kept back for the test; their very words never appear among the lessons
     texts = sorted({x["text"] for x in talk if not x.get("own")})
@@ -223,11 +242,25 @@ def main():
 
     ready(model, a.small, True)
     if a.small:
-        spent, loss = learn(model, tok, rows[:8], a, steps=2, save=False)
+        spent, loss = learn(model, tok, Rows(sorted(rows, key=lambda r: r["length"])[:4]), a, steps=2, save=False)
         epochs = 0
     else:
-        learn(model, tok, rows[:80], a, steps=2, rate=1e-6, save=False)                        # the first steps are slow, they don't count
-        spent, _ = learn(model, tok, rows[100:260], a, steps=16, rate=1e-6, save=False)
+        import torch
+        while True:                                                                             # the longest lessons must fit; the first steps are slow and don't count for the speed
+            try:
+                learn(model, tok, Rows(sorted(rows, key=lambda r: -r["length"])[:16]), a, steps=2, rate=1e-6, save=False)
+                break
+            except torch.cuda.OutOfMemoryError:
+                if a.batch == 1 and a.longest <= 2048:
+                    raise
+                if a.batch == 1:
+                    a.longest = a.longest * 3 // 4
+                    rows = Rows(r for r in rows if r["length"] <= a.longest)
+                a.batch = 1
+                say(f"too much for this card; now one by one, up to {a.longest} pieces of text")
+            gc.collect()
+            torch.cuda.empty_cache()
+        spent, _ = learn(model, tok, Rows(rows[100:260]), a, steps=16, rate=1e-6, save=False)
         each = spent / 128
         left = a.hours * 3600 - (time.time() - T0) - 3000                                       # for the test after it and for writing the files
         epochs = min(2.0, left / (each * len(rows)))
@@ -239,7 +272,8 @@ def main():
     say(f"learned in {spent / 60:.0f} minutes, loss {loss:.3f}")
     model.save_pretrained(str(a.out / "adapter"))
     tok.save_pretrained(str(a.out / "adapter"))
-    say("the learned part is safe in", a.out / "adapter")
+    shutil.make_archive(str(a.out / "tara-learned"), "zip", a.out / "adapter")
+    say("the learned part is safe in", a.out / "tara-learned.zip")
 
     ready(model, a.small, False)
     after, got = test(model, tok, tests, 2 if a.small else 8)
@@ -257,17 +291,16 @@ def main():
     if a.small:
         return
     try:
-        model.save_pretrained_gguf(str(a.work / "gguf"), tok, quantization_method="q4_k_m")
-        import shutil
+        model.save_pretrained_gguf(str(a.work / "gguf"), whole, quantization_method="q4_k_m")
         for f in sorted(a.work.rglob("*.gguf")) + sorted(Path(".").glob("*.gguf")):
             if "mmproj" not in f.name.lower() and "q4_k_m" in f.name.lower():
                 shutil.move(str(f), a.out / "tara-4b-q4_k_m.gguf")
                 say("written:", a.out / "tara-4b-q4_k_m.gguf")
                 break
         else:
-            say("no finished file found; the folder 'adapter' is enough, the rest can be made from it")
+            say("no finished file found; tara-learned.zip is enough, the rest can be made from it")
     except Exception as e:
-        say("the big file could not be made here; the folder 'adapter' is enough, the rest can be made from it.", repr(e)[:500])
+        say("the big file could not be made here; tara-learned.zip is enough, the rest can be made from it.", repr(e)[:500])
 
 
 if __name__ == "__main__":
