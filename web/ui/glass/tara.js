@@ -193,7 +193,7 @@ async function startCall() {
     try {
       callSays("Listening…"); const sound = await listen(show); if (call !== me) break; if (me.mute) continue;
       if (!sound) { if (++nothing > 6) { toast("The call ended, because I heard nothing for a while"); break; } if (sound === null) await later(250); continue; }
-      show?.set("think"); callSays("Writing down what you said…"); const { text } = await post("hear", { wav: sound }); if (call !== me) break;
+      show?.set("think"); callSays("Writing down what you said…"); const { text } = await post("hear", { wav: sound, lang: options.now("vlang") }); if (call !== me) break;
       if (!text) { show?.set("idle"); continue; } nothing = 0; if (echo(text)) { spoke = ""; continue; } if (BYE.test(text.trim())) break; callSays("Thinking…"); await send(text, true); if (ending) break; await later(350);
     } catch (e) { toast(e.message); break; }
   }
@@ -208,12 +208,12 @@ async function hearMe(n) {
   mic.setAttribute("aria-pressed", "true"); say("Listening…"); post("warm", { what: "hear" }).catch(() => {});
   try {
     const sound = await listen(show); if (!sound) return say("I heard nothing. Press the microphone and speak.");
-    show.set("think"); say("Writing down what you said…"); const { text } = await post("hear", { wav: sound }); say(""); show.set("idle");
+    show.set("think"); say("Writing down what you said…"); const { text } = await post("hear", { wav: sound, lang: options.now("vlang") }); say(""); show.set("idle");
     if (text) await send(text, true); else say("I could not make out any words. Try again.");
   } catch (e) { say(e.message); show.set("idle"); } finally { mic.setAttribute("aria-pressed", "false"); }
 }
 function bubble(m) {
-  const n = el(`<div class="say ${m.me ? "me" : ""}">${m.wait ? '<p class="soft">Thinking…</p>' : `<p>${esc(m.text)}</p>`}</div>`);
+  const n = el(`<div class="say ${m.me ? "me" : ""}">${m.wait ? '<p class="soft">Thinking…</p>' : `<p${/\n {2,}\S/.test(m.text || "") ? ' class="code"' : ""}>${esc(m.text)}</p>`}</div>`);
   if (m.keys?.length) { const l = el('<div class="list"></div>', n); for (const k of m.keys) { const x = known.find(k); if (x) el(li(k, x.n, x.s), l); } bindGo(n); }
   if (m.sum) el(`<p class="soft">Sum: ${esc(m.sum)}</p>`, n);
   if (m.own) el('<p class="soft">From the language model itself, not from the Studio\'s cards. It may be wrong.</p>', n);
@@ -238,10 +238,11 @@ async function send(q, spoken) {
   if (await said === false && call) { callSays("This PC has no voice for this language"); await later(2500); }
 }
 /** Does what Tara chose. Only these actions exist. */
-async function carry(d) { const did = ["go", "date", "set", "open", "close", "satellites"].includes(d.do); if (did) away(); return { ...await act(d), did, lang: d.lang }; }
+async function carry(d) { const did = ["go", "moon", "date", "set", "open", "close", "satellites"].includes(d.do); if (did) away(); return { ...await act(d), did, lang: d.lang }; }
 async function act(d) {
   if (d.key) lastKey = d.key;
   if (d.do === "go") { goKey(d.key); return { text: `Here is ${d.name}.` }; }
+  if (d.do === "moon") { run("act:home"); return { text: await S().explorer.open(d.system, d.name) ? `Here is ${d.name}, on its orbit in the moon explorer.` : `The moon explorer is open, but I can't see ${d.name} there.` }; }
   if (d.do === "date") { if (["universe", "models"].includes(A().getMode())) run("act:home"); clock.set(Date.parse(`${d.date}T12:00:00Z`)); return { text: `The clock is at ${new Date(`${d.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.` }; }
   if (d.do === "set") { const { said, before } = change({ [d.option]: d.to }); return said.length ? { text: `${said[0]}.`, undo: () => { for (const [id, v] of Object.entries(before)) options.set(id, v); } } : { text: "It is set like that already." }; }
   if (d.do === "open") { run(d.run); return { text: `${known.find(`place:${d.run}`)?.n || "The window"} is open.` }; }

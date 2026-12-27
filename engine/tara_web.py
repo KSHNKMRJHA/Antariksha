@@ -6,6 +6,7 @@ from __future__ import annotations
 import html
 import json
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -13,6 +14,8 @@ import urllib.request
 WIKI, NEWS = "https://en.wikipedia.org/w/api.php", "https://api.spaceflightnewsapi.net/v4/articles/"
 HOSTS = ("https://en.wikipedia.org/", "https://api.spaceflightnewsapi.net/")
 UA = {"User-Agent": "Antariksha-Studio"}
+COMMON = re.compile(r"^(?:20\d\d|\d{1,2}|latest|newest|recent|new|news|today|update[sd]?|headlines?|about|the|of|in|from|on|january|february|march|april|may|june|july|august|september|october|november|december)$", re.I)
+DATES = re.compile(r"^(?:202\d|latest|current|currently|now|today|january|february|march|april|may|june|july|august|september|october|november|december)$", re.I)
 MOST = 2 * 1024 * 1024
 
 
@@ -24,8 +27,16 @@ class _Stay(urllib.request.HTTPRedirectHandler):
 
 def _get(address: str, **query) -> dict:
     request = urllib.request.Request(f"{address}?{urllib.parse.urlencode(query)}", headers=UA)
-    with urllib.request.build_opener(_Stay()).open(request, timeout=9) as r:
-        return json.loads(r.read(MOST))
+    for again in (True, False):
+        try:
+            with urllib.request.build_opener(_Stay()).open(request, timeout=9) as r:
+                return json.loads(r.read(MOST))
+        except urllib.error.HTTPError as exc:       # "too many": waits as long as the site asks for, once
+            wait = exc.headers.get("Retry-After", "")
+            if not (again and exc.code == 429 and wait.isdigit() and int(wait) <= 8):
+                raise
+            time.sleep(int(wait) + 0.5)
+    return {}
 
 
 def _plain(text, most: int) -> str:
@@ -34,6 +45,7 @@ def _plain(text, most: int) -> str:
 
 
 def _wiki(words: str) -> list[dict]:
+    words = " ".join(w for w in words.split() if not DATES.match(w)) or words       # an article isn't found by today's date
     found = _get(WIKI, action="query", list="search", srsearch=words, srlimit=3, srprop="snippet", format="json", formatversion=2)["query"]["search"]
     if not found:
         return []
@@ -49,6 +61,7 @@ def _wiki(words: str) -> list[dict]:
 
 
 def _news(words: str) -> list[dict]:
+    words = " ".join(w for w in words.split() if not COMMON.match(w)) or "space"      # the newest come first anyway, and every word has to be in the text
     return [{"name": f"{_plain(a['title'], 110)} ({_plain(a.get('news_site'), 30)})", "url": a["url"], "text": f"{str(a.get('published_at'))[:10]}: {_plain(a.get('summary'), 320)}"}
             for a in _get(NEWS, search=words, limit=4, ordering="-published_at")["results"] if str(a.get("url", "")).startswith("https://")]
 

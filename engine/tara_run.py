@@ -20,7 +20,7 @@ from collections.abc import Callable
 import tara_files
 import tara_memory
 
-PATIENCE = 180                                  # seconds for one answer
+PATIENCE = 400                                  # seconds for one answer; without a graphics chip the first one is slow
 
 
 class Runner:

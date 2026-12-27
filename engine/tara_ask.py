@@ -114,6 +114,17 @@ def mentioned(text: str) -> list[str]:
     return found
 
 
+# moons without a card of their own; the moon explorer shows them on their orbits
+MOONS = {m: planet for planet, row in {
+    "jupiter": "amalthea thebe adrastea metis himalia", "saturn": "mimas enceladus hyperion phoebe janus epimetheus helene atlas prometheus pandora pan",
+    "uranus": "miranda", "neptune": "nereid naiad thalassa despina galatea larissa proteus", "pluto": "nix hydra kerberos styx"}.items() for m in row.split()}
+
+
+def small_moon(target: str) -> dict | None:
+    name = re.sub(r"^(?:the )?(?:moon )?| (?:moon|chand)$", "", fold(target)).strip()
+    return {"do": "moon", "system": MOONS[name], "name": name.title()} if name in MOONS and name not in names() else None
+
+
 VERBS = re.compile(r"^(?:please |zara |mujhe )?(?:go to|fly to|take me to|show me|show|open)\s+|\s+(?:dikhao|dikha do|dikhaiye|par chalo|pe chalo|par le chalo|le chalo|kholo|दिखाओ|दिखाइए|पर चलो|पर ले चलो|ले चलो)$", re.I)
 
 
@@ -365,6 +376,8 @@ def _carry_out(said: dict, text: str, body: dict) -> dict:
     """From the model's choice to something the page can do. Every value is looked up again in our own lists."""
     action, target, value, a = said.get("action"), str(said.get("target") or ""), str(said.get("value") or ""), actions()
     if action == "go_to":
+        if moon := small_moon(target):
+            return moon
         key = resolve(target)
         return {"do": "go", "key": key, "name": card_text(key)[0]} if key else {"do": "find", "q": target or text}
     if action == "set_date":
@@ -458,6 +471,8 @@ def ask(body: dict) -> dict:
         return {"do": "answer", "key": "", "name": "", "how": "help", "ms": 0, "lang": "en" if told == "English" else "hi"} | tara_mind.kind({"E": "english", "H": "hinglish" if "Latin" in told else "hindi"}[told[0]])
     if key := plain_name(text):
         return {"do": "go", "key": key, "name": card_text(key)[0], "ms": 0}
+    if moon := small_moon(VERBS.sub("", text.strip(" .!?।"))):
+        return moon | {"ms": 0}
     today = _day(body)
     if day := moved_date(text, today):
         return _carry_out({"action": "set_date", "value": day.isoformat()}, text, body) | {"ms": 0}

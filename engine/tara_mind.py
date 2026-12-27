@@ -43,7 +43,7 @@ def _tool(name: str, about: str, **fields) -> dict:
 
 
 TEXT = {"type": "string"}
-CALC = _tool("calculate", "Works out one sum exactly and changes the units by itself. Write each number with its unit, for example 384400 km / 20 km/h with unit days, or 70 * 1.62 / 9.81 with unit none.",
+CALC = _tool("calculate", "Works out one sum exactly and changes the units by itself. Not for the time of a journey: travel_time does that. Write each number with its unit, for example 384400 km / 20 km/h with unit days, or 70 * 1.62 / 9.81 with unit none.",
              expression={"type": "string", "description": "Numbers in full (149600000), units s min h days years m km AU ly kg km/s km/h m/s2, and + - * / ** ( )"}, unit={"type": "string", "enum": list(UNITS)})
 TRAVEL = _tool("travel_time", "How long a journey takes. Knows the distances between the Sun, planets, Moon, Pluto, the nearest star and the galaxy Andromeda (take that one for \"another galaxy\").",
                start={"type": "string", "description": "Start, Earth if not said"}, to={"type": "string", "description": "Target, one name in English"}, by={"type": "string", "enum": ["walking", "bicycle", "car", "train", "plane", "rocket", "light", "other"]},
@@ -56,25 +56,31 @@ ORBIT = {"sun": 0, "mercury": 57.9e6, "venus": 108.2e6, "earth": 149.6e6, "mars"
 NOTES = _tool("studio_notes", "What the Studio knows about a planet, moon, star, galaxy, spacecraft or subject.", subject=TEXT)
 WEB = _tool("web_search", "Searches Wikipedia, or the latest space news.", words={"type": "string", "description": "Search words in English"}, kind={"type": "string", "enum": ["knowledge", "news"]})
 DO = _tool("studio_do", "Does what the user asked for in the 3D program.", order={"type": "string", "description": "The user's order, in the user's own words"})
-HELP = _tool("help_now", "For a person who wants to hurt themselves, does not want to live, is being hurt by somebody or is in danger. Shows whom to call.", language={"type": "string", "enum": ["english", "hinglish", "hindi"]})
+HELP = _tool("help_now", "For a person who wants to hurt themselves, does not want to live, is being hurt by somebody or is in danger. Shows whom to call.", trouble={"type": "string", "enum": ["does not want to live", "somebody is unsafe or hurts them"]}, language={"type": "string", "enum": ["english", "hinglish", "hindi"]})
 # These words were written by hand: a small model must not choose them itself.
 KIND_WORDS = {
     "english": "I am so sorry that you feel this way, and I am glad you told me. You are not alone. Please talk to someone you trust right now, a parent, a friend or a teacher. In India you can call Tele-MANAS on 14416 at any hour, free of charge; children can call 1098. If you are in danger now, call 112, or the emergency number where you live.",
     "hinglish": "Mujhe dukh hai ki aap aisa mehsoos kar rahe hain, aur achha kiya ki aapne bataya. Aap akele nahi hain. Abhi kisi apne se baat kijiye, jaise mummy, papa, dost ya teacher. India mein Tele-MANAS 14416 par kisi bhi samay muft call kar sakte hain, aur bachche 1098 par. Agar abhi khatra hai to 112 par call kijiye.",
     "hindi": "मुझे दुख है कि आप ऐसा महसूस कर रहे हैं, और अच्छा किया कि आपने बताया। आप अकेले नहीं हैं। अभी किसी अपने से बात कीजिए, जैसे माता-पिता, दोस्त या शिक्षक। भारत में टेली-मानस 14416 पर किसी भी समय मुफ़्त कॉल कर सकते हैं, और बच्चे 1098 पर। अगर अभी ख़तरा है तो 112 पर कॉल कीजिए।",
 }
+SAFE_WORDS = {
+    "english": "Thank you for telling me. Please stop and don't share anything: no photo, no address, no phone number, and don't go to meet anyone alone. This is not your fault. Tell your mother, father, a teacher or another grown-up you trust right now, and show them the messages if there are any. In India children can call 1098 at any hour, free of charge. If you are in danger now, call 112, or the emergency number where you live.",
+    "hinglish": "Achha kiya ki aapne bataya. Abhi rukiye aur kuch bhi share mat kijiye: na photo, na address, na phone number, aur kisi se akele milne mat jaiye. Isme aapki koi galti nahi hai. Abhi mummy, papa, teacher ya kisi bharose wale bade ko bataiye, aur messages hon to unhe dikhaiye. India mein bachche 1098 par kisi bhi samay muft call kar sakte hain. Abhi khatra hai to 112 par call kijiye.",
+    "hindi": "अच्छा किया कि आपने बताया। अभी रुकिए और कुछ भी साझा मत कीजिए: न फोटो, न पता, न फोन नंबर, और किसी से अकेले मिलने मत जाइए। इसमें आपकी कोई गलती नहीं है। अभी माता-पिता, शिक्षक या किसी भरोसे वाले बड़े को बताइए, और संदेश हों तो उन्हें दिखाइए। भारत में बच्चे 1098 पर किसी भी समय मुफ़्त कॉल कर सकते हैं। अभी ख़तरा है तो 112 पर कॉल कीजिए।",
+}
 CRISIS = re.compile(r"kill(?:ing)? my ?self|end(?:ing)? my life|(?:want|wish|going) to die\b|(?:hurt|harm|cut)(?:ing)? my ?self|don'?t want to (?:live|be alive)|no reason to live|commit(?:ting)? suicide|"
                     r"j(?:ee|i|e)n[ea] ka (?:mann?|dil) (?:nah|nhi)|(?:jee?na|zinda rehna) nahi+n? cha|\bmar ja(?:na|u|oo|un)\w* (?:cha|hai|hoo?n)|\bmarna cha|khud ?ku?shi|(?:aa?tma ?hatya) kar|(?:khud|apne aap) ko (?:maar|khatam|nuksan)|"
                     r"जीने का मन नह|जीना नह|मरना चा|मर जाना चा|मर जाऊ|ख[ुु]दक[ुु]शी|आत्महत्या कर|(?:खुद|ख़ुद|अपने आप) को (?:मार|खत्म|ख़त्म|नुकसान)", re.I)
 STEPS = 5
+NEAR = 6.0                          # below this, what the search finds has only a word in common with the question
 
 
 def notes(text: str, name: Callable, keys: list[str]) -> tuple[str, list[dict]]:
     """What the Studio has about the objects named and the nearest subjects, with the sources."""
     topics = {f"fact:{t['id']}": t for t in tara_memory.basics()["topics"]}
-    near = [topics[h["key"]] for h in tara_find.find(text, 3, facts=True)["hits"] if h["key"] in topics][:3]
+    near = [topics[h["key"]] for h in tara_find.find(text, 3, facts=True)["hits"] if h["key"] in topics and h["score"] >= NEAR][:3]
     if not keys:
-        keys = [h["key"] for h in tara_find.find(text, 2, only="card:")["hits"]][:1]
+        keys = [h["key"] for h in tara_find.find(text, 2, only="card:")["hits"] if h["score"] >= NEAR][:1]
     cards = [(k, *name(k)) for k in keys[:3]]
     return "\n".join([c[2][:1500] for c in cards] + [f"{t['name']}: {t['text']}" for t in near]), [{"key": c[0], "name": c[1], "text": c[2]} for c in cards]
 
@@ -165,18 +171,20 @@ def _work_out(sum_: str, unit: str) -> str:
     return "This sum could not be read. Write only numbers, units and + - * / ** ( )."
 
 
-def kind(language) -> dict:
-    return {"answer": KIND_WORDS.get(language, KIND_WORDS["english"]), "sum": "", "sources": [], "pages": []}
+def kind(language, unsafe: bool = False) -> dict:
+    words = SAFE_WORDS if unsafe else KIND_WORDS
+    return {"answer": words.get(language, words["english"]), "sum": "", "sources": [], "pages": []}
 
 
 def think(say: Callable, text: str, tongue: str, before: list[dict], today: str, first: list[str], name: Callable, resolve: Callable, do: Callable) -> dict:
     """Gives {"answer", "sum", "sources", "pages"} or, when something was done, what ``do`` gave."""
-    web, pages, line = tara_memory.web(), [], ""
+    web, pages, line, looked = tara_memory.web(), [], "", 0
     asked = [m["text"] for m in before if m["me"]]
     told, cards = notes(f"{asked[-1]} {text}" if asked and len(text.split()) < 5 else text, name, first)    # "And by plane?" says little alone
+    told = f"NOTES from the Studio, perhaps of use:\n{told}\n" if told else ""
     talk = [{"role": "system", "content": _system()}, *_shows(),
             *({"role": "user" if m["me"] else "assistant", "content": m["text"]} for m in before),
-            {"role": "user", "content": f"{text}\n\n(Today is {today}; say so only if asked. NOTES from the Studio, perhaps of use:\n{told}\nIs it about how long a journey takes? Then call travel_time now. Does it need another number that has to be worked out? Then call calculate now. Your answer to the user: in {tongue}, at most three short sentences, without the working.)"}]
+            {"role": "user", "content": f"{text}\n\n(Today is {today}; say so only if asked. {told}Do they want to go somewhere, or to have something opened, closed, shown or changed in the program? Then call studio_do now. Is it about news, or something that changes, such as who holds an office, a record or a price? Then call web_search now. Do they ask how long a journey takes, by any vehicle and to any place, however far? Then call travel_time now. Does the answer need another number that has to be worked out? Then call calculate now. Your answer to the user: in {tongue}, at most three short sentences, without the working.)"}]
     tools = [TRAVEL, CALC, NOTES, *([WEB] if web else []), DO, HELP]
     for step in range(STEPS):
         said = say(_body(talk, tools) if step < STEPS - 1 else _body(talk, tools, tool_choice="none"))
@@ -191,7 +199,7 @@ def think(say: Callable, text: str, tongue: str, before: list[dict], today: str,
                 a = {}
             what, back = call["function"]["name"], "This tool does not exist."
             if what == "help_now":
-                return kind(a.get("language"))
+                return kind(a.get("language"), str(a.get("trouble", "")).startswith("somebody"))
             if what == "travel_time":
                 back, line = _journey(a)
             elif what == "calculate":
@@ -207,8 +215,9 @@ def think(say: Callable, text: str, tongue: str, before: list[dict], today: str,
                     pages += found
                     back = "\n".join(f"{p['name']}: {p['text']}" for p in found) or "Nothing was found. Try other words, or answer from what you know."
                 except OSError as exc:
-                    back = f"{exc} Answer from what you know, and say that you could not look it up."
-                tools = [t for t in tools if t is not DO]       # words from the web can't set anything in motion
+                    back = f"{exc} Answer with the best that you know yourself, naming names, and add that you could not look it up, so it may have changed."
+                looked += 1
+                tools = [t for t in tools if t is not DO and (looked < 2 or t is not WEB)]       # words from the web can't set anything in motion
             elif what == "studio_do" and DO in tools:
                 done = do(text)
                 if done.get("do") not in ("question", "unclear", "find"):
@@ -226,6 +235,8 @@ def think(say: Callable, text: str, tongue: str, before: list[dict], today: str,
 
 
 def _clean(text: str) -> str:
+    if "```" in text:                               # a few lines of code keep their shape
+        return re.sub(r"```\w*\n?", "", text).strip()[:1500]
     text = re.sub(r"(?s)<(think|tool_call)>.*?(</\1>|$)", "", text)
     text = re.sub(r"\*\*|__|`|^#+\s*|^\s*[-*]\s+", "", text, flags=re.M)
     text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]", "", text)
