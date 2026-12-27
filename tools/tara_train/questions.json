@@ -2,7 +2,7 @@
 "about": "Questions that need a sum, a basic fact or the model's own knowledge. how: one of the ways the answer may come. The first list was written before the way of answering was tried. It was then used to find faults, so questions_2.json is the honest measure.",
 "facts": [
 [
-"total hours of day in eath in earth 1 year",
+"how many hours are in one Earth year",
 [
 "8,760",
 "8,766",
