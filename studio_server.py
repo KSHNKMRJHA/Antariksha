@@ -678,7 +678,7 @@ class StudioHandler(core.AtlasHandler):
         if query is not None:
             answer = tara.get(part, query)
         else:
-            body = self._read_body_json(MAX_SPEECH_BODY if part == "hear" else MAX_JSON_BODY)
+            body = self._read_body_json(MAX_SPEECH_BODY if part in ("hear", "chats") else MAX_JSON_BODY)
             if not isinstance(body, dict):
                 return self.send_json({"error": "Expected a JSON object."}, 400)
             answer = tara.post(part, body)

@@ -1,11 +1,13 @@
-// Tara, the smart engine of the Studio: her window (ask, for you, learn, my setups, memory), the one question at the
-// first start, notes about events, and search by meaning. engine/tara.py does the thinking on this PC. What she
+// Tara, the smart engine of the Studio: her window (chat and call on the left, taraview.js on the right), her pages in
+// Settings (for you, learn, my setups, memory, downloads), the one question at the first start, notes about events, and
+// search by meaning. engine/tara.py does the thinking on this PC. What she
 // decides is carried out here with the program's own buttons, and every change of an option can be undone.
-import { $, I, el, esc, clamp, frameWin, closeWin, shrink, toast, run, options, known, ask as askLine } from "/ui/glass/shell.js";
+import { $, I, el, esc, clamp, frameWin, closeWin, shrink, toast, run, options, known, settings, menu, ask as askLine } from "/ui/glass/shell.js";
 import { clock } from "/ui/glass/clock.js";
 import { direction, heightOf } from "/ui/glass/place.js";
 import { size } from "/ui/glass/store.js";
 import { hush, listen, listening, speak, spectrum, stopListening } from "/ui/glass/taravoice.js";
+import { fly, look, viewer } from "/ui/glass/taraview.js";
 
 const A = () => window.__antariksha, S = () => window.__antarikshaStudio, $$ = (s, n) => [...n.querySelectorAll(s)], later = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const HEAD = { "Content-Type": "application/json" }, DAY = 864e5;
@@ -49,8 +51,9 @@ export async function byMeaning(t) {
 export const wantsTara = (t) => /\s/.test(t) && t.length > 6;
 
 // ── opening things, and undoing changes ───────────────────
+const away = () => { shrink("tara"); shrink("settings"); };
 function goKey(key) {
-  shrink("tara");                                             // she fills the screen, so she makes room for what is shown
+  away();                                                     // she fills the screen, so she makes room for what is shown
   if (key.startsWith("sat:")) return satellite(key.slice(4));
   const x = known.find(key); if (x) return x.run();
   if (key.startsWith("mission:")) return S().missions.follow(key.slice(8));
@@ -76,20 +79,28 @@ function change(values, title) {
 }
 
 // ── the window ────────────────────────────────────────────
-const TABS = [["ask", "Ask"], ["you", "For you"], ["learn", "Learn"], ["sets", "My setups"], ["memory", "Memory"]];
-let at = "ask", box = null, draw = 0;
-export async function tara(tab, question) {
-  if (TABS.some((t) => t[0] === tab)) at = tab;
-  const b = frameWin("tara", "Tara", `<div class="tabs" role="tablist">${TABS.map(([id, n]) => `<button role="tab" data-t="${id}" aria-selected="${id === at}">${n}</button>`).join("")}</div><div class="tara"></div>`, 640, "tara");
-  b.closest(".win").classList.add("full"); box = $(".tara", b); $$("[data-t]", b).forEach((t) => { t.onclick = () => { at = t.dataset.t; paint(); }; });
-  try { await load(); } catch (e) { box.innerHTML = `<p class="lead">${esc(e.message)}</p>`; return b; }
-  await paint(); if (question) send(question); return b;
+const PAGES = [["", "General"], ["you", "For you"], ["learn", "Learn"], ["sets", "My setups"], ["memory", "Memory"], ["files", "Downloads"]];
+let box = null, room = null, inRoom = "", draw = 0;
+/** "ask" and "call" open her window; every other name is one of her pages in Settings. */
+export async function tara(what = "ask", question) {
+  if (PAGES.some(([id]) => id && id === what)) { inRoom = what; shrink("tara"); settings("t-learn"); return; }
+  const was = box?.isConnected, b = frameWin("tara", "Tara", was ? "" : '<div class="tara"></div>', 640, "tara"), n = b.closest(".win"); n.classList.add("full", "duo");
+  if (was) b.append(box); else { box = $(".tara", b); box.innerHTML = '<p class="lead">One moment…</p>'; }
+  try { await load(); if (!was || !$(".chat", box)) { box.replaceChildren(windowPage()); box.firstElementChild._after(); } } catch (e) { box.innerHTML = `<p class="lead">${esc(e.message)}</p>`; return b; }
+  if (question) send(question); else if (what === "call") startCall(); return b;
 }
-async function paint() {
-  if (!box?.isConnected) return; const turn = ++draw;
-  $$("[data-t]", box.parentNode).forEach((t) => { t.setAttribute("aria-selected", t.dataset.t === at); if (t.dataset.t === at) t.scrollIntoView({ block: "nearest", inline: "center" }); });
-  box.innerHTML = '<p class="lead">One moment…</p>';
-  try { const page = await { ask: askPage, you: youPage, learn: learnPage, sets: setsPage, memory: memoryPage }[at](); if (turn !== draw || !box.isConnected) return; box.replaceChildren(page); page._after?.(); box.parentNode.scrollTop = 0; } catch (e) { if (turn === draw) box.innerHTML = `<p class="lead">${esc(e.message)}</p>`; }
+/** Her pages inside Settings, with a menu of their own. ``general`` draws the plain options. */
+export function taraPages(host, general) {
+  host.innerHTML = `<div class="tabs" role="tablist">${PAGES.map(([id, n]) => `<button role="tab" data-t="${id}">${n}</button>`).join("")}</div><div class="tara"></div>`; room = $(".tara", host);
+  $$("[data-t]", host).forEach((t) => { t.onclick = () => { inRoom = t.dataset.t; paint(general); }; }); room._general = general; paint(general);
+}
+export const taraBusy = () => Boolean(room?.isConnected && inRoom);
+async function paint(general = room?._general) {
+  if (!room?.isConnected) return; const turn = ++draw;
+  $$("[data-t]", room.parentNode).forEach((t) => { t.setAttribute("aria-selected", t.dataset.t === inRoom); if (t.dataset.t === inRoom) t.scrollIntoView({ block: "nearest", inline: "center" }); });
+  if (!inRoom) { room.classList.remove("tara"); room.innerHTML = ""; return general(room); } room.classList.add("tara");
+  room.innerHTML = '<p class="lead">One moment…</p>';
+  try { await load(); const n = await { you: youPage, learn: learnPage, sets: setsPage, memory: memoryPage, files: filesPage }[inRoom](); if (turn !== draw || !room.isConnected) return; room.replaceChildren(n); } catch (e) { if (turn === draw) room.innerHTML = `<p class="lead">${esc(e.message)}</p>`; }
 }
 const page = (html) => el(`<div>${html}</div>`), li = (key, name, small, icon = "go") => `<button class="li" data-go="${esc(key)}"><span>${esc(name)}${small ? `<small>${esc(small)}</small>` : ""}</span>${I(icon)}</button>`;
 const bindGo = (n) => $$("[data-go]", n).forEach((b) => { b.onclick = () => goKey(b.dataset.go); });
@@ -107,33 +118,85 @@ function download(what) {
       try { await post("files", { what, do: act }); await load(); show(); if (act === "get") watch(); if (act === "remove") { sent = ""; toast("Removed from this PC"); } } catch (x) { tell(x); }
     };
   };
-  const watch = () => { clearInterval(timer); timer = setInterval(async () => { if (!n.isConnected) return clearInterval(timer); try { await load(); } catch { return; } if (filesNow[what].job?.state === "coming") return show(); clearInterval(timer); if (filesNow[what].ready) { toast(`${NEED[what][0]}: ready`); if (what === "find") teach(); if (at === "ask") return paint(); } show(); }, 900); };
+  const watch = () => { clearInterval(timer); timer = setInterval(async () => { if (!n.isConnected) return clearInterval(timer); try { await load(); } catch { return; } if (filesNow[what].job?.state === "coming") return show(); clearInterval(timer); if (filesNow[what].ready) { toast(`${NEED[what][0]}: ready`); if (what === "find") teach(); if (box?.isConnected && what !== "find") { n.remove(); toast(`${NEED[what][0]}: ready`); return; } } show(); }, 900); };
   show(); if (filesNow[what].job?.state === "coming") setTimeout(watch, 50); return n;
 }
 
-// ── ask ───────────────────────────────────────────────────
+// ── her window: chat, call, and the viewer beside them ────
 const talk = []; let busy = false, lastKey = "", pickedKey = "";
-const TRY = ["Moon with volcanoes", "शनि के छल्ले किससे बने हैं?", "Indian navigation satellites", "names hatao", "Tour of the giant planets", "How hot is Venus?"];
+const TRY = ["How many hours are in a year on Earth?", "Plan a trip to Mars", "Plan an exploration of icy moons", "शनि के छल्ले किससे बने हैं?", "Compare Earth and Venus", "names hatao"];
 let show = null, loud = false; try { loud = localStorage.getItem("antariksha.tara.loud") === "1"; } catch { /* asked again next time */ }
-async function askPage() {
-  hush(); const n = page(`<div class="talk" aria-live="polite"></div><div class="mouth"><canvas aria-hidden="true"></canvas><p class="soft" role="status"></p></div>
-    <form class="btns ask"><button type="button" class="btn sq press" data-loud aria-pressed="${loud}" aria-label="Read every answer aloud" data-tip="Read every answer aloud">${I("voice")}</button><input class="field" maxlength="300" placeholder="Ask or tell me what to do" aria-label="Your question" autocomplete="off"><button type="button" class="btn main sq press" data-mic aria-label="Speak" data-tip="Speak">${I("mic")}</button><button class="btn sq press" aria-label="Send">${I("go")}</button></form>
-    <p class="soft">Facts come from the Studio's cards first. What the model answers by itself is marked. English, Hindi and Hinglish.</p>`), t = $(".talk", n), f = $("form", n), field = $("input", f);
-  n.className = "askpage"; show?.stop(); show = spectrum($("canvas", n));
-  if (!filesNow.ask.ready) { t.before(download("ask")); }
-  for (const m of talk) t.append(bubble(m));
-  if (!talk.length) { const c = el('<div class="tries"></div>', t); for (const q of TRY) el(`<button class="btn press">${esc(q)}</button>`, c).onclick = () => send(q); }
+function windowPage() {
+  hush(); const n = el(`<div class="desk" data-side="chat"><div class="seg modes" role="group" aria-label="Chat, call or viewer"><button data-m="chat">Chat</button><button data-m="call">Call</button><button data-m="view">Viewer</button></div><button class="btn sq press dots" data-dots aria-label="New chat and chat history" data-tip="New chat and chat history">${I("more")}</button>
+    <section class="chat" aria-label="Talk to Tara"><div class="talk" aria-live="polite"></div><div class="mouth"><canvas aria-hidden="true"></canvas><p class="soft" role="status"></p></div>
+    <form class="btns ask"><button type="button" class="btn sq press" data-loud aria-pressed="${loud}" aria-label="Read every answer aloud" data-tip="Read every answer aloud">${I("voice")}</button><input class="field" maxlength="300" placeholder="Ask, or tell me what to do" aria-label="Your question" autocomplete="off"><button type="button" class="btn main sq press" data-mic aria-label="Speak" data-tip="Speak">${I("mic")}</button><button class="btn sq press" aria-label="Send" data-tip="Send">${I("go")}</button></form>
+    <div class="btns incall"><button type="button" class="btn press" data-mute aria-pressed="false">${I("mic")}<span>Mute</span></button><button type="button" class="btn press" data-cut>${I("next")}Stop talking</button><button type="button" class="btn press end" data-end>${I("x")}End call</button></div></section>
+    <section class="viewer" aria-label="Pictures, data and plans"></section></div>`), t = $(".talk", n), f = $("form", n), field = $("input", f);
+  show?.stop(); show = spectrum($("canvas", n));
+  if (!filesNow.ask.ready) t.before(download("ask"));
   f.onsubmit = (e) => { e.preventDefault(); const q = field.value.trim(); if (q) { field.value = ""; send(q); } };
   $("[data-loud]", f).onclick = (e) => { loud = !loud; e.currentTarget.setAttribute("aria-pressed", loud); try { localStorage.setItem("antariksha.tara.loud", loud ? "1" : "0"); } catch { /* only for now */ } if (!loud) hush(); toast(loud ? "Tara reads every answer aloud" : "Tara speaks only when you speak to her"); };
   $("[data-mic]", f).onclick = () => hearMe(n);
-  n._after = () => { if (innerWidth > 760) field.focus({ preventScroll: true }); t.scrollTop = t.scrollHeight; if (mind.ask) post("warm", {}).catch(() => {}); };
+  $("[data-dots]", n).onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); menu([["plus", "New chat", newChat], ["history", "Chat history", history], ["star", "My plans", () => { look({ kind: "start" }); if (innerWidth < 900) side("view"); }], ["gear", "Tara's settings", () => { inRoom = ""; shrink("tara"); settings("t-learn"); }]], r.right, r.bottom + 6, { title: "Tara" }); };
+  $$("[data-m]", n).forEach((b) => { b.onclick = () => { if (b.dataset.m === "call") return startCall(); if (b.dataset.m === "chat" && call) endCall(); side(b.dataset.m); }; });
+  $("[data-end]", n).onclick = () => endCall(); $("[data-cut]", n).onclick = hush;
+  $("[data-mute]", n).onclick = (e) => { if (!call) return; call.mute = !call.mute; e.currentTarget.setAttribute("aria-pressed", call.mute); $("span", e.currentTarget).textContent = call.mute ? "Muted" : "Mute"; if (call.mute) stopListening(); };
+  n._after = () => { fill(); viewer($(".viewer", n), { goKey, post, tell, tour, send, byMeaning, away, tonight: tonightPlan, plans: () => memory.plans || [], reload: load, openChat, newChat, nowChat: () => chatId }); side("chat"); if (innerWidth > 760) field.focus({ preventScroll: true }); t.scrollTop = t.scrollHeight; if (mind.ask) post("warm", {}).catch(() => {}); };
   return n;
 }
+/** Chat, call or, where both don't fit beside each other, the viewer. */
+function side(m) { const n = box && $(".desk", box); if (!n) return; n.dataset.side = m; $$("[data-m]", n).forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === m)); }
+
+// ── chats that were kept ──────────────────────────────────
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6); let chatId = newId();
+const keepChat = () => post("chats", { do: "save", id: chatId, lines: talk.filter((m) => !m.wait).map(({ me, text, sum, own, from }) => ({ me, text, sum, own, from })) }).catch(() => {});
+function fill() {
+  const t = box && $(".talk", box); if (!t) return; t.replaceChildren(...talk.map((m) => (m.n = bubble(m)))); t.scrollTop = t.scrollHeight;
+  if (!talk.length) { const c = el('<div class="tries"></div>', t); for (const q of TRY) el(`<button class="btn press">${esc(q)}</button>`, c).onclick = () => send(q); }
+}
+function newChat() { if (busy) return toast("One moment, she is still thinking"); hush(); talk.length = 0; chatId = newId(); lastKey = ""; fill(); look({ kind: "start" }); side(call ? "call" : "chat"); if (!call && innerWidth > 760) $(".ask .field", box).focus({ preventScroll: true }); }
+async function openChat(id) {
+  if (busy) return toast("One moment, she is still thinking");
+  try { const d = await post("chats", { do: "open", id }); hush(); talk.length = 0; talk.push(...d.lines.map((m) => ({ ...m, me: m.me ? 1 : 0 }))); chatId = d.id; lastKey = talk.findLast((m) => m.from?.[0]?.key)?.from[0].key || ""; fill(); side(call ? "call" : "chat"); } catch (e) { tell(e); }
+}
+const history = () => { look({ kind: "history" }); if (innerWidth < 900) side("view"); };
+
+/** Shows what an answer is about: its objects side by side, a sum, a plan or a flight. */
+function present(d, m) {
+  if (["plan", "tonight", "route"].includes(d.do)) return;
+  const keys = [...new Set([...(d.sources || []).map((s) => s.key), d.key].filter((k) => k?.startsWith("card:")))].slice(0, 3);
+  if (keys.length || (d.key && d.do === "go")) look({ kind: "object", keys: keys.length ? keys : [d.key], sum: m.sum }); else if (m.sum) look({ kind: "sum", text: m.text, sum: m.sum });
+}
+
+// ── a call: she listens, answers aloud and listens again, until one of the two ends it ─
+let call = null;
+const BYE = /^(?:ok(?:ay)? )?(?:bye|bye bye|goodbye|good bye|end (?:the )?call|hang up|stop (?:the )?call|alvida|call (?:band|khatam) karo|phone rakho|बाय|अलविदा|कॉल (?:बंद|खत्म|ख़त्म) करो|फ़?ोन रखो)[.!।]*$/i;
+const callSays = (t) => { const p = box && $(".mouth [role=status]", box); if (p) p.textContent = t; const c = call?.pill && $("span", call.pill); if (c) c.textContent = t || "Tara"; };
+async function startCall() {
+  if (call) return side("call"); const n = box && $(".desk", box); if (!n) return;
+  for (const what of ["ask", "hear"]) if (!filesNow[what].ready) { side("chat"); if (!$(`.need.${what}`, n)) { const d = download(what); d.classList.add(what); $(".mouth", n).before(d); } return toast("A call needs her language model and her speech model"); }
+  if (listening()) stopListening(); hush(); const me = call = { mute: false, from: performance.now(), pill: el('<div id="callpill" role="status"><i></i><span>Tara</span><button class="press">End call</button></div>', document.body) }; $("button", me.pill).onclick = () => endCall(); side("call");
+  const watch = setInterval(() => { if (call !== me) return clearInterval(watch); const w = box?.closest(".win"); if (!w?.isConnected || w.classList.contains("out")) return endCall(); me.pill.classList.toggle("on", w.classList.contains("gs-min")); }, 300);
+  post("warm", {}).catch(() => {}); post("warm", { what: "hear" }).catch(() => {});
+  callSays("Tara is speaking"); await speak("Hello, this is Tara. What would you like to know?", "en", show);
+  let nothing = 0;
+  while (call === me) {
+    if (me.mute) { callSays("Your microphone is off"); await later(250); continue; }
+    try {
+      callSays("Listening…"); const sound = await listen(show); if (call !== me) break; if (me.mute) continue;
+      if (!sound) { if (++nothing > 6) { toast("The call ended, because I heard nothing for a while"); break; } if (sound === null) await later(250); continue; }
+      show?.set("think"); callSays("Writing down what you said…"); const { text } = await post("hear", { wav: sound }); if (call !== me) break;
+      if (!text) { show?.set("idle"); continue; } nothing = 0; if (BYE.test(text.trim())) break; callSays("Thinking…"); await send(text, true);
+    } catch (e) { toast(e.message); break; }
+  }
+  if (call === me) endCall();
+}
+function endCall() { const c = call; if (!c) return; call = null; c.pill.remove(); stopListening(); hush(); show?.set("idle"); callSays(""); const m = box && $("[data-mute]", box); if (m) { m.setAttribute("aria-pressed", "false"); $("span", m).textContent = "Mute"; } side("chat"); }
 /** One press: she listens until the person stops speaking. A second press ends it at once. */
 async function hearMe(n) {
   if (listening()) return stopListening(); hush();
   const state = $("[role=status]", n), mic = $("[data-mic]", n), say = (t) => { state.textContent = t; };
-  if (!filesNow.hear.ready) { if (!$(".need.ears", n)) { const d = download("hear"); d.classList.add("ears"); $(".mouth", n).before(d); } return toast("The speech model has to be downloaded first"); }
+  if (!filesNow.hear.ready) { if (!$(".need.hear", n)) { const d = download("hear"); d.classList.add("hear"); $(".mouth", n).before(d); } return toast("The speech model has to be downloaded first"); }
   mic.setAttribute("aria-pressed", "true"); say("Listening…"); post("warm", { what: "hear" }).catch(() => {});
   try {
     const sound = await listen(show); if (!sound) return say("I heard nothing. Press the microphone and speak.");
@@ -147,24 +210,26 @@ function bubble(m) {
   if (m.sum) el(`<p class="soft">Sum: ${esc(m.sum)}</p>`, n);
   if (m.own) el('<p class="soft">From the language model itself, not from the Studio\'s cards. It may be wrong.</p>', n);
   if (m.from?.length) el(`<p class="soft">From ${m.from.map((s) => s.key ? `<button data-go="${esc(s.key)}">${esc(s.name)}</button>` : esc(s.name)).join(", ")}${m.note ? `. ${esc(m.note)}` : ""}</p>`, n), bindGo(n);
+  if (m.look) el(`<button class="btn press">${m.look.kind === "route" ? "Show the flight" : "Show the plan"}</button>`, n).onclick = () => { look(m.look); if (innerWidth < 900) side("view"); };
   if (m.undo) el('<button class="btn press">Undo</button>', n).onclick = (e) => { m.undo(); m.undo = null; e.currentTarget.remove(); };
   return n;
 }
-function put(m) { talk.push(m); if (talk.length > 40) talk.shift(); const t = box && $(".talk", box); if (!t) return m; $(".tries", t)?.remove(); m.n = bubble(m); t.append(m.n); m.n.scrollIntoView({ block: "nearest" }); return m; }
+function put(m) { talk.push(m); if (talk.length > 200) talk.shift(); const t = box && $(".talk", box); if (!t) return m; $(".tries", t)?.remove(); m.n = bubble(m); t.append(m.n); m.n.scrollIntoView({ block: "nearest" }); return m; }
 async function send(q, spoken) {
   if (busy) return toast("One moment, she is still thinking"); busy = true; hush(); put({ me: 1, text: q }); show?.set("think");
   const m = put({ wait: 1 }), began = performance.now(); let slow = 0, frames = 0, on = true;
   (function count() { frames++; if (on) requestAnimationFrame(count); })();
   const clockT = setInterval(() => { slow = Math.round((performance.now() - began) / 1000); const p = m.n && $("p", m.n); if (p && m.wait && slow > 5) p.textContent = `Thinking, ${slow} s`; }, 1000);
-  try { Object.assign(m, await carry(await post("ask", { q, today: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), picked: pickedKey, last: lastKey }), q)); } catch (e) { m.text = e.message; }
-  on = false; clearInterval(clockT); busy = false; m.wait = 0;
-  show?.set("idle"); if (m.text && (spoken || loud)) speak(m.text, m.lang || "en", show); if (m.did) toast(m.text, m.undo ? "Undo" : "", () => { m.undo?.(); m.undo = null; });
+  try { const d = await post("ask", { q, today: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), picked: pickedKey, last: lastKey }); Object.assign(m, await carry(d, q)); present(d, m); } catch (e) { m.text = e.message; }
+  on = false; clearInterval(clockT); busy = false; m.wait = 0; keepChat();
+  show?.set("idle"); let said = null; if (m.text && (spoken || loud)) { if (call) callSays("Tara is speaking"); said = speak(m.text, m.lang || "en", show); } if (m.did) toast(m.text, m.undo ? "Undo" : "", () => { m.undo?.(); m.undo = null; });
   const old = m.n; m.n = bubble(m); if (old?.isConnected) { old.replaceWith(m.n); m.n.scrollIntoView({ block: "nearest" }); }
   const rate = frames / ((performance.now() - began) / 1000);
   if (performance.now() - began > 4000 && rate < 15 && mind.chip === "auto" && !document.hidden) toast("The 3D picture became slow while Tara was thinking", "Use the processor", () => { setMind("chip", "cpu"); toast("Tara now thinks on the processor"); });
+  if (await said === false && call) { callSays("This PC has no voice for this language"); await later(2500); }
 }
 /** Does what Tara chose. Only these actions exist. */
-async function carry(d) { const did = ["go", "date", "set", "open", "satellites", "tour"].includes(d.do); if (did) shrink("tara"); return { ...await act(d), did, lang: d.lang }; }
+async function carry(d) { const did = ["go", "date", "set", "open", "satellites"].includes(d.do); if (did) away(); return { ...await act(d), did, lang: d.lang }; }
 async function act(d) {
   if (d.key) lastKey = d.key;
   if (d.do === "go") { goKey(d.key); return { text: `Here is ${d.name}.` }; }
@@ -172,7 +237,8 @@ async function act(d) {
   if (d.do === "set") { const { said, before } = change({ [d.option]: d.to }); return said.length ? { text: `${said[0]}.`, undo: () => { for (const [id, v] of Object.entries(before)) options.set(id, v); } } : { text: "It is set like that already." }; }
   if (d.do === "open") { run(d.run); return { text: `${known.find(`place:${d.run}`)?.n || "The window"} is open.` }; }
   if (d.do === "satellites") return satellites(d);
-  if (d.do === "tour") { tour(d); return { text: `A tour with ${d.stops.length} stops: ${d.stops.map((s) => s.name).join(", ")}.` }; }
+  if (d.do === "plan" || d.do === "tonight") { const p = d.do === "plan" ? { kind: "plan", name: d.name, stops: d.stops, own: d.own } : tonightPlan(); look(p); if (innerWidth < 900) side("view"); return { text: p.stops.length ? `Here is a plan with ${p.stops.length} stops: ${p.stops.map((s) => s.name).join(", ")}. You can change it, keep it or start it.` : "No bright planet is high enough tonight.", look: p }; }
+  if (d.do === "route") { const p = { ...d, kind: "route" }, l = d.legs, on = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); look(p); if (innerWidth < 900) side("view"); return { text: `${d.name}: leave on ${on(l[0].leave)} and arrive on ${on(l.at(-1).arrive)}. ${l.length === 1 ? `The flight takes ${l[0].days < 700 ? `${l[0].days} days` : `${(l[0].days / 365.25).toFixed(1)} years`}.` : ""}${d.notes.length ? ` ${d.notes.join(" ")}` : ""}`, look: p }; }
   if (d.do === "answer") return d.how === "absent" ? { text: d.name ? `I don't know that about ${d.name}.` : "I don't know that." } : { text: d.answer, from: d.sources, note: d.how === "card" ? "In the words of the card" : "", sum: d.sum, own: d.how === "own" };
   if (d.do === "note") return { text: d.text };
   if (d.do === "find") { const keys = (await byMeaning(d.q)).filter((k) => known.find(k)).slice(0, 5); return keys.length ? { text: "This comes closest:", keys } : { text: "I found nothing like that. Try other words." }; }
@@ -193,12 +259,12 @@ function tour(d) {
   if (innerWidth > 760) Object.assign(n.style, { left: "100px", top: "auto", bottom: "150px" });
   const next = () => { if (!b.isConnected) return clearTimeout(timer); if (i < d.stops.length - 1) { i++; stop(); } else { alone = false; stop(true); } };
   const stop = (still) => {
-    clearTimeout(timer); const s = d.stops[i]; if (!still) goKey(s.key);
+    clearTimeout(timer); const s = d.stops[i]; if (!still) { s.go ? s.go() : goKey(s.key); }
     b.innerHTML = `<p class="soft">Stop ${i + 1} of ${d.stops.length}</p><h2>${esc(s.name)}</h2><p class="tourtext">${esc((s.about || s.text).replace(/\s*—\s*/g, ", "))}</p><div class="btns"><button class="btn sq press" data-b aria-label="The one before" ${i ? "" : "disabled"}>${I("prev")}</button><button class="btn main press" data-n>${i < d.stops.length - 1 ? `Next: ${esc(d.stops[i + 1].name)}` : "Done"}</button><button class="btn sq press" data-p aria-pressed="${alone}" aria-label="Go on by itself, 40 seconds each" data-tip="Go on by itself, 40 seconds each">${I(alone ? "pause" : "play")}</button></div>`;
     $("[data-b]", b).onclick = () => { i--; stop(); }; $("[data-n]", b).onclick = () => (i < d.stops.length - 1 ? next() : closeWin("taratour")); $("[data-p]", b).onclick = () => { alone = !alone; stop(true); };
     if (alone) timer = setTimeout(next, 40000);
   };
-  closeWin("tara"); stop();
+  away(); stop();
 }
 
 // ── for you ───────────────────────────────────────────────
@@ -208,6 +274,9 @@ function tonight() {
   const o = A().getObserver(), start = new Date(); start.setHours(12, 0, 0, 0); if (Date.now() < +start - 4 * 36e5) start.setDate(start.getDate() - 1);   // before 8 in the morning it is still last night
   const dark = []; for (let t = +start; t < +start + DAY; t += 12e5) if (t > Date.now() - 6e5 && heightOf(direction("sun", t), t, o).up < -6) dark.push(t);
   return EYES.map(([id, n]) => { let best = null; for (const t of dark) { const h = heightOf(direction(id, t), t, o); if (h.up > 10 && (!best || h.up > best.up)) best = { ...h, t }; } return best && { id, n, ...best }; }).filter(Boolean);
+}
+function tonightPlan() {
+  return { kind: "plan", sky: true, name: "Tonight's sky", stops: tonight().sort((a, b) => a.t - b.t).map((w) => { const text = `${hour(w.t)}, ${Math.round(w.up)}° up in the ${WAYS[Math.round(w.way / 45) % 8]}`, c = A().getCards().find((c) => c.id === `solar/${w.id}`); return { key: `card:solar/${w.id}`, name: w.n, text, about: `Best at ${text}. ${c?.fieldNote || ""}`, go: () => { away(); clock.set(w.t); window.__antarikshaShell.lookAt(w.id); } }; }) };
 }
 const hour = (t) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 async function youPage() {
@@ -245,7 +314,7 @@ async function note() {
 
 // ── learn ─────────────────────────────────────────────────
 async function learnPage() {
-  const d = await get("learn"), n = page(`<p class="lead">Twelve subjects, a few stops each. ${d.learn ? "What you have seen gets a tick." : "Ticks need “Remember what I look at”, in Memory."}</p>${d.topics.map((t) => `<div class="acc ${t.id === d.now ? "open" : ""}" data-topic="${t.id}"><button aria-expanded="${t.id === d.now}"><span>${esc(t.name)}<small>${esc(t.hi)}, ${t.done} of ${t.steps.length} seen${t.best != null ? `, best quiz ${Math.round(t.best * 100)}%` : ""}</small></span>${I("down")}</button><div class="fold"><div><div class="list">${t.steps.map((s) => li(s.key, s.name, "", s.seen ? "check" : "go")).join("")}</div><div class="btns"><button class="btn main press" data-tour>${I("play")}Take me through</button>${t.quiz ? '<button class="btn press" data-quiz>Quiz</button>' : ""}</div></div></div></div>`).join("")}`);
+  const d = await get("learn"), n = page(`<p class="lead">Twelve subjects, a few stops each. ${d.learn ? "What you have seen gets a tick." : "Ticks need “Remember what I look at”, under General."}</p>${d.topics.map((t) => `<div class="acc ${t.id === d.now ? "open" : ""}" data-topic="${t.id}"><button aria-expanded="${t.id === d.now}"><span>${esc(t.name)}<small>${esc(t.hi)}, ${t.done} of ${t.steps.length} seen${t.best != null ? `, best quiz ${Math.round(t.best * 100)}%` : ""}</small></span>${I("down")}</button><div class="fold"><div><div class="list">${t.steps.map((s) => li(s.key, s.name, "", s.seen ? "check" : "go")).join("")}</div><div class="btns"><button class="btn main press" data-tour>${I("play")}Take me through</button>${t.quiz ? '<button class="btn press" data-quiz>Quiz</button>' : ""}</div></div></div></div>`).join("")}`);
   bindGo(n);
   $$(".acc", n).forEach((a) => {
     const id = a.dataset.topic, t = d.topics.find((x) => x.id === id); a.firstElementChild.onclick = () => a.firstElementChild.setAttribute("aria-expanded", a.classList.toggle("open"));
@@ -256,9 +325,9 @@ async function learnPage() {
 async function quiz(id) {
   let d; try { d = await get("quiz", { topic: id }); } catch (e) { return tell(e); } let i = 0, right = 0; const of = d.questions.length;
   const step = () => {
-    if (i >= of) { post("memory", { do: "quiz", topic: id, right, of }).catch(() => {}); box.innerHTML = `<p class="big">${right} of ${of}</p><p class="lead">${right === of ? "All right. On to the next subject?" : "The cards hold every answer, so have another look."}</p><div class="btns"><button class="btn main press" data-a>Once more</button><button class="btn press" data-b>All subjects</button></div>`; $("[data-a]", box).onclick = () => quiz(id); $("[data-b]", box).onclick = paint; return; }
-    const q = d.questions[i]; box.innerHTML = `<p class="soft">${esc(d.name)}, ${i + 1} of ${of}</p><h2>${esc(q.q)}</h2><div class="list answers">${q.a.map((a, k) => `<button class="li" data-k="${k}"><span>${esc(a)}</span></button>`).join("")}</div><div class="more"></div>`;
-    $$("[data-k]", box).forEach((b) => { b.onclick = () => { const ok = Number(b.dataset.k) === q.right; if (ok) right++; $$("[data-k]", box).forEach((x) => { x.disabled = true; const k = Number(x.dataset.k); if (k === q.right) { x.classList.add("right"); x.append(el(I("check"))); } else if (x === b) { x.classList.add("wrong"); x.append(el(I("x"))); } }); $(".more", box).innerHTML = `<p class="lead">${ok ? "Right." : `It is ${esc(q.a[q.right])}.`} ${esc(q.more)}</p><div class="btns"><button class="btn main press" data-n>${i < of - 1 ? "Next" : "Result"}</button><button class="btn press" data-go="${esc(q.key)}">See ${esc(q.name)}</button></div>`; bindGo($(".more", box)); $("[data-n]", box).onclick = () => { i++; step(); }; $("[data-n]", box).focus({ preventScroll: true }); }; });
+    if (i >= of) { post("memory", { do: "quiz", topic: id, right, of }).catch(() => {}); room.innerHTML = `<p class="big">${right} of ${of}</p><p class="lead">${right === of ? "All right. On to the next subject?" : "The cards hold every answer, so have another look."}</p><div class="btns"><button class="btn main press" data-a>Once more</button><button class="btn press" data-b>All subjects</button></div>`; $("[data-a]", room).onclick = () => quiz(id); $("[data-b]", room).onclick = paint; return; }
+    const q = d.questions[i]; room.innerHTML = `<p class="soft">${esc(d.name)}, ${i + 1} of ${of}</p><h2>${esc(q.q)}</h2><div class="list answers">${q.a.map((a, k) => `<button class="li" data-k="${k}"><span>${esc(a)}</span></button>`).join("")}</div><div class="more"></div>`;
+    $$("[data-k]", room).forEach((b) => { b.onclick = () => { const ok = Number(b.dataset.k) === q.right; if (ok) right++; $$("[data-k]", room).forEach((x) => { x.disabled = true; const k = Number(x.dataset.k); if (k === q.right) { x.classList.add("right"); x.append(el(I("check"))); } else if (x === b) { x.classList.add("wrong"); x.append(el(I("x"))); } }); $(".more", room).innerHTML = `<p class="lead">${ok ? "Right." : `It is ${esc(q.a[q.right])}.`} ${esc(q.more)}</p><div class="btns"><button class="btn main press" data-n>${i < of - 1 ? "Next" : "Result"}</button><button class="btn press" data-go="${esc(q.key)}">See ${esc(q.name)}</button></div>`; bindGo($(".more", room)); $("[data-n]", room).onclick = () => { i++; step(); }; $("[data-n]", room).focus({ preventScroll: true }); }; });
   }; step();
 }
 
@@ -281,18 +350,19 @@ function use(name, values) { if (!change(values, `Setup: ${name}`).said.length) 
 async function memoryPage() {
   const [m, h] = await Promise.all([post("memory", { do: "show" }), get("health")]);
   const sw = (id) => { const x = options.get(id); return `<button class="row tap" role="switch" data-sw="${id}" aria-checked="${Boolean(options.now(id))}"><span>${esc(x.n)}<small>${esc(x.h)}</small></span><span class="switch"></span></button>`; };
-  const n = page(`${sw("t-learn")}${sw("t-notes")}${sw("t-daily")}
-    ${h.list.length ? `<h3>To put right</h3><div class="list">${h.list.map((x, i) => `<div class="row"><span>${esc(x.text)}</span><button class="btn press" data-h="${i}">${esc(x.button)}</button></div>`).join("")}</div>` : ""}
+  const n = page(`${h.list.length ? `<h3>To put right</h3><div class="list">${h.list.map((x, i) => `<div class="row"><span>${esc(x.text)}</span><button class="btn press" data-h="${i}">${esc(x.button)}</button></div>`).join("")}</div>` : ""}
     ${m.auto.length ? `<h3>Habits you agreed to</h3><div class="list">${m.auto.map((a, i) => { const x = options.get(a.option); return x ? `<div class="row"><span>${esc(x.n)}: ${esc(options.word(a.option, a.value))}<small>When you open ${PLACE[a.mode]}</small></span><button class="btn press" data-a="${i}">Stop</button></div>` : ""; }).join("")}</div>` : ""}
-    <h3>What I remember</h3>${m.seen.length ? `<div class="list short">${m.seen.map((s) => `<div class="withsub">${li(s.key, s.name, `${s.times} ${s.times === 1 ? "time" : "times"}, ${new Date(s.last * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`)}<button class="x" data-f="${esc(s.key)}" aria-label="Forget ${esc(s.name)}" data-tip="Forget">${I("bin")}</button></div>`).join("")}</div><div class="btns"><button class="btn press" data-all>${I("bin")}Forget everything</button></div>` : '<p class="soft">Nothing yet.</p>'}<p class="soft">Only in this file on your PC: ${esc(m.file)}</p>
-    <h3>The numbers on the cards</h3><div class="facts-check"><div class="btns"><button class="btn press" data-check>Compare with JPL's table</button></div></div><h3>Her downloads</h3><div class="files"></div>`);
-  for (const w of ["find", "ask", "hear"]) $(".files", n).append(download(w)); bindGo(n);
+    <h3>What I remember</h3>${m.seen.length ? `<div class="list short">${m.seen.map((s) => `<div class="withsub">${li(s.key, s.name, `${s.times} ${s.times === 1 ? "time" : "times"}, ${new Date(s.last * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`)}<button class="x" data-f="${esc(s.key)}" aria-label="Forget ${esc(s.name)}" data-tip="Forget">${I("bin")}</button></div>`).join("")}</div><div class="btns"><button class="btn press" data-all>${I("bin")}Forget everything</button></div>` : '<p class="soft">Nothing yet.</p>'}<p class="soft">Your chats are kept apart from this. You can delete them in Tara's window, under the three dots.</p><p class="soft">Only in this file on your PC: ${esc(m.file)}</p>
+    <h3>The numbers on the cards</h3><div class="facts-check"><div class="btns"><button class="btn press" data-check>Compare with JPL's table</button></div></div>`);
+  bindGo(n);
   $$("[data-sw]", n).forEach((b) => { b.onclick = async () => { const v = b.getAttribute("aria-checked") !== "true"; b.setAttribute("aria-checked", v); options.get(b.dataset.sw).set(v); }; });
   $$("[data-h]", n).forEach((b) => { b.onclick = () => { shrink("tara"); run(h.list[b.dataset.h].do); }; }); $$("[data-a]", n).forEach((b) => { b.onclick = async () => { const a = m.auto[b.dataset.a]; await post("memory", { do: "habit-stop", mode: a.mode, option: a.option }).catch(tell); await load(); paint(); }; });
   $$("[data-f]", n).forEach((b) => { b.onclick = async () => { await post("memory", { do: "forget", key: b.dataset.f }).catch(tell); b.closest(".withsub").remove(); }; });
   $("[data-all]", n)?.addEventListener("click", async (e) => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.lastChild.data = "Press again to forget all of it"; return; } await post("memory", { do: "forget" }).catch(tell); await load(); toast("Forgotten"); paint(); });
   $("[data-check]", n).onclick = async (e) => { e.currentTarget.disabled = true; try { const d = await get("facts"); $(".facts-check", n).innerHTML = `<p class="lead">${d.looked} sizes and masses compared with JPL's tables of ${esc(d.fetched)}. ${d.found.length ? `${d.found.length} differ:` : "All agree."}</p><div class="list">${d.found.map((f) => li(f.key, `${f.name}, ${f.what.toLowerCase()}`, f.off === null ? `The card names two values, ${f.card}` : `Card ${f.card}. JPL ${f.jpl}`)).join("")}</div>`; bindGo(n); } catch (x) { tell(x); } }; return n;
 }
+
+async function filesPage() { const n = page('<p class="lead">Each part is fetched only when you want it, and stays on this PC.</p>'); for (const w of ["find", "ask", "hear"]) n.append(download(w)); return n; }
 
 // ── what you do, if you agreed ────────────────────────────
 const PLACE = { solar: "Worlds", satellites: "Sky", universe: "Universe", models: "Spacecraft in 3D" };

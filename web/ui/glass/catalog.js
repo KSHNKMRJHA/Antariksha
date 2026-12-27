@@ -67,7 +67,8 @@ export const PLACES = {
     { n: "Cosmic History", key: "B", was: "Cosmos tab, documentary, Big Bang", run: "act:cosmos", h: "From the Big Bang to the far future" },
   ],
   library: [
-    { n: "Tara", key: "Q", find: "smart, AI, assistant, ask, question, suggestions, learn, quiz, teach", run: "tara:ask", h: "Ask in your own words, and what to look at next" },
+    { n: "Tara", key: "Q", find: "smart, AI, assistant, ask, chat, question, viewer, plan, exploration, flight, path, route, tour", run: "tara:ask", h: "Chat, pictures and data, and plans for explorations and flights" },
+    { n: "Call Tara", find: "voice, speak, talk, microphone, phone", run: "tara:call", h: "Talk to her with your voice, she answers aloud" },
     { n: "Learn step by step", find: "lessons, quiz, topics, school, beginner", run: "tara:learn", h: "Twelve subjects with a short quiz" },
     { n: "Tonight for you", find: "planets in the sky tonight, recommendation, suggestion", run: "tara:you", h: "What is up, what is new, what to see next" },
     { n: "NASA picture of the day", key: "G", was: "APOD gallery", run: "act:gallery", h: "One for each day since 1995" },
@@ -189,7 +190,7 @@ export const SETTINGS = [
     { id: "t-notes", n: "Tell me about events", t: "sw", h: "Eclipses, meteor showers, close asteroids, aurora: one note a day", was: "notifications", ...mind("notes") },
     { id: "t-daily", n: "New satellites every day", t: "sw", h: "Orbits and the picture of the day, fetched once a day", was: "auto update", ...mind("daily") },
     { id: "t-chip", n: "Tara thinks on", t: "seg", o: [["auto", "Graphics chip"], ["cpu", "Processor"]], h: "The processor is slower, but leaves the 3D picture alone", ...mind("chip") },
-    { id: "t-open", n: "Tara", t: "btn", b: "Open", key: "Q", run: "tara:ask", h: "Setups, what she remembers, and her downloads" },
+    { id: "t-open", n: "Talk to Tara", t: "btn", b: "Open", key: "Q", run: "tara:ask", h: "Chat, call, and plans for explorations and flights" },
   ]],
   ["Your place", [
     { id: "place", n: "Place on Earth", t: "sel", h: "Used for rising times, eclipses and Panchang. It stays on this PC.", was: "Observer city, observatory preset", get o() { return [...($("observerPreset")?.options || [])].map((x) => [x.value, x.value === "custom" ? "Other coordinates" : lab(x.textContent)]); }, ...choice("observerPreset") },

@@ -20,11 +20,11 @@ from pathlib import Path
 
 HALF = 7 * 86400
 DAYS_FOR_HABIT = 3                              # the same change on this many different days
-MOST_SEEN, MOST_HABITS, MOST_SETS = 600, 200, 20
+MOST_SEEN, MOST_HABITS, MOST_SETS, MOST_PLANS = 600, 200, 20, 30
 KEY = re.compile(r"^(card|mission|moon|sat|place|opt|uni):[^\x00-\x1f<>]{1,140}$")
 OPTION = re.compile(r"^[a-z][a-z0-9-]{0,24}$")
 MODES = ("solar", "satellites", "universe", "models")
-EMPTY = {"v": 1, "learn": None, "notes": None, "setup": {}, "sets": [], "seen": {}, "habits": {}, "auto": [], "no": [], "quiz": {}, "tuned": None, "chip": "auto"}
+EMPTY = {"v": 1, "learn": None, "notes": None, "setup": {}, "sets": [], "plans": [], "seen": {}, "habits": {}, "auto": [], "no": [], "quiz": {}, "tuned": None, "chip": "auto"}
 
 _file: Path | None = None
 _data: Path | None = None
@@ -103,7 +103,7 @@ def _write(book: dict) -> None:
 def state() -> dict:
     with _lock:
         book = _read()
-        return {**{k: book[k] for k in ("learn", "notes", "setup", "sets", "auto", "tuned", "chip")}, "seen": len(book["seen"]), "habits": len(book["habits"]), "file": str(_file)}
+        return {**{k: book[k] for k in ("learn", "notes", "setup", "sets", "plans", "auto", "tuned", "chip")}, "seen": len(book["seen"]), "habits": len(book["habits"]), "file": str(_file)}
 
 
 def chip() -> str:
@@ -195,6 +195,16 @@ def act(body: dict) -> dict | None:
             book["sets"].append({"name": name, "values": values, "made": int(now)})
         elif do == "set-remove":
             book["sets"] = [s for s in book["sets"] if s["name"] != body.get("name")]
+        elif do == "plan-save":
+            plan = _plan(body.get("plan"))
+            if not plan:
+                return {"error": "This plan can't be saved."}
+            book["plans"] = [p for p in book["plans"] if p["name"].lower() != plan["name"].lower()]
+            if len(book["plans"]) >= MOST_PLANS:
+                return {"error": f"There are already {MOST_PLANS} plans. Remove one first."}
+            book["plans"].append(plan | {"made": int(now)})
+        elif do == "plan-remove":
+            book["plans"] = [p for p in book["plans"] if p["name"] != body.get("name")]
         elif do == "quiz":
             topic = next((t for t in _topic_list() if t["id"] == body.get("topic")), None)
             right, of = body.get("right"), body.get("of")
@@ -214,6 +224,20 @@ def act(body: dict) -> dict | None:
             return None
         _write(book)
         return {"ok": True}
+
+
+def _plan(plan) -> dict | None:
+    """A plan as it is kept: names and keys only. The texts and the flight itself are looked up again when it is opened."""
+    name = " ".join(str(plan.get("name") or "").split())[:80] if isinstance(plan, dict) else ""
+    if not name:
+        return None
+    if isinstance(stops := plan.get("stops"), list):
+        keep = [{"key": s["key"], "text": str(s.get("text") or "")[:160]} for s in stops[:20] if isinstance(s, dict) and isinstance(s.get("key"), str) and KEY.match(s["key"])]
+        return {"kind": "stops", "name": name, "stops": keep} if keep else None
+    worlds, after = plan.get("worlds"), str(plan.get("after") or "")
+    if isinstance(worlds, list) and 2 <= len(worlds) <= 5 and all(isinstance(w, str) and w.isalpha() and len(w) < 12 for w in worlds) and re.fullmatch(r"\d{4}-\d\d-\d\d", after):
+        return {"kind": "route", "name": name, "worlds": worlds, "after": after, "quick": plan.get("quick") is True}
+    return None
 
 
 # ── what to look at next ──────────────────────────────────────────────────

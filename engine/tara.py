@@ -3,6 +3,8 @@
   tara_memory   what the person looked at and set, setups, suggestions, what to look at next, topics and quiz
   tara_find     search by meaning, with a small model (98 MB, fetched on request)
   tara_ask      requests and questions in words, with a language model (2.7 GB, fetched on request)
+  tara_chats    the chats, kept in one file on this PC until the person deletes them
+  tara_plan     flights between the planets, worked out without the model
   tara_voice    hears speech, with a speech model (1 GB, fetched on request)
   tara_run      runs the language model and the speech model as programs of their own
   tara_files    the downloads of the models, checked against known sums
@@ -16,10 +18,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import tara_ask
+import tara_chats
 import tara_facts
 import tara_files
 import tara_find
 import tara_memory
+import tara_plan
 import tara_voice
 
 
@@ -27,6 +31,8 @@ def configure(root: Path, data_root: Path, user_root: Path) -> None:
     home = Path(user_root) / "tara"
     tara_files.configure(home)
     tara_memory.configure(home, data_root)
+    tara_plan.configure(data_root)
+    tara_chats.configure(home)
     tara_find.configure(home, root)
     tara_facts.configure(root, data_root, home)
     tara_ask.configure(home, data_root)
@@ -62,6 +68,10 @@ def post(part: str, body: dict) -> dict | None:
         return tara_find.find(body.get("q"), body.get("limit"))
     if part == "ask":
         return tara_ask.ask(body)
+    if part == "chats":
+        return tara_chats.act(body)
+    if part == "route":
+        return tara_plan.route(body)
     if part == "warm":
         return tara_voice.warm() if body.get("what") == "hear" else tara_ask.warm()
     if part == "hear":

@@ -26,6 +26,7 @@ from pathlib import Path
 import tara_files
 import tara_find
 import tara_memory
+import tara_plan
 from tara_find import fold
 from tara_run import Runner
 from tara_sums import PATTERN, UNITS, calculate, mended, shown, slipped, written
@@ -181,7 +182,8 @@ def _schema() -> dict:
         *(one("setting", {"enum": keys}, {"enum": list(values)}) for values, keys in by_values.items()),
         one("open", {"enum": list(a["windows"])}, none),
         one("satellites", name, {"enum": list(a["satellites"])}),
-        one("tour", name, none),
+        one("explore", name, none),
+        one("route", {"type": "string", "maxLength": 90}, {"enum": ["", "quick"]}),
         one("question", name, none),
         one("unclear", none, none),
     ]}
@@ -198,7 +200,8 @@ def _orders(today: date) -> str:
         ("labels hata do", say("setting", "names", "off")), ("bahut andhera hai, kuch dikh nahi raha", say("setting", "brightness", "up")),
         ("my laptop gets hot", say("setting", "quality", "low")), ("read to me in tamil", say("setting", "voice_language", "tamil")),
         ("grahan kab lagega", say("open", "eclipses")), ("russian communication satellites", say("satellites", "Russia", "communication")),
-        ("give me a tour of the outer planets", say("tour", "giant planets")), ("शुक्र इतना चमकीला क्यों है", say("question", "Venus")),
+        ("give me a tour of the outer planets", say("explore", "giant planets")), ("plan an exploration of worlds with volcanoes", say("explore", "worlds with volcanoes")),
+        ("plan a trip to mars", say("route", "Earth > Mars")), ("fastest path from earth to saturn via jupiter", say("route", "Earth > Jupiter > Saturn", "quick")), ("शुक्र इतना चमकीला क्यों है", say("question", "Venus")),
         ("mangal kitna door hai", say("question", "Mars")), ("ek saal mein kitne second hote hain", say("question")), ("black holes kaise bante hain", say("question")),
         ("shakespeare kaun tha", say("question")), ("cricket score batao", say("unclear")),
     ]
@@ -210,7 +213,8 @@ setting: change an option. hatao, chhupao, band karo, hide = off. dikhao, chalu 
 open: open a window.
 {windows}
 satellites: list satellites. target = country in English, value = what they are for.
-tour: a guided tour. target = its subject in English.
+explore: a guided tour or a plan with several places to see. target = its subject in English, with every wish the user names.
+route: plan the flight of a spacecraft: path, launch date, how long a journey takes. target = the worlds in order, in English, with " > " between them, from Earth if no start is named. value = quick only if the user wants it fast.
 question: the user wants to know something, about space or anything else, also when it must be calculated: how, why, what, when, who, how many, how big, how far. target = the ENGLISH name of the object it is about, or "" if it is about none.
 unclear: small talk, today's news and scores, or a wish that this program can't fulfil.
 A line "search found" may follow: objects whose description is near. Use one only if it really is what the user means.
@@ -453,24 +457,91 @@ def _spot(key) -> str | None:
     return key if key in names().values() else None
 
 
-def tour(subject: str) -> dict:
-    """Stops for a tour, taken from the learning paths and the related objects of the card. No model takes part."""
+STOPS = re.compile(r"\b(\d{1,2}|" + "|".join(sorted((w for w in COUNT if len(w) > 2), key=len, reverse=True)) + r")\s+(?:stops?|places?|worlds?|objects?|things?|jagah\w*|padav|जगह\S*|पड़ाव)", re.I)
+MOST_STOPS = 10
+
+
+def explore(subject: str, text: str) -> dict:
+    """A plan with stops. A known subject comes from the learning paths; for any other wish the search by meaning brings
+    candidates, and the model picks from these, puts them in order and says why. It can't name a place of its own."""
+    if re.search(r"tonight|night sky|aaj raat|aaj ki raat|आज रात|आज की रात", f"{subject} {text}", re.I):
+        return {"do": "tonight"}
     key, want = resolve(subject), set(fold(subject).split())
-    best, much = None, 0
+    many = STOPS.search(fold(text)) or STOPS.search(text.lower())
+    many = max(2, min(MOST_STOPS, int(many[1]) if many[1].isdigit() else COUNT[fold(many[1])])) if many else 0
+    if (theme := _theme(text)) and not set(mentioned(text)) - {"card:solar/sun", "card:solar/earth", "" if "cygnus" in text.lower() else "card:dso/cygnus_x_1"}:      # "black hole" is also a name of Cygnus X-1
+        return {"do": "plan", "name": theme["name"], "stops": [_stop_at(s["key"], s["why"]) for s in theme["stops"] if s["key"][5:] in tara_memory.cards()][:many or 7]}
+    small = {"the", "of", "and", "our", "how", "in", "are", "a", "to", "all", "planet", "tour", "worlds", "world"}
+    best, much, whole = None, 0, False
     for t in tara_memory._topic_list():
-        words = set(fold(t["name"]).split()) - {"the", "of", "and", "our", "how", "in", "are"}
+        words = set(fold(t["name"]).split()) - small
         score = 3 * (key == t["keys"][0]) + (key in t["keys"]) + 2 * len(words & want)
         if score > much:
-            best, much = t, score
-    stops = [k for k in best["keys"] if k.startswith("card:")] if best else []
-    if key and key.startswith("card:"):
-        near = [f"card:{r}" for r in tara_memory.cards()[key[5:]].get("relatedIds", []) if r in tara_memory.cards()]
-        stops = [key, *(k for k in stops if k != key)] if best and much >= 3 else [key, *near]
-    stops = list(dict.fromkeys(stops))[:7]
-    if len(stops) < 2:
-        return {"do": "find", "q": subject}
-    return {"do": "tour", "name": best["name"] if best and much >= 3 else card_text(stops[0])[0],
-            "stops": [{"key": k, "name": card_text(k)[0], "text": tara_memory.cards()[k[5:]].get("subtitle", ""), "about": _own_words(k)} for k in stops]}
+            best, much, whole = t, score, want - small <= words
+    cards = tara_memory.cards()
+    path = [k for k in best["keys"] if k.startswith("card:")] if best else []
+    near = [f"card:{r}" for r in cards[key[5:]].get("relatedIds", []) if r in cards] if key and key.startswith("card:") else []
+    if key and key.startswith("card:") and (key in mentioned(text) or key in mentioned(subject)):
+        stops, name = [key, *(path if much >= 3 else near)], best["name"] if much >= 3 else card_text(key)[0]
+    elif best and want - small and whole:
+        stops, name = path, best["name"]
+    else:
+        found = _spoken_of(want - small - PLAIN_WISH)[:8] + [h["key"] for h in tara_find.find(subject, 12, only="card:")["hits"]]
+        stops, name = _chosen(subject, text, list(dict.fromkeys(found + (path if much >= 3 else [])))[:16], many or 5)
+        if stops is None:
+            return {"do": "find", "q": subject}
+        return {"do": "plan", "name": name, "own": True, "stops": [_stop_at(k, why) for k, why in stops]}
+    stops = list(dict.fromkeys(k for k in stops if k[5:] in cards))[:many or 7]
+    return {"do": "plan", "name": name, "stops": [_stop_at(k) for k in stops]} if len(stops) > 1 else {"do": "find", "q": subject}
+
+
+def _theme(text: str) -> dict | None:
+    """The first theme of data/tara/themes.json whose words are in the wish; its reasons were written by hand."""
+    if not _themes:
+        try:
+            _themes.extend(json.loads((tara_memory._data / "tara" / "themes.json").read_text("utf-8"))["themes"])
+        except (OSError, ValueError, KeyError):
+            return None
+    return next((t for t in _themes if re.search(t["match"], text, re.I)), None)
+
+
+_themes: list[dict] = []
+PLAIN_WISH = set(fold("places place exploration explore plan trip journey tour best most with that have may show me have has for from space universe system solar moon moons planets beautiful").split())
+
+
+def _spoken_of(words: set[str]) -> list[str]:
+    """Cards whose text has these words, most of them first: "volcanoes" also finds "volcanic"."""
+    roots = [w[:max(4, len(w) - 3)] for w in words if len(w) > 3]
+    if not roots:
+        return []
+    count = {}
+    for k, c in tara_memory.cards().items():
+        text = " " + fold(" ".join([c.get("category", ""), c.get("subtitle", ""), c.get("about", ""), c.get("fieldNote", ""), c.get("funFact", ""), *c.get("keyFacts", [])]))
+        if much := sum(min(text.count(f" {w}"), 3) + 3 * (text.count(f" {w}") > 0) for w in roots):
+            count[f"card:{k}"] = much
+    return sorted(count, key=lambda k: -count[k])
+
+
+def _stop_at(key: str, why: str = "") -> dict:
+    return {"key": key, "name": card_text(key)[0], "text": why or tara_memory.cards()[key[5:]].get("subtitle", ""), "about": _own_words(key)}
+
+
+def _chosen(subject: str, text: str, keys: list[str], many: int) -> tuple[list | None, str]:
+    if len(keys) < 2:
+        return None, ""
+    cards = tara_memory.cards()
+    lines = "\n".join(f"{n}: {cards[k[5:]]['name']}, {cards[k[5:]].get('category', '')}. {cards[k[5:]].get('subtitle', '')}. {cards[k[5:]].get('about', '')[:170]}" for n, k in enumerate(keys, 1))
+    more = [f"card:{k}" for k, c in cards.items() if k.startswith(("solar/", "moon/")) and f"card:{k}" not in keys]      # known to the model by name
+    lines += "\n" + "\n".join(f"{n}: {cards[k[5:]]['name']}" for n, k in enumerate(more, len(keys) + 1))
+    keys = keys + more
+    stop = {"type": "object", "properties": {"place": {"enum": list(range(1, len(keys) + 1))}, "why": {"type": "string", "minLength": 8, "maxLength": 150}, "fits": {"enum": ["fully", "partly", "no"]}}, "required": ["place", "why", "fits"], "additionalProperties": False}
+    shape = {"type": "object", "properties": {"title": {"type": "string", "minLength": 3, "maxLength": 50}, "stops": {"type": "array", "items": stop, "minItems": 1, "maxItems": many}}, "required": ["title", "stops"], "additionalProperties": False}
+    said = _say(ANSWER + _book(), f"PLACES\n{lines}\n\nLANGUAGE\n{language(text)}\n\nWISH\n{text}\n\nThis time make a plan instead of an answer. Pick up to {many} PLACES that really fit the WISH ({subject}), each once, and leave out every place that does not fit, even if only two are left. Put them in an order that makes a good journey. why = what this place has to do with the wish, in one complete sentence of at most twelve words, without numbers. fits = fully only if the place itself is what the wish asks for; a contrast or a comparison is no. title = a short name for the journey.", shape, 60 + 70 * many, slot=1)
+    out, good = {}, [x for x in said["stops"] if x["fits"] == "fully"]
+    for x in good if len(good) > 1 else [x for x in said["stops"] if x["fits"] != "no"]:
+        key, why = keys[x["place"] - 1], " ".join(x["why"].split())
+        out.setdefault(key, why if checked(why, card_text(key)[1], text) and not re.search(r"https?:|www\.|[<>{}`]", why) else "")
+    return (list(out.items()) if len(out) > 1 else None), re.sub(r"[<>{}`]", "", said["title"]).strip() or subject
 
 
 def _carry_out(said: dict, text: str, body: dict) -> dict:
@@ -493,8 +564,12 @@ def _carry_out(said: dict, text: str, body: dict) -> dict:
         return {"do": "open", "run": a["windows"][target]["run"]}
     if action == "satellites" and value in a["satellites"]:
         return {"do": "satellites", "country": target[:48], "use": a["satellites"][value] if USES.search(text) else ""}      # "all satellites of India" has no use
-    if action == "tour":
-        return tour(target or text)
+    if action == "explore":
+        return explore(target, text)
+    if action == "route":
+        named, way = set(mentioned(text)), [w.strip() for w in target.split(">") if w.strip()]
+        way = [w for i, w in enumerate(way) if i in (0, len(way) - 1) or resolve(w) in named]      # only stops that were asked for
+        return tara_plan.asked(" > ".join(way), resolve, _day(body), value == "quick")
     if action == "question":
         return _question(text, target, body)
     return {"do": "unclear"}
@@ -526,16 +601,20 @@ def warm() -> dict:
     return {"ok": True}
 
 
+def _day(body: dict) -> date:
+    try:
+        return date.fromisoformat(str(body.get("today")))
+    except ValueError:
+        return datetime.now().date()
+
+
 def ask(body: dict) -> dict:
     text = "".join(c for c in str(body.get("q") or "") if c.isprintable() or c == " ").strip()[:LONGEST]
     if not text:
         return {"error": "Type a question first."}
     if key := plain_name(text):
         return {"do": "go", "key": key, "name": card_text(key)[0], "ms": 0}
-    try:
-        today = date.fromisoformat(str(body.get("today")))
-    except ValueError:
-        today = datetime.now().date()
+    today = _day(body)
     if day := moved_date(text, today):
         return _carry_out({"action": "set_date", "value": day.isoformat()}, text, body) | {"ms": 0}
     if not tara_files.ready("ask"):

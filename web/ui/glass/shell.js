@@ -15,7 +15,7 @@ import { maps } from "/ui/glass/maps.js";
 import { live as liveWin, web } from "/ui/glass/live.js";
 import { downloads } from "/ui/glass/store.js";
 import { setupPlace, askPlace, rise, direction } from "/ui/glass/place.js";
-import { tara, startTara, fold, otherNames, byMeaning, wantsTara } from "/ui/glass/tara.js";
+import { tara, startTara, taraPages, taraBusy, fold, otherNames, byMeaning, wantsTara } from "/ui/glass/tara.js";
 
 const $ = (s, n = document) => n.querySelector(s), $$ = (s, n = document) => [...n.querySelectorAll(s)], byId = (id) => document.getElementById(id);
 const root = document.documentElement, A = () => window.__antariksha, S = () => window.__antarikshaStudio;
@@ -407,7 +407,7 @@ export function frameWin(id, title, html, w = 620, icon) {
 export function shrink(id) { const o = open.get(id); if (o && !o.chip) minimise(o); }
 export function closeWin(id) { const o = open.get(id); if (!o) return false; open.delete(id); keepNodes(o.n); o.chip?.remove(); o.n.classList.add("out"); setTimeout(() => o.n.remove(), 190); o.closed?.(); return true; }
 const topWin = () => [...open.values()].filter((o) => !o.chip).sort((a, b) => b.n.style.zIndex - a.n.style.zIndex)[0];
-const redraw = () => { if (open.has("settings")) settings(); if (cardOf === "view") viewCard(); };
+const redraw = () => { if (open.has("settings") && !taraBusy()) settings(); if (cardOf === "view") viewCard(); };
 
 const row = (label, inner) => `<div class="row"><span>${label}</span>${inner}</div>`;
 export function win(id) {
@@ -463,7 +463,8 @@ let setNow = 0;
 export function settings(flash) {
   if (flash) setNow = Math.max(0, SETTINGS.findIndex(([, r]) => r.some((x) => x.id === flash)));
   const b = frameWin("settings", "Settings", `<div class="split" style="min-height:min(440px,60vh)"><div class="side" role="tablist">${SETTINGS.map(([n]) => `<button role="tab">${esc(n)}</button>`).join("")}</div><div class="rows"></div></div>`, 800, "gear");
-  const draw = () => { const r = $(".rows", b); keepNodes(r); r.innerHTML = rowsHtml(SETTINGS[setNow][1], true); bindRows(r); $$(".side button", b).forEach((x, i) => x.setAttribute("aria-selected", i === setNow)); r.scrollTop = 0; };
+  const plainRows = (r) => { r.innerHTML = rowsHtml(SETTINGS[setNow][1], true); bindRows(r); };
+  const draw = () => { const r = $(".rows", b); keepNodes(r); if (SETTINGS[setNow][0] === "Tara") taraPages(r, plainRows); else plainRows(r); $$(".side button", b).forEach((x, i) => x.setAttribute("aria-selected", i === setNow)); r.scrollTop = 0; };
   $$(".side button", b).forEach((x, i) => { x.onclick = () => { setNow = i; draw(); }; }); draw(); if (flash) light(b, flash);
 }
 setInterval(() => $$("[data-live]").forEach((n) => { n.textContent = opt(n.dataset.live).live() || ""; }), 700);

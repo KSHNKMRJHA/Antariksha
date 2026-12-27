@@ -176,8 +176,9 @@ def corpus(items) -> dict:
     return {"ready": True, "meaning": _index["rows"] is not None, "busy": _index["busy"]}
 
 
-def find(question, limit=None, facts: bool = False) -> dict:
-    """Objects, windows and options; with ``facts`` the short explanations of basics.json instead."""
+def find(question, limit=None, facts: bool = False, only: str = "") -> dict:
+    """Objects, windows and options; with ``facts`` the short explanations of basics.json instead. ``only`` names one kind
+    of key and brings the nearest of it, however far they are."""
     question = str(question or "").strip()[:300]
     if not _index["keys"]:
         corpus([])
@@ -196,9 +197,9 @@ def find(question, limit=None, facts: bool = False) -> dict:
             _index["error"] = f"{type(exc).__name__}: {exc}"[:200]
     hits, seen = [], set()
     for i in np.argsort(-score):
-        if score[i] < (FAR if rows is not None else FAR_WORDS) or len(hits) >= min(max(int(limit or 12), 1), 40):
+        if (not only and score[i] < (FAR if rows is not None else FAR_WORDS)) or len(hits) >= min(max(int(limit or 12), 1), 40):
             break
-        if keys[i] not in seen and keys[i].startswith("fact:") == facts:                 # a thing can have several lines; its best one counts
+        if keys[i] not in seen and keys[i].startswith("fact:") == facts and keys[i].startswith(only):                 # a thing can have several lines; its best one counts
             seen.add(keys[i])
             hits.append({"key": keys[i], "score": round(float(score[i]), 2)})
     return {"hits": hits, "meaning": rows is not None}
