@@ -26,11 +26,18 @@
         <p class="lead" id="releaseLine">Looking up the latest release…</p>
 
         <h2>What to install</h2>
-        <div class="choices">
-          <label class="choice"><input type="checkbox" id="core" checked>
-            <span><b>Studio</b><small>The program, its data, missions and films</small></span><em id="coreSize">–</em></label>
+        <label class="choice"><input type="checkbox" id="core" checked>
+          <span><b>Studio</b><small>The program, its data, missions and films</small></span><em id="coreSize">–</em></label>
+        <details class="parts" id="skipBox" hidden>
+          <summary>Choose parts of the Studio <span id="skipLine"></span></summary>
+          <div class="choices small" id="skipList"></div>
+          <p class="note" id="skipNote"></p>
+        </details>
+
+        <h2>Extras, if you want them</h2>
+        <div class="choices small" id="extras">
           <label class="choice"><input type="checkbox" id="apod">
-            <span><b>APOD gallery</b><small>NASA Astronomy Picture of the Day, optional</small></span><em id="apodSize">–</em></label>
+            <span><b>APOD gallery</b><small>NASA's Astronomy Picture of the Day, with its texts</small></span><em id="apodSize">–</em></label>
         </div>
 
         <h2>Where to put it</h2>

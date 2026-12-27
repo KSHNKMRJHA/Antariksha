@@ -21,6 +21,14 @@ var percent = regexp.MustCompile(`(\d{1,3})%`)
 // point leaves the zip untouched and the part not installed, so the next run repeats it.
 func (e *Engine) unpack(ctx context.Context, t *task) error {
 	zipPath := e.zipPath(t)
+	if t.file != nil {
+		if t.file.Holds != "" {
+			if err := e.sevenZip(ctx, t, zipPath, work(e.dir, "stage", strings.TrimSuffix(t.Name, ".zip"))); err != nil {
+				return err
+			}
+		}
+		return e.placeExtra(t)
+	}
 	list, err := readIndex(zipPath)
 	if err != nil {
 		return err
@@ -40,7 +48,7 @@ func (e *Engine) unpack(ctx context.Context, t *task) error {
 		}
 	}
 	// In a folder that already had files, compare decided which ones to bring in.
-	put := e.rel.effective(t.Part, list)
+	put := wanted(e.rel.effective(t.Part, list), e.skip)
 	if t.index != nil {
 		put = t.need
 	}

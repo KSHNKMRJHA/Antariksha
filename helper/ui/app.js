@@ -56,20 +56,66 @@ const ZIP_NOTE = {
   auto: "Each zip is deleted once its files are checked and in place. Needs the least space.",
   keep: "The zips stay in the program folder, so you can install again without downloading.",
 };
+// The release lists what can be left out of the Studio (choice.extra false) or added to it (true).
+const switches = new Map(); let choiceKey = "", syncedFolder = "";
+const on = (c) => c.extra ? opt.with.includes(c.id) : !opt.skip.includes(c.id);
+function turn(c, yes) {
+  const list = c.extra ? "with" : "skip";
+  opt[list] = opt[list].filter((id) => id !== c.id);
+  if (yes === c.extra) opt[list].push(c.id);
+  for (const o of release.choices) {
+    if (yes && o.id === c.needs && !on(o)) turn(o, true);
+    if (!yes && o.needs === c.id && on(o) && !folder?.extras?.includes(o.id)) turn(o, false);
+  }
+}
+function buildChoices() {
+  const list = release.choices || [], key = list.map((c) => c.id).join();
+  if (key === choiceKey) return;
+  choiceKey = key; switches.forEach((s) => s.row.remove()); switches.clear();
+  const known = (extra) => (id) => list.some((c) => c.id === id && c.extra === extra);
+  opt.with = opt.with.filter(known(true)); opt.skip = opt.skip.filter(known(false)); // saved for another release
+  for (const c of list) {
+    const row = el("label", "choice"), box = el("input"), text = el("span"), note = el("em");
+    box.type = "checkbox"; box.id = `choice-${c.id}`;
+    box.onchange = () => { turn(c, box.checked); renderSetup(); inspect(); };
+    text.append(el("b", "", c.title), el("small", "", c.note)); row.append(box, text, note);
+    $(c.extra ? "extras" : "skipList").append(row); switches.set(c.id, { c, row, box, note });
+  }
+  $("skipBox").hidden = !list.some((c) => !c.extra);
+}
+function renderChoices(installed) {
+  let out = 0, n = 0;
+  for (const { c, box, note } of switches.values()) {
+    const here = c.extra && !!folder?.extras?.includes(c.id);
+    box.checked = here || on(c); box.disabled = here; // the helper never deletes what is there
+    note.textContent = here ? "Installed" : size(c.bytes);
+    if (!c.extra && !on(c)) { out += c.bytes; n++; }
+  }
+  $("coreSize").textContent = size(release.core - out);
+  $("skipLine").textContent = n ? `${n} left out, saves ${size(out)}` : "Everything is included";
+  $("skipNote").textContent = installed ? "Parts you switch off are no longer downloaded or updated. Files that are already here stay." : "You can add a part later: open the helper again and switch it on.";
+}
 let inspectTimer, inspectRun = 0;
 function inspect(wait = 0) { clearTimeout(inspectTimer); inspectTimer = setTimeout(doInspect, wait); }
 async function doInspect() {
   if (!opt || !release.version) return;
   const run = ++inspectRun;
-  try { const f = await api("inspect", opt); if (run === inspectRun) { folder = f; renderSetup(); } } catch (e) { toast(e); }
+  try { const f = await api("inspect", opt); if (run !== inspectRun) return;
+    folder = f; renderSetup();
+    if (syncedFolder === f.path || f.problem) return;
+    syncedFolder = f.path; // a Studio that is already there says itself what was left out
+    if (f.state === "managed" && f.skip.join() !== opt.skip.join()) { opt.skip = [...f.skip]; renderSetup(); inspect(); }
+   } catch (e) { toast(e); }
 }
 function renderSetup() {
   $("zipNote").textContent = ZIP_NOTE[opt.zips];
   document.querySelector(`[name=zips][value=${opt.zips}]`).checked = true; // may have changed during the last run
   if (!release.version) { $("start").disabled = true; return; }
-  $("coreSize").textContent = size(release.core); $("apodSize").textContent = size(release.apod);
+  $("apodSize").textContent = size(release.apod);
+  const installed = folder?.state === "managed" || folder?.state === "existing";
+  buildChoices(); renderChoices(installed);
   if (!folder) return;
-  const f = folder, note = $("dirNote"), installed = f.state === "managed" || f.state === "existing";
+  const f = folder, note = $("dirNote");
   const update = f.state === "managed" && f.version && f.version !== release.version;
   const complete = !update && f.state === "managed" && f.parts === 0;
   $("deepRow").hidden = !installed && f.state !== "resume";
@@ -90,7 +136,7 @@ function renderSetup() {
     : f.state === "existing" ? "The check shows how much is missing." : installed ? `Only missing files are downloaded, ${size(f.download)} at most.` : `${size(f.download)} to download. Needs about ${size(f.need)} free.`;
   $("need").className = tight ? "bad" : "";
   $("start").textContent = update ? `Update to ${release.version}` : complete ? "Check files" : installed ? "Check and complete" : f.state === "resume" ? "Continue" : "Start download";
-  $("start").disabled = !!f.problem || (tight && opt.zips === "auto") || !(opt.core || opt.apod);
+  $("start").disabled = !!f.problem || (tight && opt.zips === "auto") || !(opt.core || opt.apod || opt.with.length);
 }
 $("dir").oninput = () => { opt.dir = $("dir").value; $("start").disabled = true; inspect(350); };
 for (const k of ["core", "apod", "deep"]) $(k).onchange = () => { opt[k] = $(k).checked; inspect(); };
@@ -106,7 +152,12 @@ $("form").onsubmit = async (e) => {
 };
 
 // ── 2. Work ────────────────────────────────────────────────────────────────
-const label = (p) => `${p.kind === "apod" ? "APOD gallery" : "Studio"} ${p.name.match(/(\d+)\.zip$/)?.[1].replace(/^0/, "") ?? ""}`;
+const label = (p) => {
+  const extra = switches.get(p.kind)?.c;
+  if (!extra) return zipLabel(p);
+  return p.name.startsWith(`${p.kind}-llama`) ? "Tara: the program that runs her" : p.kind === "originals" ? `${extra.title}: ${p.name.slice(10, -4)}` : extra.title;
+};
+const zipLabel = (p) => `${p.kind === "apod" ? "APOD gallery" : "Studio"} ${p.name.match(/(\d+)\.zip$/)?.[1].replace(/^0/, "") ?? ""}`;
 function describe(p) {
   const pct = `${Math.floor(p.progress * 100)}%`;
   switch (p.phase) {
@@ -120,7 +171,7 @@ function describe(p) {
     case "failed": return [p.error, "Failed", 0];
   }
   const zip = { present: "zip still here", deleting: "deleting the zip", deleted: "zip deleted", yours: "your own zip was kept" }[p.zip];
-  const what = p.restored ? `${count(p.restored, "file")} put in place` : "Already complete, nothing downloaded";
+  const what = p.left ? "Left out, as you chose" : p.restored ? `${count(p.restored, "file")} put in place` : "Already complete, nothing downloaded";
   return [zip ? `${what}, ${zip}` : what, size(p.bytes), 1];
 }
 const rows = new Map(); let ringKey = "";
@@ -162,8 +213,8 @@ function rings(parts) {
   const g = $("rings"), key = parts.map((p) => p.name).join();
   if (key !== ringKey) {
     ringKey = key; g.replaceChildren();
-    for (const [kind, r] of [["core", 112], ["apod", 134]]) {
-      const set = parts.filter((p) => p.kind === kind), total = set.reduce((n, p) => n + p.bytes, 0), pad = set.length > 1 ? 0.035 : 0.0001;
+    for (const [core, r] of [[true, 112], [false, 134]]) {
+      const set = parts.filter((p) => (p.kind === "core") === core), total = set.reduce((n, p) => n + p.bytes, 0), pad = set.length > 1 ? 0.035 : 0.0001;
       let at = 0;
       for (const p of set) {
         const span = p.bytes / total * (2 * Math.PI - pad * set.length), s = document.createElementNS("http://www.w3.org/2000/svg", "g");
@@ -239,7 +290,7 @@ async function poll() {
   try { s = await api("state"); misses = 0; } catch { if (++misses === 4) toast("The helper has stopped. Open it again to continue where it left off."); return; }
   if (!opt) {
     $("helperVersion").textContent = `Helper ${s.helper}.`;
-    opt = { ...s.settings, replace: false, deep: false }; theme(s.settings.theme || "night"); drawSky();
+    opt = { ...s.settings, replace: false, deep: false, skip: s.settings.skip || [], with: s.settings.with || [] }; theme(s.settings.theme || "night"); drawSky();
     $("dir").value = opt.dir; $("core").checked = opt.core; $("apod").checked = opt.apod;
     document.querySelector(`[name=zips][value=${opt.zips}]`).checked = true; steppers.forEach((f) => f());
   }

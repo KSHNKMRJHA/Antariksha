@@ -1,0 +1,17 @@
+{
+ "about": "What the helper lets people leave out or add. paths: folders of the Studio itself, installed unless left out. from: extra files, only fetched on request; tools/release_update.py reads their list from the named file, and leaves the choice out when the Studio does not have that file yet.",
+ "choices": [
+  {"id": "film-4k", "title": "Cosmos film in 4K", "note": "All 24 chapters for 4K screens. Without it they play in 1440p", "paths": ["media/cosmos/video/4k/"]},
+  {"id": "moons-jupiter", "title": "Moons of Jupiter", "note": "JPL's exact paths. Without them Jupiter has no moons", "paths": ["data/openspace-0.22.1/sync/http/jupiter_kernels/"]},
+  {"id": "moons-saturn", "title": "Moons of Saturn", "note": "JPL's exact paths. Without them Saturn has no moons", "paths": ["data/openspace-0.22.1/sync/http/saturn_kernels/"]},
+  {"id": "moons-uranus", "title": "Moons of Uranus", "note": "JPL's exact paths. Without them Uranus has no moons", "paths": ["data/openspace-0.22.1/sync/http/uranus_kernels/"]},
+  {"id": "moons-neptune", "title": "Moons of Neptune", "note": "JPL's exact paths. Without them Neptune has no moons", "paths": ["data/openspace-0.22.1/sync/http/neptune_kernels/"]},
+  {"id": "isro-photos", "title": "ISRO gallery", "note": "Photos from Chandrayaan-3, Mangalyaan and Aditya-L1", "paths": ["data/isro/"]},
+  {"id": "webb-hubble", "title": "Webb and Hubble pictures", "note": "Twelve large pictures, ready for the screen", "paths": ["data/pictures/"]},
+  {"id": "moon-ground", "title": "The Moon's ground", "note": "Landing sites and dark craters in 3D, from measured heights", "paths": ["data/ground/"]},
+  {"id": "originals", "title": "Webb and Hubble originals", "note": "The untouched files, for zooming down to every pixel", "needs": "webb-hubble", "from": "data/pictures/index.json"},
+  {"id": "tara-find", "title": "Tara: search by meaning", "note": "Finds things by what you mean. The Studio sets it up on first use", "from": "data/tara/downloads.json", "part": "find"},
+  {"id": "tara-ask", "title": "Tara: answers", "note": "Answers your questions on this PC, without internet", "from": "data/tara/downloads.json", "part": "ask"},
+  {"id": "tara-hear", "title": "Tara: voice", "note": "Speak to Tara. Your voice stays on this PC", "needs": "tara-ask", "from": "data/tara/downloads.json", "part": "hear"}
+ ]
+}

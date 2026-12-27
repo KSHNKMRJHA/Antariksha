@@ -91,6 +91,9 @@ h2 { font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 17px 0 7p
 .choice input:checked::after, .switch input:checked::after { transform: translateX(13px); }
 .switch { display: flex; gap: 11px; align-items: center; margin-top: 14px; cursor: pointer; }
 .switch small { display: block; color: var(--muted); font-size: 12px; }
+.choices.small { gap: 8px; } .choices.small .choice { padding: 8px 12px; }
+.parts { margin-top: 8px; } .parts summary { cursor: pointer; padding: 3px 2px; font-size: 13px; font-weight: 600; } .parts summary span { margin-left: 8px; font-weight: 400; color: var(--muted); }
+.parts[open] summary { margin-bottom: 7px; }
 .path { display: flex; gap: 8px; }
 .path input { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--well); font-family: var(--mono); font-size: 13px; user-select: text; box-shadow: inset 0 1px 2px oklch(0 0 0 / 0.28); }
 .stepper { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 11px; background: var(--well); }
@@ -106,7 +109,7 @@ footer { flex: none; display: flex; align-items: center; gap: 14px; padding: 13p
 footer p { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); }
 #start { padding: 9px 26px; font-size: 14px; }
 
-/* the dial: every part is an arc; the inner ring is the Studio, the outer ring the gallery */
+/* the dial: every part is an arc; the inner ring is the Studio, the outer ring the extras */
 .dial { flex: 0 0 330px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; min-height: 0; }
 .dial svg { width: min(100%, 48vh); min-height: 0; }
 .dial-mid { position: absolute; top: 0; left: 0; right: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }

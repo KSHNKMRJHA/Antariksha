@@ -231,9 +231,18 @@ func (a *app) state() any {
 	}
 	rel := map[string]any{"error": a.relEr}
 	if a.rel != nil {
-		rel = map[string]any{"version": a.rel.Version, "core": a.rel.Bytes("core"), "apod": a.rel.Bytes("apod")}
+		rel = map[string]any{"version": a.rel.Version, "core": a.rel.Bytes("core"), "apod": a.rel.Bytes("apod"), "choices": choicesFor(a.rel)}
 	}
 	return map[string]any{"helper": version, "release": rel, "settings": a.set, "job": job}
+}
+
+// choicesFor is the short form of the choices that the page shows.
+func choicesFor(rel *engine.Release) []map[string]any {
+	out := []map[string]any{}
+	for _, c := range rel.Choices {
+		out = append(out, map[string]any{"id": c.ID, "title": c.Title, "note": c.Note, "needs": c.Needs, "bytes": c.Bytes, "extra": len(c.Files) > 0})
+	}
+	return out
 }
 
 func loadSettings() settings {

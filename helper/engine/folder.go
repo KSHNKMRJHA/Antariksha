@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -20,6 +21,9 @@ const (
 type Record struct {
 	Version string               `json:"version"`
 	Parts   map[string]PartEntry `json:"parts"` // key: zip SHA-256
+	// Skip names the choices the user left out. SkipPaths are their folders, for the Studio's file check.
+	Skip      []string `json:"skip,omitempty"`
+	SkipPaths []string `json:"skipPaths,omitempty"`
 }
 
 type PartEntry struct {
@@ -57,17 +61,19 @@ func (r *Record) save(dir string) error {
 }
 
 // has is the instant estimate for the folder screen; Engine.compare does the real check.
-func (r *Record) has(dir string, p Part) bool {
+// It also returns the size of the missing files, or -1 when the part was never installed.
+func (r *Record) has(dir string, p Part, skip []string) (bool, int64) {
 	e, ok := r.Parts[p.SHA256]
 	if !ok {
-		return false
+		return false, -1
 	}
-	for _, f := range e.Files {
+	all, missing := true, int64(0)
+	for _, f := range wanted(e.Files, skip) {
 		if _, err := os.Lstat(filepath.Join(dir, filepath.FromSlash(f.Path))); err != nil {
-			return false
+			all, missing = false, missing+f.Size
 		}
 	}
-	return true
+	return all, missing
 }
 
 // Folder describes a place the user may install to.
@@ -81,6 +87,8 @@ type Folder struct {
 	Parts    int      `json:"parts"`    // parts still to install
 	Found    int      `json:"found"`    // zips the user already has
 	Has      []string `json:"has"`      // kinds already complete
+	Skip     []string `json:"skip"`     // choices left out of the Studio that is there
+	Extras   []string `json:"extras"`   // extra choices that are already complete
 	Problem  string   `json:"problem"`
 }
 
@@ -119,31 +127,58 @@ func Inspect(path string, rel *Release, o Options) Folder {
 	if rel == nil {
 		return f
 	}
+	f.Skip, f.Extras = append([]string{}, rec.Skip...), []string{}
+	for _, c := range rel.Choices {
+		if len(c.Files) > 0 && !slices.ContainsFunc(c.Files, func(x File) bool { return !x.present(path) }) {
+			f.Extras = append(f.Extras, c.ID)
+		}
+	}
+	left := o.leftOut(rec)
+	skip := rel.skipped(left)
 	var staged, zips, unpacked int64
 	missing := map[string]bool{}
 	for _, p := range rel.Parts {
-		if rec.has(path, p) {
+		complete, lacks := rec.has(path, p, skip)
+		if complete {
 			continue
+		}
+		size := p.Bytes // what this part needs; a zip is only fetched whole when most of it is wanted
+		if want := p.Bytes - rel.skippedBytes(p, left); lacks < 0 && float64(want) < wholeZip*float64(p.Bytes) {
+			size = want
+		} else if lacks >= 0 {
+			size = min(size, lacks)
+		}
+		if size < 1<<10 && len(skip) > 0 {
+			continue // all of it was left out
 		}
 		missing[p.Kind] = true
 		if !o.wants(p.Kind) {
 			continue
 		}
-		have := partialSize(path, p)
+		have := min(partialSize(path, p), size)
 		f.Parts++
-		f.Download += p.Bytes - have
+		f.Download += size - have
 		if findZip(path, p) != "" {
 			f.Found++
-			f.Download -= p.Bytes - have
-			have = p.Bytes // nothing to store
+			f.Download -= size - have
+			have = size // nothing to store
 		}
-		zips += p.Bytes
+		zips += size
 		staged += have
-		unpacked += p.Bytes + p.Bytes/25 // measured: v2.0.0 unpacks to 3% more than its zips
+		unpacked += size + size/25 // measured: v2.0.0 unpacks to 3% more than its zips
 	}
 	for _, k := range []string{"core", "apod"} {
 		if rel.Bytes(k) > 0 && !missing[k] {
 			f.Has = append(f.Has, k)
+		}
+	}
+	for _, p := range rel.extras(o.With) {
+		if !p.file.present(path) {
+			have := partialSize(path, p)
+			f.Parts++
+			f.Download += p.Bytes - have
+			unpacked += p.Bytes // moved into place, so it never needs room twice
+			staged += have
 		}
 	}
 	if f.Parts > 0 {

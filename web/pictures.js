@@ -77,6 +77,7 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
     panel.querySelectorAll("[data-shelf]").forEach((b) => ["aria-selected", "aria-pressed"].forEach((a) => b.setAttribute(a, b.dataset.shelf === name)));
     const list = $("[data-list]");
     if (!state.shelves) { list.innerHTML = `<p class="studio-note">The pictures could not be read. Close this window and open it again.</p>`; return; }
+    if (!items().length) { list.innerHTML = `<p class="studio-note">These pictures are not installed. Open Antariksha Helper and switch them on.</p>`; return; }
     let i = 0;
     list.innerHTML = name === "deep"
       ? `<p class="pics-intro">Twelve pictures you can go into, down to single stars and far galaxies. Each one opens at once in a good size. With the original file from ESA you see every pixel.</p>

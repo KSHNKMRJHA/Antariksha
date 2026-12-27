@@ -23,7 +23,7 @@ import (
 	"github.com/KSHNKMRJHA/Antariksha/helper/engine"
 )
 
-var version = "1.1.1"
+var version = "1.2.0"
 
 func main() {
 	fs := flag.NewFlagSet("AntarikshaHelper", flag.ContinueOnError)
@@ -34,7 +34,9 @@ func main() {
 		undo      = fs.String("undo", "", "with --install: move replaced files to this folder on the same drive and list the changes in its changes.jsonl")
 		dir       = fs.String("dir", "", "program folder")
 		apod      = fs.Bool("apod", false, "include the APOD gallery")
-		noCore    = fs.Bool("no-core", false, "leave the Studio alone and only add the APOD gallery")
+		noCore    = fs.Bool("no-core", false, "leave the Studio alone and only add the extras")
+		skip      = fs.String("skip", "", "choices of the Studio to leave out, such as film-4k,moons-uranus, or none; without it the folder's own record decides")
+		with      = fs.String("with", "", "extra choices to add, such as originals")
 		downloads = fs.Int("downloads", 3, "files to download at the same time (1-8)")
 		unpacks   = fs.Int("unpacks", 2, "zips to unpack at the same time (1-4)")
 		zips      = fs.String("zips", engine.ZipsKeep, "auto: delete each zip once its files are in place; keep: keep them")
@@ -53,7 +55,12 @@ func main() {
 		os.Exit(2)
 	}
 	src := engine.Source{API: *api, Web: *web}
-	opt := engine.Options{Dir: *dir, Core: !*noCore, Apod: *apod, Downloads: *downloads, Unpacks: *unpacks, Zips: *zips, Replace: *replace, Deep: *deep, Undo: *undo}.Normalize()
+	opt := engine.Options{Dir: *dir, Core: !*noCore, Apod: *apod, Downloads: *downloads, Unpacks: *unpacks, Zips: *zips, Replace: *replace, Deep: *deep, Undo: *undo, With: split(*with)}.Normalize()
+	if *skip != "" {
+		if opt.Skip = split(*skip); *skip == "none" {
+			opt.Skip = []string{}
+		}
+	}
 
 	switch {
 	case *showVer:
@@ -71,6 +78,10 @@ func main() {
 		}
 		runWindow(src, engine.New(sz), *browser, *noOpen)
 	}
+}
+
+func split(list string) []string {
+	return strings.FieldsFunc(list, func(r rune) bool { return r == ',' || r == ' ' })
 }
 
 func fail(err error) int {

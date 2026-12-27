@@ -129,6 +129,15 @@ MUST_HAVE_BYTES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".glb", ".g
                    ".py", ".vtt", ".srt", ".txt", ".csv", ".ktx2", ".woff2", ".raw", ".dat", ".bin"}
 
 
+def _left_out() -> tuple[str, ...]:
+    """Folders that the user chose not to install (tools/choices.json), as the helper recorded them."""
+    try:
+        record = json.loads((STUDIO / "user/updates/release/installed.json").read_text("utf-8"))
+        return tuple(record.get("skipPaths") or ())
+    except (OSError, ValueError, AttributeError):
+        return ()
+
+
 class Report:
     def __init__(self, deep: bool):
         self.started = time.time()
@@ -140,8 +149,11 @@ class Report:
         self.checks: dict[str, dict] = {}
         self.roots: list[dict] = []
         self.stats: dict = {}
+        self.left_out = _left_out()
 
     def add(self, level: str, check: str, path: str, detail: str) -> None:
+        if ("missing" in detail or "no file at" in detail) and self.left_out and path.lstrip("/").startswith(self.left_out):
+            return      # the user left this part out in the helper
         self.levels[level] += 1
         self.checks.setdefault(check, {"error": 0, "warn": 0, "info": 0})[level] += 1
         if self.kept[check] >= MAX_PER_CHECK:

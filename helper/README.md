@@ -5,7 +5,9 @@ only `AntarikshaHelper.exe`; it has 7-Zip built in and keeps no installer or ser
 
 ## What it does
 
-- Installs the Studio with or without the APOD gallery, into the exact folder the user chooses.
+- Installs the Studio into the exact folder the user chooses.
+- Lets the user leave out large parts (the 4K film, the moons of each giant planet, the ISRO gallery, the Webb and Hubble
+  pictures, the Moon's ground) and add extras (the APOD gallery, the Webb and Hubble originals, Tara's models).
 - Downloads 1 to 8 files and unpacks 1 to 4 zips at the same time. Both can be changed while it runs.
 - Checks every zip against its SHA-256 before unpacking, and every unpacked file before it goes in place.
 - Deletes zips after the user confirms, one at a time or all, beside the running downloads.
@@ -19,7 +21,7 @@ only `AntarikshaHelper.exe`; it has 7-Zip built in and keeps no installer or ser
 
 | Path | What |
 |---|---|
-| `engine/` | the engine, with no user interface: `release.go` finds a release, `folder.go` inspects the target, `engine.go` schedules, `download.go`, `unpack.go`, `index.go` and `repair.go` do the work |
+| `engine/` | the engine, with no user interface: `release.go` finds a release, `folder.go` inspects the target, `engine.go` schedules, `download.go`, `unpack.go`, `index.go`, `choices.go` and `repair.go` do the work |
 | `ui/` | the page shown in the window (Spatial Glass, night and daylight) |
 | `window.go`, `sys_windows.go` | the WebView2 window, folder dialog, shortcut. Without WebView2 the page opens in the default browser |
 | `main.go` | start-up and the command line |
@@ -37,6 +39,8 @@ Studio's update engine. `installed.json` there lists the installed parts and fil
 `--check` prints one JSON object and exits with 0 (complete), 1 (something to fetch) or 2 (problem).
 `--install` prints one JSON snapshot per line, once a second, and exits with 0 or 2. When a newer
 release exists, it downloads only the files that changed.
+`--skip film-4k,moons-uranus` leaves parts out, `--skip none` brings everything, and without `--skip` the folder's own
+record decides, so an update never brings back what the user left out. `--with originals,tara-ask` adds extras.
 `--plan` is the thorough form of `--check` for an installed Studio: it looks at every file and prints
 the changes (add, replace, remove, restore) and the bytes to download, without changing anything.
 `--install --undo FOLDER` moves replaced files to that folder and lists every change in its
@@ -48,6 +52,14 @@ helper, version 1.1.0 or later.
 
 In `parts.json`, a part may carry `"release": "v2.0.0"` to point at a zip of an older release. A code-only
 update then uploads one new zip and lists the unchanged ones.
+
+### Choices
+
+`tools/choices.json` names what can be left out or added. `tools/release_update.py` works out the sizes and writes the list
+into `parts.json` as `choices`, so a release can add a choice without a new helper. `engine/choices.json` is the same list
+for releases up to v3.2.0, which carry none. Extra files are pinned by size and SHA-256, come only from the addresses in
+`engine/choices.go`, and go only into `user/tara/` or `data/pictures/originals/`. A choice that is switched off is no longer
+downloaded or updated; files already on the PC stay. `installed.json` keeps the decision (`skip`, `skipPaths`).
 
 ## Build and test
 
