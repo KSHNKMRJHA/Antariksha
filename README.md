@@ -54,6 +54,11 @@ your grandchildren will. The Panchang is in there as well, worked out from the s
 Satellites also bring news of the Earth itself: rain, sea temperature, ice, fires and lightning on the globe, the clouds
 over India every half hour, films of the Sun, and live 4K video from the space station. You can save the raw data too.
 
+**Or just ask Tara.** She is the Studio's own assistant. Write or speak to her in English, Hindi or Hinglish: "take me to
+Titan", "when does the Moon rise today?", "turn off names and orbits". The model runs on your PC, and what you say is not
+sent to us or to anyone else. Only when she looks something up do the search words go to the web, and you can switch that
+off. She is an extra download of about 2.8 GB, or 3.8 GB with speech, and she can be wrong, so check what matters.
+
 There is more when you want it: 386,568 stars measured by ESA, all 88 constellations, tonight's rising times for your
 town, the Sun and the solar wind right now, and Cosmic History, which starts at the Big Bang and does not stop at today.
 
@@ -73,7 +78,8 @@ town, the Sun and the solar wind right now, and Cosmic History, which starts at 
 1. Download `AntarikshaHelper.exe` from the [latest release](https://github.com/KSHNKMRJHA/Antariksha/releases/latest)
    and open it.
 2. Choose a folder. It fetches about 21 GB, because the maps, orbits and films come with it. NASA's picture of the day
-   gallery is another 12 GB, if you want it.
+   gallery is another 12 GB, if you want it. The helper also lets you leave parts out, such as the 4K film, and add
+   Tara.
 3. Open `Launch_Antariksha_Studio.bat`.
 
 It needs Python 3.10 or newer; the helper tells you if that is missing and where to get it. Windows may warn about an
