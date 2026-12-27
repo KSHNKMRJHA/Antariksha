@@ -11,6 +11,7 @@ import argparse
 import gc
 import json
 import lzma
+import math
 import os
 import random
 import re
@@ -33,17 +34,10 @@ def read(name):
 
 
 def load(a):
-    if a.small:
-        import torch
-        from peft import LoraConfig, get_peft_model
-        from transformers import AutoModelForCausalLM, AutoTokenizer
-        tok = AutoTokenizer.from_pretrained(a.base)
-        model = AutoModelForCausalLM.from_pretrained(a.base, dtype=torch.float32)
-        model.gradient_checkpointing_enable()
-        model.enable_input_require_grads()
-        names = {n.rsplit(".", 1)[-1] for n, m in model.named_modules() if isinstance(m, torch.nn.Linear)} - {"lm_head"}
-        say("learns in", sorted(names))
-        return get_peft_model(model, LoraConfig(r=8, lora_alpha=8, target_modules=sorted(names), task_type="CAUSAL_LM")), tok, tok
+    if a.small:                                                 # without a graphics card Unsloth only loads the part for text
+        from unsloth import FastLanguageModel
+        model, tok = FastLanguageModel.from_pretrained(a.base, max_seq_length=a.longest, load_in_4bit=False, text_only=True)
+        return FastLanguageModel.get_peft_model(model, r=8, lora_alpha=8, lora_dropout=0, bias="none", use_gradient_checkpointing="unsloth", random_state=27), tok, tok
     from unsloth import FastVisionModel
     model, tok = FastVisionModel.from_pretrained(a.base, max_seq_length=a.longest, load_in_4bit=False, use_gradient_checkpointing="unsloth")
     model = FastVisionModel.get_peft_model(model, finetune_vision_layers=False, finetune_language_layers=True, finetune_attention_modules=True, finetune_mlp_modules=True, r=16, lora_alpha=16, lora_dropout=0, bias="none", random_state=27)
@@ -161,6 +155,22 @@ class Rows(list):
     """Ready examples for the trainer."""
 
 
+def lesson(tok, x):
+    """Question and answer as numbers; only the answer counts for learning."""
+    q = tok(text=ask_text(tok, x["messages"][:-1], x.get("tools")), add_special_tokens=False)["input_ids"]
+    w = tok(text=answer_text(tok, x["messages"], x.get("tools")), add_special_tokens=False)["input_ids"]
+    if w[-1] != tok.convert_tokens_to_ids("<|im_end|>"):
+        raise SystemExit("an answer does not end as it should: " + repr(tok.decode(w[-8:])))
+    return {"input_ids": q + w, "attention_mask": [1] * (len(q) + len(w)), "labels": [-100] * len(q) + w, "length": len(q) + len(w)}
+
+
+def write(model, tok, a):
+    """Writes down what was learned."""
+    model.save_pretrained(str(a.out / "adapter"))
+    tok.save_pretrained(str(a.out / "adapter"))
+    shutil.make_archive(str(a.out / "tara-learned"), "zip", a.out / "adapter")
+
+
 def pad(tok):
     import torch
 
@@ -174,12 +184,27 @@ def pad(tok):
 def learn(model, tok, rows, a, steps=-1, epochs=2.0, rate=1e-4, save=True):
     import torch
     from transformers import Trainer, TrainingArguments
-    gpu = torch.cuda.is_available()
-    args = TrainingArguments(output_dir=str(a.work / "steps"), per_device_train_batch_size=a.batch, gradient_accumulation_steps=max(1, (2 if a.small else 8) // a.batch), max_steps=steps, num_train_epochs=epochs, learning_rate=rate, warmup_steps=20 if steps < 0 else 1, lr_scheduler_type="cosine",
-                             weight_decay=.01, fp16=gpu and not torch.cuda.is_bf16_supported(including_emulation=False), bf16=gpu and torch.cuda.is_bf16_supported(including_emulation=False), logging_steps=20, save_strategy="steps" if save else "no", save_steps=150, save_total_limit=2, save_only_model=True, report_to="none",
+    gpu = torch.cuda.is_available()                            # a T4 calculates this model in float32: half precision gives no numbers any more (Unsloth, Qwen3.5)
+    args = TrainingArguments(output_dir=str(a.out / "steps"), per_device_train_batch_size=a.batch, gradient_accumulation_steps=max(1, (2 if a.small else 8) // a.batch), max_steps=steps, num_train_epochs=epochs, learning_rate=rate, warmup_steps=20 if steps < 0 else 1, lr_scheduler_type="cosine",
+                             weight_decay=.01, fp16=False, bf16=gpu and torch.cuda.is_bf16_supported(including_emulation=False), logging_steps=20, save_strategy="steps" if save else "no", save_steps=150, save_total_limit=2, save_only_model=True, report_to="none",
                              train_sampling_strategy="group_by_length", remove_unused_columns=False, seed=27, use_cpu=not gpu, dataloader_num_workers=0)
+
+    class School(Trainer):
+        """Works out the guesses only where the answer stands. For the long question before it they are not needed and would fill the card."""
+
+        def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None, **_):
+            labels = inputs["labels"]
+            first = int((labels != -100).any(0).nonzero()[0])
+            many = labels.shape[1] - first + 1
+            out = model(input_ids=inputs["input_ids"], attention_mask=inputs["attention_mask"], logits_to_keep=many)
+            guess, right = out.logits[:, -many:-1].float(), labels[:, first:]
+            loss = torch.nn.functional.cross_entropy(guess.reshape(-1, guess.shape[-1]), right.reshape(-1), ignore_index=-100, reduction="sum") / (num_items_in_batch or (right != -100).sum())
+            return (loss, out) if return_outputs else loss
+
     t = time.time()
-    done = Trainer(model=model, args=args, train_dataset=rows, data_collator=pad(tok)).train()
+    done = School(model=model, args=args, train_dataset=rows, data_collator=pad(tok)).train()
+    if not math.isfinite(done.training_loss):
+        raise SystemExit("The numbers got out of hand while learning (loss is not a number).")
     return time.time() - t, done.training_loss
 
 
@@ -205,18 +230,26 @@ def main():
     teacher, talk = talk[0]["teacher"], talk[1:]
     short = talk[0]["messages"][0]["content"]
     if a.small:
-        orders, talk, unseen, a.general, teacher = R.sample(orders, 6), R.sample(sorted(talk, key=lambda x: len(json.dumps(x)))[:60], 9), R.sample(unseen, 2), 2, short
+        orders, talk, unseen, a.general, teacher = R.sample(sorted(orders, key=lambda x: len(json.dumps(x)))[:60], 6), R.sample(sorted(talk, key=lambda x: len(json.dumps(x)))[:60], 9), R.sample(unseen, 2), 2, short
 
     # some questions are kept back for the test; their very words never appear among the lessons
     texts = sorted({x["text"] for x in talk if not x.get("own")})
     back = set(R.sample(texts, len(texts) // 8))
-    kept = [x for x in talk if x["text"] in back]
+    kept = [x for x in talk if x["text"] in back and not x.get("own")]                        # the open ones have no answer to compare with
     talk = [x for x in talk if x["text"] not in back]
     tests = [{"type": "order", "kind": f"order, {x['kind']}", "ask": ask_text(tok, x["messages"][:-1]), "want": answer_text(tok, x["messages"])} for x in R.sample(unseen, min(len(unseen), 180))]
     tests += [{"type": "talk", "kind": f"question, {x['kind']}", "ask": ask_text(tok, x["messages"][:-1], x["tools"]), "want": answer_text(tok, x["messages"], x["tools"])} for x in R.sample(kept, min(len(kept), 100))]
     say(f"{len(orders)} orders, {len(talk)} questions, {len(tests)} tests")
 
+    # a rehearsal of every step with two examples, so that a fault shows in the first minutes and not after hours
     ready(model, a.small, False)
+    answers(model, tok, [t["ask"] for t in tests[:2]], 8, 2)
+    ready(model, a.small, True)
+    learn(model, tok, Rows(sorted((lesson(tok, x) for x in orders[:40]), key=lambda r: r["length"])[:4]), a, steps=1, rate=1e-6, save=False)
+    write(model, tok, a)
+    ready(model, a.small, False)
+    say("rehearsal done, every step works; from here on it takes hours")
+
     before, _ = test(model, tok, tests, 2 if a.small else 8)
     say("before:", before)
 
@@ -229,14 +262,11 @@ def main():
 
     rows, long_ = Rows(), 0
     for x in orders + [t for t in talk if not t.get("own")] + own:
-        q = tok(ask_text(tok, x["messages"][:-1], x.get("tools")), add_special_tokens=False)["input_ids"]
-        w = tok(answer_text(tok, x["messages"], x.get("tools")), add_special_tokens=False)["input_ids"]
-        if x["messages"][-1]["content"] and w[-1] != tok.convert_tokens_to_ids("<|im_end|>"):
-            raise SystemExit("an answer does not end as it should: " + repr(tok.decode(w[-8:])))
-        if len(q) + len(w) > a.longest:
+        one = lesson(tok, x)
+        if one["length"] > a.longest:
             long_ += 1
-            continue
-        rows.append({"input_ids": q + w, "attention_mask": [1] * (len(q) + len(w)), "labels": [-100] * len(q) + w, "length": len(q) + len(w)})
+        else:
+            rows.append(one)
     R.shuffle(rows)
     say(f"{len(rows)} lessons, {sum(r['length'] for r in rows) / 1e6:.1f} million pieces of text, {long_} too long")
 
@@ -270,9 +300,7 @@ def main():
             rows, epochs = Rows(rows[:keep]), .5 if keep < len(rows) else epochs
         spent, loss = learn(model, tok, rows, a, epochs=epochs)
     say(f"learned in {spent / 60:.0f} minutes, loss {loss:.3f}")
-    model.save_pretrained(str(a.out / "adapter"))
-    tok.save_pretrained(str(a.out / "adapter"))
-    shutil.make_archive(str(a.out / "tara-learned"), "zip", a.out / "adapter")
+    write(model, tok, a)
     say("the learned part is safe in", a.out / "tara-learned.zip")
 
     ready(model, a.small, False)
@@ -288,6 +316,7 @@ def main():
             if not same(t["type"], t["want"], g):
                 f.write(json.dumps({"kind": t["kind"], "ask": t["ask"][-1500:], "want": t["want"], "got": g}, ensure_ascii=False) + "\n")
     print("\n".join(lines), flush=True)
+    shutil.rmtree(a.out / "steps", ignore_errors=True)
     if a.small:
         return
     try:
