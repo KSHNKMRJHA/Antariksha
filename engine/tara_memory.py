@@ -24,7 +24,7 @@ MOST_SEEN, MOST_HABITS, MOST_SETS, MOST_PLANS = 600, 200, 20, 30
 KEY = re.compile(r"^(card|mission|moon|sat|place|opt|uni):[^\x00-\x1f<>]{1,140}$")
 OPTION = re.compile(r"^[a-z][a-z0-9-]{0,24}$")
 MODES = ("solar", "satellites", "universe", "models")
-EMPTY = {"v": 1, "learn": None, "notes": None, "setup": {}, "sets": [], "plans": [], "seen": {}, "habits": {}, "auto": [], "no": [], "quiz": {}, "tuned": None, "chip": "auto"}
+EMPTY = {"v": 1, "learn": None, "notes": None, "web": True, "setup": {}, "sets": [], "plans": [], "seen": {}, "habits": {}, "auto": [], "no": [], "quiz": {}, "tuned": None, "chip": "auto"}
 
 _file: Path | None = None
 _data: Path | None = None
@@ -106,6 +106,12 @@ def state() -> dict:
         return {**{k: book[k] for k in ("learn", "notes", "setup", "sets", "plans", "auto", "tuned", "chip")}, "seen": len(book["seen"]), "habits": len(book["habits"]), "file": str(_file)}
 
 
+def web() -> bool:
+    """May Tara look things up on the web?"""
+    with _lock:
+        return _read()["web"]
+
+
 def chip() -> str:
     """Where the language model runs: "auto" is the graphics chip when there is one, "cpu" the processor."""
     with _lock:
@@ -148,7 +154,7 @@ def act(body: dict) -> dict | None:
     with _lock:
         book = _read()
         if do == "allow":                       # the answer to the question at the first start, or a switch in Settings
-            for k in ("learn", "notes"):
+            for k in ("learn", "notes", "web"):
                 if isinstance(body.get(k), bool):
                     book[k] = body[k]
         elif do == "setup":

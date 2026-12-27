@@ -1,13 +1,13 @@
-// Tara, the smart engine of the Studio: her window (chat and call on the left, taraview.js on the right), her pages in
+// Tara, the smart engine of the Studio: her small window (chat and call), the cards beside it (taraview.js), her pages in
 // Settings (for you, learn, my setups, memory, downloads), the one question at the first start, notes about events, and
 // search by meaning. engine/tara.py does the thinking on this PC. What she
 // decides is carried out here with the program's own buttons, and every change of an option can be undone.
-import { $, I, el, esc, clamp, frameWin, closeWin, shrink, toast, run, options, known, settings, menu, ask as askLine } from "/ui/glass/shell.js";
+import { $, I, el, esc, clamp, frameWin, closeWin, closeRun, shrink, toast, run, options, known, settings, menu, ask as askLine } from "/ui/glass/shell.js";
 import { clock } from "/ui/glass/clock.js";
 import { direction, heightOf } from "/ui/glass/place.js";
 import { size } from "/ui/glass/store.js";
 import { hush, listen, listening, speak, spectrum, stopListening } from "/ui/glass/taravoice.js";
-import { fly, look, viewer } from "/ui/glass/taraview.js";
+import { fly, look, pop, sweep, viewer } from "/ui/glass/taraview.js";
 
 const A = () => window.__antariksha, S = () => window.__antarikshaStudio, $$ = (s, n) => [...n.querySelectorAll(s)], later = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const HEAD = { "Content-Type": "application/json" }, DAY = 864e5;
@@ -24,11 +24,11 @@ export function fold(t) {
 
 // ── what Tara keeps ───────────────────────────────────────
 /** learn: null until the person has answered. ask, find: are her two models here? */
-const mind = { learn: null, notes: null, daily: false, chip: "auto", ask: false, find: false };
+const mind = { learn: null, notes: null, web: true, daily: false, chip: "auto", ask: false, find: false };
 let memory = {}, filesNow = {};
 async function load() {
   const d = await (await fetch("/api/tara")).json(); if (d.error) throw new Error(d.error);
-  memory = d.memory; filesNow = d.files; Object.assign(mind, { learn: memory.learn, notes: memory.notes, chip: memory.chip, ask: d.files.ask.ready, find: d.files.find.ready }); return d;
+  memory = d.memory; filesNow = d.files; Object.assign(mind, { learn: memory.learn, notes: memory.notes, web: memory.web, chip: memory.chip, ask: d.files.ask.ready, find: d.files.find.ready }); return d;
 }
 async function setMind(key, v) {
   mind[key] = v;
@@ -51,9 +51,9 @@ export async function byMeaning(t) {
 export const wantsTara = (t) => /\s/.test(t) && t.length > 6;
 
 // ── opening things, and undoing changes ───────────────────
-const away = () => { shrink("tara"); shrink("settings"); };
+const away = () => { if (innerWidth <= 760) shrink("tara"); shrink("settings"); };
 function goKey(key) {
-  away();                                                     // she fills the screen, so she makes room for what is shown
+  away();                                                     // on a small screen she makes room for what is shown
   if (key.startsWith("sat:")) return satellite(key.slice(4));
   const x = known.find(key); if (x) return x.run();
   if (key.startsWith("mission:")) return S().missions.follow(key.slice(8));
@@ -83,8 +83,13 @@ const PAGES = [["", "General"], ["you", "For you"], ["learn", "Learn"], ["sets",
 let box = null, room = null, inRoom = "", draw = 0;
 /** "ask" and "call" open her window; every other name is one of her pages in Settings. */
 export async function tara(what = "ask", question) {
-  if (PAGES.some(([id]) => id && id === what)) { inRoom = what; shrink("tara"); settings("t-learn"); return; }
-  const was = box?.isConnected, b = frameWin("tara", "Tara", was ? "" : '<div class="tara"></div>', 640, "tara"), n = b.closest(".win"); n.classList.add("full", "duo");
+  if (PAGES.some(([id]) => id && id === what)) { inRoom = what; settings("t-learn"); return; }
+  const was = box?.isConnected, b = frameWin("tara", "Tara", was ? "" : '<div class="tara"></div>', 390, "tara"), n = b.closest(".win");
+  if (!n.classList.contains("clear")) {                       // new: low on the left, and it grows upwards with the chat
+    n.classList.add("clear", "chatwin"); n.dataset.glass = "0"; if (innerWidth > 760) Object.assign(n.style, { left: "100px", top: "auto", bottom: "24px", maxHeight: "min(560px, 62vh)" });
+    $(".bar h2", n).after(el(`<span class="tools"><button class="x" data-m="call" aria-label="Call Tara" data-tip="Call Tara">${I("voice")}</button><button class="x dots" data-dots aria-label="New chat and chat history" data-tip="New chat and chat history">${I("more")}</button></span>`));
+    $("[data-m=call]", n).onclick = () => (call ? endCall() : startCall()); $("[data-dots]", n).onclick = dots;
+  }
   if (was) b.append(box); else { box = $(".tara", b); box.innerHTML = '<p class="lead">One moment…</p>'; }
   try { await load(); if (!was || !$(".chat", box)) { box.replaceChildren(windowPage()); box.firstElementChild._after(); } } catch (e) { box.innerHTML = `<p class="lead">${esc(e.message)}</p>`; return b; }
   if (question) send(question); else if (what === "call") startCall(); return b;
@@ -122,60 +127,63 @@ function download(what) {
   show(); if (filesNow[what].job?.state === "coming") setTimeout(watch, 50); return n;
 }
 
-// ── her window: chat, call, and the viewer beside them ────
+// ── her window: chat and call; pictures, data and plans open as cards beside it ─
 const talk = []; let busy = false, lastKey = "", pickedKey = "";
-const TRY = ["How many hours are in a year on Earth?", "Plan a trip to Mars", "Plan an exploration of icy moons", "शनि के छल्ले किससे बने हैं?", "Compare Earth and Venus", "names hatao"];
+const TRY = ["Plan a trip to Mars", "Compare Earth and Venus", "शनि के छल्ले किससे बने हैं?"];
 let show = null, loud = false; try { loud = localStorage.getItem("antariksha.tara.loud") === "1"; } catch { /* asked again next time */ }
 function windowPage() {
-  hush(); const n = el(`<div class="desk" data-side="chat"><div class="seg modes" role="group" aria-label="Chat, call or viewer"><button data-m="chat">Chat</button><button data-m="call">Call</button><button data-m="view">Viewer</button></div><button class="btn sq press dots" data-dots aria-label="New chat and chat history" data-tip="New chat and chat history">${I("more")}</button>
+  hush(); const n = el(`<div class="desk" data-side="chat">
     <section class="chat" aria-label="Talk to Tara"><div class="talk" aria-live="polite"></div><div class="mouth"><canvas aria-hidden="true"></canvas><p class="soft" role="status"></p></div>
     <form class="btns ask"><button type="button" class="btn sq press" data-loud aria-pressed="${loud}" aria-label="Read every answer aloud" data-tip="Read every answer aloud">${I("voice")}</button><input class="field" maxlength="300" placeholder="Ask, or tell me what to do" aria-label="Your question" autocomplete="off"><button type="button" class="btn main sq press" data-mic aria-label="Speak" data-tip="Speak">${I("mic")}</button><button class="btn sq press" aria-label="Send" data-tip="Send">${I("go")}</button></form>
-    <div class="btns incall"><button type="button" class="btn press" data-mute aria-pressed="false">${I("mic")}<span>Mute</span></button><button type="button" class="btn press" data-cut>${I("next")}Stop talking</button><button type="button" class="btn press end" data-end>${I("x")}End call</button></div></section>
-    <section class="viewer" aria-label="Pictures, data and plans"></section></div>`), t = $(".talk", n), f = $("form", n), field = $("input", f);
-  show?.stop(); show = spectrum($("canvas", n));
+    <div class="btns incall"><button type="button" class="btn press" data-mute aria-pressed="false">${I("mic")}<span>Mute</span></button><button type="button" class="btn press" data-cut>${I("next")}Stop talking</button><button type="button" class="btn press end" data-end>${I("x")}End call</button></div></section></div>`), t = $(".talk", n), f = $("form", n), field = $("input", f);
+  show?.stop(); show = spectrum($("canvas", n)); const set = show.set; show.set = (m, ear) => { n.classList.toggle("live", m === "listen" || m === "speak"); set(m, ear); };
   if (!filesNow.ask.ready) t.before(download("ask"));
   f.onsubmit = (e) => { e.preventDefault(); const q = field.value.trim(); if (q) { field.value = ""; send(q); } };
   $("[data-loud]", f).onclick = (e) => { loud = !loud; e.currentTarget.setAttribute("aria-pressed", loud); try { localStorage.setItem("antariksha.tara.loud", loud ? "1" : "0"); } catch { /* only for now */ } if (!loud) hush(); toast(loud ? "Tara reads every answer aloud" : "Tara speaks only when you speak to her"); };
   $("[data-mic]", f).onclick = () => hearMe(n);
-  $("[data-dots]", n).onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); menu([["plus", "New chat", newChat], ["history", "Chat history", history], ["star", "My plans", () => { look({ kind: "start" }); if (innerWidth < 900) side("view"); }], ["gear", "Tara's settings", () => { inRoom = ""; shrink("tara"); settings("t-learn"); }]], r.right, r.bottom + 6, { title: "Tara" }); };
-  $$("[data-m]", n).forEach((b) => { b.onclick = () => { if (b.dataset.m === "call") return startCall(); if (b.dataset.m === "chat" && call) endCall(); side(b.dataset.m); }; });
   $("[data-end]", n).onclick = () => endCall(); $("[data-cut]", n).onclick = hush;
   $("[data-mute]", n).onclick = (e) => { if (!call) return; call.mute = !call.mute; e.currentTarget.setAttribute("aria-pressed", call.mute); $("span", e.currentTarget).textContent = call.mute ? "Muted" : "Mute"; if (call.mute) stopListening(); };
-  n._after = () => { fill(); viewer($(".viewer", n), { goKey, post, tell, tour, send, byMeaning, away, tonight: tonightPlan, plans: () => memory.plans || [], reload: load, openChat, newChat, nowChat: () => chatId }); side("chat"); if (innerWidth > 760) field.focus({ preventScroll: true }); t.scrollTop = t.scrollHeight; if (mind.ask) post("warm", {}).catch(() => {}); };
+  n._after = () => { fill(); viewer({ goKey, post, tell, tour, send, byMeaning, away, tonight: tonightPlan, plans: () => memory.plans || [], reload: load, openChat, newChat, nowChat: () => chatId }); side("chat"); if (innerWidth > 760) field.focus({ preventScroll: true }); t.scrollTop = t.scrollHeight; if (mind.ask) post("warm", {}).catch(() => {}); };
   return n;
 }
-/** Chat, call or, where both don't fit beside each other, the viewer. */
-function side(m) { const n = box && $(".desk", box); if (!n) return; n.dataset.side = m; $$("[data-m]", n).forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === m)); }
+/** Chat or call. */
+function side(m) { const n = box && $(".desk", box); if (!n) return; n.dataset.side = m; $("[data-m=call]", n.closest(".win"))?.setAttribute("aria-pressed", m === "call"); }
+function dots(e) {
+  const r = e.currentTarget.getBoundingClientRect();
+  menu([["plus", "New chat", newChat], ["history", "Chat history", () => pop({ kind: "history" })], ["star", "My plans", () => pop({ kind: "start" })], ["gear", "Tara's settings", () => { inRoom = ""; settings("t-learn"); }]], r.right, r.bottom + 6, { title: "Tara" });
+}
 
 // ── chats that were kept ──────────────────────────────────
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6); let chatId = newId();
-const keepChat = () => post("chats", { do: "save", id: chatId, lines: talk.filter((m) => !m.wait).map(({ me, text, sum, own, from }) => ({ me, text, sum, own, from })) }).catch(() => {});
+const keepChat = () => post("chats", { do: "save", id: chatId, lines: talk.filter((m) => !m.wait).map(({ me, text, sum, own, from, pages }) => ({ me, text, sum, own, from, pages })) }).catch(() => {});
 function fill() {
   const t = box && $(".talk", box); if (!t) return; t.replaceChildren(...talk.map((m) => (m.n = bubble(m)))); t.scrollTop = t.scrollHeight;
-  if (!talk.length) { const c = el('<div class="tries"></div>', t); for (const q of TRY) el(`<button class="btn press">${esc(q)}</button>`, c).onclick = () => send(q); }
+  if (!talk.length) { const c = el('<div class="tries"></div>', t); for (const q of TRY) el(`<button class="btn press">${esc(q)}</button>`, c).onclick = () => send(q); el(`<p class="soft">She thinks with an AI model on this PC${mind.web ? " and looks things up on the web" : ""}. She can be wrong.</p>`, c); }
 }
-function newChat() { if (busy) return toast("One moment, she is still thinking"); hush(); talk.length = 0; chatId = newId(); lastKey = ""; fill(); look({ kind: "start" }); side(call ? "call" : "chat"); if (!call && innerWidth > 760) $(".ask .field", box).focus({ preventScroll: true }); }
+function newChat() { if (busy) return toast("One moment, she is still thinking"); hush(); talk.length = 0; chatId = newId(); lastKey = ""; fill(); sweep(true); side(call ? "call" : "chat"); if (!call && innerWidth > 760) $(".ask .field", box).focus({ preventScroll: true }); }
 async function openChat(id) {
   if (busy) return toast("One moment, she is still thinking");
-  try { const d = await post("chats", { do: "open", id }); hush(); talk.length = 0; talk.push(...d.lines.map((m) => ({ ...m, me: m.me ? 1 : 0 }))); chatId = d.id; lastKey = talk.findLast((m) => m.from?.[0]?.key)?.from[0].key || ""; fill(); side(call ? "call" : "chat"); } catch (e) { tell(e); }
+  try { const d = await post("chats", { do: "open", id }); hush(); talk.length = 0; talk.push(...d.lines.map((m) => ({ ...m, me: m.me ? 1 : 0 }))); chatId = d.id; lastKey = talk.findLast((m) => m.from?.[0]?.key)?.from[0].key || ""; fill(); sweep(true); side(call ? "call" : "chat"); } catch (e) { tell(e); }
 }
-const history = () => { look({ kind: "history" }); if (innerWidth < 900) side("view"); };
 
 /** Shows what an answer is about: its objects side by side, a sum, a plan or a flight. */
 function present(d, m) {
   if (["plan", "tonight", "route"].includes(d.do)) return;
   const keys = [...new Set([...(d.sources || []).map((s) => s.key), d.key].filter((k) => k?.startsWith("card:")))].slice(0, 3);
-  if (keys.length || (d.key && d.do === "go")) look({ kind: "object", keys: keys.length ? keys : [d.key], sum: m.sum }); else if (m.sum) look({ kind: "sum", text: m.text, sum: m.sum });
+  if (d.do === "answer" && keys.length) pop({ kind: "object", keys: keys.length ? keys : [d.key], sum: m.sum });
 }
 
 // ── a call: she listens, answers aloud and listens again, until one of the two ends it ─
-let call = null;
-const BYE = /^(?:ok(?:ay)? )?(?:bye|bye bye|goodbye|good bye|end (?:the )?call|hang up|stop (?:the )?call|alvida|call (?:band|khatam) karo|phone rakho|बाय|अलविदा|कॉल (?:बंद|खत्म|ख़त्म) करो|फ़?ोन रखो)[.!।]*$/i;
+let call = null, ending = false, spoke = "";
+const plain = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** Is it her own voice, back through the microphone? Then the words are those that she has just said. */
+const echo = (t) => { const a = plain(t), b = plain(spoke); return a.split(" ").length > 2 && (b.includes(a) || a.includes(b) && b.split(" ").length > 2); };
+const BYE = /^(?:ok(?:ay)? )?(?:bye|bye bye|goodbye|good bye|end (?:the |this |my )?call(?: now)?|hang up|(?:stop|close|cut|finish|disconnect) (?:the |this )?call(?: now)?|alvida|call (?:band|khatam) karo|phone rakho|बाय|अलविदा|कॉल (?:बंद|खत्म|ख़त्म) करो|फ़?ोन रखो)[.!।]*$/i;
 const callSays = (t) => { const p = box && $(".mouth [role=status]", box); if (p) p.textContent = t; const c = call?.pill && $("span", call.pill); if (c) c.textContent = t || "Tara"; };
 async function startCall() {
   if (call) return side("call"); const n = box && $(".desk", box); if (!n) return;
   for (const what of ["ask", "hear"]) if (!filesNow[what].ready) { side("chat"); if (!$(`.need.${what}`, n)) { const d = download(what); d.classList.add(what); $(".mouth", n).before(d); } return toast("A call needs her language model and her speech model"); }
-  if (listening()) stopListening(); hush(); const me = call = { mute: false, from: performance.now(), pill: el('<div id="callpill" role="status"><i></i><span>Tara</span><button class="press">End call</button></div>', document.body) }; $("button", me.pill).onclick = () => endCall(); side("call");
+  if (listening()) stopListening(); hush(); const me = call = { mute: false, from: performance.now(), pill: el('<div id="callpill" role="status"><i></i><span>Tara</span><button class="press">End call</button></div>', document.body) }; $("button", me.pill).onclick = () => endCall(); side("call"); ending = false; spoke = "";
   const watch = setInterval(() => { if (call !== me) return clearInterval(watch); const w = box?.closest(".win"); if (!w?.isConnected || w.classList.contains("out")) return endCall(); me.pill.classList.toggle("on", w.classList.contains("gs-min")); }, 300);
   post("warm", {}).catch(() => {}); post("warm", { what: "hear" }).catch(() => {});
   callSays("Tara is speaking"); await speak("Hello, this is Tara. What would you like to know?", "en", show);
@@ -186,7 +194,7 @@ async function startCall() {
       callSays("Listening…"); const sound = await listen(show); if (call !== me) break; if (me.mute) continue;
       if (!sound) { if (++nothing > 6) { toast("The call ended, because I heard nothing for a while"); break; } if (sound === null) await later(250); continue; }
       show?.set("think"); callSays("Writing down what you said…"); const { text } = await post("hear", { wav: sound }); if (call !== me) break;
-      if (!text) { show?.set("idle"); continue; } nothing = 0; if (BYE.test(text.trim())) break; callSays("Thinking…"); await send(text, true);
+      if (!text) { show?.set("idle"); continue; } nothing = 0; if (echo(text)) { spoke = ""; continue; } if (BYE.test(text.trim())) break; callSays("Thinking…"); await send(text, true); if (ending) break; await later(350);
     } catch (e) { toast(e.message); break; }
   }
   if (call === me) endCall();
@@ -210,39 +218,42 @@ function bubble(m) {
   if (m.sum) el(`<p class="soft">Sum: ${esc(m.sum)}</p>`, n);
   if (m.own) el('<p class="soft">From the language model itself, not from the Studio\'s cards. It may be wrong.</p>', n);
   if (m.from?.length) el(`<p class="soft">From ${m.from.map((s) => s.key ? `<button data-go="${esc(s.key)}">${esc(s.name)}</button>` : esc(s.name)).join(", ")}${m.note ? `. ${esc(m.note)}` : ""}</p>`, n), bindGo(n);
-  if (m.look) el(`<button class="btn press">${m.look.kind === "route" ? "Show the flight" : "Show the plan"}</button>`, n).onclick = () => { look(m.look); if (innerWidth < 900) side("view"); };
+  if (m.pages?.length) el(`<p class="soft">Looked up on the web: ${m.pages.map((p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.name)}</a>`).join(", ")}</p>`, n);
+  if (m.look) el(`<button class="btn press">${m.look.kind === "route" ? "Show the flight" : "Show the plan"}</button>`, n).onclick = () => pop(m.look);
   if (m.undo) el('<button class="btn press">Undo</button>', n).onclick = (e) => { m.undo(); m.undo = null; e.currentTarget.remove(); };
   return n;
 }
 function put(m) { talk.push(m); if (talk.length > 200) talk.shift(); const t = box && $(".talk", box); if (!t) return m; $(".tries", t)?.remove(); m.n = bubble(m); t.append(m.n); m.n.scrollIntoView({ block: "nearest" }); return m; }
 async function send(q, spoken) {
-  if (busy) return toast("One moment, she is still thinking"); busy = true; hush(); put({ me: 1, text: q }); show?.set("think");
+  if (busy) return toast("One moment, she is still thinking"); busy = true; hush(); sweep(); const before = talk.filter((x) => x.text && !x.wait).slice(-8).map((x) => ({ me: Boolean(x.me), text: x.text })); put({ me: 1, text: q }); show?.set("think");
   const m = put({ wait: 1 }), began = performance.now(); let slow = 0, frames = 0, on = true;
   (function count() { frames++; if (on) requestAnimationFrame(count); })();
   const clockT = setInterval(() => { slow = Math.round((performance.now() - began) / 1000); const p = m.n && $("p", m.n); if (p && m.wait && slow > 5) p.textContent = `Thinking, ${slow} s`; }, 1000);
-  try { const d = await post("ask", { q, today: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), picked: pickedKey, last: lastKey }); Object.assign(m, await carry(d, q)); present(d, m); } catch (e) { m.text = e.message; }
+  try { const d = await post("ask", { q, today: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), picked: pickedKey, last: lastKey, before }); Object.assign(m, await carry(d, q)); present(d, m); } catch (e) { m.text = e.message; }
   on = false; clearInterval(clockT); busy = false; m.wait = 0; keepChat();
-  show?.set("idle"); let said = null; if (m.text && (spoken || loud)) { if (call) callSays("Tara is speaking"); said = speak(m.text, m.lang || "en", show); } if (m.did) toast(m.text, m.undo ? "Undo" : "", () => { m.undo?.(); m.undo = null; });
+  show?.set("idle"); let said = null; if (m.text && (spoken || loud)) { if (call) callSays("Tara is speaking"); spoke = m.text; said = speak(m.text, m.lang || "en", show); } if (m.did) toast(m.text, m.undo ? "Undo" : "", () => { m.undo?.(); m.undo = null; });
   const old = m.n; m.n = bubble(m); if (old?.isConnected) { old.replaceWith(m.n); m.n.scrollIntoView({ block: "nearest" }); }
   const rate = frames / ((performance.now() - began) / 1000);
   if (performance.now() - began > 4000 && rate < 15 && mind.chip === "auto" && !document.hidden) toast("The 3D picture became slow while Tara was thinking", "Use the processor", () => { setMind("chip", "cpu"); toast("Tara now thinks on the processor"); });
   if (await said === false && call) { callSays("This PC has no voice for this language"); await later(2500); }
 }
 /** Does what Tara chose. Only these actions exist. */
-async function carry(d) { const did = ["go", "date", "set", "open", "satellites"].includes(d.do); if (did) away(); return { ...await act(d), did, lang: d.lang }; }
+async function carry(d) { const did = ["go", "date", "set", "open", "close", "satellites"].includes(d.do); if (did) away(); return { ...await act(d), did, lang: d.lang }; }
 async function act(d) {
   if (d.key) lastKey = d.key;
   if (d.do === "go") { goKey(d.key); return { text: `Here is ${d.name}.` }; }
   if (d.do === "date") { if (["universe", "models"].includes(A().getMode())) run("act:home"); clock.set(Date.parse(`${d.date}T12:00:00Z`)); return { text: `The clock is at ${new Date(`${d.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.` }; }
   if (d.do === "set") { const { said, before } = change({ [d.option]: d.to }); return said.length ? { text: `${said[0]}.`, undo: () => { for (const [id, v] of Object.entries(before)) options.set(id, v); } } : { text: "It is set like that already." }; }
   if (d.do === "open") { run(d.run); return { text: `${known.find(`place:${d.run}`)?.n || "The window"} is open.` }; }
+  if (d.do === "close") return { text: closeRun(d.run) ? `${(d.run && known.find(`place:${d.run}`)?.n) || "The window"} is closed.` : "That window is not open." };
+  if (d.do === "bye") { if (!call) return { text: "There is no call at the moment." }; ending = true; return { text: "Goodbye, and clear skies!" }; }
   if (d.do === "satellites") return satellites(d);
-  if (d.do === "plan" || d.do === "tonight") { const p = d.do === "plan" ? { kind: "plan", name: d.name, stops: d.stops, own: d.own } : tonightPlan(); look(p); if (innerWidth < 900) side("view"); return { text: p.stops.length ? `Here is a plan with ${p.stops.length} stops: ${p.stops.map((s) => s.name).join(", ")}. You can change it, keep it or start it.` : "No bright planet is high enough tonight.", look: p }; }
-  if (d.do === "route") { const p = { ...d, kind: "route" }, l = d.legs, on = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); look(p); if (innerWidth < 900) side("view"); return { text: `${d.name}: leave on ${on(l[0].leave)} and arrive on ${on(l.at(-1).arrive)}. ${l.length === 1 ? `The flight takes ${l[0].days < 700 ? `${l[0].days} days` : `${(l[0].days / 365.25).toFixed(1)} years`}.` : ""}${d.notes.length ? ` ${d.notes.join(" ")}` : ""}`, look: p }; }
-  if (d.do === "answer") return d.how === "absent" ? { text: d.name ? `I don't know that about ${d.name}.` : "I don't know that." } : { text: d.answer, from: d.sources, note: d.how === "card" ? "In the words of the card" : "", sum: d.sum, own: d.how === "own" };
+  if (d.do === "plan" || d.do === "tonight") { const p = d.do === "plan" ? { kind: "plan", name: d.name, stops: d.stops, own: d.own } : tonightPlan(); pop(p); return { text: p.stops.length ? `Here is a plan with ${p.stops.length} stops: ${p.stops.map((s) => s.name).join(", ")}. You can change it, keep it or start it.` : "No bright planet is high enough tonight.", look: p }; }
+  if (d.do === "route") { const p = { ...d, kind: "route" }, l = d.legs, on = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); pop(p); return { text: `${d.name}: leave on ${on(l[0].leave)} and arrive on ${on(l.at(-1).arrive)}. ${l.length === 1 ? `The flight takes ${l[0].days < 700 ? `${l[0].days} days` : `${(l[0].days / 365.25).toFixed(1)} years`}.` : ""}${d.notes.length ? ` ${d.notes.join(" ")}` : ""}`, look: p }; }
+  if (d.do === "answer") return { text: d.answer || "I found no words for that. Please ask once more.", from: d.sources, sum: d.sum, pages: d.pages };
   if (d.do === "note") return { text: d.text };
   if (d.do === "find") { const keys = (await byMeaning(d.q)).filter((k) => known.find(k)).slice(0, 5); return keys.length ? { text: "This comes closest:", keys } : { text: "I found nothing like that. Try other words." }; }
-  return { text: "I can help with space and with this program. Try “go to Titan” or “how far is Mars?”." };
+  return { text: "I could not work that out. Please say it in other words." };
 }
 async function satellites({ country, use }) {
   if (A().getMode() !== "satellites") run("act:satellites");
@@ -255,8 +266,8 @@ async function satellites({ country, use }) {
 
 // ── a tour, stop by stop ──────────────────────────────────
 function tour(d) {
-  let i = 0, timer = 0, alone = false; const b = frameWin("taratour", `Tour: ${d.name}`, "", 420, "tara"), n = b.closest(".win");
-  if (innerWidth > 760) Object.assign(n.style, { left: "100px", top: "auto", bottom: "150px" });
+  let i = 0, timer = 0, alone = false; sweep(true); const b = frameWin("taratour", `Tour: ${d.name}`, "", 420, "tara"), n = b.closest(".win"); n.classList.add("clear"); n.dataset.glass = "0";
+  if (innerWidth > 760) Object.assign(n.style, { left: box?.isConnected ? "506px" : "100px", top: "auto", bottom: "150px" });
   const next = () => { if (!b.isConnected) return clearTimeout(timer); if (i < d.stops.length - 1) { i++; stop(); } else { alone = false; stop(true); } };
   const stop = (still) => {
     clearTimeout(timer); const s = d.stops[i]; if (!still) { s.go ? s.go() : goKey(s.key); }

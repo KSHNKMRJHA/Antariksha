@@ -43,6 +43,9 @@ def told(text: str) -> tuple[str, str]:
     return re.sub(r"<[^<>]*>", "", words).strip()[:300], named[1] if named else ""
 
 
+NOISE = re.compile(r"^(?:h+m+|u+h+m*|u+m+|m+|a+h+|o+h+|e+r+|हम्म|[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]{1,2})$", re.I)
+
+
 def hear(body: dict) -> dict:
     if not tara_files.ready("hear"):
         return {"error": "Tara's ears are not downloaded yet."}
@@ -56,6 +59,8 @@ def hear(body: dict) -> dict:
         model.wake()
         words, language = told(model.say({"temperature": 0, "max_tokens": 200, "messages": [
             {"role": "user", "content": [{"type": "input_audio", "input_audio": {"data": base64.b64encode(sound).decode(), "format": "wav"}}]}]}))
+        if NOISE.match(re.sub(r"[\W_]+", "", words)):      # a cough or a click comes out as "嗯" or "Hmm"
+            words = ""
         return {"text": words, "language": language}
     except (OSError, ValueError, KeyError, TypeError) as exc:
         return {"error": f"Tara could not hear that. {exc}"[:300]}

@@ -174,6 +174,8 @@ def written(value: float) -> str:
     if size >= 1e15:
         digits, power = f"{value:.2e}".split("e")
         return f"{digits} × 10{str(int(power)).translate(str.maketrans('0123456789', '⁰¹²³⁴⁵⁶⁷⁸⁹'))}"
+    if size >= 1e12:
+        return f"{float(f'{value / 1e12:.3g}'):g} trillion"
     if size >= 1e6 and value != int(value):
         value = float(f"{value:.4e}")
     near = abs(value - round(value)) < 1e-9 * max(size, 1)

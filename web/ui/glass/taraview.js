@@ -1,7 +1,8 @@
-// The right side of Tara's window: pictures and data of what is being spoken about, and her plans. A plan is either an
+// The cards beside Tara's chat: pictures and data of what is being spoken about, and her plans. A card that nobody
+// touched closes at the next message; one that was clicked or typed in stays. A plan is either an
 // exploration (stops that can be changed, kept and started) or a flight between planets. engine/tara_plan.py works the
 // flights out; here they are drawn, played, and laid into the 3D picture.
-import { $, I, el, esc, toast, run, known, pickOne, slider, whole, ask as askLine } from "/ui/glass/shell.js";
+import { $, I, el, esc, toast, run, known, pickOne, slider, whole, frameWin, closeWin, ask as askLine } from "/ui/glass/shell.js";
 import { clock } from "/ui/glass/clock.js";
 import { helio } from "/ui/glass/turn.js";
 
@@ -11,20 +12,37 @@ const planet = (id) => PLANETS.find((p) => p[0] === id), day = (t) => new Date(t
 const card = (key) => key?.startsWith("card:") ? A().getCards().find((c) => c.id === key.slice(5)) : null, plain = (t) => (t || "").replace(/\s*—\s*/g, ", ");
 const long = (d) => d < 700 ? `${Math.round(d)} days` : `${(d / 365.25).toFixed(1)} years`;
 
-let host = null, does = {}, now = { kind: "start" };
+const TITLES = { start: "Plans", object: "About", plan: "Exploration", route: "Flight", history: "Chat history" }, MOST = 3;
+let does = {}, cards = [], here = null, host = null, now = { kind: "start" }, count = 0;
 /** does: goKey, post, tell, tour, send, plans(), reload() from tara.js */
-export function viewer(node, actions) { host = node; does = actions; draw(); }
-export function look(what) { now = what; draw(); }
-export const looking = () => now.kind;
+export function viewer(actions) { does = actions; }
+const enter = (c) => { here = c; host = c.host; now = c.now; }, alive = () => (cards = cards.filter((c) => c.host.isConnected && !c.win.classList.contains("out")));
+const shut = (c) => { closeWin(c.id); cards = cards.filter((x) => x !== c); if (here === c) here = host = null; };
+/** Closes the cards that nobody used, or all of them. */
+export function sweep(all) { for (const c of [...alive()]) if (all || !c.used) shut(c); }
+/** Opens something as a new card beside the chat. */
+export function pop(what) {
+  for (const c of [...alive()]) if (!c.used || c.now.kind === "history" || cards.length >= MOST) shut(c);
+  const id = `taracard${++count}`, body = frameWin(id, TITLES[what.kind] || "Tara", '<div class="tara viewer"></div>', 370, "tara"), win = body.closest(".win"), c = { id, win, host: $(".viewer", body), now: what, used: false };
+  win.classList.add("clear", "taracard"); win.dataset.glass = "0";
+  if (innerWidth > 760) {                                     // beside the chat, the next one beside that; without room for it a little higher on top
+    const k = parseFloat(getComputedStyle(win).zoom) || 1, chat = document.querySelector(".chatwin:not(.gs-min)")?.getBoundingClientRect(), first = Math.min(chat ? chat.right / k + 14 : 100, innerWidth / k - 384);
+    const n = cards.length, beside = first + n * 384; Object.assign(win.style, { left: `${Math.max(100, beside + 384 <= innerWidth / k ? beside : first)}px`, top: "auto", bottom: `${beside + 384 <= innerWidth / k ? 24 : 24 + n * 40}px`, maxHeight: "min(560px, 62vh)" });
+  }
+  cards.push(c); const mine = () => { if (here !== c && cards.includes(c)) enter(c); }, use = (e) => { if (!e.target.closest(".bar .x")) { mine(); c.used = true; } };
+  win.addEventListener("pointerdown", use, true); win.addEventListener("keydown", use, true); win.addEventListener("click", mine, true); enter(c); draw();
+}
+/** Shows something else in the card that is in use, or in a new one. */
+export function look(what) { if (!here || !alive().includes(here)) return pop(what); now = here.now = what; $(".bar h2", here.win).textContent = TITLES[what.kind]; draw(); }
 
 function draw() {
-  if (!host?.isConnected) return; const n = { start, object, plan, route, sum, history }[now.kind](now); host.replaceChildren(n); host.scrollTop = 0; n._after?.();
+  if (!host?.isConnected) return; const n = { start, object, plan, route, history }[now.kind](now), box = host.closest(".body"); host.replaceChildren(n); box.scrollTop = 0; n._after?.();
 }
 const pane = (html) => el(`<div>${html}</div>`), pic = (key) => { const c = card(key); return c?.imageUrl ? `style="background-image:url('${esc(c.imageUrl)}')"` : ""; };
 
 // ── the first page: what she can plan, and the plans that were kept ───────
 function start() {
-  const kept = does.plans(), n = pane(`<h2>Plans</h2><p class="soft">Ask Tara for a plan, or make one here. Pictures and data of what you talk about appear on this side.</p>
+  const kept = does.plans(), n = pane(`<p class="soft">Ask Tara for a plan, or make one here.</p>
     <div class="btns wrap"><button class="btn main press" data-new="flight">${I("craft")}Flight between planets</button><button class="btn press" data-new="trip">${I("star")}Exploration</button><button class="btn press" data-new="sky">${I("sky")}Tonight's sky</button></div>
     <h3>Kept</h3><div class="list">${kept.map((p, i) => `<div class="withsub"><button class="li" data-p="${i}">${I(p.kind === "route" ? "craft" : "star")}<span>${esc(p.name)}<small>${p.kind === "route" ? "Flight" : `${p.stops.length} stops`}</small></span></button><button class="x" data-x="${i}" aria-label="Remove ${esc(p.name)}" data-tip="Remove">${I("bin")}</button></div>`).join("") || '<p class="soft">No plans yet.</p>'}</div>`);
   $$("[data-new]", n).forEach((b) => { b.onclick = async () => {
@@ -50,7 +68,7 @@ async function keep(plan, button) {
 
 // ── the chats that were kept ──────────────────────────────
 function history() {
-  const n = pane(`<h2>Chat history</h2><input class="field" type="search" placeholder="Search your chats" aria-label="Search your chats" maxlength="80"><div class="list chats"></div><div class="foot"></div>`), list = $(".chats", n), foot = $(".foot", n), field = $("input", n); let wait = 0, turn = 0;
+  const n = pane(`<input class="field" type="search" placeholder="Search your chats" aria-label="Search your chats" maxlength="80"><div class="list chats"></div><div class="foot"></div>`), list = $(".chats", n), foot = $(".foot", n), field = $("input", n); let wait = 0, turn = 0;
   const when = (t) => { const d = new Date(t * 1000), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / DAY); return days <= 0 ? "Today" : days === 1 ? "Yesterday" : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); };
   const act = async (body) => { try { await does.post("chats", body); await show(); } catch (e) { does.tell(e); } };
   async function show() {
@@ -58,9 +76,9 @@ function history() {
     let last = ""; list.innerHTML = d.chats.map((c) => { const w = when(c.last), h = w === last ? "" : `<h3>${w}</h3>`; last = w; return `${h}<div class="withsub"><button class="li" data-c="${c.id}" aria-pressed="${c.id === does.nowChat()}"><span>${esc(c.title)}<small>${new Date(c.last * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}, ${c.lines} messages</small></span></button><button class="x" data-x="${c.id}" aria-label="Delete the chat ${esc(c.title)}" data-tip="Delete">${I("bin")}</button></div>`; }).join("") || `<p class="soft">${field.value ? "No chat has these words." : "No chats yet."}</p>`;
     foot.innerHTML = `<button class="row tap" role="switch" data-keep aria-checked="${d.keep}"><span>Keep new chats<small>Only on this PC: ${esc(d.file)}</small></span><span class="switch"></span></button>${d.all ? `<div class="btns"><button class="btn press" data-all>${I("bin")}Delete all chats</button></div>` : ""}`;
     $$("[data-c]", list).forEach((b) => { b.onclick = () => does.openChat(b.dataset.c); });
-    $$("[data-x]", list).forEach((b) => { b.onclick = async () => { const own = b.dataset.x === does.nowChat(); await act({ do: "remove", id: b.dataset.x }); if (own) { does.newChat(); look({ kind: "history" }); } }; });
+    $$("[data-x]", list).forEach((b) => { b.onclick = async () => { const own = b.dataset.x === does.nowChat(); await act({ do: "remove", id: b.dataset.x }); if (own) { does.newChat(); pop({ kind: "history" }); } }; });
     $("[data-keep]", foot).onclick = () => act({ do: "keep", on: !d.keep });
-    $("[data-all]", foot)?.addEventListener("click", async (e) => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.lastChild.data = "Press again to delete all of them"; return; } await act({ do: "clear" }); does.newChat(); look({ kind: "history" }); });
+    $("[data-all]", foot)?.addEventListener("click", async (e) => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.lastChild.data = "Press again to delete all of them"; return; } await act({ do: "clear" }); does.newChat(); pop({ kind: "history" }); });
   }
   field.oninput = () => { clearTimeout(wait); wait = setTimeout(show, 200); }; show(); return n;
 }
@@ -88,11 +106,10 @@ function beside(cs, sum) {
   const rows = [...new Set(cs.flatMap((c) => Object.keys(c.metrics || {})))], n = pane(`<h2>${cs.map((c) => esc(c.name)).join(" and ")}</h2>${sum ? `<p class="sumline">${esc(sum)}</p>` : ""}<div class="scroll"><table class="beside"><thead><tr><th></th>${cs.map((c, i) => `<th><button data-c="${i}"><span class="photo" ${pic(`card:${c.id}`)}></span>${esc(c.name)}</button></th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr><th>${esc(r[0].toUpperCase() + r.slice(1))}</th>${cs.map((c) => `<td>${esc(plain(String(c.metrics?.[r] ?? "")))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
   $$("[data-c]", n).forEach((b) => { b.onclick = () => look({ kind: "object", keys: [`card:${cs[b.dataset.c].id}`] }); }); return n;
 }
-function sum({ text, sum: line }) { return pane(`<h2>Worked out</h2><p class="big answer">${esc(line.split(" = ").pop())}</p><p class="sumline">${esc(line)}</p><p class="soft">${esc(text)}</p>`); }
 
 // ── an exploration ────────────────────────────────────────
 function plan(p) {
-  const n = pane(`<p class="soft">${p.sky ? "Seen from your place, to the eye alone" : "Exploration"}</p><h2>${esc(p.name)}</h2><p class="soft">${p.stops.length} stops, about ${Math.max(1, Math.round(p.stops.length * 40 / 60))} minutes by itself.</p>
+  const n = pane(`${p.sky ? '<p class="soft">Seen from your place, to the eye alone</p>' : ""}<h2>${esc(p.name)}</h2><p class="soft">${p.stops.length} stops, about ${Math.max(1, Math.round(p.stops.length * 40 / 60))} minutes by itself.</p>
     <div class="btns wrap"><button class="btn main press" data-start ${p.stops.length ? "" : "disabled"}>${I("play")}Start</button>${p.sky ? "" : `<button class="btn press" data-keep>${I("save")}Keep</button>`}<button class="btn press" data-all>All plans</button></div>
     ${p.own ? '<p class="soft">Tara chose these places. The reasons are in the words of the language model, so they may be wrong.</p>' : ""}<ol class="stops">${p.stops.map((s, i) => `<li><button class="stop" data-s="${i}"><i ${pic(s.key)}>${i + 1}</i><span>${esc(s.name)}<small>${esc(plain(s.text))}</small></span></button>${p.sky ? "" : `<button class="x" data-up="${i}" aria-label="${esc(s.name)}: one place earlier" data-tip="Earlier" ${i ? "" : "disabled"}>${I("down")}</button><button class="x" data-x="${i}" aria-label="Leave out ${esc(s.name)}" data-tip="Leave out">${I("bin")}</button>`}</li>`).join("")}</ol>
     ${p.sky ? "" : `<form class="add"><input class="field" placeholder="Add a stop, for example Titan" aria-label="Add a stop" maxlength="80" autocomplete="off"><button class="btn sq press" aria-label="Add">${I("plus")}</button></form><div class="list hits"></div>`}`);
@@ -123,7 +140,7 @@ function craft(r, t) {
 }
 function route(r) {
   const from = Date.parse(r.legs[0].leave), to = Date.parse(r.legs.at(-1).arrive), change = (o) => fly({ worlds: r.worlds, after: r.after, quick: r.quick, notes: r.notes, ...o });
-  const n = pane(`<p class="soft">Flight plan</p><h2>${esc(r.name)}</h2>${r.notes.map((t) => `<p class="soft">${esc(t)}</p>`).join("")}
+  const n = pane(`<h2>${esc(r.name)}</h2>${r.notes.map((t) => `<p class="soft">${esc(t)}</p>`).join("")}
     <div class="worldsrow">${r.worlds.map((w, i) => `<button class="sel press" data-w="${i}" aria-label="${i ? "Stop" : "Start"}">${esc(planet(w)[1])}${I("down")}</button>`).join('<span aria-hidden="true">to</span>')}${r.worlds.length < 5 ? `<button class="btn sq press" data-more aria-label="Add a planet" data-tip="Add a planet">${I("plus")}</button>` : ""}</div>
     <div class="worldsrow"><label>Not before <input class="field" type="date" min="1900-01-01" max="2100-12-31" value="${r.after}"></label><div class="seg" role="group" aria-label="What matters">${[[false, "Least fuel"], [true, "Quicker"]].map(([v, t]) => `<button data-q="${v}" aria-pressed="${r.quick === v}">${t}</button>`).join("")}</div></div>
     <div class="map"><canvas aria-label="Drawing of the flight around the Sun"></canvas></div><div class="step"><button class="btn sq press" data-play aria-label="Play the flight">${I("play")}</button><div class="slide" role="slider" tabindex="0" aria-label="Day of the flight" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0" style="--v:0"></div><output></output></div>

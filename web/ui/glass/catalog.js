@@ -189,6 +189,7 @@ export const SETTINGS = [
     { id: "t-learn", n: "Remember what I look at", t: "sw", h: "For suggestions and habits. It stays on this PC.", was: "smart, AI, memory, history", ...mind("learn") },
     { id: "t-notes", n: "Tell me about events", t: "sw", h: "Eclipses, meteor showers, close asteroids, aurora: one note a day", was: "notifications", ...mind("notes") },
     { id: "t-daily", n: "New satellites every day", t: "sw", h: "Orbits and the picture of the day, fetched once a day", was: "auto update", ...mind("daily") },
+    { id: "t-web", n: "Tara looks things up on the web", t: "sw", h: "Only her search words leave this PC, to Wikipedia and Spaceflight News", was: "internet, search, online", ...mind("web") },
     { id: "t-chip", n: "Tara thinks on", t: "seg", o: [["auto", "Graphics chip"], ["cpu", "Processor"]], h: "The processor is slower, but leaves the 3D picture alone", ...mind("chip") },
     { id: "t-open", n: "Talk to Tara", t: "btn", b: "Open", key: "Q", run: "tara:ask", h: "Chat, call, and plans for explorations and flights" },
   ]],

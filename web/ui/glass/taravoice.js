@@ -80,5 +80,6 @@ export async function speak(text, lang, show) {
     if (mine !== turn) break; const u = s.trim() && V.utterance(s.trim(), lang, pack?.tts); if (!u) continue; did = true; show?.set("speak");
     await new Promise((ok) => { let on = 0; u.onstart = () => { on = setInterval(() => show?.word(3), 260); }; u.onboundary = (e) => { clearInterval(on); on = setInterval(() => show?.word(3), 420); show?.word(e.charLength || 4); }; u.onend = u.onerror = () => { clearInterval(on); ok(); }; synth.speak(u); });
   }
+  for (let i = 0; i < 40 && mine === turn && synth.speaking; i++) await new Promise((ok) => setTimeout(ok, 100));      // some voices report the end too early
   if (mine === turn) show?.set("idle"); return did;
 }

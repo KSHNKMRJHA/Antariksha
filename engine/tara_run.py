@@ -91,14 +91,19 @@ class Runner:
 
     def say(self, body: dict) -> str:
         """One request to the model, and the text it answers with."""
+        return self.message(body)["content"]
+
+    def message(self, body: dict) -> dict:
+        """The same, with the tools that the model wants to use."""
         request = urllib.request.Request(f"http://127.0.0.1:{self.port}/v1/chat/completions", json.dumps(body).encode(),
                                          {"Content-Type": "application/json", "Authorization": f"Bearer {self.key}"})
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # never through a proxy of the PC
         with opener.open(request, timeout=PATIENCE) as r:
             self.used = time.time()
             got = json.load(r)
-        self.last, self.timings = got["choices"][0]["message"]["content"], got.get("timings")
-        return self.last
+        said = got["choices"][0]["message"]
+        self.last, self.timings = said.get("content") or "", got.get("timings")
+        return said
 
 
 def _tie(proc):

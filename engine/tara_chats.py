@@ -57,6 +57,8 @@ def _line(m) -> dict | None:
         out["own"] = True
     if isinstance(m.get("from"), list):
         out["from"] = [{"key": str(s.get("key") or "")[:160], "name": str(s.get("name") or "")[:120]} for s in m["from"][:4] if isinstance(s, dict)]
+    if isinstance(m.get("pages"), list):
+        out["pages"] = [{"name": str(p.get("name") or "")[:160], "url": str(p["url"])[:500]} for p in m["pages"][:3] if isinstance(p, dict) and str(p.get("url")).startswith("https://")]
     return out
 
 

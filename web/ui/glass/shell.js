@@ -406,6 +406,14 @@ export function frameWin(id, title, html, w = 620, icon) {
 /** Puts a window away into its small button. */
 export function shrink(id) { const o = open.get(id); if (o && !o.chip) minimise(o); }
 export function closeWin(id) { const o = open.get(id); if (!o) return false; open.delete(id); keepNodes(o.n); o.chip?.remove(); o.n.classList.add("out"); setTimeout(() => o.n.remove(), 190); o.closed?.(); return true; }
+/** Closes what a command of the catalogue opened, or without one what lies in front. Tara's own window stays. */
+export function closeRun(cmd) {
+  const [kind, x] = (cmd || "").split(":");
+  if (kind === "win" && closeWin(x)) return true;
+  if (!cmd) { if (closeCard()) return true; const o = [...open.values()].filter((w) => !w.chip && w.id !== "tara").sort((a, b) => b.n.style.zIndex - a.n.style.zIndex)[0]; if (o) return closeWin(o.id); }
+  if (kind === "win") return false;
+  S().closeAll(); closeCard(); if (cmd && A().getMode() !== "solar") { A().setAtlasMode("solar", true); setTab("worlds"); crumbs(); } return true;
+}
 const topWin = () => [...open.values()].filter((o) => !o.chip).sort((a, b) => b.n.style.zIndex - a.n.style.zIndex)[0];
 const redraw = () => { if (open.has("settings") && !taraBusy()) settings(); if (cardOf === "view") viewCard(); };
 
