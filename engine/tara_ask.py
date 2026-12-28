@@ -546,11 +546,14 @@ def _choose(order: str, today: date, body: dict) -> dict:
 
 
 ASKED = re.compile(r"^(?:(?:tara|so|okay|ok|and|now|hey|please|acha|achha|toh?)[\s,]+)*(?:when|what|which|who|how|why|where|is|are|was|will|does|do (?:you|we|i|they)|did|has|have)\b|\b(?:kab|kaun ?s[aei]|kitn[aei]|kitni|kya|kahan|kaisa|kaisi|kyun|kyon)\b|कब|कौन|कितन|क्या|कहाँ|कहां|कैसा|कैसी|क्यों", re.I)
+HOW_LONG = re.compile(r"\bhow (?:long|many|much)\b|\bkitn[aei]\b|कितन", re.I)
 
 
 def _mind(text: str, today: date, body: dict) -> dict:
     """First the hands: is it an order for the Studio? If not, or if there is a question in it as well, the mind answers."""
     order = _choose(text, today, body)
+    if order["do"] == "route" and HOW_LONG.search(text):         # "by bicycle to the Moon, how long?" is a question, not a flight to plan
+        order = {"do": "question"}
     asks = order.pop("asks", False) or (order["do"] == "open" and bool(ASKED.search(text)))      # "When does the Moon rise?" wants the time and not only the window
     if order["do"] not in ("question", "unclear", "find") and not asks:
         return order
