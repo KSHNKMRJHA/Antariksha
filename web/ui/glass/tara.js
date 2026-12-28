@@ -113,12 +113,14 @@ const bindGo = (n) => $$("[data-go]", n).forEach((b) => { b.onclick = () => goKe
 
 // ── her two downloads ─────────────────────────────────────
 const NEED = { find: ["Search by meaning", "Finds “moon with methane lakes” without the name. Works in English, Hindi and Hinglish."], ask: ["Ask in your own words", "The language model Qwen3.5 4B and the program that runs it. She then answers with no internet."], hear: ["Speak to Tara", "A speech model for Hindi, English and other languages. What you say stays on this PC."] };
+const MORE = ["Her training", "Tara has practised the orders of this Studio. With this small file she understands you better and is faster."];
 function download(what) {
   const n = el('<div class="need"></div>'); let timer = 0;
   const show = () => {
     const f = filesNow[what], j = f.job, coming = j?.state === "coming";
-    n.innerHTML = f.ready ? `<div class="row"><span>${NEED[what][0]}<small>Ready, ${size(f.bytes)} on this PC</small></span><button class="btn press" data-do="remove">${I("bin")}Remove</button></div>`
-      : `<h3>${NEED[what][0]}</h3><p>${NEED[what][1]}</p>${coming ? `<div class="prog"><i style="width:${(100 * j.done / f.bytes).toFixed(1)}%"></i></div><p class="soft">${esc(j.note || `${size(j.done)} of ${size(f.bytes)}`)}</p>` : j?.state === "failed" ? `<p class="soft">${esc(j.error)}</p>` : ""}<div class="btns"><button class="btn ${coming ? "" : "main"} press" data-do="${coming ? "cancel" : "get"}">${coming ? "Stop" : `${I("get")}Download, ${size(f.bytes)}`}</button></div>`;
+    const more = f.ready && f.more, [title, text] = more ? MORE : NEED[what], part = more || f.bytes, done = Math.max(0, j ? j.done - (f.bytes - part) : 0);
+    n.innerHTML = f.ready && !more ? `<div class="row"><span>${NEED[what][0]}<small>Ready, ${size(f.bytes)} on this PC</small></span><button class="btn press" data-do="remove">${I("bin")}Remove</button></div>`
+      : `<h3>${title}</h3><p>${text}</p>${coming ? `<div class="prog"><i style="width:${(100 * done / part).toFixed(1)}%"></i></div><p class="soft">${esc(j.note || `${size(done)} of ${size(part)}`)}</p>` : j?.state === "failed" ? `<p class="soft">${esc(j.error)}</p>` : ""}<div class="btns"><button class="btn ${coming ? "" : "main"} press" data-do="${coming ? "cancel" : "get"}">${coming ? "Stop" : `${I("get")}Download, ${size(part)}`}</button></div>`;
     $("[data-do]", n).onclick = async (e) => {
       const act = e.currentTarget.dataset.do;
       try { await post("files", { what, do: act }); await load(); show(); if (act === "get") watch(); if (act === "remove") { sent = ""; toast("Removed from this PC"); } } catch (x) { tell(x); }
@@ -138,7 +140,7 @@ function windowPage() {
     <form class="btns ask"><button type="button" class="btn sq press" data-loud aria-pressed="${loud}" aria-label="Read every answer aloud" data-tip="Read every answer aloud">${I("voice")}</button><input class="field" maxlength="300" placeholder="Ask, or tell me what to do" aria-label="Your question" autocomplete="off"><button type="button" class="btn main sq press" data-mic aria-label="Speak" data-tip="Speak">${I("mic")}</button><button class="btn sq press" aria-label="Send" data-tip="Send">${I("go")}</button></form>
     <div class="btns incall"><button type="button" class="btn press" data-mute aria-pressed="false">${I("mic")}<span>Mute</span></button><button type="button" class="btn press" data-cut>${I("next")}Stop talking</button><button type="button" class="btn press end" data-end>${I("x")}End call</button></div></section></div>`), t = $(".talk", n), f = $("form", n), field = $("input", f);
   show?.stop(); show = spectrum($("canvas", n)); const set = show.set; show.set = (m, ear) => { n.classList.toggle("live", m === "listen" || m === "speak"); set(m, ear); };
-  if (!filesNow.ask.ready) t.before(download("ask"));
+  if (!filesNow.ask.ready || filesNow.ask.more) t.before(download("ask"));
   f.onsubmit = (e) => { e.preventDefault(); const q = field.value.trim(); if (q) { field.value = ""; send(q); } };
   $("[data-loud]", f).onclick = (e) => { loud = !loud; e.currentTarget.setAttribute("aria-pressed", loud); try { localStorage.setItem("antariksha.tara.loud", loud ? "1" : "0"); } catch { /* only for now */ } if (!loud) hush(); toast(loud ? "Tara reads every answer aloud" : "Tara speaks only when you speak to her"); };
   $("[data-mic]", f).onclick = () => hearMe(n);

@@ -27,6 +27,7 @@ class Runner:
     def __init__(self, options: Callable[[], list[str]], quiet: int):
         self.options, self.quiet = options, quiet
         self.proc, self.port, self.key, self.chip, self.used, self.error = None, 0, "", "", 0.0, ""
+        self.runs: list[str] = []               # the options it was started with
         self.busy = threading.Lock()            # one question at a time
         self.last, self.timings = "", None      # for tools/tara_train
         self._start, self._job = threading.Lock(), None
@@ -48,8 +49,8 @@ class Runner:
     def wake(self) -> None:
         """Starts the model when it isn't running, and waits until it can answer."""
         with self._start:
-            chip = tara_memory.chip()
-            if self.alive() and self.chip == chip:
+            chip, options = tara_memory.chip(), self.options()
+            if self.alive() and (self.chip, self.runs) == (chip, options):     # new when her training has arrived meanwhile
                 return
             if self.alive():
                 self.proc.terminate()
@@ -60,13 +61,13 @@ class Runner:
             key = secrets.token_urlsafe(24)
             logical = os.cpu_count() or 4
             cores = logical if logical <= 4 else logical // 2      # real cores: the doubled ones don't help here
-            cmd = [str(tara_files.server()), *self.options(), "--host", "127.0.0.1", "--port", str(port), "--threads", str(min(cores, 8)),
+            cmd = [str(tara_files.server()), *options, "--host", "127.0.0.1", "--port", str(port), "--threads", str(min(cores, 8)),
                    "--no-ui", "--offline", "--log-disable", "--n-gpu-layers", "0" if chip == "cpu" else "99", *(["--device", "none"] if chip == "cpu" else [])]
             # the key goes by environment, where other users of the PC can't read it from the list of programs
             env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("LLAMA_", "HF_"))} | {"LLAMA_API_KEY": key}
             extra = {"creationflags": 0x08000000 | 0x00004000} if os.name == "nt" else {}   # no window, below normal priority
             proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, **extra)
-            self.proc, self.port, self.key, self.chip, self.used, self.error = proc, port, key, chip, time.time(), ""
+            self.proc, self.port, self.key, self.chip, self.runs, self.used, self.error = proc, port, key, chip, options, time.time(), ""
             self._job = _tie(proc)              # kept open for as long as the Studio lives
         for _ in range(480):                    # a cold disk needs a while for 2.7 GB
             if proc.poll() is not None:

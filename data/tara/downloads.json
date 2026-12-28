@@ -1,5 +1,5 @@
 {
- "about": "What Tara can fetch. The Studio (engine/tara_files.py) and AntarikshaHelper read this one list. Files go to user/tara/models; the zip of llama is unpacked to user/tara/llama/<build> and then deleted. find also needs the packages, installed by pip into user/tara/python. ask and hear need llama.",
+ "about": "What Tara can fetch. The Studio (engine/tara_files.py) and AntarikshaHelper read this one list. Files go to user/tara/models; the zip of llama is unpacked to user/tara/llama/<build> and then deleted. find also needs the packages, installed by pip into user/tara/python. ask and hear need llama. A file marked extra makes her better, but she also works without it.",
  "parts": {
   "find": {
    "name": "Search by meaning",
@@ -34,6 +34,13 @@
      "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf",
      "bytes": 2740937888,
      "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+    },
+    {
+     "name": "tara-learned.gguf",
+     "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-tara/tara-learned-1.gguf",
+     "bytes": 64963936,
+     "sha256": "7df9fe220e055c708091e4526bc633b242565c67a762e9db9fb060988b9beda3",
+     "extra": true
     }
    ]
   },

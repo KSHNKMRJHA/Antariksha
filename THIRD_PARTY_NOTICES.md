@@ -17,6 +17,7 @@ texts appear in the app under **Studio → Open source**, in `vendor/` and here.
 | pyfive | 1.3.1 | BSD-3-Clause, © Jonathan J. Helmus and contributors (`engine/pyfive/LICENSE`) | Reads the lightning files of GOES (bundled, shortened) |
 | Anek Latin (`web/ui/glass/anek.woff2`, `helper/ui/anek.woff2`) | variable | SIL Open Font License 1.1 (scripts.sil.org/OFL), © 2021 The Anek Project Authors | Letters of the Studio and the helper |
 | Qwen3.5 4B, GGUF Q4_K_M | fetched on request | Apache 2.0, © Alibaba Cloud (GGUF file by Unsloth) | Language model of Tara; not part of the download |
+| Tara's training, LoRA for Qwen3.5 4B | fetched on request | Apache 2.0, by the Antariksha project | Made with `tools/tara_train` from our own examples, plus general questions from Aya Dataset (Cohere Labs) and OASST2 (OpenAssistant), both Apache 2.0; changes how the model above answers |
 | Qwen3-ASR 0.6B, GGUF Q8 | fetched on request | Apache 2.0, © Alibaba Cloud (GGUF files by ggml-org) | Speech model of Tara; not part of the download |
 | Granite Embedding 97M multilingual r2 | fetched on request | Apache 2.0, © IBM | Search by meaning; not part of the download |
 | llama.cpp | b13723, fetched on request | MIT, © The ggml authors | Runs the language model and the speech model on this PC |

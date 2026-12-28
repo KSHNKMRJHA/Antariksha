@@ -62,8 +62,17 @@ def trained() -> list[str]:
     return []
 
 
+def _here(f: dict) -> bool:
+    return path(f["name"]).is_file() and path(f["name"]).stat().st_size == f["bytes"]
+
+
 def _whole(what: str) -> bool:
-    return all(path(f["name"]).is_file() and path(f["name"]).stat().st_size == f["bytes"] for f in FILES[what])
+    return all(_here(f) for f in FILES[what] if not f.get("extra"))
+
+
+def _more(what: str) -> int:
+    """Bytes of the files that are not needed but make her better, such as her training, when they are not here yet."""
+    return sum(f["bytes"] for f in FILES[what] if f.get("extra") and not _here(f))
 
 
 def packages() -> bool:
@@ -89,7 +98,7 @@ def ready(what: str) -> bool:
 
 
 def status() -> dict:
-    return {what: {"ready": ready(what), "bytes": sum(f["bytes"] for f in FILES[what]), "job": _jobs.get(what)} for what in FILES}
+    return {what: {"ready": ready(what), "bytes": sum(f["bytes"] for f in FILES[what]), "more": _more(what), "job": _jobs.get(what)} for what in FILES}
 
 
 # ── fetching ──────────────────────────────────────────────────────────────
@@ -192,7 +201,7 @@ def _packages(job: dict) -> None:
 def _work(what: str, job: dict) -> None:
     try:
         for f in FILES[what]:
-            if path(f["name"]).is_file() and path(f["name"]).stat().st_size == f["bytes"]:
+            if _here(f):
                 job["done"] += f["bytes"]
             else:
                 _fetch(job, f["url"], path(f["name"]), f["bytes"], f["sha256"])
