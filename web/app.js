@@ -875,7 +875,7 @@ function showSatellites(preserveCamera=true){
   $("#objectCount").textContent=`${exploreRecords.length.toLocaleString()} SATELLITES`;
   status.className=`top-live${satelliteRecordsAll.stale?" partial":" ready"}`;
   status.innerHTML=`<i></i> ${exploreRecords.length.toLocaleString()} ${satelliteCountryName()?`SATELLITES · ${esc(satelliteCountryName()).toUpperCase()}`:"LOCAL SATELLITES"}`;
-  window.dispatchEvent(new CustomEvent("antariksha:satellites",{detail:{shown:exploreRecords.length,all:satelliteRecordsAll.length}}));
+  window.dispatchEvent(new CustomEvent("antariksha:satellites",{detail:{shown:exploreRecords.length,all:satelliteRecordsAll.length,hidden:satelliteRecordsAll.hidden}}));
 }
 function setSatelliteFilter(change){
   satelliteFilter={...satelliteFilter,...change};
@@ -893,7 +893,7 @@ async function loadSatellites(query="",preserveCamera=true){
     const params=new URLSearchParams({epoch,feed:satelliteGroup?`group:${satelliteGroup}`:$("#satelliteFeed").value||"all"});
     const response=await fetch(`/api/openspace/satellites?${params}`,{signal:controller.signal});const payload=await response.json();if(!response.ok)throw new Error(payload.error||"Satellite data could not be loaded.");
     if(controller!==satelliteAbortController)return;
-    satelliteRecordsAll=Object.assign(payload.satellites,{epoch:Date.parse(payload.epoch),stale:payload.stale});satellitePlaces=payload.countries;
+    satelliteRecordsAll=Object.assign(payload.satellites,{epoch:Date.parse(payload.epoch),stale:payload.stale,hidden:payload.hidden});satellitePlaces=payload.countries;
     showSatellites(preserveCamera);
     $("#retrievedCaption").textContent=`SGP4 3D ORBITS · TLE ${payload.tleSnapshotDate||"none"}${payload.stale?" · AGED ELEMENTS":""}`;
   }catch(error){
@@ -1550,6 +1550,8 @@ window.__antariksha={
   },
   getOrbits:()=>orbitPrefs,
   setOrbits:(id,on)=>{if(id==="all"){setAllOrbits(on);return;}orbitPrefs.categories[id]=on;if(on)orbitPrefs.all=true;applyOrbitPrefs();renderOrbitControls();},
+  // for "Put all settings back": all orbits as they came, or as given (undo)
+  putOrbits:(to={all:true,categories:Object.fromEntries(ORBIT_GROUPS.map(g=>[g.id,true])),hidden:[]})=>{Object.assign(orbitPrefs,structuredClone(to));applyOrbitPrefs();renderOrbitControls();},
   getPaths:()=>trajectoryPrefs,
   getPositions:()=>positions,
   getObjects:()=>atlasObjects,

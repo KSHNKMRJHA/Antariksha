@@ -19,6 +19,8 @@ function keep(name) {
   glass.home = { lat: o.lat, lon: o.lon };
   try { localStorage.setItem(KEY, JSON.stringify({ lat: o.lat, lon: o.lon, name: name || o.name })); } catch { /* private window */ }
 }
+/** The name of the place that was chosen, "" before that. */
+export const placeName = () => read()?.name || "";
 /** The city that the clock of this PC points to; India's clock has no city of its own. */
 function guess() {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "", all = list(), city = zone.split("/").pop().replace(/_/g, " ");

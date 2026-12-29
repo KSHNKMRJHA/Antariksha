@@ -330,8 +330,7 @@ def run_lock():
     except FileExistsError:
         age = time.time() - LOCK.stat().st_mtime
         if age < 6 * 3600 and _running(read_json(LOCK, 0)):
-            raise SystemExit("Another update is running (user/updates/lock). Wait for it, or delete the lock "
-                             "file if no update is actually running.")
+            raise SystemExit("An update is already running. Please wait until it is done.")
         patiently(lambda: LOCK.unlink(missing_ok=True))
         fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     os.write(fd, str(os.getpid()).encode())

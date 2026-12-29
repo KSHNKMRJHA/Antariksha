@@ -141,12 +141,12 @@ export const SETTINGS = [
     { id: "theme", n: "Colour", t: "swatch", key: "T", h: "Also colours the space behind", was: "Theme", o: [["deep", "Night sky", "#ffc457", "#0a1020"], ["saffron", "Saffron", "#ff9f45", "#3a1a08"], ["aurora", "Aurora", "#63e0bd", "#063a33"], ["graphite", "Graphite", "#e8eaee", "#2a2c31"], ["nightvision", "Red light", "#ff6a58", "#330705"]], ...pref("theme") },
     { id: "glass", n: "Glass", t: "seg", o: [["full", "Full glass"], ["light", "Light glass"]], h: "Light glass uses less power", was: "Glass opacity, transparent", ...pref("glassMode") },
     { id: "clear", n: "How clear the glass is", t: "sl", min: 0, max: 1, step: 0.05, f: pc, was: "Panel opacity, transparency", ...pref("glassClear") },
-    { id: "day", n: "Daylight", t: "sw", h: "A light screen for a bright room", was: "Daylight atlas, daylight sky", get: () => document.body.dataset.theme === "day", set: (v) => { const n = $("sceneTheme"); n.value = v ? "day" : "night"; fire(n); } },
+    { id: "day", n: "Daylight", t: "sw", keep: true, h: "A light screen for a bright room", was: "Daylight atlas, daylight sky", get: () => document.body.dataset.theme === "day", set: (v) => { const n = $("sceneTheme"); n.value = v ? "day" : "night"; fire(n); } },
     { id: "ui", n: "Size of buttons and text", tell: "larger or smaller letters (akshar), when they are hard to read", t: "seg", o: [[0.88, "Small"], [1, "Normal"], [1.16, "Large"]], was: "Interface scale", ...pref("uiSize") },
     { id: "zen", n: "Hide the controls when I stop moving", t: "sw", key: "Z", was: "Zen mode, HUD", ...pref("zen") },
     { id: "zend", n: "Hide them after", t: "seg", o: [[3, "3 s"], [6, "6 s"], [15, "15 s"], [30, "30 s"]], was: "Zen idle delay", ...pref("zenDelay") },
     { id: "calm", n: "Less movement", tell: "for people who get dizzy; cards fade instead of sliding", t: "sw", h: "Cards fade instead of sliding", was: "Reduce motion", ...pref("reduceMotion") },
-    { id: "drift", n: "Space turns slowly by itself", tell: "the view moves by itself", t: "sw", was: "Scene motion, manual orbit, camera drift", get: () => Boolean($("motionToggle")?.classList.contains("active")), set: () => $("motionToggle")?.click() },
+    { id: "drift", n: "Space turns slowly by itself", tell: "the view moves by itself", t: "sw", keep: true, was: "Scene motion, manual orbit, camera drift", get: () => Boolean($("motionToggle")?.classList.contains("active")), set: () => $("motionToggle")?.click() },
   ]],
   ["Picture", [
     { id: "quality", n: "Quality", tell: "lower when the picture is slow or jerky, Save battery is the lowest", t: "sel", was: "Render quality, pixel ratio", live: () => S().pictureNow?.(), o: [["auto", "Automatic"], ["battery", "Save battery"], ["balanced", "Balanced"], ["high", "High"], ["ultra", "Highest"]], ...pref("quality") },
@@ -177,7 +177,7 @@ export const SETTINGS = [
     { id: "vpos", n: "Voice card back to its place", t: "btn", b: "Move back", run: "act:voice-place", was: "Reset card position" },
   ]],
   ["Cosmic History", [
-    { id: "langui", n: "Language on the screen", tell: "only for Cosmic History", t: "sel", o: LANGUAGES.map((l) => [l.code, l.code === "en" ? l.name : `${l.name} (${l.english})`]), was: "Cosmic History screen language", ...pref("docUiLang") },
+    { id: "langui", n: "Language on the screen", tell: "only for Cosmic History", h: "Only for Cosmic History. The other windows are in English.", t: "sel", o: LANGUAGES.map((l) => [l.code, l.code === "en" ? l.name : `${l.name} (${l.english})`]), was: "Cosmic History screen language", ...pref("docUiLang") },
     { id: "langv", n: "Spoken language", t: "seg", o: [["en", "English"], ["hi", "हिन्दी"]], was: "Narration language", ...pref("docLang") },
     { id: "narr", n: "Spoken story", t: "sw", was: "Narration", ...pref("docVoice") },
     { id: "fmus", n: "Music", tell: "only in Cosmic History", t: "sw", was: "Documentary music", ...pref("docMusic") },
@@ -216,9 +216,16 @@ export const SETTINGS = [
     { id: "tour", n: "Show me around", t: "btn", b: "Start", key: "F2", run: "act:tour", was: "Guided tour" },
     { id: "keys", n: "Keys", t: "btn", b: "Show", key: "?", run: "win:keys", was: "Keyboard shortcuts" },
     { id: "about", n: "About, credits and licences", t: "btn", b: "Open", run: "win:about", was: "About" },
-    { id: "reset", n: "Put all settings back", t: "btn", b: "Put back", run: "act:reset", was: "Reset to defaults" },
+    { id: "reset", n: "Put all settings back", t: "btn", b: "Put back", asks: true, run: "act:reset", h: "You are asked first. Your place and saved views stay.", was: "Reset to defaults" },
   ]],
 ];
+
+/** How the options that live in the 3D picture come. "Put all settings back" uses this; a test holds it against a new profile. */
+export const CAME = {
+  names: true, paths: true, "p-sel": false, "p-win": "365", belt: true, trojans: true, kuiper: true, oort: true, points: true, gridlines: true, earth: true, clouds: true, sats: true,
+  shade: true, craft: false, mplace: "stars", mturn: true, stage: true, stars: true, figures: true, "c-lines": true, "c-names": true, "c-stars": true, "c-art": false, "c-bound": true, "c-zod": false,
+  zodiac: false, meteors: "off", skymap: "visible", skybright: 1, skytone: "night", get drift() { return !matchMedia("(prefers-reduced-motion: reduce)").matches; }, surface: "reference", opacity: 1, detail: true, catstyle: "illustrated", day: false, solver: "spice",
+};
 
 export const KEYS = [
   ["1 to 5", "Worlds, Sky, Universe, History, Library. Also while a window is open"], ["Alt 1 to 5", "The same, while you type in a box"],

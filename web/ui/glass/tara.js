@@ -29,7 +29,7 @@ const mind = { learn: null, notes: null, web: true, daily: false, chip: "auto", 
 let memory = {}, filesNow = {};
 async function load() {
   const d = await (await fetch("/api/tara")).json(); if (d.error) throw new Error(d.error);
-  memory = d.memory; filesNow = d.files; Object.assign(mind, { learn: memory.learn, notes: memory.notes, web: memory.web, chip: memory.chip, ask: d.files.ask.ready, find: d.files.find.ready }); return d;
+  memory = d.memory; filesNow = d.files; Object.assign(mind, { learn: memory.learn, notes: memory.notes, web: memory.web ?? true, chip: memory.chip, ask: d.files.ask.ready, find: d.files.find.ready }); return d;
 }
 async function setMind(key, v) {
   mind[key] = v;
@@ -284,7 +284,7 @@ async function act(d) {
   if (d.do === "undo") { const m = talk.findLast((x) => x.did); if (!m?.undo) return { text: m ? "That can't be taken back by me. Tell me where to go or what to change." : "There is no change of mine to take back." }; m.undo(); m.undo = null; if (m.n) $$("button", m.n).filter((b) => b.textContent === "Undo").forEach((b) => b.remove()); return { text: "It is as it was before." }; }
   if (d.do === "steps") return steps(d.steps);
   if (d.ask) { const go = () => { d.key ? start(d.key) : press(d.ref, d.value); }; return { text: `That is for you to press: "${d.name}".`, ask: { name: d.name, go } }; }
-  if (d.do === "open") { const n = start(d.key); return { text: n ? `${n} is open.` : "I could not open that." }; }
+  if (d.do === "open") { const n = start(d.key); if (options.get(String(d.key).slice(4))?.asks) return { text: "The question is open. Press “Put back” if you want it." }; return { text: n ? `${n} is open.` : "I could not open that." }; }
   if (d.do === "press") return { text: press(d.ref, d.value) || "That button is gone. Ask me once more." };
   if (d.do === "close") return { text: closeRun(d.run) ? `${d.name || "The window"} is closed.` : "There is no window open that I could close." };
   if (d.do === "bye") { if (!call) return { text: "There is no call at the moment." }; ending = true; return { text: "Goodbye, and clear skies!" }; }
@@ -423,9 +423,10 @@ const seen = (key, name) => { pickedKey = key; if (mind.learn && name) post("mem
 addEventListener("antariksha:select", (e) => { const d = e.detail || {}; if (!d.name) return; const c = d.cardId || A().getCards().find((c) => c.name.toLowerCase() === d.name.toLowerCase())?.id; const key = c ? `card:${c}` : d.satellite && d.point?.id ? `sat:${d.point.id}` : d.kind === "moon" ? `moon:${d.name}` : ""; if (key) seen(key, d.name); });
 addEventListener("antariksha:deselect", () => { pickedKey = ""; });
 addEventListener("antariksha:mission", (e) => seen(`mission:${e.detail.id}`, e.detail.name));
-let keepT = 0;
+let keepT = 0; const keepSetup = (soon) => { clearTimeout(keepT); keepT = setTimeout(() => post("memory", { do: "setup", values: options.kept() }).catch(() => {}), soon); };
+addEventListener("antariksha:options", () => keepSetup(0));    // all options at once: without this the next start would bring the old ones back
 addEventListener("antariksha:option", (e) => {
-  const { id, value, t } = e.detail; clearTimeout(keepT); keepT = setTimeout(() => post("memory", { do: "setup", values: options.kept() }).catch(() => {}), 1500);
+  const { id, value, t } = e.detail; keepSetup(1500);
   if (mind.learn && t !== "sl" && !LEFT_OUT.test(id) && PLACE[A().getMode()]) post("memory", { do: "changed", option: id, mode: A().getMode(), value }).then(() => setTimeout(offer, 4000)).catch(() => {});
 });
 /** The same change on three days: offer to make it by itself. */
@@ -458,7 +459,7 @@ async function tune() {
 }
 const free = () => !$("#talk") && !S().overlays.size && !$("#wins .win") && !document.hidden;
 export async function startTara() {
-  window.__antarikshaTara = { mind, setMind, open: tara, send: (q) => tara("ask", q) };
+  window.__antarikshaTara = { mind, setMind, get tuned() { return memory?.tuned; }, open: tara, send: (q) => tara("ask", q) };
   fetch("/packs/names.json").then((r) => r.json()).then((d) => { Object.assign(otherNames, d.names); known.again(); }).catch(() => {});
   try { await load(); } catch { return; }                     // opened from another device: Tara stays with this PC
   fetch("/api/studio/updates").then((r) => r.json()).then((d) => { mind.daily = Boolean(d.settings?.auto); }).catch(() => {});

@@ -191,6 +191,15 @@ function setPref(key, value) {
   syncSheet();
 }
 
+/** All settings at once: for "Put all settings back" and its undo. */
+function putPrefs(to) {
+  prefs = { ...to };
+  // only what differs from the way it came; setPref alone would send one key and leave the rest as it was on the disk
+  link.replace({ ...Object.fromEntries(Object.entries(to).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(DEFAULTS[k]))), _v: PREFS_VERSION });
+  setPref("theme", prefs.theme);
+  refreshMoons().then(syncSheet);
+}
+
 function applyPrefs() {
   const root = document.documentElement;
   root.dataset.studioTheme = prefs.theme;
@@ -913,10 +922,9 @@ async function runAction(action) {
   if (action === "export-positions-json") return exportPositions("json");
   if (action === "export-view") return exportView();
   if (action === "reset") {
-    prefs = { ...DEFAULTS };
-    link.replace({ _v: PREFS_VERSION });
-    setPref("theme", DEFAULTS.theme);
-    announce("All settings are back to how they came");
+    // what a person did is no setting: the place in Cosmic History and the last things heard stay
+    const { cosmosResume, lastSession, mediaRecent } = prefs;
+    putPrefs({ ...DEFAULTS, cosmosResume, lastSession, mediaRecent });
   }
 }
 
@@ -982,6 +990,7 @@ function mountSafeExit() {
   exitPop = el("div", { class: "studio-exit-pop studio-surface", role: "dialog", "aria-labelledby": "studioExitTitle", "aria-describedby": "studioExitText", hidden: true }, `
     <strong id="studioExitTitle">${icon("power")}Save and close</strong>
     <p id="studioExitText">Keeps your settings, this view and your place in Cosmic History, then closes Antariksha.</p>
+    <p class="studio-exit-note" data-exit-update hidden>An update is still running. It goes on after closing, and Updates shows the result at the next start.</p>
     <p class="studio-exit-note">Next time you can go on from here. Other open windows of Antariksha close too.</p>
     <div class="studio-exit-actions">
       <button type="button" class="studio-btn" data-exit-cancel>Cancel</button>
@@ -1011,6 +1020,8 @@ function openExitPop() {
   // grow out of the button that opened it (origin-aware)
   exitPop.style.transformOrigin = `${r.width ? r.left + r.width / 2 - left : w / 2}px 0`;
   exitPop.hidden = false;
+  const busy = exitPop.querySelector("[data-exit-update]"); busy.hidden = true;
+  fetch("/api/studio/updates").then((r) => r.json()).then((d) => { busy.hidden = !(d.job?.state === "running" && d.job.action !== "check"); }).catch(() => {});
   exitAnchor().setAttribute("aria-expanded", "true");
   requestAnimationFrame(() => exitPop.querySelector("[data-exit-go]")?.focus());
 }
@@ -1675,7 +1686,7 @@ function boot() {
   // automation / deep links (tests, future plugins)
   window.__antarikshaStudio = { ...(window.__antarikshaStudio || {}), cosmos, worlds, toggleTransport, spacePress, motion, openOverlay, closeOverlay,
     // what the glass shell (ui/glass/shell.js) builds on
-    instruments, explorer, wow, missions, spacenow, pictures, ground, overlays, closeAll, runAction, setPref, saveBookmark, applyBookmark, deleteBookmark, pictureNow, refreshMoons,
+    instruments, explorer, wow, missions, spacenow, pictures, ground, overlays, closeAll, runAction, setPref, saveBookmark, applyBookmark, deleteBookmark, pictureNow, refreshMoons, putPrefs,
     exit: openExitPop, credits: CREDITS_HTML, get prefs() { return prefs; }, get bookmarks() { return bookmarks; }, DEFAULTS, sheet };
   mountTopBar();
   mountWorkspaceTabs();

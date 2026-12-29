@@ -1941,6 +1941,12 @@
 "roz satellite update",
 "रोज़ उपग्रह अपडेट"
 ],
+"opt:t-web": [
+"internet se dhoondhe",
+"web se khoje",
+"इंटरनेट से ढूँढे",
+"वेब से खोजे"
+],
 "opt:t-chip": [
 "tara kis par chale",
 "प्रोसेसर"

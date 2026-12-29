@@ -5,7 +5,7 @@
 import { spring, step, roll, calm, rubber } from "/ui/glass/motion.js";
 import { glass } from "/ui/glass/lens.js";
 import { clock, frame as clockFrame, RATES, LO, HI } from "/ui/glass/clock.js";
-import { TABS, PLACES, VIEW, SETTINGS, KEYS } from "/ui/glass/catalog.js";
+import { TABS, PLACES, VIEW, SETTINGS, KEYS, CAME } from "/ui/glass/catalog.js";
 import { GROUND_PLACES } from "/ground.js";
 import { DEEP_PICTURES } from "/pictures.js";
 import * as film from "/ui/glass/record.js";
@@ -14,7 +14,7 @@ import { dashboard } from "/ui/glass/dash.js";
 import { maps } from "/ui/glass/maps.js";
 import { live as liveWin, web } from "/ui/glass/live.js";
 import { downloads } from "/ui/glass/store.js";
-import { setupPlace, askPlace, rise, direction } from "/ui/glass/place.js";
+import { setupPlace, askPlace, rise, direction, placeName } from "/ui/glass/place.js";
 import { tara, startTara, taraPages, taraBusy, fold, otherNames, byMeaning, wantsTara } from "/ui/glass/tara.js";
 
 const $ = (s, n = document) => n.querySelector(s), $$ = (s, n = document) => [...n.querySelectorAll(s)], byId = (id) => document.getElementById(id);
@@ -90,7 +90,7 @@ const noteN = el('<div id="note" data-glass="2" role="status"></div>', over);
 document.body.classList.add("gs-on");
 // the brand's window title and the program's own messages use this screen's message line
 let toastT;
-export function toast(text, label, f) { noteN.innerHTML = `<span>${esc(text)}</span>`; if (label) el(`<button>${esc(label)}</button>`, noteN).onclick = () => { noteN.classList.remove("on"); f(); }; noteN.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => noteN.classList.remove("on"), 3400); }
+export function toast(text, label, f) { noteN.innerHTML = `<span>${esc(text)}</span>`; if (label) el(`<button>${esc(label)}</button>`, noteN).onclick = () => { noteN.classList.remove("on"); f(); }; noteN.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => noteN.classList.remove("on"), label ? 12000 : 3400); }
 const oldToast = byId("toast");
 new MutationObserver(() => { const t = oldToast.textContent.trim(); if (t && oldToast.classList.contains("show")) toast(t); }).observe(oldToast, { attributes: true, childList: true });
 
@@ -153,7 +153,7 @@ export function run(cmd) {
     ground: () => ov("worlds", () => st.ground.open()), isro: () => ov("library", () => st.pictures.open("isro")), deepzoom: () => ov("library", () => st.pictures.open("deep")),
     "voice-try": () => window.__antarikshaVoice?.options.preview(), "voice-place": () => { window.__antarikshaVoice?.resetPosition(); toast("The voice card is back in its place"); },
     record, update: () => window.__antarikshaUpdates?.open({ check: true }), "update-history": () => window.__antarikshaUpdates?.open(), "file-check": () => window.__antarikshaFileCheck?.open({ run: true }), tour,
-    reset: () => { st.runAction("reset"); for (const x of ALL) if (x.keep && first[x.id] !== undefined) put(x, first[x.id]); localStorage.removeItem(KEEP); redraw(); },
+    reset: askReset,
   }[x];
   return act ? act() : st.runAction(x);
 }
@@ -299,6 +299,13 @@ addEventListener("antariksha:select", (e) => {
   // app.js fills the text after it tells about the choice, for points and cards before: both are ready in a moment
   setTimeout(() => { objectCard(); crumbs(); }, 0);
 });
+/** What the sky can't show at the date of the clock is said once, not at every step of the time. */
+let gapWas = "";
+addEventListener("antariksha:satellites", (e) => {
+  const { all, hidden } = e.detail, n = (x) => x.toLocaleString("en-US"), gap = !hidden ? "" : hidden.old && !all ? "none" : hidden.old ? "some" : hidden.future ? "future" : "";
+  if (gap === gapWas) return; gapWas = gap; if (!gap) return;
+  toast(gap === "none" ? "No satellites for this date. Their orbits are known only for the weeks around today." : gap === "some" ? `${n(hidden.old)} satellites are not shown. Their orbits are too old for this date.` : `${n(hidden.future)} satellites are not shown. They were launched later.`, "Back to today", () => clock.now());
+});
 addEventListener("antariksha:deselect", () => { picked = null; if (cardOf === "object") closeCard(); crumbs(); });
 
 // ── options: one row for each, drawn from catalog.js ──────
@@ -345,11 +352,13 @@ export function slider(n, on, { end, inset = 8 } = {}) {
   for (const k of ["pointerup", "pointercancel"]) n.addEventListener(k, () => { if (n._drag) { n._drag = false; end?.(); } });
   n.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); on(clamp((parseFloat(n.style.getPropertyValue("--v")) || 0) + d * 0.02, 0, 1), e); end?.(); } });
 }
+const keepHere = (part) => { Object.assign(kept, part); try { localStorage.setItem(KEEP, JSON.stringify({ ...stored(), ...part })); } catch { /* full */ } };   // stored(): another window may have changed other ones
+/** Daylight, the colour of the sky and its picture change each other, so all three are kept as they really are. */
+const SKY3 = ["day", "skytone", "skymap"], keepSky = () => keepHere(Object.fromEntries(SKY3.map((k) => [k, val(opt(k))])));
 function put(x, v, quiet) {
   if (!quiet) dispatchEvent(new CustomEvent("antariksha:option", { detail: { id: x.id, value: v, t: x.t } }));
-  if (x.keep) { kept[x.id] = v; try { localStorage.setItem(KEEP, JSON.stringify({ ...stored(), [x.id]: v })); }   // stored(): another window may have changed other ones
-    catch { /* full */ } }
-  Promise.resolve(x.set(v)).then(refresh); refresh(); if (typeof v !== "number") tick();
+  if (x.keep) keepHere({ [x.id]: v });
+  Promise.resolve(x.set(v)).then(refresh); if (SKY3.includes(x.id)) keepSky(); refresh(); if (typeof v !== "number") tick();
 }
 /** Bring every row on the screen in line with the real values; one option can change another. */
 function refresh() {
@@ -359,7 +368,7 @@ function refresh() {
   });
   $$("[data-sel] span").forEach((s) => { const x = opt(s.parentNode.dataset.sel); if (x) s.textContent = name(x, val(x)); });
   $$("[data-num]").forEach((b) => { if (b !== document.activeElement) b.value = val(opt(b.dataset.num)); });
-  root.classList.toggle("day", document.body.dataset.theme === "day"); glass.day = document.body.dataset.theme === "day"; root.classList.toggle("ui-small", S().prefs.uiSize < 1);
+  root.classList.toggle("day", document.body.dataset.theme === "day"); glass.day = document.body.dataset.theme === "day"; root.classList.toggle("ui-small", S().prefs.uiSize < 1); if (sized !== S().prefs.uiSize) { sized = S().prefs.uiSize; fitAll(); }
 }
 /** For Tara: the options by their name in catalog.js, their values now, and a change that can be undone. */
 export const options = {
@@ -367,6 +376,24 @@ export const options = {
   set: (id, v) => { const x = opt(id); if (x && String(val(x)) !== String(v)) put(x, v, true); },
   kept: () => ({ ...kept }), all: ALL,
 };
+/** Puts the options back to how they came. Place, saved views and what Tara knows are not touched. Gives the way back. */
+async function resetAll() {
+  // set() runs twice in the way back: one option can switch another one on
+  const voice = window.__antarikshaVoice, was = { prefs: { ...S().prefs }, orbits: structuredClone(A().getOrbits()), kept: { ...kept }, came: {} };
+  const set = (values) => { for (const [id, v] of Object.entries(values)) { const x = opt(id); if (String(val(x)) !== String(v)) x.set(v); } };
+  const keep = (to) => { for (const k of Object.keys(kept)) delete kept[k]; Object.assign(kept, to); localStorage.setItem(KEEP, JSON.stringify(kept)); dispatchEvent(new Event("antariksha:options")); };
+  for (const id of Object.keys(CAME)) was.came[id] = val(opt(id));
+  S().runAction("reset"); if (window.__antarikshaTara?.tuned) S().setPref("quality", window.__antarikshaTara.tuned);
+  A().putOrbits(); set(CAME); keep(Object.fromEntries(["place", "lat", "lon"].filter((k) => k in kept).map((k) => [k, kept[k]]))); was.voice = await voice?.options.putAll(); refresh(); redraw();
+  return async () => { S().putPrefs(was.prefs); A().putOrbits(was.orbits); set(was.came); set(was.came); keep(was.kept); await voice?.options.putAll(was.voice); refresh(); redraw(); };
+}
+function askReset() {
+  const b = frameWin("reset", "Put all settings back?", `<p class="lead">Colours, sizes, names, orbits, sky, picture, sound and voice go back to how they came.</p>
+    <p class="lead">This stays: your place${placeName() ? ` (${esc(placeName())})` : ""}, saved views, pictures, films, downloads and what Tara remembers.</p>
+    <div class="btns"><button class="btn press" data-no>Cancel</button><button class="btn main press" data-yes>Put back</button></div>`, 460, "gear");
+  $("[data-no]", b).onclick = () => closeWin("reset"); $("[data-no]", b).focus({ preventScroll: true });
+  $("[data-yes]", b).onclick = async () => { closeWin("reset"); const undo = await resetAll(); toast("The settings are back to how they came", "Undo", async () => { await undo(); toast("Your settings are as before"); }); };
+}
 let viewTab = 0;
 const tabsHtml = (names, on) => `<div class="tabs" role="tablist">${names.map((n, i) => `<button role="tab" aria-selected="${i === on}">${esc(n)}</button>`).join("")}</div>`;
 export function viewCard(flash) {
@@ -384,23 +411,34 @@ function movable(o, bar) {
   const n = o.n; let g;
   bar.addEventListener("pointerdown", (e) => { if (e.target.closest("button,input,select,a") || small()) return; const r = n.getBoundingClientRect(), k = zoom(n); g = { x: e.clientX - r.left, y: e.clientY - r.top, k, w: r.width }; bar.setPointerCapture(e.pointerId); });
   bar.addEventListener("pointermove", (e) => { if (!g) return; Object.assign(n.style, { left: clamp(e.clientX - g.x, 92, innerWidth - 120) / g.k + "px", top: clamp(e.clientY - g.y, 6, innerHeight - 60) / g.k + "px", right: "auto", bottom: "auto", margin: 0 }); });
-  for (const k of ["pointerup", "pointercancel"]) bar.addEventListener(k, () => { g = null; });
+  for (const k of ["pointerup", "pointercancel"]) bar.addEventListener(k, () => { if (g) { wants(o); o.moved = true; } g = null; });
   bar.addEventListener("dblclick", (e) => { if (!e.target.closest("button")) minimise(o); });
   n.addEventListener("pointerdown", () => { n.style.zIndex = ++z; });
 }
+/** Keeps a window on the screen. It goes back to its own place when there is room again. */
+function fit(o) {
+  const n = o.n; if (o.chip || !n.offsetWidth || !o.want) return;
+  if (small()) { Object.assign(n.style, { maxWidth: "", top: "70px", maxHeight: `${innerHeight - 230}px` }); return; }      // as frameWin does it
+  const k = zoom(n), W = innerWidth / k, H = innerHeight / k, foot = o.moved ? 12 : 84, low = n.style.bottom && n.style.bottom !== "auto";
+  n.style.maxWidth = W - 24 + "px"; n.style.left = Math.max(12, Math.min(o.want.x, W - n.offsetWidth - 12)) + "px"; if (low) return;
+  n.style.maxHeight = "none"; const tall = Math.min(n.offsetHeight, 420), T = Math.max(12, Math.min(o.want.y, H - foot - tall));
+  n.style.top = T + "px"; n.style.maxHeight = `${Math.max(160, H - T - (H < 560 ? 12 : foot))}px`;
+}
+const wants = (o) => { o.want = { x: parseFloat(o.n.style.left) || 12, y: parseFloat(o.n.style.top) || 12 }; };
+let fitT, sized; const fitAll = () => { cancelAnimationFrame(fitT); fitT = requestAnimationFrame(() => open.forEach(fit)); };
 const zoom = (n) => n.offsetWidth ? n.getBoundingClientRect().width / n.offsetWidth : 1;
 function minimise(o) {
   o.chip?.remove(); o.chip = el(`<button class="press" data-glass="0" data-tip="${esc(o.title)}" aria-label="Open ${esc(o.title)} again">${I(o.icon || "full")}</button>`, $("#chips")); o.chip.onclick = () => restore(o);
   const a = o.n.getBoundingClientRect(), b = o.chip.getBoundingClientRect(), k = zoom(o.n);
   o.n.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${(b.left - a.left) / k}px,${(b.top - a.top) / k}px) scale(${b.width / a.width})`, transformOrigin: "0 0", opacity: 0 }], { duration: calmed() ? 1 : 280, easing: "cubic-bezier(.16,1,.3,1)" }).onfinish = () => o.n.classList.add("gs-min");
 }
-function restore(o) { o.chip?.remove(); o.chip = null; o.n.classList.remove("gs-min"); o.n.style.zIndex = ++z; o.n.animate([{ transform: "scale(.86)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: calmed() ? 1 : 260, easing: "cubic-bezier(.16,1,.3,1)" }); }
+function restore(o) { o.chip?.remove(); o.chip = null; o.n.classList.remove("gs-min"); fit(o); o.n.style.zIndex = ++z; o.n.animate([{ transform: "scale(.86)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: calmed() ? 1 : 260, easing: "cubic-bezier(.16,1,.3,1)" }); }
 export function frameWin(id, title, html, w = 620, icon) {
   let o = open.get(id);
   if (o) { if (o.chip) restore(o); keepNodes(o.n); $(".body", o.n).innerHTML = html; } else {
     const n = el(`<section class="win" data-glass="1" style="--w:${w}px" role="dialog" aria-label="${esc(title)}"><div class="bar"><h2>${esc(title)}</h2><button class="x" data-tip="Make small" aria-label="Make small">${I("min")}</button>${X()}</div><div class="body">${html}</div></section>`, $("#wins")); o = { id, n, title, icon }; open.set(id, o);
     const k = open.size - 1, z0 = parseFloat(getComputedStyle(n).zoom) || 1, W = innerWidth / z0, H = innerHeight / z0, L = small() ? 12 : Math.max(100, (W - n.offsetWidth) / 2 + k * 26), T = small() ? 70 : clamp((H - n.offsetHeight) / 2 - 20 + k * 26, 76, 96 + k * 26); n.style.left = Math.min(L, W - n.offsetWidth - 12) + "px"; n.style.top = T + "px"; n.style.maxHeight = `${H - T - (small() ? 160 : 84)}px`;
-    const [mi, cl] = $$(".bar .x", n); mi.onclick = () => minimise(o); cl.onclick = () => closeWin(id); movable(o, $(".bar", n));
+    const [mi, cl] = $$(".bar .x", n); mi.onclick = () => minimise(o); cl.onclick = () => closeWin(id); movable(o, $(".bar", n)); wants(o);
   }
   o.n.style.zIndex = ++z; o.at = z; return $(".body", o.n);
 }
@@ -683,8 +721,8 @@ window.__antarikshaShell = { tara, ask, tour, home, search: (on) => search(on), 
 
 (function start() {
   if (!A()?.scene || !S()?.prefs || !byId("renderMode")) return setTimeout(start, 60);
-  for (const x of ALL) if (x.keep) { first[x.id] = val(x); if (kept[x.id] !== undefined && kept[x.id] !== first[x.id]) x.set(kept[x.id]); }
+  for (const x of [opt("day"), ...ALL]) if (x.keep) { first[x.id] = val(x); if (kept[x.id] !== undefined && kept[x.id] !== first[x.id] && !(x.id === "drift" && kept.drift && S().prefs.reduceMotion)) x.set(kept[x.id]); }
   setTab("worlds"); place(); paintPlay(); clock.now(); refresh(); setupPlace(); startTara(); setTimeout(moonNames, 4000);
   new MutationObserver(refresh).observe(document.body, { attributes: true, attributeFilter: ["data-theme"] });
-  addEventListener("resize", () => { place(); if (stripOn) drawWhole(); }); requestAnimationFrame(loop);
+  addEventListener("resize", () => { place(); fitAll(); if (stripOn) drawWhole(); }); requestAnimationFrame(loop);
 })();

@@ -560,6 +560,14 @@ export function initVoiceover() {
         if (k === "who" || k === "tone") previewVoice();
       },
       preview: () => previewVoice(),
+      /** All of it at once, without speaking: as it came, or as given (undo). Gives what it was. */
+      async putAll(to = { on: false, lang: "en", rate: 1, tone: "natural", autoplay: true, voices: {} }) {
+        const { on, lang, rate, tone, autoplay, voices } = prefs, was = { on, lang, rate, tone, autoplay, voices: { ...voices } };
+        const { lang: tongue, on: loud, ...rest } = to; Object.assign(prefs, rest, { voices: { ...to.voices } });
+        if (loud !== prefs.on) setOn(loud, false);
+        if (tongue !== prefs.lang) await useLang(tongue);
+        savePrefs(); syncSettings(); return was;
+      },
     },
     setOn, speakSelection, stop: () => player.stop(), resetPosition,
     pack: (lang = "en") => loadPack(lang),

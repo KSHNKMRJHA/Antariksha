@@ -206,11 +206,12 @@ const ALMANAC_FOCUS = { mercury: "mercury", venus: "venus", mars: "mars", jupite
 const when = (iso) => iso ? iso.replace("T", " ").slice(0, 16) + " UTC" : "—";
 function eclipseLocal(e) {
   const l = e.local;
-  if (!l) return "—";
-  if (e.type === "lunar") return l.visible ? `Visible · Moon ${l.moonAltitudeDeg}° up` : "Below horizon";
-  if (!l.kind) return l.reason === "Sun below the horizon" ? "Night · Sun below horizon" : "Not in shadow path";
-  if (!l.visible) return `${l.kind} · Sun below horizon`;
-  return `${l.kind} ${(l.obscuration * 100).toFixed(0)}% · Sun ${l.sunAltitudeDeg}°`;
+  if (!l) return "";
+  if (e.type === "lunar") return l.visible ? `Visible, Moon ${Math.round(l.moonAltitudeDeg)}° up` : "Moon below the horizon at the maximum";
+  if (!l.kind) return l.reason === "Sun below the horizon" ? "Not visible, the Sun is down" : "Not visible from your place";
+  const much = `${l.kind[0].toUpperCase()}${l.kind.slice(1)}, ${(l.obscuration * 100).toFixed(0)}% covered`;
+  if (l.at) return `${much} at ${l.at}`;
+  return l.visible ? `${much}, Sun ${Math.round(l.sunAltitudeDeg)}° up` : "Not visible, the Sun is down";
 }
 
 function bodyOptions(selected, { includeSun = true } = {}) {
@@ -237,7 +238,7 @@ const RENDER = {
     if (eventsCache.error && !eventsCache.eclipses) return `<p class="studio-note">Events unavailable: ${esc(eventsCache.error)}</p>`;
     const ecl = eventsCache.eclipses?.events || [];
     const gal = eventsCache.galilean?.events || [];
-    const eclRows = ecl.map((e) => [when(e.maximum).slice(0, 10), `${e.type === "solar" ? "Solar" : "Lunar"} ${e.kind}`, eclipseLocal(e)]);
+    const eclRows = ecl.map((e) => [e.now ? `Now, until ${e.ends.slice(11, 16)} UTC` : when(e.maximum).slice(0, 10), `${e.type === "solar" ? "Solar" : "Lunar"} ${e.kind}`, eclipseLocal(e)]);
     lastExport = {
       headers: ["Maximum (UTC)", "Type", "Kind", "Magnitude/gamma", "Greatest eclipse / sub-lunar point", `Local (${obs?.name || "site"})`],
       rows: ecl.map((e) => [e.maximum, e.type, e.kind, e.type === "lunar" ? e.umbralMagnitude : e.gamma,

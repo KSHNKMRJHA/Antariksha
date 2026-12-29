@@ -124,7 +124,7 @@ def _write(book: dict) -> None:
 def state() -> dict:
     with _lock:
         book = _read()
-        return {**{k: book[k] for k in ("learn", "notes", "setup", "sets", "plans", "auto", "tuned", "chip")}, "seen": len(book["seen"]), "habits": len(book["habits"]), "file": str(_file)}
+        return {**{k: book[k] for k in ("learn", "notes", "web", "setup", "sets", "plans", "auto", "tuned", "chip")}, "seen": len(book["seen"]), "habits": len(book["habits"]), "file": str(_file)}
 
 
 def web() -> bool:
