@@ -1,0 +1,181 @@
+"""The real page in Chromium. One browser for all tests; where there is no graphics chip it draws in software, slowly."""
+import glob
+import json
+import os
+import unittest
+
+from tests.support import USER, Server
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    sync_playwright = None
+
+READY = "() => window.__antariksha?.scene && window.__antarikshaShell && window.__antarikshaStudio && document.querySelector('#sceneLoad.loaded')"
+# not mistakes of the page: missing optional media, chatter of the graphics driver, requests cut off by a reload
+QUIET = ("GL Driver Message", "Texture has been resized", "Failed to load resource", "ERR_ABORTED")
+STUDIO, SHELL = "window.__antarikshaStudio", "window.__antarikshaShell"
+DELHI = {"lat": 28.6139, "lon": 77.209, "name": "New Delhi"}
+
+
+@unittest.skipUnless(sync_playwright, "needs playwright")
+class Page(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.s = Server()
+        cls.addClassCleanup(cls.s.close)
+        cls.play = sync_playwright().start()
+        cls.addClassCleanup(cls.play.stop)
+        exe = os.getenv("CHROMIUM") or next(iter(sorted(glob.glob("/opt/pw-browsers/chromium-*/chrome-linux*/chrome"), reverse=True)), None)
+        try:
+            cls.browser = cls.play.chromium.launch(executable_path=exe, args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+        except Exception as exc:
+            raise unittest.SkipTest(f"no Chromium: {exc}")
+        cls.addClassCleanup(cls.browser.close)
+
+    def setUp(self):
+        self.s.json("POST", "/api/studio/prefs", {"_v": 4, "quality": "battery"})
+        for v in self.s.json("GET", "/api/studio/state")[1]["views"]:
+            self.s.json("POST", "/api/studio/state", {"views": [{"remove": v["id"]}]})
+        import tara_memory
+        tara_memory.act({"do": "setup", "values": {}})
+        self.context = self.browser.new_context(viewport={"width": 760, "height": 480}, service_workers="block")
+        self.addCleanup(self.context.close)
+        self.context.route("**/*", lambda r: r.continue_() if r.request.url.startswith((f"http://127.0.0.1:{self.s.port}", "data:", "blob:")) else r.abort())
+        self.context.add_init_script(f"""if (!localStorage.getItem('antariksha.place.v1')) {{ localStorage.setItem('antariksha.studio.tourSeen', '1');
+            localStorage.setItem('antariksha.place.v1', '{json.dumps(DELHI)}'); }}""")
+        self.errors = []
+
+    def open(self):
+        p = self.context.new_page()
+        p.on("pageerror", lambda e: self.errors.append(str(e)))
+        p.on("console", lambda m: self.errors.append(m.text) if m.type == "error" and not any(q in m.text for q in QUIET) else None)
+        p.goto(f"http://127.0.0.1:{self.s.port}/", wait_until="commit")
+        return self.ready(p)
+
+    def ready(self, p):
+        p.wait_for_function(READY, timeout=60_000)
+        p.wait_for_timeout(1500)
+        return p
+
+    def place(self, p):
+        o = p.evaluate("() => window.__antariksha.getObserver()")
+        return round(o["lat"], 2), round(o["lon"], 2)
+
+    def views(self):
+        return [b["name"] for b in self.s.json("GET", "/api/studio/bookmarks")[1]["bookmarks"]]
+
+    def save_view(self, p, name):
+        p.bring_to_front()
+        p.evaluate(f"() => {{ {STUDIO}.saveBookmark(); }}")
+        p.fill(".win form input", name)
+        p.keyboard.press("Enter")
+        p.wait_for_timeout(700)
+
+    def test_starts_opens_windows_and_ignores_keys_while_typing(self):
+        p = self.open()
+        state = f"() => JSON.stringify([window.__antariksha.getMode(), window.__antariksha.getLayer('labels'), {STUDIO}.prefs.theme, {STUDIO}.prefs.zen, {STUDIO}.overlays.size, window.__antarikshaClock.playing])"
+        before = p.evaluate(state)
+        p.keyboard.press("Control+k")
+        p.keyboard.type("qhlcmvtz 123[]", delay=10)
+        self.assertEqual(p.input_value("#q"), "qhlcmvtz 123[]")
+        self.assertEqual(p.evaluate(state), before)
+        p.keyboard.press("Escape")
+        for name in ("keys", "about", "date", "saved", "rise", "constellations"):
+            p.evaluate(f"n => {{ {SHELL}.win(n); }}", name)
+        p.evaluate(f"() => {{ {SHELL}.settings(); }}")
+        p.wait_for_timeout(1000)
+        self.assertEqual(p.locator("#wins .win:not(.out)").count(), 7)
+        for tab in p.locator(".win[aria-label=Settings] .side button").all():
+            tab.evaluate("b => b.click()")
+            self.assertGreater(p.locator(".win[aria-label=Settings] .rows > *").count(), 0, tab.inner_text())
+        for _ in range(8):
+            p.keyboard.press("Escape")
+        p.wait_for_timeout(500)
+        self.assertEqual(p.locator("#wins .win:not(.out)").count(), 0)
+        self.assertNotRegex(p.evaluate("() => document.body.innerText"), r"\b(undefined|NaN|\[object Object\])\b")
+        self.assertEqual(self.errors, [])
+
+    def test_settings_and_place_survive_a_reload(self):
+        p = self.open()
+        p.evaluate(f"() => {{ {STUDIO}.setPref('theme', 'aurora'); }}")
+        for _ in range(300):                                 # until the server has it; closing earlier is A6-4
+            if self.s.json("GET", "/api/studio/prefs")[1]["prefs"].get("theme") == "aurora":
+                break
+            p.wait_for_timeout(100)
+        p.reload(wait_until="commit")
+        self.ready(p)
+        self.assertEqual(p.evaluate(f"() => {STUDIO}.prefs.theme"), "aurora")
+        self.assertEqual(self.errors, [])
+
+    def test_a_place_chosen_while_an_answer_is_on_its_way(self):
+        """/api/positions repeats the place it was asked for, and the page takes that as the place of the person although another was chosen meanwhile."""
+        p = self.open()
+        p.wait_for_timeout(1500)
+        p.evaluate("""async () => {
+            const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), f = window.fetch, { usePlace } = await import('/ui/glass/place.js');
+            window.fetch = async (u, o) => { const a = await f(u, o); if (String(u).includes('/api/positions')) await wait(800); return a; };
+            window.__antariksha.syncEpoch(new Date()); await wait(100);
+            usePlace({ lat: 51.5074, lon: -0.1278, name: 'London' }); }""")
+        p.wait_for_timeout(4000)
+        self.assertEqual(self.place(p), (51.51, -0.13))
+
+    def test_putting_settings_back_leaves_the_place(self):
+        """The first value of the place is that of the empty form, Jakarta."""
+        p = self.open()
+        p.wait_for_timeout(1500)
+        self.assertEqual(self.place(p), (28.61, 77.21), "the start itself")
+        p.evaluate(f"() => {{ {SHELL}.run('act:reset'); }}")
+        p.wait_for_timeout(1000)
+        self.assertEqual(self.place(p), (28.61, 77.21), "asking alone changes nothing")
+        p.locator("[data-yes]").click()
+        p.wait_for_timeout(2500)
+        self.assertEqual(self.place(p), (28.61, 77.21))
+
+    def test_two_windows_keep_each_others_saved_views(self):
+        """Every window sends its own whole list; the last one wins."""
+        a, b = self.open(), self.open()
+        self.save_view(a, "first window")
+        self.save_view(b, "second window")
+        self.assertEqual(sorted(self.views()), ["first window", "second window"])
+
+    def test_a_change_just_before_closing_is_kept(self):
+        """The server gets it 0.4 s later, and at the next start the server's older copy wins over the newer one in the window."""
+        p = self.open()
+        p.evaluate(f"() => {{ {STUDIO}.setPref('theme', 'saffron'); }}")
+        p.wait_for_timeout(100)
+        p.reload(wait_until="commit")
+        self.ready(p)
+        self.assertEqual(p.evaluate(f"() => {STUDIO}.prefs.theme"), "saffron")
+
+    def test_a_saved_view_opens_the_same_catalogue(self):
+        """Only the mode is kept, not which of the 34 catalogues."""
+        p = self.open()
+        p.evaluate(f"() => {{ {SHELL}.run('uni:exoplanets'); }}")
+        p.wait_for_function("() => window.__antariksha.getUniverseCatalog() === 'exoplanets'", timeout=20_000)
+        self.save_view(p, "Exoplanets")
+        p.evaluate(f"() => {{ {SHELL}.run('uni:stars'); }}")
+        p.wait_for_function("() => window.__antariksha.getUniverseCatalog() === 'stars'", timeout=20_000)
+        p.evaluate(f"() => {{ {STUDIO}.applyBookmark({STUDIO}.bookmarks[0].id); }}")
+        p.wait_for_timeout(2500)
+        self.assertEqual(p.evaluate("() => window.__antariksha.getUniverseCatalog()"), "exoplanets")
+
+    def test_a_view_that_could_not_be_saved_is_not_called_saved(self):
+        p = self.open()
+        p.route("**/api/studio/state", lambda r: r.fulfill(status=500, json={"error": "disk full"}) if r.request.method == "POST" else r.continue_())
+        self.save_view(p, "lost")
+        self.assertNotIn("Saved view", p.inner_text("#note"))
+
+    def test_windows_stay_on_the_screen_when_it_gets_smaller(self):
+        p = self.open()
+        p.set_viewport_size({"width": 1500, "height": 900})
+        p.evaluate(f"() => {{ {SHELL}.settings(); }}")
+        p.wait_for_timeout(500)
+        p.set_viewport_size({"width": 1000, "height": 650})
+        p.wait_for_timeout(500)
+        box = p.locator(".win[aria-label=Settings] .bar [data-close]").bounding_box()
+        self.assertLessEqual(box["x"] + box["width"], 1000)
+
+
+if __name__ == "__main__":
+    unittest.main()
