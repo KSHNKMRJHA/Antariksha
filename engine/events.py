@@ -7,7 +7,9 @@
 
 Geometry is done here from SPICE state vectors (no GPL code involved):
 shadow cones for eclipses, apparent disc overlap for local circumstances.
-Times are UTC; accuracy is about a minute, enough for planning observations.
+Both bodies are taken where they are seen (light time and aberration), Earth is the
+WGS84 ellipsoid turned by its real rotation (precession, Delta T). Against JPL Horizons the
+local maximum is right to a few seconds. Times are UTC as SPICE counts it, like the clock.
 """
 
 from __future__ import annotations
@@ -21,7 +23,8 @@ import moons
 
 R_SUN, R_EARTH, R_MOON = 696000.0, 6378.137, 1737.4
 R_JUP = 69911.0
-EARTH_ATMOSPHERE = 1.02          # Chauvenet enlargement of Earth's shadow
+FLAT = 1 / 298.257223563         # WGS84
+EARTH_ATMOSPHERE = 1.01          # Danjon's enlargement of Earth's shadow, as in NASA's lunar eclipse canon
 DEG = math.pi / 180
 
 
@@ -55,30 +58,65 @@ def _et(date: datetime) -> float:
     return core.spice.utc2et(date.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"))
 
 
+# TT minus UT1 in seconds every ten years, from JPL Horizons (measured to 2020). Later: today's value plus the
+# slow braking of the Earth by the tides. Nobody can know it better; 60 s move an eclipse path by 0.25 degrees of longitude.
+DELTA_T = (9.5, 9.1, 2.4, -3.2, -3.8, -1.9, 11.2, 21.6, 24.4, 24.4, 28.9, 33.1, 40.2, 51.2, 56.2, 64.2, 66.2, 69.2)
+
+
+def _delta_t(et: float) -> float:
+    x = max(0.0, (et / 31557600.0 + 150.0) / 10.0)
+    i = int(x)
+    if i >= len(DELTA_T) - 1:
+        return DELTA_T[-1] + 0.325 * max(0.0, x - 17.6) ** 2
+    return DELTA_T[i] + (x - i) * (DELTA_T[i + 1] - DELTA_T[i])
+
+
 def _gmst_rad(et: float) -> float:
-    jd_ut = 2451545.0 + (et - 69.2) / 86400.0
-    d = jd_ut - 2451545.0
-    return (280.46061837 + 360.98564736629 * d) % 360 * DEG
+    d = (et - _delta_t(et)) / 86400.0
+    t = et / 3155760000.0
+    return (280.46061837 + 360.98564736629 * d + 0.000387933 * t * t) % 360 * DEG
+
+
+@lru_cache(maxsize=4096)
+def _earth_axes(et: float) -> tuple:
+    """Rows of the matrix J2000 -> Earth-fixed: IAU 1976 precession, then sidereal time (nutation left out, under 0.3 km)."""
+    t = et / 3155760000.0
+    arcsec = DEG / 3600
+    zeta = (2306.2181 * t + 0.30188 * t * t + 0.017998 * t ** 3) * arcsec
+    z = (2306.2181 * t + 1.09468 * t * t + 0.018203 * t ** 3) * arcsec
+    theta = (2004.3109 * t - 0.42665 * t * t - 0.041833 * t ** 3) * arcsec
+    cz, sz, ct, st = math.cos(zeta), math.sin(zeta), math.cos(theta), math.sin(theta)
+    a = _gmst_rad(et) - z
+    ca, sa = math.cos(a), math.sin(a)
+    # before the last turn: x' and y' along the equator of date, z' to its pole
+    x, y, pole = (cz * ct, -sz * ct, -st), (sz, cz, 0.0), (cz * st, -sz * st, ct)
+    return (tuple(ca * x[i] + sa * y[i] for i in range(3)), tuple(ca * y[i] - sa * x[i] for i in range(3)), pole)
+
+
+def _fixed(vec, et: float):
+    return tuple(_dot(row, vec) for row in _earth_axes(et))
 
 
 def _subpoint(vec, et: float) -> dict:
-    """Latitude/longitude directly under a J2000 direction (spherical Earth, GMST)."""
-    x, y, z = vec
-    lat = math.degrees(math.atan2(z, math.hypot(x, y)))
-    lon = math.degrees(math.atan2(y, x) - _gmst_rad(et))
-    lon = (lon + 540) % 360 - 180
-    return {"latDeg": round(lat, 2), "lonDeg": round(lon, 2)}
+    """Geodetic latitude and longitude of a place on the ground, or under a J2000 direction."""
+    x, y, z = _fixed(vec, et)
+    lat = math.degrees(math.atan2(z, math.hypot(x, y) * (1 - FLAT) ** 2))
+    return {"latDeg": round(lat, 2), "lonDeg": round(math.degrees(math.atan2(y, x)), 2)}
 
 
 def _observer(lat: float, lon: float, alt_km: float, et: float):
-    r = R_EARTH + alt_km
-    theta = _gmst_rad(et) + lon * DEG
-    return (r * math.cos(lat * DEG) * math.cos(theta), r * math.cos(lat * DEG) * math.sin(theta), r * math.sin(lat * DEG))
+    """The place in J2000 axes (km), and the direction straight up."""
+    la, lo = lat * DEG, lon * DEG
+    up = (math.cos(la) * math.cos(lo), math.cos(la) * math.sin(lo), math.sin(la))
+    e2 = FLAT * (2 - FLAT)
+    n = R_EARTH / math.sqrt(1 - e2 * up[2] ** 2)
+    p = ((n + alt_km) * up[0], (n + alt_km) * up[1], (n * (1 - e2) + alt_km) * up[2])
+    m = _earth_axes(et)
+    return tuple(tuple(sum(m[k][i] * v[k] for k in range(3)) for i in range(3)) for v in (p, up))
 
 
-def _altitude(obs, target) -> float:
-    rel = _sub(target, obs)
-    return 90 - math.degrees(_angle(obs, rel))
+def _altitude(obs, up, target) -> float:
+    return 90 - math.degrees(_angle(up, _sub(target, obs)))
 
 
 def _golden_min(f, a: float, b: float, tol: float = 20.0) -> float:
@@ -114,7 +152,7 @@ def _root(f, a: float, b: float, tol: float = 5.0) -> float | None:
 # --------------------------------------------------------------------------- lunar eclipses
 def _lunar_geom(et: float) -> dict:
     sun, _ = _pos("SUN", et, "EARTH", "LT+S")
-    moon, _ = _pos("MOON", et, "EARTH", "LT")
+    moon, _ = _pos("MOON", et, "EARTH", "LT+S")
     ds = _norm(sun)
     u = tuple(-c / ds for c in sun)
     x = _dot(moon, u)
@@ -144,8 +182,9 @@ def _lunar_at(et: float, site: dict | None) -> dict | None:
         lo, hi = contact(fn, sign)
         if lo and hi:
             contacts[label] = (_utc(lo), _utc(hi), (hi - lo) / 60)
+    begins, ends = contacts["P"][:2] if "P" in contacts else (_utc(et), _utc(et))
     event = {
-        "type": "lunar", "kind": kind, "maximum": _utc(et),
+        "type": "lunar", "kind": kind, "maximum": _utc(et), "begins": begins, "ends": ends,
         "umbralMagnitude": round(umag, 4), "penumbralMagnitude": round(pmag, 4),
         "subLunarPoint": _subpoint(g["moon"], et),
         "phases": {
@@ -155,8 +194,7 @@ def _lunar_at(et: float, site: dict | None) -> dict | None:
         },
     }
     if site:
-        obs = _observer(site["lat"], site["lon"], site.get("altKm", 0), et)
-        alt = _altitude(obs, g["moon"])
+        alt = _altitude(*_observer(site["lat"], site["lon"], site.get("altKm", 0), et), g["moon"])
         event["local"] = {"moonAltitudeDeg": round(alt, 1), "visible": alt > 0}
     return event
 
@@ -164,7 +202,7 @@ def _lunar_at(et: float, site: dict | None) -> dict | None:
 # --------------------------------------------------------------------------- solar eclipses
 def _solar_geom(et: float) -> dict:
     sun, _ = _pos("SUN", et, "EARTH", "LT+S")
-    moon, _ = _pos("MOON", et, "EARTH", "LT")
+    moon, _ = _pos("MOON", et, "EARTH", "LT+S")
     axis = _sub(moon, sun)
     dsm = _norm(axis)
     w = tuple(c / dsm for c in axis)
@@ -178,21 +216,31 @@ def _solar_geom(et: float) -> dict:
 
 
 def _local_solar(et_max: float, site: dict) -> dict:
-    def sep(t):
-        obs = _observer(site["lat"], site["lon"], site.get("altKm", 0), t)
+    def at(t):
+        obs, up = _observer(site["lat"], site["lon"], site.get("altKm", 0), t)
         g = _solar_geom(t)
-        return _angle(_sub(g["sun"], obs), _sub(g["moon"], obs)), g, obs
+        sun, moon = _sub(g["sun"], obs), _sub(g["moon"], obs)
+        return _angle(sun, moon), math.asin(R_SUN / _norm(sun)), math.asin(R_MOON / _norm(moon)), _altitude(obs, up, g["sun"])
 
-    t = _golden_min(lambda x: sep(x)[0], et_max - 4 * 3600, et_max + 4 * 3600, 10)
-    d, g, obs = sep(t)
-    rs = math.asin(R_SUN / _norm(_sub(g["sun"], obs)))
-    rm = math.asin(R_MOON / _norm(_sub(g["moon"], obs)))
-    sun_alt = _altitude(obs, g["sun"])
-    if sun_alt < -1.0:
-        # the Sun is below the horizon at maximum: nothing to see (overlap through the Earth is meaningless)
-        return {"visible": False, "reason": "Sun below the horizon", "sunAltitudeDeg": round(sun_alt, 1)}
+    def apart(t):                       # below 0 while the discs overlap
+        d, rs, rm, _ = at(t)
+        return d - rs - rm
+
+    t = _golden_min(lambda x: at(x)[0], et_max - 4 * 3600, et_max + 4 * 3600, 1.0)
+    d, rs, rm, sun_alt = at(t)
     if d >= rs + rm:
         return {"visible": False, "reason": "outside the Moon's penumbra", "sunAltitudeDeg": round(sun_alt, 1)}
+    horizon = -0.833                    # refraction and the Sun's radius
+    edge = None
+    if sun_alt < horizon:
+        # The deepest moment is below the horizon. The Sun can still set or rise eclipsed: then that is the best view.
+        for name, other in (("sunset", _root(apart, t - 3 * 3600, t, 1.0)), ("sunrise", _root(apart, t, t + 3 * 3600, 1.0))):
+            if other and at(other)[3] > horizon:
+                edge, t = name, _root(lambda x: at(x)[3] - horizon, min(t, other), max(t, other), 1.0)
+                d, rs, rm, sun_alt = at(t)
+                break
+        else:
+            return {"visible": False, "reason": "Sun below the horizon", "sunAltitudeDeg": round(sun_alt, 1)}
     mag = (rs + rm - d) / (2 * rs)
     if d <= abs(rm - rs):
         overlap = math.pi * min(rs, rm) ** 2
@@ -203,75 +251,111 @@ def _local_solar(et_max: float, site: dict) -> dict:
         overlap = a1 + a2 - a3
     obscuration = min(1.0, overlap / (math.pi * rs * rs))
     kind = "total" if d <= rm - rs else "annular" if d <= rs - rm else "partial"
-    return {"visible": sun_alt > 0, "kind": kind, "maximum": _utc(t), "magnitude": round(mag, 4),
-            "obscuration": round(obscuration, 4), "sunAltitudeDeg": round(sun_alt, 1)}
+    out = {"visible": True, "kind": kind, "maximum": _utc(t), "magnitude": round(mag, 4),
+           "obscuration": round(obscuration, 4), "sunAltitudeDeg": round(sun_alt, 1)}
+    if edge:
+        out["at"] = edge                # the numbers are those of that moment
+    return out
+
+
+def _axis_on_ground(g: dict, et: float):
+    """The shadow's axis against the ellipsoid: (below 1 when it meets the ground, the place where it does or comes nearest,
+    its distance from there in km, radius of the umbra there: above 0 total, below 0 annular)."""
+    m = _earth_axes(et)
+    pole, k = m[2], 1 / (1 - FLAT) - 1
+
+    def stretch(v, f):                  # along the pole, so that the ellipsoid becomes a sphere (and back)
+        h = _dot(v, pole) * f
+        return tuple(v[i] + h * pole[i] for i in range(3))
+
+    p, w = stretch(g["moon"], k), stretch(g["w"], k)
+    n = _norm(w)
+    w = tuple(c / n for c in w)
+    b = _dot(p, w)
+    near = tuple(p[i] - b * w[i] for i in range(3))
+    miss = _norm(near)
+    if miss < R_EARTH:
+        s = math.sqrt(R_EARTH ** 2 - miss ** 2)
+        ground = tuple(near[i] - s * w[i] for i in range(3))
+    else:
+        ground = tuple(c * R_EARTH / miss for c in near)
+    ground = stretch(ground, -FLAT)
+    rel = _sub(ground, g["moon"])
+    along = _dot(rel, g["w"])
+    off = 0.0 if miss < R_EARTH else _norm(_sub(rel, tuple(along * c for c in g["w"])))
+    umbra = R_MOON - along * (R_SUN - R_MOON) / _norm(_sub(g["moon"], g["sun"]))
+    return miss / R_EARTH, ground, off, umbra
 
 
 def _solar_at(et: float, site: dict | None) -> dict | None:
     g = _solar_geom(et)
-    perp, ru, rp = g["perp"], g["umbra"], g["pen"]
-    if perp >= R_EARTH + rp:
+    miss, ground, off, umbra = _axis_on_ground(g, et)
+
+    def touch(t):                       # below 0 while the penumbra lies on Earth
+        q = _solar_geom(t)
+        return _axis_on_ground(q, t)[2] - q["pen"]
+
+    if touch(et) >= 0:
         return None
-    gamma = perp / R_EARTH
-    if perp < R_EARTH:
-        kind = "total" if ru > 0 else "annular"
-        # Greatest eclipse: where the shadow axis meets Earth's surface (near side).
-        m = g["moon"]
-        w = g["w"]
-        b = _dot(m, w)
-        c = _dot(m, m) - R_EARTH * R_EARTH
-        s = -b - math.sqrt(max(0.0, b * b - c))
-        point = tuple(m[i] + s * w[i] for i in range(3))
-        width = abs(2 * (R_MOON - (_norm(_sub(point, m))) * (R_SUN - R_MOON) / _norm(_sub(m, g["sun"]))))
-        width /= max(0.05, abs(_dot(w, point)) / R_EARTH)   # shadow lies obliquely on the ground
-        greatest = _subpoint(point, et)
-        greatest["pathWidthKm"] = round(width, 0)
+    central = miss < 1
+    greatest = _subpoint(ground, et)
+    if central:
+        kinds = {umbra > 0}
+        if abs(g["umbra"]) < 40:        # the shadow's tip is near Earth: it can reach the ground at noon and miss it at sunrise
+            on = lambda t: _axis_on_ground(_solar_geom(t), t)[0] - 1
+            a, b = _root(on, et - 4 * 3600, et, 1.0), _root(on, et, et + 4 * 3600, 1.0)
+            if a and b:
+                kinds |= {_axis_on_ground(_solar_geom(t), t)[3] > 0 for t in (a + (b - a) * i / 24 for i in range(25))}
+        kind = "hybrid" if len(kinds) == 2 else "total" if umbra > 0 else "annular"
+        slant = abs(_dot(g["w"], ground)) / _norm(ground)
+        greatest["pathWidthKm"] = round(abs(2 * umbra) / max(0.05, slant), 0)   # the shadow lies obliquely on the ground
+    elif off < abs(umbra):
+        kind = "total" if umbra > 0 else "annular"      # the axis misses Earth, the edge of the shadow does not
     else:
         kind = "partial"
-        # The shadow's axis misses Earth: the eclipse is deepest at the edge of the globe nearest to it, with the Sun on the horizon.
-        m, w = g["moon"], g["w"]
-        along = _dot(m, w)
-        greatest = _subpoint(tuple(m[i] - along * w[i] for i in range(3)), et)
-    event = {"type": "solar", "kind": kind, "maximum": _utc(et), "gamma": round(gamma, 4), "greatestEclipse": greatest}
+    north = _dot(_sub(g["moon"], tuple(_dot(g["moon"], g["w"]) * c for c in g["w"])), _earth_axes(et)[2])
+    begin, end = _root(touch, et - 5 * 3600, et), _root(touch, et, et + 5 * 3600)
+    event = {"type": "solar", "kind": kind, "central": central, "maximum": _utc(et),
+             "begins": _utc(begin or et), "ends": _utc(end or et),
+             "gamma": round(math.copysign(g["perp"] / R_EARTH, north), 4), "greatestEclipse": greatest}
     if site:
         event["local"] = _local_solar(et, site)
     return event
 
 
 # --------------------------------------------------------------------------- search
+MONTH = 29.530588861 * 86400
+
+
+def _eclipses_between(et0: float, et1: float, site: dict | None = None) -> list[dict]:
+    """Every eclipse with its maximum in [et0, et1): from mean new moon to mean full moon and on, no gate on samples."""
+    first = (2451550.09766 - 2451545.0) * 86400
+    found = []
+    k = math.floor((et0 - first) / MONTH * 2) - 2          # half months; even: new moon, odd: full moon
+    while (t := first + k * MONTH / 2) < et1 + 86400:
+        # The Moon's distance from its node: an eclipse needs |sin| < 0.36 (Meeus, chapter 54)
+        if abs(math.sin((160.7108 + 390.67050284 * k / 2) * DEG)) < 0.42:
+            geom, at = (_lunar_geom, _lunar_at) if k % 2 else (_solar_geom, _solar_at)
+            tm = _golden_min(lambda x, geom=geom: geom(x)["perp"], t - 86400, t + 86400, 2.0)
+            if et0 <= tm < et1 and (ev := at(tm, site)):
+                found.append(ev)
+        k += 1
+    return found
+
+
 def eclipses(start: datetime, years: float = 5.0, site: dict | None = None) -> dict:
+    """The eclipses from start on. One that is still going on is listed too, with "now": True."""
     with core.SPICE_LOCK:
         core._ensure_spice_loaded()
         et0 = _et(start)
-        et1 = et0 + years * 365.25 * 86400
-        step = 6 * 3600.0
-        found = []
-        prev = None
-        t = et0
-        # syzygy finder: elongation minima (new moon) and maxima (full moon)
-        while t <= et1:
-            sun, _ = _pos("SUN", t, "EARTH", "NONE")
-            moon, _ = _pos("MOON", t, "EARTH", "NONE")
-            elong = _angle(sun, moon)
-            if prev is not None:
-                p_t, p_e, pp_e = prev
-                if pp_e is not None and p_e < pp_e and p_e <= elong and p_e < 2.0 * DEG:
-                    tm = _golden_min(lambda x: _solar_geom(x)["perp"], p_t - step, p_t + step)
-                    ev = _solar_at(tm, site)
-                    if ev:
-                        found.append(ev)
-                if pp_e is not None and p_e > pp_e and p_e >= elong and p_e > math.pi - 2.0 * DEG:
-                    tm = _golden_min(lambda x: _lunar_geom(x)["perp"], p_t - step, p_t + step)
-                    ev = _lunar_at(tm, site)
-                    if ev:
-                        found.append(ev)
-                prev = (t, elong, p_e)
-            else:
-                prev = (t, elong, None)
-            t += step
+        now = _utc(et0)
+        found = [e for e in _eclipses_between(et0 - 6 * 3600, et0 + years * 365.25 * 86400, site) if e["ends"] > now]
+    for e in found:
+        if e["begins"] <= now:
+            e["now"] = True
     return {
         "from": start.strftime("%Y-%m-%dT%H:%M:%SZ"), "years": years, "site": site,
-        "model": "JPL DE430 via SPICE; shadow-cone geometry; Earth shadow enlarged 2%",
+        "model": "JPL DE430 via SPICE; shadow cones on the WGS84 ellipsoid; Earth's shadow after Danjon (1%)",
         "events": found,
     }
 
@@ -353,22 +437,23 @@ def parse_start(value: str | None) -> datetime:
 #   Jupiter–Saturn great conjunctions and the closest Venus–Jupiter conjunctions.
 CATALOG_START = datetime(1850, 1, 1, tzinfo=timezone.utc)
 CATALOG_END = datetime(2150, 1, 1, tzinfo=timezone.utc)
-CATALOG_VERSION = 3
+CATALOG_VERSION = 4
 PLANETS = {"MERCURY": ("Mercury", 2439.7), "VENUS": ("Venus", 6051.8), "MARS BARYCENTER": ("Mars", 3389.5),
            "JUPITER BARYCENTER": ("Jupiter", 69911.0), "SATURN BARYCENTER": ("Saturn", 58232.0),
            "URANUS BARYCENTER": ("Uranus", 25362.0), "NEPTUNE BARYCENTER": ("Neptune", 24622.0)}
 
 
 def _extrema(fn, et0: float, et1: float, step: float, want: str):
-    """Yield refined local minima ('min') or maxima ('max') of fn over [et0, et1]."""
+    """Yield refined local minima ('min') or maxima ('max') of fn in [et0, et1); looks two steps past both ends."""
     sgn = 1.0 if want == "min" else -1.0
     a = b = None
-    t = et0
-    while t <= et1:
+    t = et0 - 2 * step
+    while t <= et1 + 2 * step:
         v = sgn * fn(t)
         if a is not None and b is not None and b[1] < a[1] and b[1] <= v:
             tm = _golden_min(lambda x: sgn * fn(x), b[0] - step, b[0] + step, 30.0)
-            yield tm
+            if et0 <= tm < et1:
+                yield tm
         a, b = b, (t, v)
         t += step
 
@@ -418,10 +503,6 @@ def _oppositions(et0: float, et1: float) -> list[dict]:
             out.append({"type": "opposition", "kind": name.lower(), "body": name, "maximum": _utc(tm),
                         "distanceAu": round(dist_au, 4), "diameterArcsec": round(diam, 1),
                         "title": f"{name} at opposition"})
-    # perihelic Mars oppositions: the closest 15% get a flag
-    mars = sorted((e for e in out if e["body"] == "Mars"), key=lambda e: e["distanceAu"])
-    for e in mars[: max(1, len(mars) * 15 // 100)]:
-        e["highlight"] = "perihelic"
     return out
 
 
@@ -452,30 +533,28 @@ def build_catalog(progress=None) -> dict:
     while year < CATALOG_END.year:
         start = datetime(year, 1, 1, tzinfo=timezone.utc)
         span = min(10, CATALOG_END.year - year)
-        ecl = eclipses(start, span * 365.2425 / 365.25 - 1e-6)["events"]
-        for e in ecl:
-            e["title"] = f"{e['kind'].capitalize()} {e['type']} eclipse"
-        events_all += ecl
         with core.SPICE_LOCK:
+            core._ensure_spice_loaded()
             et0 = _et(start)
             et1 = _et(datetime(year + span, 1, 1, tzinfo=timezone.utc))
+            ecl = _eclipses_between(et0, et1)
+            for e in ecl:
+                e["title"] = f"{e['kind'].capitalize()} {e['type']} eclipse"
+            events_all += ecl
             events_all += _transits(et0, et1) + _oppositions(et0, et1) + _conjunctions(et0, et1)
         year += span
         if progress:
             progress(year)
     events_all.sort(key=lambda e: e["maximum"])
-    # de-duplicate events found on both sides of a chunk boundary
-    dedup, seen = [], set()
-    for e in events_all:
-        key = (e["type"], e.get("kind"), e.get("body"), e["maximum"][:13])
-        if key not in seen:
-            seen.add(key)
-            dedup.append(e)
+    # the closest 15% of all Mars oppositions get a flag
+    mars = sorted((e for e in events_all if e["type"] == "opposition" and e["body"] == "Mars"), key=lambda e: e["distanceAu"])
+    for e in mars[: len(mars) * 15 // 100]:
+        e["highlight"] = "perihelic"
     counts: dict[str, int] = {}
-    for e in dedup:
+    for e in events_all:
         counts[e["type"]] = counts.get(e["type"], 0) + 1
-    return {"version": CATALOG_VERSION, "from": "1850-01-01", "to": "2150-01-01", "count": len(dedup),
-            "counts": counts, "model": "JPL DE430 via SPICE; shadow cones; apparent-disc geometry", "events": dedup}
+    return {"version": CATALOG_VERSION, "from": "1850-01-01", "to": "2150-01-01", "count": len(events_all),
+            "counts": counts, "model": "JPL DE430 via SPICE; shadow cones; apparent-disc geometry", "events": events_all}
 
 
 def local_circumstances(event: dict, site: dict) -> dict | None:
@@ -486,12 +565,10 @@ def local_circumstances(event: dict, site: dict) -> dict | None:
         if event["type"] == "solar":
             return _local_solar(et, site)
         if event["type"] == "lunar":
-            obs = _observer(site["lat"], site["lon"], site.get("altKm", 0), et)
-            moon, _ = _pos("MOON", et, "EARTH", "LT")
-            alt = _altitude(obs, moon)
+            moon, _ = _pos("MOON", et, "EARTH", "LT+S")
+            alt = _altitude(*_observer(site["lat"], site["lon"], site.get("altKm", 0), et), moon)
             return {"visible": alt > 0, "moonAltitudeDeg": round(alt, 1)}
         if event["type"] in ("transit", "opposition", "conjunction"):
-            obs = _observer(site["lat"], site["lon"], site.get("altKm", 0), et)
-            sun, _ = _pos("SUN", et, "EARTH", "NONE")
-            return {"sunAltitudeDeg": round(_altitude(obs, sun), 1)}
+            sun, _ = _pos("SUN", et, "EARTH", "LT+S")
+            return {"sunAltitudeDeg": round(_altitude(*_observer(site["lat"], site["lon"], site.get("altKm", 0), et), sun), 1)}
     return None
