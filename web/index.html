@@ -792,6 +792,12 @@
 <script type="module">import { initUpdates } from "/ui/updates.js"; initUpdates();</script>
 <script type="module">import { initSkyArt } from "/ui/skyart.js"; initSkyArt();</script>
 <script type="module">import { initDaylight } from "/ui/daylight.js"; initDaylight();</script>
-<script type="module" src="/ui/glass/shell.js" onerror="document.body.classList.remove('gs-on')"></script>
+<script type="module">
+// The new screen, with a net under it: a missing file, an error while it loads and a start that never ends all bring the older one back.
+const net = (why) => { if (document.documentElement.dataset.shell) return; document.documentElement.dataset.shell = "failed"; console.error("The new screen did not start:", why); document.querySelectorAll("#gs,#gsover").forEach((n) => n.remove()); document.body.classList.remove("gs-on");
+  const n = document.createElement("div"); n.setAttribute("role", "alert"); n.style.cssText = "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99999;padding:12px 16px;border-radius:12px;background:#10182c;color:#fff;font:16px/1.4 system-ui";
+  n.innerHTML = 'The new screen could not start, so this is the older one. <button type="button" style="font:inherit;margin-left:10px;padding:4px 12px;border:0;border-radius:8px;background:#ffc457;color:#10182c;-webkit-text-fill-color:currentColor">Load again</button>'; n.querySelector("button").onclick = () => location.reload(); document.body.append(n); };
+import("/ui/glass/shell.js").then(() => { let n = 0; const t = setInterval(() => { if (document.documentElement.dataset.shell) clearInterval(t); else if (window.__antariksha?.scene && window.__antarikshaStudio?.prefs && ++n > 10) { clearInterval(t); net("its start did not end"); } }, 1000); }, net);   // the seconds count only once the program below is ready
+</script>
 </body>
 </html>

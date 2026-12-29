@@ -318,7 +318,9 @@ window.addEventListener("antariksha:positions", () => { const c = window.__antar
 const overlays = new Set();
 let backdrop;
 
+let openedFrom = null;
 function openOverlay(node, focusTarget) {
+  if (!overlays.has(node)) openedFrom = document.activeElement === document.body ? null : document.activeElement;
   for (const other of [...overlays]) if (other !== node) closeOverlay(other);
   node.classList.add("is-open");
   node.removeAttribute("inert");
@@ -339,12 +341,14 @@ function syncSceneHold() {
 }
 
 function closeOverlay(node) {
+  const had = node.contains(document.activeElement), back = openedFrom;
   node.classList.remove("is-open");
   node.setAttribute("inert", "");
   overlays.delete(node);
   if (!overlays.size) {
     backdrop.classList.remove("is-open");
     document.body.classList.remove("studio-overlay-open");
+    if (had && back?.isConnected) back.focus({ preventScroll: true });
   }
   syncSceneHold();
 }
@@ -1296,6 +1300,8 @@ function exportView() {
 }
 
 const startTour = () => { closeAll(); shell()?.tour(); };
+/** At the first start the question for the place comes first; the tour waits until nothing stands open. */
+function firstTour() { const placed = Boolean(localStorage.getItem("antariksha.place.v1")); let quiet = 0, asked = placed; const t = setInterval(() => { asked ||= Boolean(document.querySelector('#wins [aria-label="Where are you?"]')); quiet = asked && !overlays.size && !document.querySelector("#wins .win:not(.gs-min)") ? quiet + 1 : 0; if (quiet >= 3) { clearInterval(t); startTour(); } }, 300); }
 
 // ── Zen mode (idle HUD fade) ───────────────────────────────────────────────
 let zenTimer = 0;
@@ -1707,7 +1713,7 @@ function boot() {
       applyPrefs();
       refreshMoons();
       wow.applyPrefs(prefs);
-      if (!localStorage.getItem("antariksha.studio.tourSeen")) setTimeout(() => { if (!overlays.size) startTour(); }, 2500);
+      if (!localStorage.getItem("antariksha.studio.tourSeen")) firstTour();
     }
   }, 250);
 }

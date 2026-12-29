@@ -149,7 +149,7 @@ function loadEvents() {
   const from = epoch.toISOString();
   const q = (path, params) => window.__antarikshaLink.ask(`${path}?${new URLSearchParams(params)}`).then((r) => r.json());
   Promise.all([
-    q("/api/events/eclipses", { from, years: "6", lat: String(obs.lat), lon: String(obs.lon) }),
+    q("/api/events/eclipses", { from: new Date(+epoch - 864e5).toISOString(), years: "6", lat: String(obs.lat), lon: String(obs.lon) }),
     q("/api/events/galilean", { from, days: "3" }),
   ]).then(([ecl, gal]) => {
     eventsCache.eclipses = ecl.error ? null : ecl;
@@ -203,6 +203,9 @@ function almanacLocal(e) {
 }
 const ALMANAC_FOCUS = { mercury: "mercury", venus: "venus", mars: "mars", jupiter: "jupiter", saturn: "saturn", uranus: "uranus", neptune: "neptune", great: "jupiter", "venus-jupiter": "venus" };
 
+const two = (n) => String(n).padStart(2, "0"), MON = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+/** The clock of this PC, as on the bar below. Files that are saved keep UTC. */
+const local = (iso) => { const d = new Date(/Z|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso.replace(" ", "T")}Z`); return `${two(d.getDate())} ${MON[d.getMonth()]} ${d.getFullYear()}, ${two(d.getHours())}:${two(d.getMinutes())}`; };
 const when = (iso) => iso ? iso.replace("T", " ").slice(0, 16) + " UTC" : "—";
 function eclipseLocal(e) {
   const l = e.local;
@@ -238,7 +241,8 @@ const RENDER = {
     if (eventsCache.error && !eventsCache.eclipses) return `<p class="studio-note">Events unavailable: ${esc(eventsCache.error)}</p>`;
     const ecl = eventsCache.eclipses?.events || [];
     const gal = eventsCache.galilean?.events || [];
-    const eclRows = ecl.map((e) => [e.now ? `Now, until ${e.ends.slice(11, 16)} UTC` : when(e.maximum).slice(0, 10), `${e.type === "solar" ? "Solar" : "Lunar"} ${e.kind}`, eclipseLocal(e)]);
+    const at = +(app()?.getEpoch?.() || Date.now()), running = (e) => e.begins && Date.parse(e.begins) <= at && at < Date.parse(e.ends);   // the list starts a day earlier, so "now" is judged here
+    const eclRows = ecl.map((e) => [running(e) ? `Now, until ${local(e.ends).slice(-5)}` : local(e.maximum), `${e.type === "solar" ? "Solar" : "Lunar"} ${e.kind}`, eclipseLocal(e)]);
     lastExport = {
       headers: ["Maximum (UTC)", "Type", "Kind", "Magnitude/gamma", "Greatest eclipse / sub-lunar point", `Local (${obs?.name || "site"})`],
       rows: ecl.map((e) => [e.maximum, e.type, e.kind, e.type === "lunar" ? e.umbralMagnitude : e.gamma,
@@ -246,13 +250,13 @@ const RENDER = {
     };
     return `
       <h3 class="studio-subhead">Eclipses · next 6 years · seen from ${site}</h3>
-      <table class="studio-table studio-events"><thead><tr><th>Date</th><th>Eclipse</th><th>From your site</th><th></th></tr></thead><tbody>
-      ${eclRows.map((r, i) => `<tr class="${ecl[i].local?.visible ? "is-visible" : ""}"><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td><button type="button" class="studio-chip" data-goto="${esc(ecl[i].maximum)}" title="Set time to maximum eclipse">Go</button></td></tr>`).join("")}
+      <table class="studio-table studio-events"><thead><tr><th>Date, your clock</th><th>Eclipse</th><th>From your site</th><th></th></tr></thead><tbody>
+      ${eclRows.map((r, i) => `<tr${Math.abs(Date.parse(ecl[i].maximum) - state.went) < 6e4 ? ' aria-current="true"' : ""} class="${ecl[i].local?.visible ? "is-visible" : ""}"><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td><button type="button" class="studio-chip" data-goto="${esc(ecl[i].maximum)}" data-focus="${ecl[i].type === "solar" ? "earth" : "moon"}" title="Set time to maximum eclipse">Go</button></td></tr>`).join("")}
       </tbody></table>
       <p class="studio-note">Worked out from the JPL positions, right to about a minute. Highlighted rows can be seen from your place. Change it in Settings, Your place. For every event from 1850 to 2150 open <button type="button" class="studio-chip" data-tool="almanac">Almanac</button>.</p>
       <h3 class="studio-subhead">Jupiter's moons · next 3 days</h3>
-      ${gal.length ? `<table class="studio-table studio-events"><thead><tr><th>UTC</th><th>Moon</th><th>Event</th><th></th></tr></thead><tbody>
-      ${gal.map((g) => `<tr><th scope="row">${esc(g.utc.slice(5, 16).replace("T", " "))}</th><td>${esc(g.moon)}</td><td>${esc(g.event)} ${g.phase === "start" ? "begins" : "ends"}${g.jupiterElongationDeg < 15 ? " · near Sun" : ""}</td><td><button type="button" class="studio-chip" data-goto="${esc(g.utc)}" data-focus="jupiter" title="Jump there">Go</button></td></tr>`).join("")}
+      ${gal.length ? `<table class="studio-table studio-events"><thead><tr><th>Your clock</th><th>Moon</th><th>Event</th><th></th></tr></thead><tbody>
+      ${gal.map((g) => `<tr><th scope="row">${esc(local(g.utc))}</th><td>${esc(g.moon)}</td><td>${esc(g.event)} ${g.phase === "start" ? "begins" : "ends"}${g.jupiterElongationDeg < 15 ? " · near Sun" : ""}</td><td><button type="button" class="studio-chip" data-goto="${esc(g.utc)}" data-focus="jupiter" title="Jump there">Go</button></td></tr>`).join("")}
       </tbody></table>` : `<p class="studio-note">None of Jupiter's four big moons does anything in this time.</p>`}
       <p class="studio-note">Transit = moon crosses Jupiter's disc · Shadow transit = its shadow does · Occultation = hidden behind Jupiter · Eclipse = in Jupiter's shadow.</p>`;
   },
@@ -285,8 +289,8 @@ const RENDER = {
     const pages = Math.max(1, Math.ceil(d.total / 100));
     return `${head}
       <h3 class="studio-subhead">${d.total.toLocaleString()} events · ${state.alY0}–${state.alY1} · page ${state.alPage + 1} of ${pages}</h3>
-      <table class="studio-table studio-events"><thead><tr><th>Date (UTC)</th><th>Event</th><th>Details</th>${state.alLocal ? "<th>From your site</th>" : ""}<th></th></tr></thead><tbody>
-      ${rows.map((e) => `<tr class="${e.local?.visible ? "is-visible" : ""}${e.highlight || e.kind === "total" || e.type === "transit" || e.kind === "great" ? " is-star" : ""}"><th scope="row">${esc(e.maximum.slice(0, 16).replace("T", " "))}</th><td>${esc(e.title || e.type)}</td><td>${esc(almanacDetail(e))}</td>${state.alLocal ? `<td>${esc(almanacLocal(e))}</td>` : ""}<td><button type="button" class="studio-chip" data-goto="${esc(e.maximum)}" ${ALMANAC_FOCUS[e.kind] ? `data-focus="${ALMANAC_FOCUS[e.kind]}"` : e.type === "solar" || e.type === "lunar" ? `data-focus="moon"` : ""} title="Set the atlas clock to this moment">Go</button></td></tr>`).join("")}
+      <table class="studio-table studio-events"><thead><tr><th>Date, your clock</th><th>Event</th><th>Details</th>${state.alLocal ? "<th>From your site</th>" : ""}<th></th></tr></thead><tbody>
+      ${rows.map((e) => `<tr class="${e.local?.visible ? "is-visible" : ""}${e.highlight || e.kind === "total" || e.type === "transit" || e.kind === "great" ? " is-star" : ""}"><th scope="row">${esc(local(e.maximum))}</th><td>${esc(e.title || e.type)}</td><td>${esc(almanacDetail(e))}</td>${state.alLocal ? `<td>${esc(almanacLocal(e))}</td>` : ""}<td><button type="button" class="studio-chip" data-goto="${esc(e.maximum)}" ${ALMANAC_FOCUS[e.kind] ? `data-focus="${ALMANAC_FOCUS[e.kind]}"` : e.type === "solar" || e.type === "lunar" ? `data-focus="moon"` : ""} title="Set the atlas clock to this moment">Go</button></td></tr>`).join("")}
       </tbody></table>
       <div class="studio-actions">
         <button type="button" class="studio-btn" data-al-page="-1" ${state.alPage === 0 ? "disabled" : ""}>‹ Earlier</button>
@@ -496,7 +500,9 @@ export function createInstruments({ openOverlay, closeOverlay, announce }) {
   const bodyEl = panel.querySelector("[data-body]");
   rerender = () => { if (panel.classList.contains("is-open") && (state.tool === "events" || state.tool === "almanac")) render(); };
 
+  const TITLE = { events: "Eclipses and events", panchang: "Panchang", almanac: "Almanac, 1850 to 2150" };
   function render() {
+    const title = TITLE[state.tool] || "Compare and measure"; panel.querySelector("h2").textContent = title; if (panel._gs) panel._gs.title = title;
     panel.querySelectorAll("[data-tool]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tool === state.tool)));
     const focusedKey = document.activeElement?.dataset?.k;
     bodyEl.innerHTML = RENDER[state.tool]();
@@ -534,9 +540,10 @@ export function createInstruments({ openOverlay, closeOverlay, announce }) {
       return;
     }
     if (t.dataset.goto) {
+      state.went = Date.parse(t.dataset.goto);
       app()?.setEpoch?.(new Date(t.dataset.goto));
       if (t.dataset.focus) app()?.selectObject?.(t.dataset.focus);
-      announce(`Time set to ${t.dataset.goto.slice(0, 16).replace("T", " ")} UTC`);
+      announce(`Time set to ${local(t.dataset.goto)}`);
       return;
     }
     if (t.hasAttribute("data-copy")) {

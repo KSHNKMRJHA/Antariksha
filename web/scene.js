@@ -1183,7 +1183,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
         continue;
       }
       const el=document.createElement("button");
-      el.type="button";
+      el.type="button";el.tabIndex=-1;   // the layer is hidden from screen readers; names are reached by search
       el.className=`extra-label ${item.className||""}`.trim();
       const name=document.createElement("b");name.textContent=item.name||"Object";
       const type=document.createElement("small");type.textContent=item.type||"Catalog object";
@@ -3600,7 +3600,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   function makeLabel(body,mesh){
     if(!mesh) return;
     const el=document.createElement("button");
-    el.type="button"; el.className=`world-label${body.id==="sun"?" sun-label":""}`; el.dataset.id=body.id;
+    el.type="button"; el.tabIndex=-1; el.className=`world-label${body.id==="sun"?" sun-label":""}`; el.dataset.id=body.id;
     const name=body.id==="halley"?"Halley’s Comet":body.name;
     el.innerHTML=`<span class="label-dot" style="--world-color:#${new THREE.Color(body.color||PALETTE[body.id]||0xffd37c).getHexString()}"></span><span class="label-copy"><b>${name}</b><small>${body.kind}</small></span>`;
     bindLabelClick(el,event=>tapBody(event,body.id));
@@ -3826,7 +3826,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     lastDrawn=time;glass.pictures++;
     if(atlasMode==="models")turnModel(Math.min(.1,(time-(turnedAt||time))/1000));turnedAt=time;
     const labelHovered=Boolean(activePointerLabel||labels?.querySelector(".world-label:hover, .extra-label:hover"));
-    if(controls)controls.autoRotate=atlasMode!=="models"&&running&&!manualMode&&!labelHovered&&!(freeCamera&&roamed);
+    if(controls)controls.autoRotate=atlasMode!=="models"&&running&&document.documentElement.dataset.reduceMotion!=="on"&&!manualMode&&!labelHovered&&!(freeCamera&&roamed);
     if(skyAnchor){
       skyAnchor.position.copy(camera.position);
       const frameQuat=atlasMode==="universe"?Q_J2000_TO_GALACTIC:atlasMode==="solar"?Q_J2000_TO_ECLIPTIC:Q_IDENTITY;

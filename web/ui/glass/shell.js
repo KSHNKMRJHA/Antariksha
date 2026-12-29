@@ -23,6 +23,12 @@ const el = (html, into) => { const t = document.createElement("template"); t.inn
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const small = () => innerWidth <= 760, calmed = () => root.dataset.reduceMotion === "on" || calm.matches, tick = (n = 6) => { try { navigator.vibrate?.(n); } catch { /* no motor */ } };
 const say = (t) => toast(t);
+// Focus for the keyboard. What opens by a key takes the focus and gives it back when it closes; the mouse changes nothing.
+let keyAt = -1e9; addEventListener("keydown", () => { keyAt = performance.now(); }, true); addEventListener("pointerdown", () => { keyAt = -1e9; }, true);
+const byKey = () => performance.now() - keyAt < 1500, typingNow = () => document.activeElement?.matches?.("input:not([type=range]),textarea,[contenteditable]");
+const from = new Map(), focusOn = (n) => { n.tabIndex = -1; n.focus({ preventScroll: true }); };
+const keepFrom = (k) => { const a = document.activeElement; if (a && a !== document.body) from.set(k, a); };
+const giveBack = (k, n) => { const a = from.get(k); from.delete(k); if (!byKey() || (document.activeElement !== document.body && !n?.contains(document.activeElement))) return; const to = a?.isConnected && a.checkVisibility({ visibilityProperty: true }) ? a : $("#rail .nav.cur > button"); to?.focus({ preventScroll: true }); };
 
 const ic = {
   small: '<path d="M10 4v6H4M14 4v6h6M10 20v-6H4M14 20v-6h6"/>',
@@ -84,7 +90,7 @@ const gs = el(`<div id="gs">
   <div id="chips"></div>
 </div>`, document.body);
 const over = el('<div id="gsover"></div>', document.body);   // above every window and every full screen part
-const searchN = el(`<div id="search" data-glass="2" role="dialog" aria-label="Search"><label>${I("find")}<input id="q" placeholder="Search planets, stars, options" autocomplete="off" enterkeyhint="go" spellcheck="false"><kbd>Esc</kbd></label><div id="hits" role="listbox"></div></div>`, over);
+const searchN = el(`<div id="search" data-glass="2" role="dialog" aria-label="Search"><label>${I("find")}<input id="q" role="combobox" aria-expanded="true" aria-controls="hits" aria-autocomplete="list" placeholder="Search planets, stars, options" autocomplete="off" enterkeyhint="go" spellcheck="false"><kbd>Esc</kbd></label><div id="hits" role="listbox"></div></div>`, over);
 const tipN = el('<div id="tip" data-glass="2" role="tooltip"></div>', over);
 const noteN = el('<div id="note" data-glass="2" role="status"></div>', over);
 document.body.classList.add("gs-on");
@@ -202,14 +208,14 @@ function crumbs() {
 // ── menus grow out of what was clicked ────────────────────
 let menus = [];
 export function menu(items, x, y, { title, touch, checked } = {}) {
-  dispatchEvent(new Event("antariksha:stir")); closeMenu(); hideTip(); const m = el(`<div class="menu ${touch ? "touch" : ""}" data-glass="2" role="menu">${title ? `<h3>${esc(title)}</h3>` : ""}</div>`, over);
+  dispatchEvent(new Event("antariksha:stir")); closeMenu(); hideTip(); keepFrom("menu"); const m = el(`<div class="menu ${touch ? "touch" : ""}" data-glass="2" role="menu">${title ? `<h3>${esc(title)}</h3>` : ""}</div>`, over);
   for (const [i, t, f, key, val] of items) { if (i === "-") { el('<div class="gap"></div>', m); continue; } if (i === "=") { el(`<h3>${esc(t)}</h3>`, m); continue; } const on = checked !== undefined && String(val) === String(checked); el(`<button role="${checked !== undefined ? "menuitemradio" : "menuitem"}" ${on ? 'aria-checked="true"' : ""}>${i ? I(i) : ""}<span>${esc(t)}</span>${key ? `<kbd class="end">${key}</kbd>` : on ? `<span class="end">${I("check")}</span>` : ""}</button>`, m).onclick = () => { closeMenu(); tick(); f(); }; }
   const w = m.offsetWidth, h = m.offsetHeight, l = clamp(x + w > innerWidth - 10 ? x - w : x, 10, innerWidth - w - 10), t = clamp(y + h > innerHeight - 10 ? y - h : y, 10, Math.max(10, innerHeight - h - 10));
   m.style.cssText = `left:${l}px;top:${t}px;transform-origin:${x - l}px ${y - t}px`; menus.push(m); (m.querySelector("[aria-checked=true]") || m.querySelector("button"))?.focus({ preventScroll: true }); m.querySelector("[aria-checked=true]")?.scrollIntoView({ block: "center" });
   m.onkeydown = (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const b = $$("button", m); b[(b.indexOf(document.activeElement) + d + b.length) % b.length].focus(); };
   return m;
 }
-export function closeMenu() { if (!menus.length) return false; menus.forEach((m) => { m.classList.add("out"); setTimeout(() => m.remove(), 160); }); menus = []; return true; }
+export function closeMenu() { if (!menus.length) return false; giveBack("menu", menus.at(-1)); menus.forEach((m) => { m.classList.add("out"); setTimeout(() => m.remove(), 160); }); menus = []; return true; }
 addEventListener("pointerdown", (e) => { if (menus.length && !e.target.closest?.(".menu")) closeMenu(); if (searchN.classList.contains("on") && !e.target.closest?.("#search,#find")) search(false); }, true);
 const below = (n, items, o) => { const r = n.getBoundingClientRect(); menu(items, r.right, r.bottom + 8, o); };
 /** The browser's own lists (white, square) are shown as the same glass menu as everything else. */
@@ -232,6 +238,9 @@ export const closer = (f) => { const v = front(); v ? v.zoom(f) : byId(f < 1 ? "
 $("#free").onclick = freeCamera; $("#in").onclick = () => closer(0.75); $("#out").onclick = () => closer(1.33); $("#home").onclick = () => front() ? front().fit() : home();
 const full = () => byId("fullscreenButton").click();
 $("#big").onclick = full; $("#leave").onclick = () => setTimeout(() => S().exit($("#leave")), 0); $("#sats").onclick = () => cardOf === "satellites" ? closeCard() : filterCard();
+/** The button says it when satellites are left out: one look at space is enough. */
+function filterSign() { const on = Object.values(A().getSatelliteFilter()).some(Boolean), n = (A().getRecords() || []).length, all = A().getSatelliteTotal(), b = $("#sats"); if (A().getMode() !== "satellites") return; b.classList.toggle("left", on); $("span", b).textContent = on && all ? `${n.toLocaleString("en-US")} of ${all.toLocaleString("en-US")}` : "Filter"; b.setAttribute("aria-label", "Filter"); b.setAttribute("aria-description", on && all ? `${n} of ${all} satellites shown` : ""); }
+addEventListener("antariksha:satellites", filterSign);
 addEventListener("fullscreenchange", () => { const on = Boolean(document.fullscreenElement), b = $("#big"); b.innerHTML = I(on ? "small" : "full"); b.dataset.tip = on ? "Leave full screen" : "Full screen"; b.setAttribute("aria-label", b.dataset.tip); });
 let shy = false, shyAt = 0;
 const hideUi = (on) => { shy = on; root.classList.toggle("gs-hidden", on); if (on) { shyAt = performance.now(); closeMenu(); toast("Controls hidden. Press H or click to bring them back"); } };
@@ -252,12 +261,12 @@ function place() { const s = small(); cardN.style.transform = calmed() ? "" : s 
 const X = (tip = "Close") => `<button class="x" data-close aria-label="${tip}" data-tip="${tip}" data-key="Esc">${I("x")}</button>`;
 export const head = (t, p, pre = "") => `<div class="head">${pre}<div><h2>${esc(t)}</h2>${p ? `<p>${esc(p)}</p>` : ""}</div>${X()}</div>`;
 export function show(kind, html, bind) {
-  const was = cardOf; cardOf = kind; live = null; keepNodes(cardN);
-  cardN.innerHTML = `<div class="grip"></div><div class="body">${html}</div>`; $("[data-close]", cardN)?.addEventListener("click", letGo); bind?.(cardN); cx.go(0);
+  const was = cardOf, inside = cardN.contains(document.activeElement), key = byKey() && !typingNow(); if (!was) keepFrom("card"); cardOf = kind; live = null; keepNodes(cardN);
+  cardN.innerHTML = `<div class="grip"></div><div class="body">${html}</div>`; $("[data-close]", cardN)?.addEventListener("click", letGo); bind?.(cardN); cx.go(0); if (key && (was !== kind || inside)) { cardN.style.visibility = "visible"; focusOn($("h2", cardN) || cardN); }
   if (was && was !== kind) cardN.lastElementChild.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.16,1,.3,1)" });
   $("#view").setAttribute("aria-expanded", kind === "view");
 }
-function closeCard() { if (!cardOf) return false; cardOf = null; live = null; cx.go(1); $("#view").setAttribute("aria-expanded", false); return true; }
+function closeCard() { if (!cardOf) return false; cardOf = null; live = null; giveBack("card", cardN); cx.go(1); $("#view").setAttribute("aria-expanded", false); return true; }
 const letGo = () => { const k = cardOf; if (!closeCard()) return false; if (k === "object") { picked = null; A().closeDetails(); crumbs(); } return true; };
 let grab;
 cardN.addEventListener("pointerdown", (e) => { if (e.target.closest(".grip") || (e.target.closest(".head") && !e.target.closest("button"))) { grab = { x: e.clientX, y: e.clientY, t: performance.now(), v: 0 }; cardN.setPointerCapture(e.pointerId); } });
@@ -317,9 +326,9 @@ const name = (x, v) => x.o?.find((o) => String(o[0]) === String(v))?.[1] ?? "";
 const frac = (x) => clamp((Number(val(x)) - x.min) / (x.max - x.min) || 0, 0, 1);
 function control(x) {
   const v = val(x);
-  if (x.t === "sl") return `<output>${x.f ? x.f(Number(v)) : v}</output><div class="slide" role="slider" tabindex="0" aria-label="${esc(x.n)}" aria-valuemin="${x.min}" aria-valuemax="${x.max}" aria-valuenow="${v}" data-id="${x.id}" style="--v:${frac(x)}"></div>`;
+  if (x.t === "sl") return `<output>${x.f ? x.f(Number(v)) : v}</output><div class="slide" role="slider" tabindex="0" aria-label="${esc(x.n)}" aria-valuemin="${x.min}" aria-valuemax="${x.max}" aria-valuenow="${v}" aria-valuetext="${esc(x.f ? x.f(Number(v)) : v)}" data-id="${x.id}" style="--v:${frac(x)}"></div>`;
   if (x.t === "seg") return `<div class="seg" role="group" aria-label="${esc(x.n)}">${x.o.map(([k, n]) => `<button data-id="${x.id}" data-v="${k}" aria-pressed="${String(v) === String(k)}">${esc(n)}</button>`).join("")}</div>`;
-  if (x.t === "sel") return `<button class="sel press" data-sel="${x.id}" aria-label="${esc(x.n)}"><span>${esc(name(x, v))}</span>${I("down")}</button>`;
+  if (x.t === "sel") return `<button class="sel press" data-sel="${x.id}" aria-label="${esc(x.n)}" aria-description="${esc(name(x, v))}" aria-haspopup="menu"><span>${esc(name(x, v))}</span>${I("down")}</button>`;
   if (x.t === "swatch") return `<div class="swatches" role="group" aria-label="${esc(x.n)}">${x.o.map(([k, n, a, b]) => `<button data-id="${x.id}" data-v="${k}" aria-pressed="${v === k}" style="--a:${a};--b:${b}"><i></i>${esc(n)}</button>`).join("")}</div>`;
   if (x.t === "num") return `<input class="field" type="number" step="0.0001" min="${x.min}" max="${x.max}" value="${v}" data-num="${x.id}" aria-label="${esc(x.n)}">`;
   return x.t === "btn" ? `<button class="btn press" data-btn="${x.id}">${esc(x.b)}</button>` : "";
@@ -341,16 +350,16 @@ function bindRows(n) {
   $$("[data-btn]", n).forEach((b) => { b.onclick = () => run(opt(b.dataset.btn).run); });
   $$("[data-num]", n).forEach((b) => { b.onchange = () => put(opt(b.dataset.num), clamp(Number(b.value) || 0, Number(b.min), Number(b.max))); });
   $$("[data-open]", n).forEach((b) => { b.onclick = () => { const on = $(`[data-sub="${b.dataset.open}"]`, n).classList.toggle("open"); b.setAttribute("aria-expanded", on); }; });
-  $$(".slide[data-id]", n).forEach((s) => { const x = opt(s.dataset.id); slider(s, (f) => { const raw = x.min + f * (x.max - x.min); put(x, Number((Math.round(raw / x.step) * x.step).toFixed(4))); }); });
+  $$(".slide[data-id]", n).forEach((s) => { const x = opt(s.dataset.id); slider(s, (f) => { const raw = x.min + f * (x.max - x.min); put(x, Number((Math.round(raw / x.step) * x.step).toFixed(4))); }, { step: x.step / (x.max - x.min) }); });
   $$("[data-node]", n).forEach((d) => { const k = opt(d.dataset.node).node(); if (k) take(d, k); });
 }
 /** A bar that follows the pointer from the first touch. */
-export function slider(n, on, { end, inset = 8 } = {}) {
+export function slider(n, on, { end, inset = 8, step = 0.02 } = {}) {
   const f = (e) => { const r = n.getBoundingClientRect(); on(clamp((e.clientX - r.left - inset) / (r.width - 2 * inset), 0, 1), e); };
   n.addEventListener("pointerdown", (e) => { if (e.button) return; e.stopPropagation(); n.setPointerCapture(e.pointerId); n._drag = true; f(e); });
   n.addEventListener("pointermove", (e) => n._drag && f(e));
   for (const k of ["pointerup", "pointercancel"]) n.addEventListener(k, () => { if (n._drag) { n._drag = false; end?.(); } });
-  n.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); on(clamp((parseFloat(n.style.getPropertyValue("--v")) || 0) + d * 0.02, 0, 1), e); end?.(); } });
+  n.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5, Home: -1e9, End: 1e9 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); on(clamp((parseFloat(n.style.getPropertyValue("--v")) || 0) + d * step, 0, 1), e); end?.(); } });
 }
 const keepHere = (part) => { Object.assign(kept, part); try { localStorage.setItem(KEEP, JSON.stringify({ ...stored(), ...part })); } catch { /* full */ } };   // stored(): another window may have changed other ones
 /** Daylight, the colour of the sky and its picture change each other, so all three are kept as they really are. */
@@ -364,9 +373,9 @@ function put(x, v, quiet) {
 function refresh() {
   $$("[data-id]", document.body).forEach((b) => {
     const x = opt(b.dataset.id); if (!x) return; const v = val(x);
-    if (b.matches(".slide")) { b.style.setProperty("--v", frac(x)); b.setAttribute("aria-valuenow", v); const o = b.previousElementSibling; if (o?.matches("output")) o.textContent = x.f ? x.f(Number(v)) : v; } else if (b.dataset.v !== undefined) b.setAttribute("aria-pressed", String(v) === b.dataset.v); else b.setAttribute("aria-checked", Boolean(v));
+    if (b.matches(".slide")) { b.style.setProperty("--v", frac(x)); b.setAttribute("aria-valuenow", v); b.setAttribute("aria-valuetext", x.f ? x.f(Number(v)) : v); const o = b.previousElementSibling; if (o?.matches("output")) o.textContent = x.f ? x.f(Number(v)) : v; } else if (b.dataset.v !== undefined) b.setAttribute("aria-pressed", String(v) === b.dataset.v); else b.setAttribute("aria-checked", Boolean(v));
   });
-  $$("[data-sel] span").forEach((s) => { const x = opt(s.parentNode.dataset.sel); if (x) s.textContent = name(x, val(x)); });
+  $$("[data-sel] span").forEach((s) => { const x = opt(s.parentNode.dataset.sel); if (x) { s.textContent = name(x, val(x)); s.parentNode.setAttribute("aria-description", s.textContent); } });
   $$("[data-num]").forEach((b) => { if (b !== document.activeElement) b.value = val(opt(b.dataset.num)); });
   root.classList.toggle("day", document.body.dataset.theme === "day"); glass.day = document.body.dataset.theme === "day"; root.classList.toggle("ui-small", S().prefs.uiSize < 1); if (sized !== S().prefs.uiSize) { sized = S().prefs.uiSize; fitAll(); }
 }
@@ -434,17 +443,17 @@ function minimise(o) {
 }
 function restore(o) { o.chip?.remove(); o.chip = null; o.n.classList.remove("gs-min"); fit(o); o.n.style.zIndex = ++z; o.n.animate([{ transform: "scale(.86)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: calmed() ? 1 : 260, easing: "cubic-bezier(.16,1,.3,1)" }); }
 export function frameWin(id, title, html, w = 620, icon) {
-  let o = open.get(id);
+  let o = open.get(id); const key = byKey() && (!typingNow() || o?.n.contains(document.activeElement)); if (!o) keepFrom(id);
   if (o) { if (o.chip) restore(o); keepNodes(o.n); $(".body", o.n).innerHTML = html; } else {
     const n = el(`<section class="win" data-glass="1" style="--w:${w}px" role="dialog" aria-label="${esc(title)}"><div class="bar"><h2>${esc(title)}</h2><button class="x" data-tip="Make small" aria-label="Make small">${I("min")}</button>${X()}</div><div class="body">${html}</div></section>`, $("#wins")); o = { id, n, title, icon }; open.set(id, o);
     const k = open.size - 1, z0 = parseFloat(getComputedStyle(n).zoom) || 1, W = innerWidth / z0, H = innerHeight / z0, L = small() ? 12 : Math.max(100, (W - n.offsetWidth) / 2 + k * 26), T = small() ? 70 : clamp((H - n.offsetHeight) / 2 - 20 + k * 26, 76, 96 + k * 26); n.style.left = Math.min(L, W - n.offsetWidth - 12) + "px"; n.style.top = T + "px"; n.style.maxHeight = `${H - T - (small() ? 160 : 84)}px`;
     const [mi, cl] = $$(".bar .x", n); mi.onclick = () => minimise(o); cl.onclick = () => closeWin(id); movable(o, $(".bar", n)); wants(o);
   }
-  o.n.style.zIndex = ++z; o.at = z; return $(".body", o.n);
+  o.n.style.zIndex = ++z; o.at = z; if (key) focusOn(o.n); return $(".body", o.n);
 }
 /** Puts a window away into its small button. */
 export function shrink(id) { const o = open.get(id); if (o && !o.chip) minimise(o); }
-export function closeWin(id) { const o = open.get(id); if (!o) return false; open.delete(id); keepNodes(o.n); o.chip?.remove(); o.n.classList.add("out"); setTimeout(() => o.n.remove(), 190); o.closed?.(); return true; }
+export function closeWin(id) { const o = open.get(id); if (!o) return false; open.delete(id); giveBack(id, o.n); keepNodes(o.n); o.chip?.remove(); o.n.classList.add("out"); setTimeout(() => o.n.remove(), 190); o.closed?.(); return true; }
 /** Closes what a command of the catalogue opened, or without one what lies in front. Tara's own window stays. */
 export function closeRun(cmd) {
   const [kind, x] = (cmd || "").split(":");
@@ -545,7 +554,7 @@ const MON = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "), two = 
 export const short = (d) => `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 const dateText = (d) => `${two(d.getDate())} ${MON[d.getMonth()]} ${d.getFullYear()}`;
 function paintTime() {
-  const d = clock.date, fast = clock.playing && Math.abs(clock.rate) > 6e4; roll($("#date span"), `${dateText(d)}  ${fast ? "\u2007\u2007 \u2007\u2007" : `${two(d.getHours())}:${two(d.getMinutes())}`}`);
+  const d = clock.date, fast = clock.playing && Math.abs(clock.rate) > 6e4; roll($("#date span"), `${dateText(d)}  ${fast ? "\u2007\u2007 \u2007\u2007" : `${two(d.getHours())}:${two(d.getMinutes())}`}`); const said = `${dateText(d)}${fast ? "" : ` ${two(d.getHours())}:${two(d.getMinutes())}`}`; if ($("#date").getAttribute("aria-description") !== said) $("#date").setAttribute("aria-description", said);
   $("#now").classList.toggle("is", clock.live); if (stripOn) { roll($("#sdate"), dateText(d)); if (!fineGrab) center = clock.t; strips(); } live?.();
 }
 function paintPlay() { const p = $("#play"), t = clock.playing ? "Stop time" : "Let time run"; p.innerHTML = I(clock.playing ? "pause" : "play"); p.setAttribute("aria-label", t); p.dataset.tip = t; $("#speed").textContent = clock.name(); }
@@ -623,13 +632,32 @@ export const known = { find: (k) => (INDEX ||= index()).find((x) => x.k === k), 
 /** New things to find arrived: search again when someone is waiting for them. */
 function again() { INDEX = null; if (searchN.classList.contains("on") && q.value) look(q.value); }
 async function moonNames() { fetch("/api/missions").then((r) => r.json()).then((d) => { missions = (d.missions || []).map((m) => ({ id: m.id, name: m.name })); again(); }).catch(() => {}); try { const d = await (await fetch("/api/moons?elements=1")).json(); window.__moonNames = Object.entries(d.systems).flatMap(([sys, s]) => s.moons.map((m) => ({ name: m.name, sys, of: sys[0].toUpperCase() + sys.slice(1) }))); again(); } catch { /* without the moons */ } }
+/** A whole date as people write it: 22 July 2028, July 22 2028, 22/07/2028, 22.7.2028, 2028-07-22. Day before month. Null when there is no such day. */
+function readDate(t) {
+  const w = t.replace(/[०-९]/g, (c) => c.charCodeAt(0) - 2406).replace(/(\d)(st|nd|rd|th)\b/g, "$1").replace(/,/g, " ").replace(/\s+/g, " ").trim(), m3 = (s) => MON.findIndex((x) => s.length > 2 && s.startsWith(x.toLowerCase()));
+  let a = w.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/), d = a && [a[1], a[2] - 1, a[3]];
+  if (!d && (a = w.match(/^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4})$/))) d = [a[3], a[2] - 1, a[1]];
+  if (!d && (a = w.match(/^(\d{1,2})[- ]([a-z]+)[- ](\d{4})$/))) d = [a[3], m3(a[2]), a[1]];
+  if (!d && (a = w.match(/^([a-z]+) (\d{1,2}) (\d{4})$/))) d = [a[3], m3(a[1]), a[2]];
+  if (!d) return null; const [y, m, n] = d.map(Number), at = new Date(y, m, n, 12);
+  return m >= 0 && at.getMonth() === m && at.getDate() === n && +at >= LO && +at <= HI ? at : null;
+}
+/** Steps between two words: a letter wrong, missing, too many, or two changed over. More than max is not counted. */
+function steps(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return 9; let p = [], r = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) { n[j] = Math.min(r[j] + 1, n[j - 1] + 1, r[j - 1] + (a[i - 1] !== b[j - 1])); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) n[j] = Math.min(n[j], p[j - 2] + 1); } if (Math.min(...n) > max) return 9; p = r; r = n; }
+  return r[b.length];
+}
+const near = (w) => { if (w.length < 4) return []; const max = w.length < 6 ? 1 : 2; return INDEX.map((x) => [x, x.fn ? Math.min(steps(w, x.fn, max), ...x.alt.map((a) => steps(w, a, max))) : 9]).filter((a) => a[1] <= max).sort((a, b) => a[1] - b[1] || a[0].g - b[0].g).filter((a, _, all) => a[1] === all[0][1]).slice(0, 5).map(([x]) => ({ ...x, s: `Did you mean this? ${x.s}` })); };
 function look(t, fresh) {
   t = t.trim().toLowerCase(); let r; INDEX ||= index();
   if (!t) r = ["Jupiter", "Moon explorer", "Spacecraft missions", "Constellations", "Eclipses and events", "NASA picture of the day", "Glass", "Quality"].map((n) => INDEX.find((x) => x.n === n)).filter(Boolean);
   else {
     const words = t.split(/\s+/), ft = fold(t), sc = (x) => { const n = x.n.toLowerCase(), h = `${n} ${x.s} ${x.was || ""}`.toLowerCase(); return n === t ? -1 : ft && (x.fn === ft || x.alt.includes(ft)) ? -0.5 : n.startsWith(t) ? 0 : n.includes(t) ? 1 : ft.length > 1 && x.alt.some((a) => a.startsWith(ft)) ? 1.5 : (x.was || "").toLowerCase().includes(t) ? 2 : words.every((w) => h.includes(w)) ? 3 : 9; };
     r = INDEX.map((x) => [x, sc(x)]).filter((a) => a[1] < 9).sort((a, b) => a[1] - b[1] || a[0].g - b[0].g || a[0].n.length - b[0].n.length).slice(0, 40).map((a) => a[0]);
-    const y = t.match(/^(1[89]\d\d|20\d\d|21[0-4]\d)(-\d\d?)?(-\d\d?)?$/), at = y && Date.UTC(+y[1], y[2] ? -y[2] - 1 : clock.date.getUTCMonth(), y[3] ? -y[3] : clock.date.getUTCDate(), 12); if (y) r.unshift({ n: `Go to ${short(new Date(at))}`, s: "Date", g: 3, i: "line", run: () => clock.set(at) });
+    const day = readDate(t); if (day) r.unshift({ n: `Go to ${dateText(day)}`, s: "Date", g: 3, i: "line", run: () => clock.set(+day) });
+    if (!r.length) r = near(ft);
+    const y = !day && t.match(/^(1[89]\d\d|20\d\d|21[0-4]\d)(-\d\d?)?(-\d\d?)?$/), at = y && Date.UTC(+y[1], y[2] ? -y[2] - 1 : clock.date.getUTCMonth(), y[3] ? -y[3] : clock.date.getUTCDate(), 12); if (y) r.unshift({ n: `Go to ${short(new Date(at))}`, s: "Date", g: 3, i: "line", run: () => clock.set(at) });
     const seen = []; r.forEach((x) => { if (!seen.includes(x.g)) seen.push(x.g); }); r = seen.flatMap((g) => r.filter((x) => x.g === g).slice(0, 14));
   }
   const known_ = new Set(r.map((x) => x.k)), had = r, turn = ++thinking;
@@ -647,11 +675,12 @@ function paint(r, t, fresh, at) {
   r.forEach((x, i) => {
     if (t && x.g !== g) { g = x.g; el(`<h3>${G[g]}</h3>`, hits); }
     const was = t && x.old && x.was && !x.n.toLowerCase().includes(t) && x.was.split(",").map((w) => w.trim()).find((w) => w.toLowerCase().includes(t));
-    const b = el(`<button class="hit ${fresh && i < 12 ? "in" : ""} ${i === cur ? "on" : ""}" role="option" style="--n:${i}"><i ${x.pic ? `style="background-image:url('${esc(x.pic)}')"` : ""}>${x.pic ? "" : I(x.i)}</i><span>${esc(x.n)}<small>${esc(x.s)}${was ? `. Was: ${esc(was)}` : ""}</small></span>${x.key ? `<kbd>${x.key}</kbd>` : ""}</button>`, hits); b.onclick = () => choose(i); b.onpointermove = () => { if (cur !== i) { cur = i; mark(); } };
-  }); if (!at) hits.scrollTop = 0;
+    const b = el(`<button class="hit ${fresh && i < 12 ? "in" : ""} ${i === cur ? "on" : ""}" role="option" id="hit-${i}" aria-selected="${i === cur}" tabindex="-1" style="--n:${i}"><i ${x.pic ? `style="background-image:url('${esc(x.pic)}')"` : ""}>${x.pic ? "" : I(x.i)}</i><span>${esc(x.n)}<small>${esc(x.s)}${was ? `. Was: ${esc(was)}` : ""}</small></span>${x.key ? `<kbd>${x.key}</kbd>` : ""}</button>`, hits); b.onclick = () => choose(i); b.onpointermove = () => { if (cur !== i) { cur = i; mark(); } };
+  }); if (!at) hits.scrollTop = 0; tellHit();
 }
-const mark = () => $$(".hit", hits).forEach((h, i) => h.classList.toggle("on", i === cur)), choose = (i) => { const x = list[i]; if (!x) return; search(false); x.run(); };
-export function search(on) { if (on === searchN.classList.contains("on")) return false; searchN.classList.toggle("on", on); if (on) { dispatchEvent(new Event("antariksha:stir")); closeMenu(); hideTip(); shutRail(); q.value = ""; look("", true); if (!events.length) loadEvents(); q.focus({ preventScroll: true }); } else q.blur(); return true; }
+const tellHit = () => (list[cur] ? q.setAttribute("aria-activedescendant", `hit-${cur}`) : q.removeAttribute("aria-activedescendant"));
+const mark = () => { $$(".hit", hits).forEach((h, i) => { h.classList.toggle("on", i === cur); h.setAttribute("aria-selected", i === cur); }); tellHit(); }, choose = (i) => { const x = list[i]; if (!x) return; search(false); x.run(); };
+export function search(on) { if (on === searchN.classList.contains("on")) return false; searchN.classList.toggle("on", on); if (on) { dispatchEvent(new Event("antariksha:stir")); closeMenu(); keepFrom("search"); hideTip(); shutRail(); q.value = ""; look("", true); if (!events.length) loadEvents(); q.focus({ preventScroll: true }); } else { q.blur(); giveBack("search", searchN); } return true; }
 q.oninput = () => look(q.value); q.onkeydown = (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); cur = clamp(cur + d, 0, list.length - 1); mark(); $$(".hit", hits)[cur]?.scrollIntoView({ block: "nearest" }); } else if (e.key === "Enter") choose(cur); };
 
 // ── the panels of the program, as windows ─────────────────
@@ -719,10 +748,12 @@ function loop(now) {
 }
 window.__antarikshaShell = { tara, ask, tour, home, search: (on) => search(on), settings: () => open.has("settings") ? closeWin("settings") : settings(), keys: () => win("keys"), freeCamera, win, run, openTab, toast, viewCard, clock, menu, pickOne, slider, I, lookAt: faceWorld };
 
+/** One part of the start. When it fails the others still come. */
+const part = (name, f) => { try { f(); } catch (e) { console.error(`Start of ${name} failed:`, e); } };
 (function start() {
   if (!A()?.scene || !S()?.prefs || !byId("renderMode")) return setTimeout(start, 60);
-  for (const x of [opt("day"), ...ALL]) if (x.keep) { first[x.id] = val(x); if (kept[x.id] !== undefined && kept[x.id] !== first[x.id] && !(x.id === "drift" && kept.drift && S().prefs.reduceMotion)) x.set(kept[x.id]); }
-  setTab("worlds"); place(); paintPlay(); clock.now(); refresh(); setupPlace(); startTara(); setTimeout(moonNames, 4000);
+  for (const x of [opt("day"), ...ALL]) if (x.keep) { first[x.id] = val(x); if (kept[x.id] !== undefined && kept[x.id] !== first[x.id] && !(x.id === "drift" && kept.drift && S().prefs.reduceMotion)) part(`option ${x.id}`, () => x.set(kept[x.id])); }
+  setTab("worlds"); place(); paintPlay(); clock.now(); refresh(); part("your place", setupPlace); part("Tara", startTara); setTimeout(moonNames, 4000);
   new MutationObserver(refresh).observe(document.body, { attributes: true, attributeFilter: ["data-theme"] });
-  addEventListener("resize", () => { place(); fitAll(); if (stripOn) drawWhole(); }); requestAnimationFrame(loop);
+  addEventListener("resize", () => { place(); fitAll(); if (stripOn) drawWhole(); }); requestAnimationFrame(loop); root.dataset.shell = "ready";
 })();

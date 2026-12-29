@@ -15,7 +15,7 @@ export function step(dt) {
 export const rubber = (d, room) => d < 0 ? -room * (1 - 1 / (1 - d * .55 / room)) : d;
 // Numbers roll digit by digit; digits that did not change stay still.
 export function roll(el, text) {
-  if (el._t === text) return; const D = /[\d\u2007]/, at = c => c === '\u2007' ? 10 : c, same = el._t?.length === text.length && [...text].every((c, i) => D.test(c) === D.test(el._t[i])); el._t = text; el.classList.add('roll'); el.setAttribute('aria-label', text.trim());
+  if (el._t === text) return; const D = /[\d\u2007]/, at = c => c === '\u2007' ? 10 : c, same = el._t?.length === text.length && [...text].every((c, i) => D.test(c) === D.test(el._t[i])); el._t = text; el.classList.add('roll'); el.setAttribute('role', 'img'); el.setAttribute('aria-label', text.trim());
   if (!same) { el.innerHTML = [...text].map(c => D.test(c) ? `<b class="${at(c) === 10 ? 'e' : ''}" style="--d:${at(c)}">${'0123456789'.replace(/./g, '<i>$&</i>')}<i>&nbsp;</i></b>` : `<span>${c === ' ' ? '&nbsp;' : c}</span>`).join(''); return; }
   [...text].forEach((c, i) => { if (D.test(c)) { el.children[i].style.setProperty('--d', at(c)); el.children[i].className = at(c) === 10 ? 'e' : ''; } else el.children[i].textContent = c === ' ' ? '\u00a0' : c; });
 }

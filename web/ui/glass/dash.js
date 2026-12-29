@@ -61,6 +61,7 @@ export async function dashboard(gid) {
   if (!b.isConnected) return;
   b.innerHTML = `<div class="btns step"><button class="btn sq press" data-s="-1" aria-label="The group before">${I("prev")}</button><button class="btn press" data-group aria-haspopup="menu"><span></span>${I("down")}</button><button class="btn sq press" data-s="1" aria-label="The next group">${I("next")}</button><button class="btn sq press" data-more aria-label="More for this group" data-tip="More">${I("more")}</button></div>
     <p class="lead" data-about></p>
+    <div class="btns wrap" data-left hidden><span class="lead"></span><button class="btn press" data-all>Show all</button></div>
     <div class="tiles"><div><b data-n>–</b><small>Satellites</small></div><button data-only="light" aria-pressed="false"><b data-sunny>–</b><small>In sunlight</small></button><button data-only="dark" aria-pressed="false"><b data-dark>–</b><small>In Earth's shadow</small></button><div><b data-high>–</b><small>km, their usual height</small></div></div>
     <canvas class="flat" width="960" height="480" aria-label="Map of the Earth with day, night and the satellites of this group"></canvas>
     <div class="one" hidden></div>
@@ -72,6 +73,7 @@ export async function dashboard(gid) {
 
   function face() {
     const g = groupOf(group()); $("[data-group] span", b).textContent = g?.name || "All that work"; text("[data-about]", g?.about || "");
+    const f = A().getSatelliteFilter(), on = Object.values(f).some(Boolean); $("[data-left]", b).hidden = !on; if (on) text("[data-left] span", `Your filter leaves ${num((A().getRecords() || []).length)} of ${num(A().getSatelliteTotal())}.`); if (find !== document.activeElement) find.value = f.q || "";
     $("[data-sort]", b).innerHTML = `${esc(SORTS.find((s) => s[0] === sort)[1])}${I("down")}`; $("[data-light]", b).innerHTML = `${esc(LIGHTS.find((s) => s[0] === only)[1])}${I("down")}`; $("[data-light]", b).classList.toggle("on", Boolean(only));
     b.querySelectorAll("[data-only]").forEach((n) => n.setAttribute("aria-pressed", n.dataset.only === only));
   }
@@ -116,6 +118,7 @@ export async function dashboard(gid) {
   $("[data-group]", b).onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); menu(sections.flatMap((s) => [["=", s.title], ...s.groups.map((g) => ["", g.count === null ? g.name : `${g.name}  ${num(g.count)}`, () => choose(g.id), "", g.id])]), r.left, r.bottom + 6, { checked: group() }); };
   b.querySelectorAll("[data-s]").forEach((n) => { n.onclick = () => { const l = flat(), i = l.findIndex((g) => g.id === group()); choose(l[(i + Number(n.dataset.s) + l.length) % l.length].id); }; });
   $("[data-more]", b).onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(), g = groupOf(group()); menu([["get", "Save the orbits of this group, CSV", () => fetchTo(`group:${g.id}`)], ["voice", "Read aloud", () => window.__antarikshaVoice?.speakCard("satellites/dashboard")], ["list", "Choose by country or purpose", () => run("act:satfilter")], ["worlds", "Maps of the Earth", () => run("win:maps")]], r.right, r.bottom + 6, { title: g.name }); };
+  $("[data-all]", b).onclick = () => { find.value = ""; A().setSatelliteFilter({ country: "", use: "", orbit: "", user: "", since: "", q: "" }); };
   $("[data-sort]", b).onclick = (e) => pickOne(e.currentTarget, SORTS, sort, (v) => { sort = v; shown = 60; again(); });
   const light = (v) => { only = v; shown = 60; again(); };
   $("[data-light]", b).onclick = (e) => pickOne(e.currentTarget, LIGHTS, only, light);
