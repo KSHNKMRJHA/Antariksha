@@ -566,7 +566,7 @@ function selectObject(id,fly=true){
   detailPanel.classList.add("open");detailPanel.setAttribute("aria-hidden","false");
   openOrbWindow("inspector");
 }
-function closeDetails(){setFlyToSelected(null);detailPanel.classList.remove("open");detailPanel.setAttribute("aria-hidden","true");selectedId=null;selectedCardId=null;sceneView?.setSelection(null);sceneView?.setTrajectory(null);sceneView?.setSelectedSatelliteOrbit(null);closeOrbWindow("inspector");drawObjects();window.dispatchEvent(new CustomEvent("antariksha:deselect"));}
+function closeDetails(){picked=null;setFlyToSelected(null);detailPanel.classList.remove("open");detailPanel.setAttribute("aria-hidden","true");selectedId=null;selectedCardId=null;sceneView?.setSelection(null);sceneView?.setTrajectory(null);sceneView?.setSelectedSatelliteOrbit(null);closeOrbWindow("inspector");drawObjects();window.dispatchEvent(new CustomEvent("antariksha:deselect"));}
 
 function saveOrbitPrefs(){try{localStorage.setItem(ORBIT_PREF_KEY,JSON.stringify(orbitPrefs));}catch{}}
 function pushOrbitPrefs(){
@@ -701,7 +701,9 @@ function satelliteWords(point){
   const turn=Number.isFinite(point.periodMinutes)?point.periodMinutes<200?`${Math.round(point.periodMinutes)} minutes`:`${formatNumber(point.periodMinutes/60,1)} hours`:"";
   return `${what?`It ${what}. `:""}${home?`Owner: ${home}. `:""}Now it is ${Math.round(point.altitudeKm).toLocaleString("en-US")} km up${turn?` and goes round the Earth once in ${turn}`:""}.`;
 }
+let picked=null;      // the last star, galaxy or satellite whose card was opened
 function selectPoint(point){
+  picked=point;
   const isSatellite=Number.isFinite(point.latitude)&&Number.isFinite(point.longitude);
   setFlyToSelected(()=>isSatellite?sceneView?.focusSatelliteRecord(point):sceneView?.focusUniverseRecord(point));
   const title=point.properName||point.name||point.id||"Catalog object";
@@ -1116,7 +1118,7 @@ async function loadPositions(){
   try{
     const model=$("#positionModel").value||"spice";
     const params=new URLSearchParams({epoch,model,lat:String(observer.lat),lon:String(observer.lon)});
-    const response=await fetch(`/api/positions?${params}`);
+    const response=await window.__antarikshaLink.ask(`/api/positions?${params}`);
     if(!response.ok){const problem=await response.json().catch(()=>({}));throw new Error(problem.error||`Request failed (${response.status})`);}
     const payload=await response.json();
   if(!payload.positions?.length)throw new Error("The local ephemeris returned no positions.");
@@ -1126,7 +1128,6 @@ async function loadPositions(){
     if(layerPreferences.orbits)loadOrbitPaths(epoch);
     if(layerPreferences.trajectory&&selectedId)loadSelectedTrajectory(selectedId);
     positionsEpoch=payload.epoch;calculatedAt=payload.calculatedAt;parameterSnapshotDate=payload.parameterSnapshotDate;
-    if(payload.observer){observer={...observer,lat:payload.observer.latitude,lon:payload.observer.longitude};$("#observerLat").value=observer.lat;$("#observerLon").value=observer.lon;}
     const readable=niceDate(`${payload.epoch.replace(" ","T")}:00Z`);
     $("#epochCaption").textContent=`${readable} UTC`;
     const orbEp=$("#orbEpochLabel");if(orbEp)orbEp.textContent=`${payload.epoch} UTC`;
@@ -1568,6 +1569,19 @@ window.__antariksha={
   selectSatellite:id=>{const record=exploreRecords.find(item=>item.id===id);if(record){sceneView?.focusSatelliteRecord(record);selectPoint(record);}},
   showSatellitesOf:(id,name)=>{satelliteGroup="";satelliteFilter={...satelliteFilter,country:id,use:"",orbit:"",user:"",since:""};populateSatelliteCountries([{id,name,kind:"country",count:0}]);$("#satelliteCountry").value=id;$("#satelliteFeed").value="all";$("#searchInput").value="";if(currentMode==="satellites")loadSatellites("");else setAtlasMode("satellites",true);},
   getUniverseCatalog:()=>currentUniverseCatalog,
+  /** For a saved view: what finds the open star, galaxy or satellite again. */
+  getPicked:()=>picked&&["universe","satellites"].includes(currentMode)&&exploreRecords.includes(picked)?{id:picked.id??null,name:String(picked.properName||picked.name||picked.id||"").slice(0,120)}:null,
+  showPicked:async(mode,catalog,wanted)=>{
+    if(mode==="universe")await loadUniverse(catalog||"stars");
+    if(!wanted)return true;
+    for(let i=0;i<40&&currentMode===mode;i++){      // satellites come with the change of the mode
+      const record=exploreRecords.find(item=>wanted.id!=null&&item.id===wanted.id)||exploreRecords.find(item=>(item.properName||item.name)===wanted.name);
+      if(record){if(mode==="satellites")sceneView?.focusSatelliteRecord(record);else sceneView?.focusUniverseRecord(record);selectPoint(record);return true;}
+      if(mode==="universe")break;
+      await new Promise(resolve=>setTimeout(resolve,500));
+    }
+    return false;
+  },
   loadUniverse:catalog=>{const sel=$("#universeDataset");if(sel)sel.value=catalog;return loadUniverse(catalog);},
 };
 init();

@@ -18,6 +18,8 @@ import threading
 import time
 from pathlib import Path
 
+import ownfiles
+
 HALF = 7 * 86400
 DAYS_FOR_HABIT = 3                              # the same change on this many different days
 MOST_SEEN, MOST_HABITS, MOST_SETS, MOST_PLANS = 600, 200, 20, 30
@@ -27,6 +29,7 @@ MODES = ("solar", "satellites", "universe", "models")
 EMPTY = {"v": 1, "learn": None, "notes": None, "web": True, "setup": {}, "sets": [], "plans": [], "seen": {}, "habits": {}, "auto": [], "no": [], "quiz": {}, "tuned": None, "chip": "auto"}
 
 _file: Path | None = None
+_book: ownfiles.Book | None = None
 _data: Path | None = None
 _lock = threading.RLock()
 _cache: dict | None = None
@@ -36,8 +39,9 @@ _basics: dict = {}
 
 
 def configure(home: Path, data_root: Path) -> None:
-    global _file, _data, _cache
+    global _file, _book, _data, _cache
     _file, _data, _cache = Path(home) / "memory.json", Path(data_root), None
+    _book = ownfiles.Book(_file, "what Tara remembers", _clean)
 
 
 def data() -> Path:
@@ -73,31 +77,48 @@ def _topic_list() -> list[dict]:
 
 
 # ── the file ──────────────────────────────────────────────────────────────
+def _clean(raw) -> tuple[dict, int]:
+    """What another version or a hand has put into the file: an entry that can't be used is left out, the rest stays."""
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict):
+        raise ValueError
+    number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    good = {
+        "sets": lambda s: isinstance(s, dict) and isinstance(s.get("name"), str) and isinstance(s.get("values"), dict),
+        "plans": lambda p: isinstance(p, dict) and isinstance(p.get("name"), str),
+        "auto": lambda a: isinstance(a, dict) and {"mode", "option", "value"} <= a.keys(),
+        "no": lambda n: isinstance(n, str),
+        "seen": lambda e: isinstance(e, dict) and number(e.get("n")) and number(e.get("last")),
+        "habits": lambda h: isinstance(h, dict) and "value" in h and number(h.get("last")) and isinstance(h.get("days"), list) and all(map(number, h["days"])),
+        "quiz": lambda q: isinstance(q, dict) and number(q.get("best")),
+    }
+    book, lost = {}, 0
+    for k, empty in EMPTY.items():
+        v = raw.get(k, empty)
+        if empty is not None and not isinstance(v, type(empty)):
+            v, lost = empty, lost + 1
+        if k in good:
+            kept = [x for x in v if good[k](x)] if isinstance(v, list) else {n: x for n, x in v.items() if good[k](x) and (k != "habits" or "/" in n)}
+            lost, v = lost + len(v) - len(kept), kept
+        book[k] = json.loads(json.dumps(v))
+    return book, lost
+
+
 def _read() -> dict:
     global _cache
     if _cache is None:
-        try:
-            raw = json.loads(_file.read_text("utf-8"))
-        except (OSError, ValueError):
-            raw = {}
-        raw = raw if isinstance(raw, dict) else {}
-        # a value of another kind than expected (a file changed by hand) falls back to the empty one
-        _cache = {k: raw[k] if k in raw and (v is None or isinstance(raw[k], type(v))) else json.loads(json.dumps(v)) for k, v in EMPTY.items()}
+        _cache = _book.read()
     return _cache
 
 
 def _write(book: dict) -> None:
-    _file.parent.mkdir(parents=True, exist_ok=True)
-    part = _file.with_name("memory.json.part")
-    part.write_text(json.dumps(book, ensure_ascii=False, indent=1), "utf-8")
-    for wait in (0.02, 0.1, 0.3, None):         # Windows refuses while somebody reads the file
-        try:
-            part.replace(_file)
-            return
-        except PermissionError:
-            if wait is None:
-                raise
-            time.sleep(wait)
+    global _cache
+    try:
+        _book.write(book)
+    except BaseException:
+        _cache = None                           # memory and file must not drift apart
+        raise
 
 
 def state() -> dict:

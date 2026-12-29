@@ -19,7 +19,7 @@ export async function live(which = part) {
   const b = frameWin("live", "Live from space", `<div class="split live"><div class="side" role="tablist">${PARTS.map(([k, n]) => `<button role="tab" data-p="${k}" aria-selected="${k === part}">${n}</button>`).join("")}</div><div data-in><p class="lead">Fetching…</p></div></div>`, 980, "sky");
   b.querySelectorAll("[data-p]").forEach((n) => { n.onclick = () => live(n.dataset.p); });
   const box = $("[data-in]", b);
-  try { const c = await catalogue(); if (box.isConnected) await { films, readings, sounds, radio, radar, sharp }[part](box, c, id); } catch (e) { if (box.isConnected) box.innerHTML = `<p class="lead">This could not be fetched. Check the internet connection.</p><p class="note">${esc(e.message)}</p>`; return; }
+  try { const c = await catalogue(); if (box.isConnected) await { films, readings, sounds, radio, radar, sharp }[part](box, c, id); } catch (e) { if (box.isConnected) box.innerHTML = e.name === "Gone" ? `<p class="lead">${esc(e.message)}</p>` : `<p class="lead">This could not be fetched. Check the internet connection.</p><p class="note">${esc(e.message)}</p>`; return; }
   if (box.isConnected) { bindSave(box); bindRead(box); }
 }
 
@@ -49,7 +49,7 @@ async function radio(box, c) {
   const known = c.radio.find((r) => r.id === radioOf);
   box.innerHTML = `<p class="lead">Volunteers all over the world listen to satellites that fly over them. These are their latest recordings.</p><div class="btns wrap">${c.radio.map((r) => `<button class="btn press" data-r="${r.id}" aria-pressed="${r.id === radioOf}">${esc(r.name)}</button>`).join("")}${readAloud("live/radio")}</div><p class="lead" data-about>${esc(known?.about || `Satellite ${radioOf}`)}</p><div data-play></div><div class="list" data-l><p class="note">Asking the stations…</p></div>`;
   box.querySelectorAll("[data-r]").forEach((n) => { n.onclick = () => { radioOf = Number(n.dataset.r); live("radio"); }; });
-  const d = await (await fetch(`/api/feeds/radio?id=${radioOf}`)).json(); if (!box.isConnected) return; const l = $("[data-l]", box);
+  const d = await (await window.__antarikshaLink.ask(`/api/feeds/radio?id=${radioOf}`)).json(); if (!box.isConnected) return; const l = $("[data-l]", box);
   if (!d.list?.length) { l.innerHTML = `<p class="lead">${d.error ? "The list of recordings could not be fetched." : "No station has recorded this satellite lately. Many satellites don't send on the bands that volunteers listen to."}</p>`; return; }
   l.innerHTML = d.list.map((r) => `<button class="li" data-o="${r.id}"><span>${esc(r.what || r.mode || "Signal")}<small>${esc(r.station)}, ${clock(r.start)}${r.hz ? `, ${(r.hz / 1e6).toFixed(3)} MHz` : ""}</small></span><small>${r.sound ? "Sound" : "Picture"}</small></button>`).join("");
   l.onclick = (e) => {
@@ -89,7 +89,7 @@ function chart(d, k) {
   return n;
 }
 async function readings(box) {
-  const a = await (await fetch("/api/feeds/readings")).json(), d = a.data || {}; if (!box.isConnected) return;
+  const a = await (await window.__antarikshaLink.ask("/api/feeds/readings")).json(), d = a.data || {}; if (!box.isConnected) return;
   box.innerHTML = `<p class="lead">Measured by the weather satellite GOES-${esc(String(d.satellite || "19"))}, 36,000 km above the Americas, during the last day. New every few minutes. Times are those of your PC.</p><div class="btns wrap">${readAloud("live/readings")}${saveButton("raw:xray", "Save the X-rays of a week")}${saveButton("raw:protons", "Save the protons of a week")}</div><div data-c></div><details><summary class="note">The same as a table, hour by hour</summary><div class="scroll"><table class="rise"></table></div></details><p class="note">NOAA Space Weather Prediction Center.</p>`;
   const charts = CHARTS.map((k) => chart(d, k)).filter(Boolean); $("[data-c]", box).append(...charts); if (!charts.length) $("[data-c]", box).innerHTML = `<p class="lead">No readings came. ${esc(a.error || "")}</p>`;
   const cols = CHARTS.flatMap((k) => k.s.map(([id, t]) => [id, k.s.length > 1 ? `${k.t}, ${t}` : k.t, k.f])), rows = (d.xrayLong || []).filter((p) => p[0].slice(14, 16) === "00").reverse(), at = (id, t) => (d[id] || []).find((p) => p[0].slice(0, 16) === t.slice(0, 16))?.[1];
@@ -148,7 +148,7 @@ const radar = (box, c) => gallery(box, c.radar, "radar", "Radar sees by night an
   return deep(eye, [{ w: p.naturalWidth, h: p.naturalHeight, tile: Math.max(p.naturalWidth, p.naturalHeight) }], () => url);
 });
 const sharp = (box, c) => gallery(box, c.sharp, "sharp", "Places from the sharpest free satellite pictures, some seen after a disaster. Turn the wheel to go in until you see single cars.", "live/sharp", async (s, eye) => {
-  const a = await (await fetch(`/api/feeds/scene?id=${encodeURIComponent(s.id)}`)).json(); if (!a.levels) throw new Error(a.error || "The picture could not be fetched.");
+  const a = await (await window.__antarikshaLink.ask(`/api/feeds/scene?id=${encodeURIComponent(s.id)}`)).json(); if (!a.levels) throw new Error(a.error || "The picture could not be fetched.");
   $("[data-credit]", box).textContent = `${day(s.date)}, one dot is ${Math.round(s.metres * 100)} cm. Vantor Open Data, CC BY-NC 4.0, not for selling.`; $("[data-more]", box).innerHTML = saveButton(`sharp:${s.id}`, "Save the full file");
   return deep(eye, a.levels, (l, x, y) => `/api/feeds/square?id=${encodeURIComponent(s.id)}&level=${l}&x=${x}&y=${y}`);
 });

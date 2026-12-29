@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import sys
 import threading
 import time
 import uuid
@@ -18,6 +19,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 import feeds
+import ownfiles
 import live
 import sharp
 
@@ -28,13 +30,15 @@ EVERY = {"start": None, "hour": 3600, "day": 86400, "week": 7 * 86400}
 RULES = {"auto": False, "days": 30, "maxMB": 2000, "every": "day", "last": 0}
 
 _folder: Path | None = None
+_book: ownfiles.Book | None = None
 _lock = threading.RLock()
 _jobs: dict[str, dict] = {}
 
 
 def configure(user_root: Path) -> None:
-    global _folder
+    global _folder, _book
     _folder = Path(user_root) / "satellite-data"
+    _book = ownfiles.Book(_folder / "index.json", "the list of downloads", _clean)
 
 
 def folder() -> Path:
@@ -43,19 +47,21 @@ def folder() -> Path:
 
 
 # ── the list of files ─────────────────────────────────────────────────────
+def _clean(raw) -> tuple[dict, int]:
+    raw = {} if raw is None else raw
+    number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    rules, files = raw.get("rules", {}), raw.get("files", [])
+    good = [f for f in files if isinstance(f, dict) and isinstance(f.get("file"), str) and f["file"] and number(f.get("saved"))]
+    kept = {k: v for k, v in rules.items() if k in RULES and (v in EVERY if k == "every" else isinstance(v, bool) if k == "auto" else number(v) and v >= 0)}
+    return {"rules": {**RULES, **kept}, "files": good}, len(files) - len(good) + len(rules) - len(kept)
+
+
 def _read() -> dict:
-    try:
-        raw = json.loads((_folder / "index.json").read_text("utf-8"))
-        return {"rules": {**RULES, **raw.get("rules", {})}, "files": [f for f in raw.get("files", []) if isinstance(f, dict) and f.get("file")]}
-    except (OSError, ValueError, AttributeError):
-        return {"rules": dict(RULES), "files": []}
+    return _book.read()
 
 
 def _write(book: dict) -> None:
-    path = folder() / "index.json"
-    part = path.with_name("index.json.part")
-    part.write_text(json.dumps(book, ensure_ascii=False, indent=1), "utf-8")
-    part.replace(path)
+    _book.write(book)
 
 
 def _path(name: str) -> Path | None:
@@ -151,16 +157,16 @@ def _keep_watch() -> None:
                     old.unlink()
             except OSError:
                 pass
-    if (_folder / "index.json").is_file():
-        clear_by_rules()
+    first = (_folder / "index.json").is_file()
     while True:
-        time.sleep(300)
         try:
-            after = _next_check(_read()["rules"])
-            if after and time.time() >= after:
+            after = _next_check(_read()["rules"]) if not first else None
+            if first or after and time.time() >= after:
                 clear_by_rules()
-        except OSError:
-            pass
+        except Exception as exc:  # noqa: BLE001 - one bad round must not end the clearing for good
+            print(f"store: clearing failed, tried again later: {exc!r}", file=sys.stderr, flush=True)
+        first = False
+        time.sleep(300)
 
 
 def watch() -> None:

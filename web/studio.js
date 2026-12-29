@@ -163,38 +163,31 @@ const scene = () => window.__antariksha?.scene;
 const announce = (msg) => (app()?.announce ? app().announce(msg) : console.info(msg));
 
 // ── Preferences ────────────────────────────────────────────────────────────
-const LS_KEY = "antariksha.studio.prefs";
-let prefs = { ...DEFAULTS, ...readLocalPrefs() };
-let bookmarks = [];
-let saveTimer = 0;
+const link = window.__antarikshaLink;                 // ui/link.js: settings and saved views, and the way to the Studio's server
+let prefs = { ...DEFAULTS, ...migrate(link.settings) };
+let bookmarks = link.views;
 
 // Saved prefs from an older defaults version are dropped once, so the new defaults take effect.
 // Saves from before round 7 showed Cosmic History's screen text in the narration language: keep that.
-const upgrade = (p) => {
+function upgrade(p) {
   if (p.docUiLang === undefined && typeof p.docLang === "string") p.docUiLang = p.docLang;
   return p;
-};
-const migrate = (p) => {
+}
+function migrate(p) {
   if (p?._v === 2) {   // before the glass layout: brightness was another scale, size and glass had other names
     const { uiScale, glassAlpha, exposure, ...rest } = p;
     p = { ...rest, _v: PREFS_VERSION };
   }
   if (p?._v === 3) p = { ...p, zen: false, _v: PREFS_VERSION };   // carried over from the old layout, it hid the bar on the left
   return p && p._v === PREFS_VERSION ? upgrade(p) : {};
-};
-function readLocalPrefs() {
-  try { return migrate(JSON.parse(localStorage.getItem(LS_KEY) || "{}")); } catch { return {}; }
 }
+if (link.loaded && link.settings._v !== PREFS_VERSION) link.replace({ ...migrate(link.settings), _v: PREFS_VERSION });
 
 function setPref(key, value) {
   prefs[key] = value;
   applyPrefs();
   if (key === "moonEphemeris") refreshMoons().then(syncSheet);
-  localStorage.setItem(LS_KEY, JSON.stringify(prefs));
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    fetch("/api/studio/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(prefs) }).catch(() => {});
-  }, 400);
+  link.set(key, value);
   syncSheet();
 }
 
@@ -262,22 +255,27 @@ function pictureNow() {
   requestAnimationFrame(tick);
 })();
 
-async function loadServerState() {
-  try {
-    const [p, b] = await Promise.all([
-      fetch("/api/studio/prefs").then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
-      fetch("/api/studio/bookmarks").then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
-    ]);
-    if (p?.prefs && Object.keys(migrate(p.prefs)).length) {
-      prefs = { ...DEFAULTS, ...migrate(p.prefs) };
-      localStorage.setItem(LS_KEY, JSON.stringify(prefs));
-      applyPrefs();
-    }
-    bookmarks = Array.isArray(b?.bookmarks) ? b.bookmarks : [];
-  } catch {
-    /* plain static hosting: localStorage only */
+/** What another window changed, or what the Studio says about its files and about itself. */
+function heard(what) {
+  if (what === "state") {
+    bookmarks = link.views;
+    const now = { ...DEFAULTS, ...migrate(link.settings) }, changed = Object.keys(now).filter((k) => JSON.stringify(now[k]) !== JSON.stringify(prefs[k]));
+    if (changed.length) { prefs = now; applyPrefs(); if (changed.includes("moonEphemeris")) refreshMoons().then(syncSheet); }
+    syncSheet();
   }
-  syncSheet();
+  if (what === "gone") tellBar("gone", "The Studio's engine has stopped. Start Antariksha again, then this window goes on by itself.");
+  if (what === "back") tellBar("gone", "");
+  if (what === "notices" && link.notices.length) tellBar("files", link.notices.map((n) =>
+    n.lost ? `${n.lost} damaged ${n.lost === 1 ? "entry" : "entries"} in ${n.what} had to be left out.`
+      : `The file with ${n.what} was damaged. ${n.back ? "The last good copy is back." : "It starts empty."} The damaged file is kept as ${n.file}.`).join(" "), () => link.noticed());
+}
+/** A line at the top that stays until it is read, or until what it says is over. */
+function tellBar(id, text, read) {
+  document.getElementById(`tell-${id}`)?.remove();
+  if (!text || exiting) return;
+  const bar = el("div", { class: "studio-surface", role: "alert", id: `tell-${id}` }, `<span>${esc(text)}</span>${read ? '<button type="button" class="studio-btn is-primary">OK</button>' : ""}`);
+  (document.getElementById("tell") || document.body.appendChild(el("div", { id: "tell" }))).append(bar);
+  if (read) bar.querySelector("button").onclick = () => { bar.remove(); read(); };
 }
 
 // ── True moon ephemerides (merged SPICE engine) ────────────────────────────
@@ -554,8 +552,8 @@ function buildSheet() {
     if (t.dataset.docPace) return setPref("docPace", t.dataset.docPace);
     if (t.dataset.switch) return setPref(t.dataset.switch, !prefs[t.dataset.switch]);
     if (t.hasAttribute("data-daylight")) return toggleDaylight();
-    if (t.dataset.bookmarkApply != null) return applyBookmark(Number(t.dataset.bookmarkApply));
-    if (t.dataset.bookmarkDelete != null) return deleteBookmark(Number(t.dataset.bookmarkDelete));
+    if (t.dataset.bookmarkApply != null) return applyBookmark(t.dataset.bookmarkApply);
+    if (t.dataset.bookmarkDelete != null) return deleteBookmark(t.dataset.bookmarkDelete);
     if (t.dataset.action) return runAction(t.dataset.action);
   });
   sheet.addEventListener("input", (e) => {
@@ -589,7 +587,7 @@ function syncSheet() {
   sheet.querySelector("[data-zen-delay-row]").hidden = !prefs.zen;
   const list = sheet.querySelector("[data-bookmark-list]");
   list.innerHTML = bookmarks.length
-    ? bookmarks.map((b, i) => `<div class="studio-row"><span>${esc(b.name)}</span><span class="studio-actions" style="margin:0"><button type="button" class="studio-btn" data-bookmark-apply="${i}">Go</button><button type="button" class="studio-btn" data-bookmark-delete="${i}" data-ux-hold="700" data-ux-hold-hint="Hold to delete" aria-label="Delete view ${esc(b.name)} (press and hold)" title="Press and hold to delete">${icon("trash")}</button></span></div>`).join("")
+    ? bookmarks.map((b) => `<div class="studio-row"><span>${esc(b.name)}</span><span class="studio-actions" style="margin:0"><button type="button" class="studio-btn" data-bookmark-apply="${esc(b.id)}">Go</button><button type="button" class="studio-btn" data-bookmark-delete="${esc(b.id)}" data-ux-hold="700" data-ux-hold-hint="Hold to delete" aria-label="Delete view ${esc(b.name)} (press and hold)" title="Press and hold to delete">${icon("trash")}</button></span></div>`).join("")
     : `<p class="studio-footnote">No saved views yet. A view stores the workspace, selected object and epoch.</p>`;
 }
 
@@ -683,7 +681,7 @@ function commands() {
   const list = [];
   for (const m of MODES) list.push({ group: "Workspace", glyph: m.glyph, title: `Go to ${m.name}`, hint: m.key, run: () => switchMode(m.id) });
   for (const b of bodies) list.push({ group: "Objects", glyph: "", title: b.name, sub: b.kind, run: () => goToBody(b.id) });
-  bookmarks.forEach((b, i) => list.push({ group: "Saved views", glyph: "", title: b.name, sub: b.mode, run: () => applyBookmark(i) }));
+  bookmarks.forEach((b) => list.push({ group: "Saved views", glyph: "", title: b.name, sub: b.mode, run: () => applyBookmark(b.id) }));
   list.push(
     { group: "Time", glyph: "", title: "Jump to now", hint: "N", run: () => clickId("nowButton") },
     { group: "Time", glyph: "", title: "Epoch −1 day", hint: "[", run: () => clickId("dateBack") },
@@ -916,47 +914,47 @@ async function runAction(action) {
   if (action === "export-view") return exportView();
   if (action === "reset") {
     prefs = { ...DEFAULTS };
+    link.replace({ _v: PREFS_VERSION });
     setPref("theme", DEFAULTS.theme);
     announce("All settings are back to how they came");
   }
 }
 
 // ── Saved views ────────────────────────────────────────────────────────────
-function persistBookmarks() {
-  syncSheet();
-  return fetch("/api/studio/bookmarks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(bookmarks) }).catch(() => {});
-}
+const savedId = () => `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
 async function saveBookmark() {
   const mode = currentMode();
   const objectId = mode === "solar" ? $(".world-card.is-selected")?.dataset.id || null : null;
   const epoch = app()?.getEpoch?.();
+  const picked = app()?.getPicked?.() || null;             // a star, galaxy or satellite, with what finds it again
+  const catalog = mode === "universe" ? app()?.getUniverseCatalog?.() || null : null;
   const modeName = MODES.find((m) => m.id === mode)?.name || mode;
-  const objName = objectId ? bodies.find((b) => b.id === objectId)?.name : null;
+  const objName = objectId ? bodies.find((b) => b.id === objectId)?.name : picked?.name;
   const suggested = `${objName || modeName} · ${epoch ? epoch.toISOString().slice(0, 10) : "now"}`;
   const name = await shell().ask("Save this view", "Name", suggested, "Save");
   if (!name) return;
-  bookmarks.unshift({ name: name.slice(0, 60), mode, objectId, epoch: epoch?.toISOString() || null, theme: prefs.theme, savedAt: new Date().toISOString() });
-  bookmarks = bookmarks.slice(0, 200);
-  persistBookmarks();
-  announce(`Saved view “${name}”`);
+  try {
+    await link.addView({ id: savedId(), name: name.slice(0, 60), mode, objectId, catalog, picked, epoch: epoch?.toISOString() || null, theme: prefs.theme, savedAt: new Date().toISOString() });
+    announce(`Saved view “${name}”`);
+  } catch (err) { announce(`Not saved. ${err.message || err}`); }
 }
 
-function applyBookmark(i) {
-  const b = bookmarks[i];
+function applyBookmark(id) {
+  const b = bookmarks.find((v) => v.id === id);
   if (!b) return;
   closeAll();
   if (b.mode !== currentMode()) switchMode(b.mode);
-  setTimeout(() => {
+  setTimeout(async () => {
     if (b.epoch) app()?.setEpoch?.(new Date(b.epoch));
     if (b.objectId) app()?.selectObject?.(b.objectId);
     announce(`View: ${b.name}`);
+    if ((b.catalog || b.picked) && !(await app()?.showPicked?.(b.mode, b.catalog, b.picked)) && b.picked) announce(`${b.picked.name} is not in the data on this PC now.`);
   }, 450);
 }
 
-function deleteBookmark(i) {
-  bookmarks.splice(i, 1);
-  persistBookmarks();
+async function deleteBookmark(id) {
+  try { await link.removeView(id); } catch (err) { announce(`Not removed. ${err.message || err}`); }
 }
 
 // ── Safe exit ──────────────────────────────────────────────────────────────
@@ -974,14 +972,6 @@ function sessionSnapshot() {
     cosmos: !!cosmos?.element.classList.contains("is-open"),
     savedAt: new Date().toISOString(),
   };
-}
-
-/** Write prefs to disk now (not after the usual 400 ms debounce) and wait for the answer. */
-async function flushPrefs() {
-  clearTimeout(saveTimer);
-  localStorage.setItem(LS_KEY, JSON.stringify(prefs));
-  const r = await fetch("/api/studio/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(prefs) });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
 }
 
 function mountSafeExit() {
@@ -1039,8 +1029,9 @@ async function safeExit(btn) {
   try {
     cosmos?.savePlace?.();
     try { window.speechSynthesis?.cancel(); } catch { /* no speech engine */ }
-    prefs.lastSession = sessionSnapshot();
-    await flushPrefs();
+    setPref("lastSession", sessionSnapshot());
+    await link.flush();                                   // on the disk now, not after the usual short wait
+    link.leave();
     prog.set(0.7);
   } catch (err) {
     exiting = false;
@@ -1692,7 +1683,9 @@ function boot() {
   applyPrefs();
   syncSheet();
   initUx();                   // interaction kit: gliding pills, hold to confirm, pop-ins, tilt, magnetic, rubber band
-  loadServerState().then(offerRestore);
+  link.watch(heard);
+  if (link.notices.length) heard("notices");
+  offerRestore();
   fetch("/api/catalog").then((r) => r.json()).then((d) => { bodies = d.objects || []; }).catch(() => {});
   // Scene is created asynchronously by app.js; re-apply quality once it exists.
   let tries = 0;

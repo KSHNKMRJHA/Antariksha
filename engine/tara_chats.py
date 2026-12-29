@@ -1,50 +1,31 @@
 """The chats with Tara, kept in one readable file on this PC (user/tara/chats.json) until the person deletes them."""
 from __future__ import annotations
 
-import json
 import re
 import threading
 import time
 from pathlib import Path
 
+import ownfiles
+
 MOST_CHATS, MOST_LINES = 200, 200
 ID = re.compile(r"^[a-z0-9]{6,24}$")
 _lock = threading.Lock()
 _file: Path | None = None
+_book: ownfiles.Book | None = None
 
 
 def configure(home: Path) -> None:
-    global _file
+    global _file, _book
     _file = Path(home) / "chats.json"
+    _book = ownfiles.Book(_file, "chats with Tara", _clean)
 
 
-def _read() -> dict:
-    try:
-        book = json.loads(_file.read_text("utf-8"))
-        chats = [c for c in book["chats"] if isinstance(c, dict) and isinstance(c.get("id"), str) and isinstance(c.get("lines"), list) and isinstance(c.get("last"), (int, float))]
-        return {"keep": book.get("keep") is not False, "chats": chats}
-    except FileNotFoundError:
-        return {"keep": True, "chats": []}
-    except (OSError, ValueError, KeyError, TypeError):
-        try:                                        # a broken file is put aside, never written over
-            _file.replace(_file.with_name(f"chats-unreadable-{int(time.time())}.json"))
-        except OSError:
-            pass
-        return {"keep": True, "chats": []}
-
-
-def _write(book: dict) -> None:
-    _file.parent.mkdir(parents=True, exist_ok=True)
-    part = _file.with_name("chats.json.part")
-    part.write_text(json.dumps(book, ensure_ascii=False, indent=1), "utf-8")
-    for wait in (0.02, 0.1, 0.3, None):             # Windows refuses while somebody reads the file
-        try:
-            part.replace(_file)
-            return
-        except PermissionError:
-            if wait is None:
-                raise
-            time.sleep(wait)
+def _clean(raw) -> tuple[dict, int]:
+    raw = {"chats": []} if raw is None else raw
+    chats = [c for c in raw["chats"] if isinstance(c, dict) and isinstance(c.get("id"), str) and isinstance(c.get("lines"), list)
+             and all(isinstance(m, dict) for m in c["lines"]) and isinstance(c.get("last"), (int, float))]
+    return {"keep": raw.get("keep") is not False, "chats": chats}, len(raw["chats"]) - len(chats)
 
 
 def _line(m) -> dict | None:
@@ -65,7 +46,7 @@ def _line(m) -> dict | None:
 def act(body: dict) -> dict | None:
     do = body.get("do")
     with _lock:
-        book = _read()
+        book = _book.read()
         if do == "list":
             words = str(body.get("q") or "").lower().split()[:8]
             hits = [c for c in book["chats"] if all(any(w in str(m.get("text", "")).lower() for m in c["lines"]) for w in words)]
@@ -91,5 +72,5 @@ def act(body: dict) -> dict | None:
             book["keep"] = body["on"]
         else:
             return None
-        _write(book)
+        _book.write(book)
         return {"ok": True}

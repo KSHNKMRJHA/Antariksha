@@ -304,7 +304,7 @@ addEventListener("antariksha:deselect", () => { picked = null; if (cardOf === "o
 // ── options: one row for each, drawn from catalog.js ──────
 const ALL = [], KEEP = "antariksha.view.v1", first = {};
 for (const [where, list] of [["View", VIEW], ["Settings", SETTINGS]]) for (const [sec, rows] of list) for (const r of rows) for (const x of [r, ...(r.more || [])]) { Object.defineProperty(x, "home", { value: { where, sec, up: x === r ? null : r } }); ALL.push(x); }
-const opt = (id) => ALL.find((x) => x.id === id), kept = (() => { try { return JSON.parse(localStorage.getItem(KEEP)) || {}; } catch { return {}; } })();
+const opt = (id) => ALL.find((x) => x.id === id), stored = () => { try { return JSON.parse(localStorage.getItem(KEEP)) || {}; } catch { return {}; } }, kept = stored();
 const val = (x) => { try { return x.get(); } catch { return undefined; } };
 const name = (x, v) => x.o?.find((o) => String(o[0]) === String(v))?.[1] ?? "";
 const frac = (x) => clamp((Number(val(x)) - x.min) / (x.max - x.min) || 0, 0, 1);
@@ -347,7 +347,8 @@ export function slider(n, on, { end, inset = 8 } = {}) {
 }
 function put(x, v, quiet) {
   if (!quiet) dispatchEvent(new CustomEvent("antariksha:option", { detail: { id: x.id, value: v, t: x.t } }));
-  if (x.keep) { kept[x.id] = v; try { localStorage.setItem(KEEP, JSON.stringify(kept)); } catch { /* full */ } }
+  if (x.keep) { kept[x.id] = v; try { localStorage.setItem(KEEP, JSON.stringify({ ...stored(), [x.id]: v })); }   // stored(): another window may have changed other ones
+    catch { /* full */ } }
   Promise.resolve(x.set(v)).then(refresh); refresh(); if (typeof v !== "number") tick();
 }
 /** Bring every row on the screen in line with the real values; one option can change another. */
@@ -457,8 +458,8 @@ export function win(id) {
       small() ? closeWin(id) : minimise(open.get(id)); setTimeout(() => A().selectCard(c.dataset.card), far ? 1900 : 0); }; return b;
   }
   if (id === "saved") {
-    const list = S().bookmarks, b = frameWin(id, "Saved views", `${list.length ? list.map((v, i) => `<div class="withsub"><button class="li" data-v="${i}">${I("save")}<span>${esc(v.name)}</span></button><button class="x" data-d="${i}" aria-label="Remove ${esc(v.name)}" data-tip="Remove">${I("bin")}</button></div>`).join("") : '<p class="lead">Nothing saved yet. A view keeps the place, the object and the date.</p>'}<div class="btns"><button class="btn main press" data-add>${I("plus")}Save this view</button></div>`, 480, "save");
-    $$("[data-v]", b).forEach((n) => { n.onclick = () => S().applyBookmark(Number(n.dataset.v)); }); $$("[data-d]", b).forEach((n) => { n.onclick = () => { S().deleteBookmark(Number(n.dataset.d)); win("saved"); }; }); $("[data-add]", b).onclick = async () => { await S().saveBookmark(); win("saved"); }; return b;
+    const list = S().bookmarks, b = frameWin(id, "Saved views", `${list.length ? list.map((v) => `<div class="withsub"><button class="li" data-v="${esc(v.id)}">${I("save")}<span>${esc(v.name)}</span></button><button class="x" data-d="${esc(v.id)}" aria-label="Remove ${esc(v.name)}" data-tip="Remove">${I("bin")}</button></div>`).join("") : '<p class="lead">Nothing saved yet. A view keeps the place, the object and the date.</p>'}<div class="btns"><button class="btn main press" data-add>${I("plus")}Save this view</button></div>`, 480, "save");
+    $$("[data-v]", b).forEach((n) => { n.onclick = () => S().applyBookmark(n.dataset.v); }); $$("[data-d]", b).forEach((n) => { n.onclick = async () => { await S().deleteBookmark(n.dataset.d); win("saved"); }; }); $("[data-add]", b).onclick = async () => { await S().saveBookmark(); win("saved"); }; return b;
   }
   if (id === "date") return dateWin();
   if (id === "tara") return tara();

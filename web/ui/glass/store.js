@@ -6,7 +6,7 @@ const DAY = 86400e3;
 export const size = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${(b / 1e6).toFixed(b >= 1e7 ? 0 : 1)} MB` : `${Math.max(1, Math.round(b / 1e3))} kB`);
 const files = (n) => `${n.toLocaleString("en-US")} ${n === 1 ? "file" : "files"}`;
 const call = async (body) => {
-  const r = await fetch("/api/store", body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
+  const r = await window.__antarikshaLink.ask("/api/store", body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
   const d = await r.json(); if (!r.ok || d.error) throw new Error(d.error || "The Studio did not answer."); return d;
 };
 const later = (ms) => new Promise((ok) => setTimeout(ok, ms));

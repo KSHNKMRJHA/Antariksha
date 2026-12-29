@@ -14,6 +14,7 @@ on top:
 * ``/api/studio/info``      edition, version, engine and data health;
 * ``/api/studio/prefs``     GET/POST persistent UI preferences (``user/prefs.json``);
 * ``/api/studio/bookmarks`` GET/POST saved views (``user/bookmarks.json``);
+* ``/api/studio/state``     both of them for the page, and single changes to them (``engine/ownfiles.py``);
 * ``/api/studio/capture``   POST a PNG/JPEG data URL -> ``user/captures/``;
 * ``/api/studio/film``      POST the next piece of a film that is being recorded -> ``user/captures/``;
 * ``/api/studio/open-captures`` reveals the captures folder (localhost only);
@@ -44,6 +45,7 @@ from __future__ import annotations
 import argparse
 import base64
 import contextlib
+import errno
 import hashlib
 import ipaddress
 import json
@@ -78,6 +80,7 @@ import guide
 import live
 import missions
 import landings
+import ownfiles
 import track
 import version
 import pictures
@@ -92,8 +95,6 @@ STUDIO_EDITION = "Antariksha Studio"
 WEB_ROOT = STUDIO_ROOT / "web"
 USER_ROOT = Path(os.getenv("ANTARIKSHA_USER_DIR") or STUDIO_ROOT / "user").resolve()
 CAPTURE_DIR = USER_ROOT / "captures"
-PREFS_FILE = USER_ROOT / "prefs.json"
-BOOKMARKS_FILE = USER_ROOT / "bookmarks.json"
 MAX_JSON_BODY = 256 * 1024
 MAX_SPEECH_BODY = 2 * 1024 * 1024            # half a minute of speech for Tara
 MAX_CAPTURE_BODY = 40 * 1024 * 1024
@@ -107,6 +108,7 @@ pictures.configure(core.DATA_ROOT)
 landings.configure(core.DATA_ROOT)
 feeds.configure(core.DATA_ROOT)
 sharp.configure(core.DATA_ROOT)
+ownfiles.configure(USER_ROOT)
 store.configure(USER_ROOT)
 tara.configure(STUDIO_ROOT, core.DATA_ROOT, USER_ROOT)
 
@@ -315,7 +317,7 @@ def _updates_auto_loop() -> None:
         time.sleep(3600)
 
 
-def _read_json(path: Path, fallback):
+def _read_json(path: Path, fallback):            # for files that can be made again; the person's own files go through ownfiles.py
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -370,7 +372,7 @@ def _is_loopback(address: str) -> bool:
 PAGES = ("/", "/index.html", "/ui/render/", "/ui/render/index.html", "/ui/render/still.html")
 # What belongs to the person: never for another computer, also with --host.
 PRIVATE = ("/api/studio/prefs", "/api/studio/bookmarks", "/api/studio/captures", "/api/studio/filecheck",
-           "/api/studio/updates", "/api/store", "/api/tara")
+           "/api/studio/updates", "/api/studio/state", "/api/store", "/api/tara")
 NUMBERS = ("lat", "lon", "alt", "ra", "dec", "years", "start", "step")
 GONE = (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)
 OWN_ONLY = "Only the Studio itself may ask for this."
@@ -535,9 +537,11 @@ class StudioHandler(core.AtlasHandler):
                 info = {k: v for k, v in info.items() if k not in ("root", "paths")}
             return self.send_json(info)
         if path == "/api/studio/prefs":
-            return self.send_json({"prefs": _read_json(PREFS_FILE, {})})
+            return self.send_json({"prefs": ownfiles.state()["settings"]})
         if path == "/api/studio/bookmarks":
-            return self.send_json({"bookmarks": _read_json(BOOKMARKS_FILE, [])})
+            return self.send_json({"bookmarks": ownfiles.views.read()})
+        if path == "/api/studio/state":
+            return self.send_json(ownfiles.state((parse_qs(urlparse(self.path).query).get("tag") or [""])[0]))
         if path == "/api/studio/filecheck":
             return self.send_json(dict(FILECHECK))
         if path == "/api/studio/updates":
@@ -799,14 +803,21 @@ class StudioHandler(core.AtlasHandler):
             body = self._read_body_json()
             if not isinstance(body, dict):
                 return self.send_json({"error": "Preferences must be a JSON object."}, 400)
-            _write_json_atomic(PREFS_FILE, body)
+            ownfiles.old_prefs(body)
             return self.send_json({"ok": True})
         if path == "/api/studio/bookmarks":
             body = self._read_body_json()
             if not isinstance(body, list) or len(body) > 200:
                 return self.send_json({"error": "Bookmarks must be a JSON list (max 200)."}, 400)
-            _write_json_atomic(BOOKMARKS_FILE, body)
-            return self.send_json({"ok": True, "count": len(body)})
+            return self.send_json({"ok": True, "count": ownfiles.old_views(body)})
+        if path == "/api/studio/state":
+            body = self._read_body_json()
+            try:
+                answer, code = ownfiles.act(body) if isinstance(body, dict) else ({"error": "Expected a JSON object."}, 400)
+            except OSError as exc:
+                full = exc.errno == errno.ENOSPC
+                answer, code = {"error": "This disk is full." if full else f"The folder of your settings can't be written: {USER_ROOT}"}, 507 if full else 500
+            return self.send_json(answer, code)
         if path == "/api/feeds/groups":
             body = self._read_body_json()
             return self.send_json(feeds.refresh_group(str(body.get("id"))) if isinstance(body, dict) else {"error": "Give a group."})

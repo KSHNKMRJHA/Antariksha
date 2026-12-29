@@ -147,7 +147,7 @@ function loadEvents() {
   if (eventsCache.key === key || eventsCache.loading) return;
   eventsCache.loading = true;
   const from = epoch.toISOString();
-  const q = (path, params) => fetch(`${path}?${new URLSearchParams(params)}`).then((r) => r.json());
+  const q = (path, params) => window.__antarikshaLink.ask(`${path}?${new URLSearchParams(params)}`).then((r) => r.json());
   Promise.all([
     q("/api/events/eclipses", { from, years: "6", lat: String(obs.lat), lon: String(obs.lon) }),
     q("/api/events/galilean", { from, days: "3" }),
@@ -174,7 +174,7 @@ function loadAlmanac() {
   const key = JSON.stringify(params);
   if (almanac.key === key || almanac.loading) return;
   almanac.loading = true;
-  fetch(`/api/events/catalog?${new URLSearchParams(params)}`).then((r) => r.json()).then((d) => {
+  window.__antarikshaLink.ask(`/api/events/catalog?${new URLSearchParams(params)}`).then((r) => r.json()).then((d) => {
     if (d.building) {
       almanac.building = d.year || 1850;
       setTimeout(() => { almanac.key = ""; rerender(); }, 2500);

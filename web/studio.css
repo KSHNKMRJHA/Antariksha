@@ -1623,6 +1623,8 @@ body.studio-ended > :not(.studio-end) { pointer-events: none; }
 .studio-session-chip b { color: var(--ux-accent, var(--studio-accent)); font-weight: 600; }
 .studio-session-chip .studio-btn { border-radius: 999px; padding-block: 5px; }
 .studio-session-chip .studio-close { margin: 0; }
+#tell { position: fixed; z-index: 2000; inset-block-start: 66px; left: 50%; translate: -50% 0; display: grid; gap: 8px; justify-items: center; inline-size: min(560px, calc(100vw - 24px)); }
+#tell > div { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; border-radius: 18px; background: rgb(18 20 32 / 0.94); color: #fff; font: 500 13px/1.4 var(--sans); overflow-wrap: anywhere; }
 .studio-session-chip.is-leaving { opacity: 0; translate: -50% -8px; }
 @media (prefers-reduced-motion: reduce) {
   .studio-exit-pop, .studio-end, .studio-session-chip { animation: none; }

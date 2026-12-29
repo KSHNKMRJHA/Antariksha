@@ -8,7 +8,7 @@ export const RATES = [
   [86400, "1 day a second"], [604800, "1 week a second"], [2592000, "1 month a second"], [31557600, "1 year a second"], [315576000, "10 years a second"],
   [-3600, "1 hour back a second"], [-86400, "1 day back a second"], [-2592000, "1 month back a second"], [-31557600, "1 year back a second"],
 ];
-const app = () => window.__antariksha, scene = () => app()?.scene;
+const link = window.__antarikshaLink, app = () => window.__antariksha, scene = () => app()?.scene;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), DAY = 864e5;
 
 let t = Date.now(), rate = 1, playing = true, dragging = false, live = true;   // live: follows the real clock
@@ -25,7 +25,7 @@ async function ask(start, step, count) {
   asking++;
   const g = gen, key = model();
   try {
-    const d = await (await fetch(`/api/track?start=${Math.round(start)}&step=${step}&count=${count}&model=${key}`)).json();
+    const d = await (await link.ask(`/api/track?start=${Math.round(start)}&step=${step}&count=${count}&model=${key}`)).json();
     if (g !== gen || !d.samples) return null;
     d.index = new Map(d.ids.map((id, i) => [id, i * 3]));
     return d;
@@ -33,7 +33,7 @@ async function ask(start, step, count) {
 }
 const holds = (c) => c.times[0] <= t && t <= c.times.at(-1);
 async function lookAhead() {
-  if (asking || app()?.getMode?.() !== "solar") return;
+  if (asking || link.gone || app()?.getMode?.() !== "solar") return;
   const step = stepFor(), dir = Math.sign(rate) || 1, end = (c) => (dir > 0 ? c.times.at(-1) : c.times[0]), [first, final] = range();
   chunks = chunks.filter((c) => (end(c) - t) * dir >= 0);   // what lies behind the clock goes, what lies ahead stays
   const inside = (c, x) => c.times[0] <= x && x <= c.times.at(-1) && (end(c) - x) * dir > 0;
@@ -66,10 +66,10 @@ function place(ids, v) {
 // ── moons ─────────────────────────────────────────────────
 let moons = null, moonAsk = false;
 async function askMoons(at = t) {
-  if (moonAsk || window.__antarikshaStudio?.prefs?.moonEphemeris === false) return;
+  if (moonAsk || link.gone || window.__antarikshaStudio?.prefs?.moonEphemeris === false) return;
   moonAsk = true;
   try {
-    const d = await (await fetch(`/api/moons?epoch=${encodeURIComponent(new Date(at).toISOString())}&elements=1`)).json();
+    const d = await (await link.ask(`/api/moons?epoch=${encodeURIComponent(new Date(at).toISOString())}&elements=1`)).json();
     if (d.systems) moons = { at, systems: d.systems };
   } catch { /* the moons keep their last places */ } finally { moonAsk = false; }
 }
@@ -157,6 +157,7 @@ async function chase() {
   while (dragging && wantAt != null) {
     const at = wantAt; wantAt = null;
     const c = await ask(at, 60, 1);
+    if (link.gone) break;
     if (c && dragging) { place(c.ids, c.samples[0]); moonsNow(); }
   }
   chasing = false;
