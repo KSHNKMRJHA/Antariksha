@@ -29,7 +29,32 @@ def _eclipses(place: dict) -> dict:
     if atlas_core.spice is None:
         raise OSError("The eclipse finder can't run on this PC.")
     site = {"lat": place["lat"], "lon": place["lon"], "altKm": 0} if "lat" in place else None
-    return {"next": events.eclipses(datetime.now(timezone.utc), 2.5, site)["events"]}
+    return {"list": "\n".join(_eclipse_line(e) for e in events.eclipses(datetime.now(timezone.utc), 2.5, site)["events"][:ROWS])}
+
+
+REGIONS = """Iceland 65 -18;Spain 40 -4;northern Europe 60 15;central Europe 49 14;Greenland 72 -40;Algeria 28 3;Egypt 26 32;West Africa 10 -5;East Africa 0 37;southern Africa -25 25;Saudi Arabia 24 45;Turkey 39 35;Iran 32 53;India 22 79;Sri Lanka 7 81;
+Central Asia 45 68;Siberia 62 100;Mongolia 46 104;China 34 108;Japan 37 139;South-east Asia 14 102;Indonesia -3 118;Australia -25 134;New Zealand -42 173;Alaska 64 -152;Canada 56 -100;United States 39 -98;Mexico 23 -102;Central America 12 -85;the Caribbean 19 -72;
+Brazil -10 -52;Peru -10 -75;Argentina -36 -65;Chile -33 -71;Antarctica -80 0;the North Pole 88 0;the North Atlantic 35 -40;the South Atlantic -25 -12;the Indian Ocean -15 78;the North Pacific 30 -165;the central Pacific 0 -150;the South Pacific -30 -120;the western Pacific 10 160"""
+
+
+def _near(lat: float, lon: float) -> str:
+    """The part of the world that is nearest, in words."""
+    from math import cos, radians, sin
+    at = lambda a, b: (cos(radians(a)) * cos(radians(b)), cos(radians(a)) * sin(radians(b)), sin(radians(a)))
+    here = at(lat, lon)
+    rows = [r.strip().rsplit(" ", 2) for r in REGIONS.replace("\n", "").split(";")]
+    return max(rows, key=lambda r: sum(x * y for x, y in zip(here, at(float(r[1]), float(r[2])))))[0]
+
+
+def _eclipse_line(e: dict) -> str:
+    day, seen, spot = datetime.fromisoformat(str(e["maximum"]).replace("Z", "+00:00")), e.get("local") or {}, e.get("greatestEclipse") or {}
+    text = f"{day:%d %B %Y}, {day:%H:%M} UTC: {e['kind']} eclipse of the {'Sun' if e['type'] == 'solar' else 'Moon'}"
+    if e["type"] == "solar" and spot.get("latDeg") is not None:
+        text += f", greatest near {_near(float(spot['latDeg']), float(spot['lonDeg']))}"
+    if seen:
+        part = f" as {seen['kind']}, {round(100 * float(seen['magnitude']))}% of the Sun's width covered" if seen.get("visible") and seen.get("kind") and seen.get("magnitude") is not None else ""
+        text += f". From the user's own place: {'visible' + part if seen.get('visible') else 'not visible'}"
+    return text + "."
 
 
 SOURCES: dict[str, tuple[str, Callable]] = {
@@ -80,11 +105,15 @@ def look(name: str, sent, place) -> str:
         return f"Not available now: {str(exc)[:160]}"
 
 
+def _empty(v) -> bool:
+    return v is None or (isinstance(v, (str, list, tuple, dict)) and not v)        # numpy numbers must not be compared with a list
+
+
 def _word(v) -> str:
     if isinstance(v, float):
         return f"{v:.3g}" if abs(v) < 100 else f"{v:,.0f}"
     if isinstance(v, dict):
-        return "{" + ", ".join(f"{k} {_word(x)}" for k, x in v.items() if x not in (None, "", [], {})) + "}"
+        return "{" + ", ".join(f"{k} {_word(x)}" for k, x in v.items() if not _empty(x)) + "}"
     if isinstance(v, (list, tuple)):
         return " to ".join(_word(x) for x in v) if len(v) == 2 else ", ".join(_word(x) for x in v[:ROWS])
     return str(v)
@@ -103,7 +132,10 @@ def short(data: dict) -> str:
     """Any answer as a few lines: rows of readings become the last one with the lowest and highest, long lists their first rows."""
     lines = []
     for name, v in data.items():
-        if v in (None, "", [], {}) or isinstance(v, str) and len(v) > 200:
+        if name == "list" and isinstance(v, str):
+            lines.append(v)
+            continue
+        if _empty(v) or isinstance(v, str) and len(v) > 200:
             continue
         if isinstance(v, list) and all(isinstance(r, (list, tuple)) and len(r) == 2 and isinstance(r[1], (int, float, type(None))) for r in v):
             good = [r for r in v if r[1] is not None]

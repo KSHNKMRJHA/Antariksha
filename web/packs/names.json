@@ -23,7 +23,14 @@
 "shukra",
 "shukra grah",
 "शुक्र ग्रह",
-"bhor ka tara"
+"bhor ka tara",
+"morning star",
+"evening star",
+"भोर का तारा",
+"सांझ का तारा",
+"शाम का तारा",
+"सुबह का तारा",
+"shaam ka tara"
 ],
 "card:solar/earth": [
 "पृथ्वी",
@@ -50,7 +57,8 @@
 "mangal grah",
 "lal grah",
 "मंगल ग्रह",
-"लाल ग्रह"
+"लाल ग्रह",
+"red planet"
 ],
 "card:solar/jupiter": [
 "बृहस्पति",
@@ -69,7 +77,9 @@
 "shani grah",
 "chhalle wala grah",
 "शनि ग्रह",
-"छल्लों वाला ग्रह"
+"छल्लों वाला ग्रह",
+"ringed planet",
+"planet with the rings"
 ],
 "card:solar/uranus": [
 "अरुण",
@@ -1275,7 +1285,11 @@
 "live antariksh",
 "suraj ka video",
 "सीधा प्रसारण",
-"सूरज का वीडियो"
+"सूरज का वीडियो",
+"sound of Jupiter",
+"hear a planet",
+"awaaz sunao",
+"ग्रह की आवाज़"
 ],
 "place:web:sen": [
 "station ka video",
@@ -1696,7 +1710,12 @@
 "laptop slow",
 "hang",
 "गुणवत्ता",
-"अटक रहा है"
+"अटक रहा है",
+"fan is loud",
+"laptop gets hot",
+"jerky and slow",
+"garam ho raha hai",
+"पंखा तेज़"
 ],
 "opt:exposure": [
 "roshni",

@@ -26,10 +26,10 @@ function guess() {
   return all.find(([, n]) => n.includes(city)) || null;
 }
 export function setupPlace() {
+  const had = read(), g = had ? null : guess();
+  if (g) { const p = byId("observerPreset"), [lat, lon] = g[0].split(",").map(Number); p.value = g[0]; p.dispatchEvent(new Event("change", { bubbles: true })); glass.home = { lat, lon }; }      // before "keep" listens: a guess is not kept as an answer
   for (const id of ["observerPreset", "observerLat", "observerLon"]) byId(id).addEventListener("change", () => setTimeout(keep, 30));
-  const had = read();
   if (had) return usePlace(had);
-  const g = guess(); if (g) { const [lat, lon] = g[0].split(",").map(Number); glass.home = { lat, lon }; }
   setTimeout(askPlace, 1200);
 }
 export function askPlace() {
@@ -77,7 +77,7 @@ const WAYS = ["north", "north-east", "east", "south-east", "south", "south-west"
 /** The same as lines of words, for Tara. */
 export function riseLines(t) {
   const o = A().getObserver(), home = { lat: o.lat, lon: o.lon };
-  return [`${read() ? "" : "The user has not set a place yet, so these times are only for "}${o.name || "the place set in the Studio"}, ${new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, local time`, ...WORLDS.map(([id, n]) => { const d = dayOf(id, t, home), now = heightOf(direction(id, t), t, home); return `${n}: rises ${hour(d.rise)}, highest ${hour(d.top)}, sets ${hour(d.set)}, now ${now.up > 0 ? `${Math.round(now.up)}° up in the ${WAYS[Math.round(now.way / 45) % 8]}` : "below the horizon"}`; })];
+  return [`${read() ? "" : "The user has not set a place yet, so these times are only for "}${o.name || "the place set in the Studio"}, ${new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, by the clock of this PC`, ...WORLDS.map(([id, n]) => { const d = dayOf(id, t, home), now = heightOf(direction(id, t), t, home); return `${n}: rises ${hour(d.rise)}, highest ${hour(d.top)}, sets ${hour(d.set)}, now ${now.up > 0 ? `${Math.round(now.up)}° up in the ${WAYS[Math.round(now.way / 45) % 8]}` : "below the horizon"}`; })];
 }
 export function rise() {
   const o = A().getObserver(), saved = read(), home = { lat: o.lat, lon: o.lon };

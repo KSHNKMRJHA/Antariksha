@@ -4,6 +4,7 @@ import { known, options, here, run } from "/ui/glass/shell.js";
 import { clock } from "/ui/glass/clock.js";
 import { riseLines } from "/ui/glass/place.js";
 import { panchang } from "/instruments.js";
+import { helio, moonKm } from "/ui/glass/turn.js";
 
 const A = () => window.__antariksha, tidy = (t) => String(t || "").replace(/\s+/g, " ").trim();
 const KEYS = /^(opt|place|uni|btn|in|tab):/;
@@ -62,10 +63,30 @@ export function screen() {
 }
 
 // ── what the page works out itself ────────────────────────
+const TITHI = "प्रतिपदा द्वितीया तृतीया चतुर्थी पंचमी षष्ठी सप्तमी अष्टमी नवमी दशमी एकादशी द्वादशी त्रयोदशी चतुर्दशी".split(" ");
+const NAKSHATRA = "अश्विनी,भरणी,कृत्तिका,रोहिणी,मृगशिरा,आर्द्रा,पुनर्वसु,पुष्य,आश्लेषा,मघा,पूर्वा फाल्गुनी,उत्तरा फाल्गुनी,हस्त,चित्रा,स्वाति,विशाखा,अनुराधा,ज्येष्ठा,मूल,पूर्वाषाढ़ा,उत्तराषाढ़ा,श्रवण,धनिष्ठा,शतभिषा,पूर्वा भाद्रपद,उत्तरा भाद्रपद,रेवती".split(",");
+const VARA = { Sun: "रविवार, Sunday", Mon: "सोमवार, Monday", Tue: "मंगलवार, Tuesday", Wed: "बुधवार, Wednesday", Thu: "गुरुवार, Thursday", Fri: "शुक्रवार, Friday", Sat: "शनिवार, Saturday" };
+/** The next moment when the Moon stands so many degrees ahead of the Sun. The count of days in the window goes by the mean month and can miss by a day. */
+export function phase(deg, t) {
+  const ahead = (x) => { const m = moonKm(x), e = helio("earth", x); return (Math.atan2(m[1], m[0]) - Math.atan2(-e[1], -e[0])) * 180 / Math.PI; }, turn = (a) => ((a % 360) + 360) % 360, MONTH = 29.530588 * 864e5;
+  let x = t + turn(deg - ahead(t)) / 360 * MONTH; for (let n = 0; n < 6; n++) x += (turn(deg - ahead(x) + 180) - 180) / 360 * MONTH; return x;
+}
+/** The Hindu calendar as Tara reads it: a small model spells a name right only if it can copy it, and counts days badly. */
+export function calendarRows(p, t) {
+  const day = (x) => new Date(x).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }), i = p.tithiIndex;
+  return [...p.rows.map(([k, v]) => {
+    if (k === "Tithi") v += ` = ${i === 14 ? "पूर्णिमा" : i === 29 ? "अमावस्या" : TITHI[i % 15]}`;
+    if (k === "Paksha") v += i < 15 ? " = शुक्ल पक्ष" : " = कृष्ण पक्ष";
+    if (k.startsWith("Nakshatra")) v += ` = ${NAKSHATRA[p.nakIndex]}`;
+    if (k.startsWith("Vara")) v += ` = ${VARA[v.match(/\((\w+)\)/)?.[1]] || ""}`;
+    if (k.startsWith("Next Purnima")) return `Next Purnima (full moon): ${day(phase(180, t))}; next Amavasya (new moon): ${day(phase(0, t))}`;
+    return `${k}: ${v}`;
+  }), "This is only the calendar. It does not tell if a day or an hour is lucky: for a muhurat ask a pandit or a local panchang."];
+}
 /** One line for each sheet: its name, what it is good for, and its rows. Tara can use a new one at once. */
 const SHEETS = {
   rise_and_set: ["when the Sun, Moon and planets rise and set here today, and where they stand now", () => riseLines(clock.t)],
-  hindu_calendar: ["panchang of the day: tithi, paksha, nakshatra, rashi, yoga, next full and new moon, phase of the Moon", () => panchang()?.rows.map((r) => r.join(": "))],
+  hindu_calendar: ["panchang of the day: tithi, paksha, nakshatra, rashi, yoga, next full and new moon, phase of the Moon", () => { const p = panchang(); return p && calendarRows(p, clock.t); }],
 };
 let sheetsOf = "", ready = {};
 export function sheets() {

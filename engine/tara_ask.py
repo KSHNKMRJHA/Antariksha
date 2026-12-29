@@ -129,6 +129,18 @@ PACE = {"stop": 0, "real time": 1, "1 minute a second": 60, "10 minutes a second
 
 ENDS = re.compile(r"\bcall\b|phone|hang up|bye|alvida|talk (?:to you )?later|कॉल|फ़?ोन|बाय|अलविदा", re.I)
 SEVERAL = re.compile(r"\band\b|\baur\b|,|&|\ball\b|\bsa+b(?!se)\w*|everything|\bboth\b|\bdono|और|सब(?!से)|सभी|दोनों", re.I)
+OR_IS_AND = re.compile(r"\bor\b|\bn\b|\bplus\b", re.I)          # "aur" is often typed "or"
+UNDO = re.compile(r"(?:(?:tara|no|ok(?:ay)?|please|oh|arre)[\s,]+)*(?:undo(?: (?:that|it|this|the last (?:one|change|thing)))?|(?:put|change|set|turn) (?:it|that|them) back(?: (?:how|as|like|the way) it was)?|(?:go back to|make it) (?:how|as|like) it was(?: before)?|"
+                  r"(?:pehle|pahle) (?:jaisa|jaise|jaisi) (?:tha |thi |the )?(?:kar ?do|karo|kr do|kro)|(?:wapas|vapas) (?:pehle|pahle) jaisa(?: kar ?do| karo)?|पहले जैसा (?:कर दो|करो|कर दीजिए))(?:[\s,]+(?:please|now|again|na))*[\s.!।]*", re.I)
+HEAR = re.compile(r"\bplay\b|\bhear\b|\blisten\b|\bsuna(?:o|do|iye)?\b|\bbaja\w*|सुना|सुनना|बजा", re.I)
+ON_WORD = re.compile(r"\bon\b|\bshow\b|\bdikha\w*|\bchalu\b|\blaga\w*|दिखा|चालू|लगा", re.I)
+OFF_WORD = re.compile(r"\boff\b|\bhide\b|\bremove\b|\bhata\w*|\bchh?up[ae]\w*|\bband\b|\bno\b|\bwithout\b|\bstop\b|\bmute\b|\brok\w*|हटा|छ[िु]पा|बंद|बन्द", re.I)
+
+
+def several(text: str) -> bool:
+    return bool(SEVERAL.search(text) or THEN.search(text) or OR_IS_AND.search(text) and "Hinglish" in language(text))
+
+
 THEN = re.compile(r"\bthen\b|\bafter\b|\bphir\b|\bfir\b|\bbaad\b|फिर|फ़िर|बाद|[.;!?।]\s+\S", re.I)
 LANDED = re.compile(r"\bland|\bsite\b|touch(?:ed)? down|utr[aie]|उतर", re.I)
 
@@ -175,7 +187,29 @@ SPAN = [("day", r"days?|din|dino|दिन|दिनों"), ("week", r"weeks?|
 AHEAD, BACK = r"ahead|later|forward|from now|age|aage|bad|baad|आगे|बाद", r"ago|back|backwards?|earlier|before|pehle|pahle|piche|पहले|पीछे"
 
 
-def moved_date(text: str, today: date) -> date | None:
+# what may stand beside "5 days ahead" when the whole message is an order for the clock
+_FILL = {w for w in map(fold, """go jump move skip set take put bring turn make let us me lets the a clock date time calendar it sky by to and please now just ok okay tara zara mujhe hame hamein ko ka ki ke se samay tarikh tareekh ghadi din
+    jao jaao jaiye chalo chaliye le karo kar do dijiye kijiye badhao badha again phir aur और फिर को का की के से समय तारीख घड़ी मुझे हमें ज़रा जरा जाओ जाइए चलो चलिए ले करो कर दो दीजिए बढ़ाओ बढ़ा""".split())}
+
+
+def moved_date(text: str, today: date, whole: bool = True) -> date | None:
+    """``whole``: only if the message says nothing else, so that "my dog died 2 days ago" is no order for the clock."""
+    said = fold(text.translate(str.maketrans("०१२३४५६७८९", "0123456789")))
+    ways = "|".join(map(fold, f"{AHEAD}|{BACK}".split("|")))
+    units = "|".join(fold(f.replace("?", "")) + ("?" if f.endswith("?") else "") for _, forms in SPAN for f in forms.split("|"))
+    for beside in re.finditer(rf"(?:^| )(?=((?:(?:{ways}) )?(\S+) (?:{units})(?: (?:{ways}))?)(?: |$))", said):
+        span = beside[1]
+        rest = [w for w in (said[:beside.start(1)] + " " + said[beside.end(1):]).split()]
+        way = re.findall(rf"(?:^| )({ways})(?= |$)", span) or (re.findall(rf"(?:^| )({ways})(?= |$)", " ".join(rest)) if whole else [])
+        if not way or not (beside[2].isdigit() or beside[2] in COUNT):
+            continue
+        if whole and any(w not in _FILL and w != way[0] and w not in way[0].split() for w in rest):
+            return None
+        return _moved(f"{span} {way[0]}", today)
+    return None
+
+
+def _moved(text: str, today: date) -> date | None:
     """"5 days ahead", "do hafte pehle", "पाँच दिन आगे": counted here, because language models count dates badly."""
     said = fold(text.translate(str.maketrans("०१२३४५६७८९", "0123456789")))
     if len(said.split()) > 8 or not re.search(rf"(?:^| )({'|'.join(map(fold, (AHEAD + '|' + BACK).split('|')))})(?= |$)", said):
@@ -215,7 +249,7 @@ TABLES = {"planets": "mercury venus earth mars jupiter saturn uranus neptune", "
 ROUND = ("", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto")
 
 
-def _schema(reach: tara_hands.Reach, many: bool = True) -> dict:
+def _schema(reach: tara_hands.Reach, many: bool = True, opposite=False) -> dict:
     none, name = {"const": ""}, {"type": "string", "maxLength": 48}
 
     def one(action: str, target: dict, value: dict) -> dict:
@@ -229,7 +263,7 @@ def _schema(reach: tara_hands.Reach, many: bool = True) -> dict:
         one("time", none, {"enum": list(PACE)}),
         one("moon_notes", none, {"enum": ["on", "off"]}),
         one("set_date", none, {"type": "string", "pattern": "^[12][0-9]{3}-[01][0-9]-[0-3][0-9]$"}),
-        *reach.grammar(one),
+        *reach.grammar(one, opposite),
         one("end_call", none, none),
         one("satellites", name, {"enum": list(actions()["satellites"])}),
         one("explore", name, none),
@@ -307,11 +341,38 @@ HINGLISH = set("""hai hain ho tha thi the ka ki ke ko se mein me par kya kaun ka
 kiska kitani batao bata dikhao kholo chalo jao karo kar aur bada badi chota chhota sabse door dur wala wali yeh ye woh vo nahi din""".split()) - {"the", "me", "par", "ho", "din"}
 
 
+# words that only Hindi in Latin letters has; those of HINGLISH that other languages know too ("se", "me", "ka", "ki") need a second one
+STRONG = (HINGLISH - set("se me ka ki ke ko so do tha the hain par kar ho jao yeh ye vo us is hai".split())) | set("""hai hain hota hoti hote kr kro krdo kardo dikha dikhado chand suraj tare taare dharti grah grahan garam garm thanda q kyo kyon kyunki mujhe
+    mera meri mere tum aap apna kitne kabhi abhi aaj nhi nahin bhi sirf thoda zyada chalu hatao hata wapas pasand lagta lagti sakta sakte raha rahi rahe gaya gayi wahan yahan phir agla agle agli pehla pehle pahle saal sabhi sab sabse jis jab liye karke
+    banao banado karao khol khol bajao bajade raasta rasta mausam upgrah sangeet paas dhundho sunao jaldi""".split())
+WEAK = set("se me mein ka ki ke ko tha thi par kar ho jao yeh ye vo aur or ek do na to toh k h pe ab bs yar acha accha band din tareekh".split())
+ENGLISH = set("the is are was were of and a an to in on at it its this that what why how when where who which does do did can could will would i you my me your please show how for from with not have has there be if or so go open turn".split())
+OTHERS = set("""el los las una por qué que cómo cuántas cuántos cuál dónde está es de del en y para der die das und ist wie ein eine nicht warum wo wann welche sind wieviel le les est une des du et pourquoi comment combien où quel quelle il lo perché
+    che come quanto quale sono della di o os uma não como onde quantas""".split()) - {"die", "come", "do", "das", "en", "o", "il", "lo", "le"}
+SCRIPTS = (("Bengali", "\u0980-\u09ff"), ("Punjabi", "\u0a00-\u0a7f"), ("Gujarati", "\u0a80-\u0aff"), ("Tamil", "\u0b80-\u0bff"), ("Telugu", "\u0c00-\u0c7f"), ("Kannada", "\u0c80-\u0cff"), ("Malayalam", "\u0d00-\u0d7f"),
+           ("Arabic", "\u0600-\u06ff"), ("Russian", "\u0400-\u04ff"), ("Japanese", "\u3040-\u30ff"), ("Korean", "\uac00-\ud7af"), ("Chinese", "\u4e00-\u9fff"))
+
+
 def language(text: str) -> str:
     """The model mixed languages up now and then, so it is told which one to use."""
     if re.search("[\u0900-\u097f]", text):
         return "Hindi, in Devanagari letters"
-    return "Hinglish, that is Hindi in Latin letters" if HINGLISH & set(re.findall("[a-z]+", text.lower())) else "English"
+    for name, letters in SCRIPTS:
+        if (n := len(re.findall(f"[{letters}]", text))) > 2 and n > len(re.findall("[A-Za-z]", text)):
+            return f"{name}, the language of the user"
+    words = re.findall(r"[^\W\d_]+", text.lower())
+    sure, hindi, english, other = sum(w in STRONG for w in words) + bool(re.search(r"\bkar do\b", text.lower())), sum(w in STRONG | WEAK for w in words), sum(w in ENGLISH for w in words), sum(w in OTHERS for w in words)
+    if re.search("[¿¡ñßäöüéèêçãõáíóúàâîôû]", text.lower()):
+        other += 1 if len(words) > 3 and english else 2
+    if other >= 2 and other > english and not sure:
+        return "the language of the user's message"
+    return "Hinglish, that is Hindi in Latin letters" if sure or hindi >= 2 and hindi > english else "English"
+
+
+def tongue_code(text: str) -> str:
+    """For the voice that reads the answer aloud."""
+    told = language(text)
+    return "hi" if told.startswith("Hin") else "en"
 
 
 def card_text(key: str) -> tuple[str, str, str]:
@@ -474,7 +535,7 @@ def _step(said: dict, text: str, body: dict, reach: tara_hands.Reach | None) -> 
     action, value, a = said.get("action"), str(said.get("value") or ""), actions()
     if action in ("set", "set_many", "open", "close", "press"):
         marks = said.get("target")
-        if action == "set_many" and not SEVERAL.search(text):       # "constellation lines" is one option, whatever the model adds to it
+        if action == "set_many" and not several(text):       # "constellation lines" is one option, whatever the model adds to it
             marks = marks[:1]
         if action == "set" and value in ("up", "down") and bool(LESS.search(text)) != bool(MORE.search(text)):
             value = "down" if LESS.search(text) else "up"          # "thoda kam karo" says it outright
@@ -489,7 +550,7 @@ def _step(said: dict, text: str, body: dict, reach: tara_hands.Reach | None) -> 
     if action == "time" and value in PACE:
         return {"do": "time", "rate": PACE[value], "said": value}
     if action == "moon_notes":
-        return {"do": "notes", "on": value != "off"}
+        return {"do": "notes", "on": value != "off" or bool(HEAR.search(text) and not OFF_WORD.search(text))}
     if action == "go_to":
         if moon := small_moon(target):
             return moon
@@ -539,14 +600,29 @@ def _said_before(order: str, body: dict) -> str:
     return " ".join(str(last[-1]["text"]).split())[:400] if last else ""
 
 
+def _then(text: str, today: date) -> str:
+    day = None if ASKED.search(text) else moved_date(text, today, whole=False)
+    return f"\n(the date meant: {day.isoformat()}; move the clock only if the message asks for that)" if day else ""
+
+
 def _choose(order: str, today: date, body: dict) -> dict:
     told = _said_before(order, body)
     reach = tara_hands.Reach(f"{order} {told}", body.get("screen"))
-    return _carry_out(_say(orders(today), order + (f"\n(before that Tara said: {told})" if told else "") + _hints(f"{order} {told}") + reach.told(), _schema(reach, bool(SEVERAL.search(order) or THEN.search(order))), 60 + 60 * MOST_STEPS), order, body, reach)
+    return _carry_out(_say(orders(today), order + (f"\n(before that Tara said: {told})" if told else "") + _hints(f"{order} {told}") + _then(order, today) + reach.told(), _schema(reach, several(order), ON_WORD.search(order) and OFF_WORD.search(order)), 60 + 60 * MOST_STEPS), order, body, reach)
 
 
 ASKED = re.compile(r"^(?:(?:tara|so|okay|ok|and|now|hey|please|acha|achha|toh?)[\s,]+)*(?:when|what|which|who|how|why|where|is|are|was|will|does|do (?:you|we|i|they)|did|has|have)\b|\b(?:kab|kaun ?s[aei]|kitn[aei]|kitni|kya|kahan|kaisa|kaisi|kyun|kyon)\b|कब|कौन|कितन|क्या|कहाँ|कहां|कैसा|कैसी|क्यों", re.I)
 HOW_LONG = re.compile(r"\bhow (?:long|many|much)\b|\bkitn[aei]\b|कितन", re.I)
+
+
+# an answer must not say that something was done: whatever is done never comes through here
+CLAIM = re.compile(r"^(?:[^.!?]{0,30}[,.!] (?:and |so |but )?)?(?:I(?:'ve|’ve| have) (?:now |just )?(?:turn|switch|open|clos|set |mut|hid|chang|stopp|start|reset|paus)\w*|I(?:'ll|’ll| will) (?:now )?(?:keep (?:it|quiet)|be quiet|stop talking|turn (?:it|the)|switch|close |hide |mute)|"
+                   r"(?:the )?(?:time|clock|music|sound|voice|names|labels|orbits?|view|window|speed)(?: speed)? (?:is|are) (?:now |back|off\b|closed|hidden|muted|stopped|paused))", re.I)
+NOT_DONE = {"E": "I have not changed anything yet. Tell me what to switch, open or close, for example \"names off\" or \"time at normal speed\".",
+            "Hinglish": "Maine abhi kuch nahi badla. Bataiye kya karna hai, jaise \"naam hatao\" ya \"samay normal karo\".",
+            "Hindi": "मैंने अभी कुछ नहीं बदला। बताइए क्या करना है, जैसे \"नाम हटाओ\" या \"समय सामान्य करो\"।"}
+ECLIPSE = re.compile(r"\beclipses?\b|\bgra?ha?n\b|ग्रहण", re.I)
+HOW_TO = re.compile(r"\bhow (?:do|can|could|to|would)\b.*\b(?:i|we|you|to)\b|\bwhere (?:is|are|do i|can i)\b.*\b(?:button|setting|option|menu|window)|\bkaise (?:kar|hata|dikha|band|khol|badl|chala)|\bcan (?:this|it|the program|the studio|antariksha)\b|कैसे (?:कर|हटा|दिखा|बंद|खोल|बदल)", re.I)
 
 
 def _mind(text: str, today: date, body: dict) -> dict:
@@ -565,9 +641,16 @@ def _mind(text: str, today: date, body: dict) -> dict:
     if not keys and before:                     # "how far is it?" may be about what was picked or spoken of before
         keys = [k for k in (body.get("picked"), body.get("last")) if isinstance(k, str) and k in seen][:1]
     sees = f"{tara_hands.reading(body.get('screen'))}\nWindows that may fit: {tara_hands.near(text)}".strip()
-    if ASKED.search(text) and (readings := tara_data.of_window(order.get("key") if order["do"] == "open" else tara_hands.nearest(text), body.get("sheets"), body.get("place"))):
+    if day := moved_date(text, today, whole=False):
+        sees += f"\nThe date meant in the question: {day.isoformat()}"
+    if HOW_TO.search(text):
+        sees += "\n" + tara_hands.has(text)
+    if (ASKED.search(text) or ECLIPSE.search(text)) and (readings := tara_data.of_window("place:tool:events" if ECLIPSE.search(text) else order.get("key") if order["do"] == "open" else tara_hands.nearest(text), body.get("sheets"), body.get("place"))):
         sees += f"\nREADINGS that the Studio has just taken, {readings}"
     out = tara_mind.think(model.message, text, language(text), before, f"{today:%A, %d %B %Y}", keys, lambda k: card_text(k)[:2], resolve, sees, body.get("sheets"), body.get("place"))
+    if CLAIM.search(out["answer"]):
+        told = language(text)
+        out |= {"answer": NOT_DONE[told.split(",")[0]] if told.startswith("Hin") else NOT_DONE["E"], "sources": [], "sum": ""}
     about = [s for s in out["sources"] if s["main"]]         # its card opens beside the answer; what was only near does not
     answer = {"do": "answer", "key": about[0]["key"] if about else "", "name": about[0]["name"] if about else "", "how": "web" if out["pages"] else "mind"} | out
     return {"do": "steps", "steps": [*(order["steps"] if order["do"] == "steps" else [order]), answer]} if asks else answer
@@ -604,16 +687,19 @@ def ask(body: dict) -> dict:
         return {"error": "Type a question first."}
     if tara_mind.CRISIS.search(text):           # never left to chance, and needs no model
         told = language(text)
-        return {"do": "answer", "key": "", "name": "", "how": "help", "ms": 0, "lang": "en" if told == "English" else "hi"} | tara_mind.kind({"E": "english", "H": "hinglish" if "Latin" in told else "hindi"}[told[0]])
+        return {"do": "answer", "key": "", "name": "", "how": "help", "ms": 0, "lang": tongue_code(text)} | tara_mind.kind("hinglish" if told.startswith("Hinglish") else "hindi" if told.startswith("Hindi") else "english")
     if key := plain_name(text):
         return {"do": "go", "key": key, "name": card_text(key)[0], "ms": 0}
     if moon := small_moon(VERBS.sub("", text.strip(" .!?।"))):
         return moon | {"ms": 0}
     today = _day(body)
+    if UNDO.fullmatch(text) and not any(str(b.get("n")).lower() == "undo" for b in ((body.get("screen") or {}).get("front") or {}).get("items") or []):                    # the page knows what was changed last and puts it back
+        return {"do": "undo", "ms": 0}
     if day := moved_date(text, today):
         return _step({"action": "set_date", "value": day.isoformat()}, text, body, None) | {"ms": 0}
     if not tara_files.ready("ask"):
-        return {"do": "find", "q": text, "model": False}
+        bare = VERBS.sub("", text.strip(" .!?।")).strip()
+        return tara_hands.named(bare) or {"do": "find", "q": bare or text, "model": False}
     # A first question waits until she is awake; a second one beside another does not.
     if not model.busy.acquire(timeout=120 if _warming["on"] else 1):
         return {"error": "Tara is still busy with the question before."}
@@ -621,7 +707,7 @@ def ask(body: dict) -> dict:
     try:
         model.wake()
         out = _mind(text, today, body)
-        return out | {"ms": int(1000 * (time.time() - began)), "lang": "en" if language(text) == "English" else "hi"}
+        return out | {"ms": int(1000 * (time.time() - began)), "lang": tongue_code(text)}
     except (OSError, ValueError, KeyError, TypeError) as exc:
         return {"error": f"Tara could not answer. {exc}"[:300]}
     finally:

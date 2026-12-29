@@ -13,6 +13,7 @@ import tara_files
 import tara_find
 import tara_memory
 import tara_web
+from tara_run import TooLong
 from tara_sums import UNITS, calculate, shown, written
 
 SYSTEM = """You are Tara, a clever and friendly guide who lives inside Antariksha, a 3D program about space. Think for yourself and answer like a bright human expert, about space or anything else: science, school, history, countries, cooking, computers. You can also write or explain a few lines of code.
@@ -205,6 +206,26 @@ def asking(text: str, today: str, told: str, tongue: str) -> str:
     return f"{text}\n\n(Today is {today}; say so only if asked. {told}Is it about today's sky, the calendar, an eclipse, or a live reading? Then call studio_data now. Is it about news, or something that changes, such as who holds an office, a record or a price? Then call web_search now. Do they ask how long a journey takes, by any vehicle and to any place, however far? Then call travel_time now. Does the answer need another number that has to be worked out? Then call calculate now. Your answer to the user: in {tongue}, at most three short sentences, without the working.)"
 
 
+def _fit(say: Callable, talk: list[dict], tools: list[dict], more: dict) -> dict:
+    """Asks the model. If it is too much to hold, the oldest talk goes first, then the text of the window, then half of what a tool told."""
+    for _ in range(12):
+        try:
+            return say(_body(talk, tools, **more))
+        except TooLong:
+            mine = max(n for n, m in enumerate(talk) if m["role"] == "user" and "\n\n(Today is " in m["content"])
+            old = next((n for n, m in enumerate(talk[:mine]) if m["role"] in ("user", "assistant") and not m.get("tool_calls") and n > 0), None)
+            tool = max((m for m in talk[mine + 1:] if m["role"] == "tool"), key=lambda m: len(m["content"]), default=None)
+            if old is not None:
+                del talk[old:min(old + 2, mine)]
+            elif "ON THE SCREEN now:" in talk[mine]["content"]:
+                talk[mine] = talk[mine] | {"content": re.sub(r"(?s)ON THE SCREEN now:\n.*?(?=Is it about today's sky)", "", talk[mine]["content"])}
+            elif tool and len(tool["content"]) > 400:
+                tool["content"] = tool["content"][:len(tool["content"]) // 2]
+            else:
+                raise
+    raise TooLong("This is too long for me. Please ask it in fewer words.")
+
+
 def think(say: Callable, text: str, tongue: str, before: list[dict], today: str, first: list[str], name: Callable, resolve: Callable, sees: str = "", sheets=None, place=None) -> dict:
     """Gives {"answer", "sum", "sources", "pages"} or, when something was done, what ``do`` gave."""
     web, pages, line, looked = tara_memory.web(), [], "", 0
@@ -215,7 +236,7 @@ def think(say: Callable, text: str, tongue: str, before: list[dict], today: str,
             {"role": "user", "content": asking(text, today, told, tongue)}]
     tools = [TRAVEL, CALC, NOTES, _data(sheets), *([WEB] if web else []), HELP]
     for step in range(STEPS):
-        said = say(_body(talk, tools) if step < STEPS - 1 else _body(talk, tools, tool_choice="none"))
+        said = _fit(say, talk, tools, {} if step < STEPS - 1 else {"tool_choice": "none"})
         calls = said.get("tool_calls") or []
         if not calls:
             break

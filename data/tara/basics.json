@@ -436,6 +436,48 @@
    "name": "Indians in space",
    "words": "first indian in space rakesh sharma pehla bharatiya antariksh yatri kaun kalpana chawla sunita williams shubhanshu shukla पहला भारतीय अंतरिक्ष यात्री राकेश शर्मा",
    "text": "Rakesh Sharma was the first Indian in space: in April 1984 he flew on Soyuz T-11 to the Soviet station Salyut 7 and stayed almost eight days. Shubhanshu Shukla was the second, and the first Indian on the International Space Station, on the Axiom-4 mission in June and July 2025. Kalpana Chawla, born in Karnal, flew for NASA in 1997 and died in the Columbia accident in 2003."
+  },
+  {
+   "id": "moon-flag",
+   "name": "The flag on the Moon, and was the landing real",
+   "words": "moon landing fake hoax faked nasa flag waving no air wind chand par jhanda nakli चाँद पर झंडा नकली",
+   "text": "The landings were real. The flag hung from a rod along its top edge, because there is no wind on the Moon; it had creases from being folded, and it swung only while an astronaut turned the pole, for longer than on Earth because no air slowed it down. Mirrors left by Apollo 11, 14 and 15 still send laser light back to Earth, and a NASA orbiter has photographed the landing sites. Twelve people walked there in six landings, from 1969 to 1972."
+  },
+  {
+   "id": "moon-follows",
+   "name": "Why the Moon seems to follow you",
+   "words": "why does the moon follow our car me walk chand hamare saath kyu chalta hai चाँद साथ क्यों चलता है",
+   "text": "It only looks as if the Moon follows you. It is so far away, 384,400 km, that its direction hardly changes while you move, but trees and houses close by slide past quickly. So your eyes see the Moon coming along."
+  },
+  {
+   "id": "telescope-rules",
+   "name": "What a telescope can show",
+   "words": "highest useful magnification limiting magnitude aperture mm reflector refractor telescope buy दूरबीन आवर्धन doorbeen",
+   "text": "The highest useful magnification is about 2 times the aperture in millimetres: 260x for 130 mm, 400x for 200 mm; unsteady air often limits it to 200x to 300x. Magnification = focal length of the telescope / focal length of the eyepiece. The faintest star is about magnitude 2 + 5 * log10(aperture in mm): about 12.6 for 130 mm."
+  },
+  {
+   "id": "morning-star",
+   "name": "The morning star and the evening star",
+   "words": "morning star evening star venus bhor ka tara shaam ka tara भोर का तारा सांझ का तारा",
+   "text": "Both names mean Venus. When Venus stands west of the Sun it rises before the Sun and is the morning star; when it stands east of the Sun it shines after sunset and is the evening star. It is never more than about 47 degrees from the Sun."
+  },
+  {
+   "id": "people-in-space",
+   "name": "How many people are in space",
+   "words": "how many people astronauts are in space right now antariksh mein abhi kitne log अंतरिक्ष में अभी कितने लोग",
+   "text": "Usually about ten: most often seven on the International Space Station and three on the Chinese station Tiangong, a few more while crews change. Nobody lives on the Moon or anywhere else in space. The number of today changes with each flight."
+  },
+  {
+   "id": "moon-again",
+   "name": "Going back to the Moon",
+   "words": "why did nobody go back to the moon artemis return again chand par wapas चाँद पर वापस",
+   "text": "After six landings between 1969 and 1972 the race was won and the money was cut, so nobody went for more than 50 years. In April 2026 Artemis II carried four people around the Moon and back, without landing. A landing is planned for a later Artemis flight."
+  },
+  {
+   "id": "orbit-time",
+   "name": "How long a satellite needs for one round",
+   "words": "orbital period of a satellite at altitude km one orbit time iss how long round earth upgrah ek chakkar kitna samay उपग्रह एक चक्कर",
+   "text": "One round about the Earth takes 88 minutes at a height of 200 km, 92.5 minutes at 400 km (about 15.6 rounds a day), 96 minutes at 550 km, 101 minutes at 800 km, 12 hours at 20,200 km (GPS) and 23 hours 56 minutes at 35,786 km, where a satellite seems to stand still."
   }
  ]
 }

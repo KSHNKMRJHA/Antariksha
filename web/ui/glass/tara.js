@@ -261,13 +261,13 @@ async function send(q, spoken) {
 /** Several things one after another, with the pauses the person asked for. A new word from the person ends it. */
 let walk = 0; const FLIES = /^(go|moon|place|open|date)$/;
 async function steps(list) {
-  const mine = ++walk, said = []; let first = true;
+  const mine = ++walk, said = [], back = []; let first = true;
   for (const s of list) {
     const pause = s.after ? s.after * 1000 : first ? 0 : FLIES.test(s.do) ? 4500 : 500; first = false;
     await later(pause); if (mine !== walk) return { text: `${said.join(" ")} I stopped there.`.trim() };
-    const done = await act(s); if (done.ask) return { text: `${said.join(" ")} ${done.text}`.trim(), ask: done.ask }; if (done.text) { said.push(done.text); toast(done.text); }
+    const done = await act(s); if (done.ask) return { text: `${said.join(" ")} ${done.text}`.trim(), ask: done.ask }; if (done.text) { said.push(done.text); toast(done.text); } if (done.undo) back.unshift(done.undo);
   }
-  return { text: said.join(" ") };
+  return { text: said.join(" "), undo: back.length ? () => back.forEach((f) => f()) : null };
 }
 /** Does what Tara chose. Only these actions exist. */
 async function carry(d) { const did = ["go", "moon", "place", "zoom", "time", "notes", "date", "set", "open", "close", "press", "steps", "satellites"].includes(d.do); if (did && !["press", "close"].includes(d.do)) away(); return { ...await act(d), did, lang: d.lang }; }
@@ -281,11 +281,12 @@ async function act(d) {
   if (d.do === "time") { if (!d.rate) { if (clock.playing) clock.toggle(); return { text: "The time stands still." }; } if (d.rate === 1) clock.now(); else clock.play(d.rate); return { text: d.rate === 1 ? "The clock shows the real time." : `Time runs at ${d.said}.` }; }
   if (d.do === "notes") { const x = S().explorer; if (d.on && !x.element.classList.contains("is-open")) { run("act:explorer"); await later(1500); } const b = $('[data-toggle="sound"]', x.element); if ((b.getAttribute("aria-pressed") === "true") !== d.on) b.click(); return { text: d.on ? "The moons play their notes, one for each time a large moon passes the line to the Sun." : "The moons are quiet." }; }
   if (d.do === "set") { const { said, before } = change(d.options || { [d.option]: d.to }); return said.length ? { text: `${said.join(", ")}.`, undo: () => { for (const [id, v] of Object.entries(before)) options.set(id, v); } } : { text: "It is set like that already." }; }
+  if (d.do === "undo") { const m = talk.findLast((x) => x.did); if (!m?.undo) return { text: m ? "That can't be taken back by me. Tell me where to go or what to change." : "There is no change of mine to take back." }; m.undo(); m.undo = null; if (m.n) $$("button", m.n).filter((b) => b.textContent === "Undo").forEach((b) => b.remove()); return { text: "It is as it was before." }; }
   if (d.do === "steps") return steps(d.steps);
   if (d.ask) { const go = () => { d.key ? start(d.key) : press(d.ref, d.value); }; return { text: `That is for you to press: "${d.name}".`, ask: { name: d.name, go } }; }
   if (d.do === "open") { const n = start(d.key); return { text: n ? `${n} is open.` : "I could not open that." }; }
   if (d.do === "press") return { text: press(d.ref, d.value) || "That button is gone. Ask me once more." };
-  if (d.do === "close") return { text: closeRun(d.run) ? `${d.name || "The window"} is closed.` : "That window is not open." };
+  if (d.do === "close") return { text: closeRun(d.run) ? `${d.name || "The window"} is closed.` : "There is no window open that I could close." };
   if (d.do === "bye") { if (!call) return { text: "There is no call at the moment." }; ending = true; return { text: "Goodbye, and clear skies!" }; }
   if (d.do === "satellites") return satellites(d);
   if (d.do === "plan" || d.do === "tonight") { const p = d.do === "plan" ? { kind: "plan", name: d.name, stops: d.stops, own: d.own } : tonightPlan(); pop(p); return { text: p.stops.length ? `Here is a plan with ${p.stops.length} stops: ${p.stops.map((s) => s.name).join(", ")}. You can change it, keep it or start it.` : "No bright planet is high enough tonight.", look: p }; }
@@ -293,7 +294,7 @@ async function act(d) {
   if (d.do === "answer") return { text: d.answer || "I found no words for that. Please ask once more.", from: d.sources, sum: d.sum, pages: d.pages };
   if (d.do === "table") { const p = { ...d, kind: "table" }; pop(p); return { text: `${d.name}: ${d.rows.map((r) => r.name).join(", ")}. Their data is in the table beside the chat.`, look: p }; }
   if (d.do === "note") return { text: d.text };
-  if (d.do === "find") { const keys = (await byMeaning(d.q)).filter((k) => known.find(k)).slice(0, 5); return keys.length ? { text: "This comes closest:", keys } : { text: "I found nothing like that. Try other words." }; }
+  if (d.do === "find") { const keys = (await byMeaning(d.q)).filter((k) => known.find(k)).slice(0, 5); return keys.length ? { text: "This comes closest:", keys } : { text: d.model === false ? "I know names and windows only until my files are here. For whole sentences press Download above." : "I found nothing like that. Try other words." }; }
   return { text: "I could not work that out. Please say it in other words." };
 }
 async function satellites({ country, use }) {
@@ -448,10 +449,10 @@ function welcome() {
 async function pace(seconds) { let n = 0, on = true, hid = document.hidden; (function f() { n++; hid ||= document.hidden; if (on) requestAnimationFrame(f); })(); const t = performance.now(); await later(seconds * 1000); on = false; return hid ? 0 : n / ((performance.now() - t) / 1000); }
 /** Once: is the best picture too much for this PC? Later: help when it stutters for a while. */
 async function tune() {
-  let slow = 0, told = false;
+  let slow = 0, told = false, low = 0;
   for (;;) {
     const f = await pace(6); if (!f || S().overlays.size) { await later(5000); continue; } const q = options.now("quality");
-    if (!memory.tuned) { const heavy = f < 26 && ["ultra", "high", "balanced"].includes(q); memory.tuned = heavy ? "auto" : q; post("memory", { do: "tuned", quality: memory.tuned }).catch(() => {}); if (heavy) change({ quality: "auto" }, "Picture quality now follows your PC"); } else if (f < 18 && !["auto", "battery"].includes(q)) { if (++slow >= 3 && !told) { told = true; toast("The picture stutters", "Make it smoother", () => change({ quality: "auto" })); } } else slow = 0;
+    if (!memory.tuned) { const heavy = f < 26 && ["ultra", "high", "balanced"].includes(q); if (heavy && !low++) { await later(120000); continue; } memory.tuned = heavy ? "auto" : q; post("memory", { do: "tuned", quality: memory.tuned }).catch(() => {}); if (heavy) change({ quality: "auto" }, "Picture quality now follows your PC"); } else if (f < 18 && !["auto", "battery"].includes(q)) { if (++slow >= 3 && !told) { told = true; toast("The picture stutters", "Make it smoother", () => change({ quality: "auto" })); } } else slow = 0;
     await later(memory.tuned ? 20000 : 1000);
   }
 }

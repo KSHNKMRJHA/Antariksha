@@ -23,6 +23,10 @@ import tara_memory
 PATIENCE = 400                                  # seconds for one answer; without a graphics chip the first one is slow
 
 
+class TooLong(OSError):
+    """The words sent are more than the model can hold at once."""
+
+
 class Runner:
     def __init__(self, options: Callable[[], list[str]], quiet: int):
         self.options, self.quiet = options, quiet
@@ -62,7 +66,7 @@ class Runner:
             logical = os.cpu_count() or 4
             cores = logical if logical <= 4 else logical // 2      # real cores: the doubled ones don't help here
             cmd = [str(tara_files.server()), *options, "--host", "127.0.0.1", "--port", str(port), "--threads", str(min(cores, 8)),
-                   "--no-ui", "--offline", "--log-disable", "--n-gpu-layers", "0" if chip == "cpu" else "99", *(["--device", "none"] if chip == "cpu" else [])]
+                   "--no-ui", "--offline", "--log-disable", "--cache-ram", "0", "--n-gpu-layers", "0" if chip == "cpu" else "99", *(["--device", "none"] if chip == "cpu" else [])]
             # the key goes by environment, where other users of the PC can't read it from the list of programs
             env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("LLAMA_", "HF_"))} | {"LLAMA_API_KEY": key}
             extra = {"creationflags": 0x08000000 | 0x00004000} if os.name == "nt" else {}   # no window, below normal priority
@@ -99,10 +103,16 @@ class Runner:
         request = urllib.request.Request(f"http://127.0.0.1:{self.port}/v1/chat/completions", json.dumps(body).encode(),
                                          {"Content-Type": "application/json", "Authorization": f"Bearer {self.key}"})
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # never through a proxy of the PC
-        with opener.open(request, timeout=PATIENCE) as r:
-            self.used = time.time()
-            got = json.load(r)
+        try:
+            with opener.open(request, timeout=PATIENCE) as r:
+                self.used = time.time()
+                got = json.load(r)
+        except urllib.error.HTTPError as exc:
+            why = exc.read().decode("utf-8", "replace")
+            raise (TooLong if "exceed" in why and "context" in why else OSError)("The model refused: " + why[:200]) from exc
         said = got["choices"][0]["message"]
+        if got["choices"][0].get("finish_reason") == "length" and (got.get("usage") or {}).get("completion_tokens", 1 << 30) < body.get("max_tokens", 0):
+            raise TooLong("The memory of the model was full before the answer ended.")
         self.last, self.timings = said.get("content") or "", got.get("timings")
         return said
 

@@ -97,7 +97,7 @@ class Reach:
         return next((str(w) for x, w in e.get("o") or [] if str(x) == str(v)), str(v))
 
     # ── what the model may write ──
-    def grammar(self, one) -> list[dict]:
+    def grammar(self, one, opposite=False) -> list[dict]:
         out, windows, switches = [], [], []
         for m, k in self.catalogue.items():
             e = _known[k]
@@ -106,7 +106,7 @@ class Reach:
                 switches += [m] if e.get("t") == "sw" else []
             else:
                 windows.append(m)
-        if len(switches) > 1:
+        if len(switches) > 1 and not opposite:
             out.append(one("set_many", {"type": "array", "items": {"enum": switches}, "minItems": 2, "maxItems": 8}, {"enum": ["on", "off"]}))
         if shut := [m for m in windows if fold(_known[self.catalogue[m]]["n"]) != fold(self.title)]:         # what is open already needs a button of it
             out.append(one("open", {"enum": shut}, {"const": ""}))
@@ -157,13 +157,20 @@ def named(name: str) -> dict | None:
     """The window or view with just this name."""
     want = re.sub(r"^the ", "", fold(name))
     key = next((k for k, e in _known.items() if want and fold(e["n"]) == want and (not k.startswith("opt:") or e.get("t") == "btn")), None)
-    return {"do": "open", "key": key, "name": _known[key]["n"]} if key else None
+    return {"do": "open", "key": key, "name": _known[key]["n"]} | ({"ask": True} if CAREFUL.search(_known[key]["n"]) else {}) if key else None
 
 
 def near(text: str) -> str:
     """The windows whose subject is near these words, so that she knows what the program can show."""
     rows = [_known[h["key"]] for h in tara_find.find(text, 12, only=("place:", "uni:", "in:"))["hits"] if h["key"] in _known]
     return "; ".join(e["n"] + (f" ({e['h']})" if e.get("h") else "") for e in rows[:4])
+
+
+def has(text: str) -> str:
+    """For "how do I": the options and windows near these words, with the place where each stands."""
+    rows = [_known[h["key"]] for h in tara_find.find(text, 24, only=KINDS)["hits"] if h["key"] in _known][:10]
+    return ("If it is about how to use the program, this is all it has for that (name, where it stands). Name one of these and its place, or say that the program can't do it; never describe another button, menu, filter or key:\n"
+            + "\n".join("- " + e["n"] + (f", in {e['w']}" if e.get("w") else ", in the search or by asking me") + (f": {e['h']}" if e.get("h") else "") for e in rows)) if rows else ""
 
 
 def nearest(text: str) -> str:

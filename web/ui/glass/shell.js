@@ -413,7 +413,7 @@ export function closeRun(cmd) {
   if (kind === "win" && closeWin(x)) return true;
   if (!cmd) { if (closeCard()) return true; const o = [...open.values()].filter((w) => !w.chip && w.id !== "tara").sort((a, b) => b.n.style.zIndex - a.n.style.zIndex)[0]; if (o) return closeWin(o.id); }
   if (kind === "win") return false;
-  S().closeAll(); closeCard(); if (cmd && A().getMode() !== "solar") { A().setAtlasMode("solar", true); setTab("worlds"); crumbs(); } return true;
+  const stood = S().overlays.size > 0; S().closeAll(); closeCard(); if (!cmd) return stood; if (A().getMode() !== "solar") { A().setAtlasMode("solar", true); setTab("worlds"); crumbs(); } return true;
 }
 const topWin = () => [...open.values()].filter((o) => !o.chip).sort((a, b) => b.n.style.zIndex - a.n.style.zIndex)[0];
 const redraw = () => { if (open.has("settings") && !taraBusy()) settings(); if (cardOf === "view") viewCard(); };
@@ -579,7 +579,7 @@ function index() {
   return I2;
 }
 /** Where the person is, in the words of the line on top. */
-export const here = () => ({ view: $$("#crumbs button, #crumbs span").map((n) => n.textContent.trim()).filter(Boolean).join(", "), picked: picked?.name || "" });
+export const here = () => ({ view: $$("#crumb button").map((n) => n.textContent.trim()).filter(Boolean).join(", "), picked: picked?.name || "" });
 /** What search knows, for Tara: an entry by its key, and the lines that only this page knows. */
 export const known = { find: (k) => (INDEX ||= index()).find((x) => x.k === k), lines: () => (INDEX ||= index()).filter((x) => x.k && !/^(card|mission):/.test(x.k)).map((x) => [x.k, [x.n, x.s, x.was, ...(otherNames[x.k] || [])].filter(Boolean).join(", ").slice(0, 480)]), again: () => again() };
 /** New things to find arrived: search again when someone is waiting for them. */
