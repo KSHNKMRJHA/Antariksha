@@ -50,6 +50,7 @@ HISTORY = UPD / "history.json"
 STATE = UPD / "state.json"
 PROGRESS = UPD / "progress.json"
 LOCK = UPD / "lock"
+JOURNAL = UPD / "swap.json"          # exists only while files are being swapped; names what to undo after a cut
 UA = {"User-Agent": "AntarikshaStudio-update/1.0"}
 FREE_MARGIN = 2 * 1024**3          # keep at least 2 GB free after a download
 ASK_ABOVE = 500 * 1024**2          # downloads bigger than this always need --yes
@@ -97,6 +98,30 @@ def patiently(change, tries: int = 10) -> None:
             if n == tries - 1:
                 raise
             time.sleep(min(0.01 * 2 ** n, 0.4))
+
+
+def _keep(live: Path, spare: Path) -> None:
+    """A second name for the live file in the backup folder, without taking it away. Not every disk has hard
+    links (exFAT, network): there it is copied."""
+    spare.parent.mkdir(parents=True, exist_ok=True)
+    spare.unlink(missing_ok=True)
+    try:
+        os.link(live, spare)
+    except OSError:
+        part = spare.with_name(spare.name + ".part")     # a copy that was cut off must not look like a backup
+        shutil.copy2(live, part)
+        os.replace(part, spare)
+
+
+def _write_journal(data: dict) -> None:
+    """On the disk, not only on its way there, before the first file is touched."""
+    JOURNAL.parent.mkdir(parents=True, exist_ok=True)
+    tmp = JOURNAL.with_name(JOURNAL.name + ".tmp")
+    with tmp.open("w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False)
+        fh.flush()
+        os.fsync(fh.fileno())
+    patiently(lambda: os.replace(tmp, JOURNAL))
 
 
 def sha256(p: Path) -> str:
@@ -479,30 +504,33 @@ def apply_source(src: dict, items: list[dict], run_id: str, log=print) -> dict:
 
     progress("Putting files in place", 0.96, run=run_id)
 
-    # 3. swap: old file -> backup, staged -> live (os.replace never writes into a hard-linked file)
-    done = []
+    # 3. swap. The live name always holds a whole file: the old one gets a second name in the backup folder, then
+    #    one os.replace puts the new one in its place. The journal lists every file before the first one is touched.
+    done = [{"path": i["path"], "action": i["action"], "backup": (STUDIO / i["path"]).exists(), "old": m.get(i["path"], src)}
+            for i in good + removes]
+    items_by = {i["path"]: i for i in good + removes}
     try:
-        for item in good + removes:
-            path = item["path"]
-            live = STUDIO / path
-            if not inside_studio(live):
-                raise OSError(f"{path} is outside the Studio folder")
-            old_entries = m.get(path, src)
-            had = live.exists()
-            entry = {"path": path, "action": item["action"], "backup": had, "old": old_entries}
-            if had:
-                bdst = backup_root / path
-                bdst.parent.mkdir(parents=True, exist_ok=True)
-                os.replace(live, bdst)
-            if item["action"] == "remove":
-                entry["new"] = {k: None for k in old_entries}
+        for entry in done:
+            if not inside_studio(STUDIO / entry["path"]):
+                raise OSError(f"{entry['path']} is outside the Studio folder")
+        if done:
+            _write_journal({"run": run_id, "source": src["id"], "files": done, "before": record["before"]})
+        for entry in done:
+            path = entry["path"]
+            live, spare = STUDIO / path, backup_root / path
+            if entry["action"] == "remove":
+                if entry["backup"]:
+                    spare.parent.mkdir(parents=True, exist_ok=True)
+                    patiently(lambda: os.replace(live, spare))
+                entry["new"] = {k: None for k in entry["old"]}
             else:
+                if entry["backup"]:
+                    _keep(live, spare)
                 live.parent.mkdir(parents=True, exist_ok=True)
-                os.replace(staged[path], live)
-                entry["new"] = new_entries(path, src, old_entries, live, item)
+                patiently(lambda: os.replace(staged[path], live))
+                entry["new"] = new_entries(path, src, entry["old"], live, items_by[path])
                 entry["sha256"] = (entry["new"].get("main") or {}).get("sha256") or sha256(live)
             m.set(path, src, entry["new"])
-            done.append(entry)
         # 4. re-verify what is live now
         for entry in done:
             if entry["action"] == "remove":
@@ -510,23 +538,64 @@ def apply_source(src: dict, items: list[dict], run_id: str, log=print) -> dict:
             live = STUDIO / entry["path"]
             if not live.is_file() or sha256(live) != entry["sha256"]:
                 raise OSError(f"{entry['path']} changed while being swapped in")
+        if done:
+            st = m.source_state(src["id"])
+            st.update({"applied": now_iso(), "run": run_id})
+            if hasattr(mod, "after_swap"):
+                mod.after_swap(src, done, st, ctx)
+            m.save()
     except Exception as exc:
-        record["errors"].append(f"swap failed, rolled back: {exc}")
-        _undo_files(done, record["run"])
+        problems = _undo_swap({"run": run_id, "source": src["id"], "files": done, "before": record["before"]}, src)
+        record["errors"].append(f"{exc}. " + ("Not everything could be put back." if problems else "Everything was put back."))
+        record["errors"] += problems
         record.update(status="failed", files=[], finished=now_iso())
-        return record
+        shutil.rmtree(stage_root, ignore_errors=True)
+        return record                                # the journal stays when something could not be put back
 
     record["files"] = done
-    if done:
-        st = m.source_state(src["id"])
-        st.update({"applied": now_iso(), "run": run_id})
-        if hasattr(mod, "after_swap"):
-            mod.after_swap(src, done, st, ctx)
-        m.save()
     record["status"] = "ok" if not record["errors"] else ("partial" if done else "failed")
     record["finished"] = now_iso()
     shutil.rmtree(stage_root, ignore_errors=True)
     return record
+
+
+def _undo_swap(cut: dict, src: dict) -> list[str]:
+    """Files, manifest entries and source state as they were before the run. May run twice."""
+    problems = _undo_files(cut["files"], cut["run"])
+    m = Manifests()
+    for entry in cut["files"]:
+        m.set(entry["path"], src, entry["old"])
+    if m.main is not None:
+        m.main.setdefault("sources", {})[cut["source"]] = cut["before"]
+    try:
+        m.save()
+    except OSError as exc:
+        problems.append(f"MANIFEST.json: {exc}")
+    if not problems:
+        patiently(lambda: JOURNAL.unlink(missing_ok=True))
+    return problems
+
+
+def recover(log=print) -> dict | None:
+    """Undoes a swap that was cut off (Studio closed, power gone). Call it with the lock held, before any check."""
+    cut = read_json(JOURNAL, None)
+    if not cut:
+        return None
+    history = read_json(HISTORY, [])
+    if any(r["run"] == cut["run"] and r.get("files") for r in history):     # it had ended: only the journal was left
+        patiently(lambda: JOURNAL.unlink(missing_ok=True))
+        return None
+    src = load_registry().get(cut["source"], {"id": cut["source"]})
+    problems = _undo_swap(cut, src)
+    shutil.rmtree(STAGING / cut["run"], ignore_errors=True)
+    if held := [p for p in problems if "backup copy is missing" not in p]:      # in use just now: the next start tries again
+        raise SystemExit("An update that was cut off could not be undone yet: " + "; ".join(held))
+    patiently(lambda: JOURNAL.unlink(missing_ok=True))
+    log(f"{src.get('label', cut['source'])}: the last update was cut off, the old files were put back")
+    rec = {"run": cut["run"], "source": cut["source"], "label": src.get("label", cut["source"]), "status": "failed",
+           "started": now_iso(), "finished": now_iso(), "files": [], "errors": ["cut off before its end; the old files were put back", *problems]}
+    write_json(HISTORY, [r for r in history if r["run"] != cut["run"]] + [rec])
+    return rec
 
 
 def _undo_files(entries: list[dict], run_id: str) -> list[str]:
@@ -535,19 +604,23 @@ def _undo_files(entries: list[dict], run_id: str) -> list[str]:
     backup_root = BACKUP / run_id
     aside = backup_root / "_rolled_back"
     for entry in reversed(entries):
-        live = STUDIO / entry["path"]
+        live, spare, dst = STUDIO / entry["path"], backup_root / entry["path"], aside / entry["path"]
         try:
-            if entry["action"] != "remove" and live.exists():
-                dst = aside / entry["path"]          # the run's new copy: set aside, not deleted
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                os.replace(live, dst)
             if entry.get("backup"):
-                src = backup_root / entry["path"]
-                if src.exists():
-                    live.parent.mkdir(parents=True, exist_ok=True)
-                    os.replace(src, live)
-                else:
-                    problems.append(f"{entry['path']}: backup copy is missing")
+                if not spare.exists():               # no old copy: this file was not reached, or its backup is gone.
+                    if not live.exists() or "new" in entry:
+                        problems.append(f"{entry['path']}: backup copy is missing")
+                    continue                         # never take away what is there
+                if live.exists():
+                    if os.path.samefile(live, spare):    # its turn was cut between the two steps
+                        spare.unlink()
+                        continue
+                    _keep(live, dst)                 # the run's new copy: set aside, not deleted
+                live.parent.mkdir(parents=True, exist_ok=True)
+                patiently(lambda: os.replace(spare, live))
+            elif entry["action"] != "remove" and live.exists():
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                patiently(lambda: os.replace(live, dst))
         except OSError as exc:
             problems.append(f"{entry['path']}: {exc}")
     return problems
@@ -558,11 +631,12 @@ def run_apply(ids: list[str], yes: bool, auto: bool, log=print) -> list[dict]:
     if auto:
         ids = [k for k, v in reg.items() if v.get("mode") == "auto"]
     ids = ids or list(reg)
-    results = check_sources(ids, quiet=True)
-    history = read_json(HISTORY, [])
     records = []
-    wanted = [sid for sid in ids if results[sid]["status"] == "update"]
     with run_lock():
+        recover(log)
+        results = check_sources(ids, quiet=True)
+        history = read_json(HISTORY, [])
+        wanted = [sid for sid in ids if results[sid]["status"] == "update"]
         for sid in ids:
             src, res = reg[sid], results[sid]
             job_step.clear()
@@ -591,6 +665,8 @@ def run_apply(ids: list[str], yes: bool, auto: bool, log=print) -> list[dict]:
             records.append(rec)
             history.append(rec)
             write_json(HISTORY, history)
+            if not rec.get("errors") or rec.get("files"):    # this record is the end of the run: nothing to undo any more
+                patiently(lambda: JOURNAL.unlink(missing_ok=True))
         job_step.clear()
         clear_progress()
     if records:
@@ -612,7 +688,11 @@ def rollback(run_id: str, log=print) -> dict:
     reg = load_registry()
     src = reg.get(rec["source"], {"id": rec["source"]})
     mod = adapter(src) if "adapter" in src else None      # before a rollback of the Studio itself swaps the code
+    gone = [e["path"] for e in rec.get("files", []) if e.get("backup") and not (BACKUP / run_id / e["path"]).exists()]
+    if gone:
+        raise SystemExit(f"run {run_id} cannot be rolled back: its old files were cleared ({len(gone)}, first {gone[0]})")
     with run_lock():
+        recover(log)
         problems = _undo_files(rec.get("files", []), run_id)
         m = Manifests()
         for entry in rec.get("files", []):
@@ -659,7 +739,7 @@ def clean(keep: int, log=print) -> None:
 # ── CLI ──────────────────────────────────────────────────────────────────
 def main() -> int:
     ap = argparse.ArgumentParser(description="Antariksha Studio update engine")
-    ap.add_argument("command", choices=["check", "plan", "apply", "history", "rollback", "clean", "sources"])
+    ap.add_argument("command", choices=["check", "plan", "apply", "history", "rollback", "clean", "sources", "recover"])
     ap.add_argument("args", nargs="*")
     ap.add_argument("--yes", action="store_true", help="apply preview sources and large downloads")
     ap.add_argument("--auto", action="store_true", help="apply only the auto sources")
@@ -668,6 +748,12 @@ def main() -> int:
     a = ap.parse_args()
     out = (lambda *x: None) if a.json else print
 
+    if a.command == "recover":                       # the Studio calls this at its start
+        with run_lock():
+            rec = recover(out)
+        if a.json:
+            print(json.dumps(rec))
+        return 0
     if a.command == "sources":
         reg = load_registry()
         if a.json:
