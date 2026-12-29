@@ -100,8 +100,8 @@ void main() {
   vec3 c = mix(hard, mild, clamp(frost + 0.35 * edge * edge, 0.0, 1.0));
   c = mix(vec3(luma(c)), c, 1.34);
   // bright things stay visible but never brighter than the words on top
-  float cap = mix(mix(0.42, 0.72, clearness), mix(0.28, 0.56, clearness), card), l = luma(c);
-  c *= mix(min(1.0, (cap + 0.18 * (1.0 - exp(-max(0.0, l - cap) * 2.0))) / max(l, 1e-3)), 1.0, day);
+  float cap = mix(mix(0.42, 0.72, clearness), mix(0.28, 0.36, clearness), card), l = luma(c);
+  c *= mix(min(1.0, (cap + mix(0.18, 0.04, card) * (1.0 - exp(-max(0.0, l - cap) * 2.0))) / max(l, 1e-3)), 1.0, day);
   float body = mix(mix(0.42, 0.06, clearness), mix(0.62, 0.15, clearness), card) + 0.08 * max(0.0, level - 1.0);
   vec3 night = tint * (0.17 + 0.05 * card);
   c = mix(c, mix(night, vec3(0.95, 0.97, 1.0), day), mix(body, 0.45 + 0.4 * body, day));
