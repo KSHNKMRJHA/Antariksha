@@ -11,6 +11,7 @@ import re
 import shutil
 import threading
 import time
+import uuid
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -135,7 +136,21 @@ def clear_by_rules() -> int:
         return _remove(names) if names else 0
 
 
+def _parts() -> Path:
+    """Downloads that are still coming, away from the finished files. Each has a name of its own."""
+    path = folder() / ".coming"
+    path.mkdir(exist_ok=True)
+    return path
+
+
 def _keep_watch() -> None:
+    if (_folder / ".coming").is_dir():                       # left behind when the Studio was closed
+        for old in (_folder / ".coming").glob("*.part"):
+            try:
+                if old.stat().st_mtime < time.time() - 86400:
+                    old.unlink()
+            except OSError:
+                pass
     if (_folder / "index.json").is_file():
         clear_by_rules()
     while True:
@@ -238,19 +253,20 @@ def get(what: str) -> dict:
             return dict(_jobs[what])
         for old in [k for k, j in _jobs.items() if j["state"] != "coming"]:
             _jobs.pop(old)
-        _jobs[what] = {"id": what, "state": "coming", "name": "", "done": 0, "of": 0, "error": None}
-    threading.Thread(target=_fetch, args=(what,), name="store-get", daemon=True).start()
-    return dict(_jobs[what])
+        job = _jobs[what] = {"id": what, "state": "coming", "name": "", "done": 0, "of": 0, "error": None}
+    threading.Thread(target=_fetch, args=(what, job), name="store-get", daemon=True).start()
+    return dict(job)
 
 
 def cancel(what: str) -> None:
-    job = _jobs.get(what)
-    if job and job["state"] == "coming":
-        job["state"] = "stopped"
+    with _lock:
+        job = _jobs.get(what)
+        if job and job["state"] == "coming":
+            job["state"] = "stopped"
 
 
-def _fetch(what: str) -> None:
-    job, part = _jobs[what], None
+def _fetch(what: str, job: dict) -> None:
+    part = None
     try:
         found = _resolve(what)
         if not found:
@@ -258,7 +274,7 @@ def _fetch(what: str) -> None:
         url, name, title, credit = found
         name = re.sub(r"[^\w.()+-]+", "_", name)[-120:].lstrip(".")
         job["name"] = title
-        target, part = folder() / name, folder() / (name + ".part")
+        target, part = folder() / name, _parts() / f"{uuid.uuid4().hex}.part"
         if not url:                                          # a picture that a window shows already
             path, error = live.picture(what.partition(":")[2])
             if not path:
@@ -282,13 +298,15 @@ def _fetch(what: str) -> None:
             if job["of"] and job["done"] != job["of"]:
                 raise ValueError("The download broke off. Try it again.")
         with _lock:
+            if job["state"] != "coming":                     # stopped in the last moment
+                raise InterruptedError
             part.replace(target)
             book = _read()
             keep = any(f.get("keep") for f in book["files"] if f["file"] == name)
             book["files"] = [f for f in book["files"] if f["file"] != name]
             book["files"].append({"file": name, "name": title, "what": what, "raw": what.split(":")[0] in ("raw", "sharp", "group", "orbit"), "credit": credit, "saved": time.time(), "keep": keep})
             _write(book)
-        job.update(state="here", done=target.stat().st_size, file=name)
+            job.update(state="here", done=target.stat().st_size, file=name)
         if _read()["rules"]["auto"]:
             clear_by_rules()
     except InterruptedError:

@@ -7,9 +7,10 @@ import { fetchTo } from "/ui/glass/store.js";
 
 const A = () => window.__antariksha, studio = () => A().scene.studio();
 const STRENGTH = "antariksha.mapStrength";
+const answer = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${r.status}`); return r.json(); };   // an error must not be kept as the list
 let list = null, now = "", times = [], at = 0, turn = 0, playing = false, strength = Number(localStorage.getItem(STRENGTH)) || 0.85;
 let globe = null; const textures = new Map(), points = new Map();
-export const catalogue = async () => (list ??= await (await fetch("/api/feeds")).json());
+export const catalogue = async () => (list ??= await answer("/api/feeds"));
 
 export const readAloud = (key) => `<button class="btn press" data-read="${key}">${I("voice")}<span>Read aloud</span></button>`;
 export const bindRead = (b) => b.querySelectorAll("[data-read]").forEach((n) => { n.onclick = () => window.__antarikshaVoice?.speakCard(n.dataset.read); });

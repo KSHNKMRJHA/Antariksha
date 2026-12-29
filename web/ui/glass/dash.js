@@ -57,7 +57,7 @@ const place = (la, lo) => `${Math.abs(la).toFixed(1)}° ${la < 0 ? "S" : "N"}, $
 export async function dashboard(gid) {
   if (A().getMode() !== "satellites") A().setAtlasMode("satellites", true);
   const b = frameWin("dashboard", "Satellite dashboard", '<p class="lead">Fetching the groups…</p>', 520, "sky"), box = b.closest(".win"); box.classList.add("dash"); beside(box);
-  try { sections = (await (await fetch("/api/feeds/groups")).json()).sections; } catch { b.innerHTML = '<p class="lead">The Studio did not answer. Start it again.</p>'; return; }
+  try { sections = (await (await fetch("/api/feeds/groups")).json()).sections; if (!sections) throw 0; } catch { b.innerHTML = '<p class="lead">The Studio did not answer. Start it again.</p>'; return; }
   if (!b.isConnected) return;
   b.innerHTML = `<div class="btns step"><button class="btn sq press" data-s="-1" aria-label="The group before">${I("prev")}</button><button class="btn press" data-group aria-haspopup="menu"><span></span>${I("down")}</button><button class="btn sq press" data-s="1" aria-label="The next group">${I("next")}</button><button class="btn sq press" data-more aria-label="More for this group" data-tip="More">${I("more")}</button></div>
     <p class="lead" data-about></p>

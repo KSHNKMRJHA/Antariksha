@@ -442,7 +442,7 @@ def picture(pid: str) -> tuple[Path | None, str | None]:
         return _get(pid + ".jpg", f"{EPIC}/archive/natural/{m[2]}/{m[3]}/{m[4]}/jpg/epic_1b_{m[1]}.jpg", 365 * 24 * HOUR)
     if pid == "globe-" + _globe_day():
         _tidy()
-        return _get(pid + ".jpg", f"{EUMETSAT if ':' in layer else GIBS}?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS={GLOBE_LAYER}&STYLES=&SRS=EPSG:4326"
+        return _get(pid + ".jpg", f"{GIBS}?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS={GLOBE_LAYER}&STYLES=&SRS=EPSG:4326"
                                   f"&BBOX=-180,-90,180,90&WIDTH=4096&HEIGHT=2048&FORMAT=image/jpeg&TIME={pid[6:]}", 365 * 24 * HOUR)
     if pid == "sun-crown":
         return _get(pid + ".jpg", NOAA + "/images/animations/ccor1/latest.jpg", 15 * MINUTE)

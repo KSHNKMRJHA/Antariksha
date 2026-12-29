@@ -45,9 +45,10 @@ import argparse
 import base64
 import contextlib
 import hashlib
+import ipaddress
 import json
+import math
 import os
-import posixpath
 import re
 import shutil
 import signal
@@ -56,6 +57,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import urllib.request
 import webbrowser
 from datetime import datetime, timezone
@@ -336,8 +338,8 @@ def _write_json_atomic(path: Path, payload) -> None:
 
 def _media_path(rel: str) -> Path | None:
     """Resolve a path under MEDIA_ROOT; None for dot-files, '..' or anything that escapes it."""
-    parts = [p for p in rel.replace("\\", "/").split("/") if p]
-    if any(p in (".", "..") or p.startswith(".") for p in parts):
+    parts = core.safe_parts(rel.replace("\\", "/"))
+    if parts is None:
         return None
     target = MEDIA_ROOT.joinpath(*parts) if parts else MEDIA_ROOT
     try:
@@ -364,14 +366,124 @@ def _is_loopback(address: str) -> bool:
     return address in ("127.0.0.1", "::1", "localhost") or address.startswith("127.")
 
 
+# Pages that a link on another site may open. Everything else answers the Studio's own page only.
+PAGES = ("/", "/index.html", "/ui/render/", "/ui/render/index.html", "/ui/render/still.html")
+# What belongs to the person: never for another computer, also with --host.
+PRIVATE = ("/api/studio/prefs", "/api/studio/bookmarks", "/api/studio/captures", "/api/studio/filecheck",
+           "/api/studio/updates", "/api/store", "/api/tara")
+NUMBERS = ("lat", "lon", "alt", "ra", "dec", "years", "start", "step")
+GONE = (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)
+OWN_ONLY = "Only the Studio itself may ask for this."
+
+
+def _netloc(url: str) -> str:
+    try:
+        return urlparse(url).netloc.lower()
+    except ValueError:
+        return ""
+
+
+def _query_error(query: dict) -> str | None:
+    """Numbers and dates that no route can use, refused in one place."""
+    for key in NUMBERS:
+        for text in query.get(key, ()):
+            try:
+                if not math.isfinite(float(text)):
+                    raise ValueError
+            except ValueError:
+                return f"Give {key} as a number."
+    for text in query.get("epoch", ()):
+        try:
+            when = datetime.fromisoformat(text.replace("Z", "+00:00"))
+            year = (when if when.tzinfo is None else when.astimezone(timezone.utc)).year
+        except ValueError:
+            continue                                 # the route says what it expects
+        except OverflowError:
+            year = 0
+        if not 1800 <= year <= 2200:
+            return "The Studio covers the years 1850 to 2150."
+    return None
+
+
 class StudioHandler(core.AtlasHandler):
     """AtlasHandler + Studio static mapping and APIs."""
 
     server_version = "AntarikshaStudio/" + STUDIO_VERSION
+    own_names = frozenset({"localhost"})             # main() adds the computer's name when --host opens the network
+    _begun = False
+
+    # ── one way in ────────────────────────────────────────────────────────
+    def do_GET(self):
+        self._answer(self._get)
+
+    def do_HEAD(self):
+        self._answer(self._head)
+
+    def do_POST(self):
+        self._answer(self._post)
+
+    def _answer(self, route) -> None:
+        """Every request passes here: first who asks and for what, then the route, and an answer in any case."""
+        self._begun = False
+        try:
+            refused = self._refusal()
+            if refused:
+                self._drain()
+                self.send_json({"error": refused[1]}, refused[0])
+            else:
+                route()
+        except GONE:
+            self.close_connection = True             # the page moved on
+        except Exception as exc:  # noqa: BLE001 - said to the page and written down here
+            self.close_connection = True
+            print(f"{self.command} {self.path[:200]} failed\n{traceback.format_exc()}", file=sys.stderr, flush=True)
+            if not self._begun:
+                self._headers_buffer = []
+                with contextlib.suppress(*GONE):
+                    self.send_json({"error": f"The Studio could not do this ({type(exc).__name__})."}, 500)
+
+    def _refusal(self) -> tuple[int, str] | None:
+        """A foreign page can point its own name at this PC or send a form here. It can't change what the browser
+        writes into Host, Origin and Sec-Fetch-Site. An address can't be pointed elsewhere, a name can."""
+        host = (self.headers.get("Host") or "").lower()
+        try:
+            name = urlparse(f"//{host}").hostname or ""
+            target = urlparse(self.path)
+        except ValueError:
+            return 400, "Bad address."
+        if name not in self.own_names:
+            try:
+                ipaddress.ip_address(name)
+            except ValueError:
+                return 403, "Open the Studio at 127.0.0.1 or localhost."
+        origin = self.headers.get("Origin")
+        if origin is not None and _netloc(origin) != host:
+            return 403, OWN_ONLY
+        if self.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site") and not (
+                self.command == "GET" and target.path in PAGES and self.headers.get("Sec-Fetch-Dest") == "document"):
+            return 403, OWN_ONLY
+        near = _is_loopback(self.client_address[0])
+        if not near and (self.command == "POST" or any(target.path == p or target.path.startswith(p + "/") for p in PRIVATE)):
+            return 403, "Only on the computer where the Studio runs."
+        problem = _query_error(parse_qs(target.query)) if self.command == "GET" else None
+        return (400, problem) if problem else None
+
+    def _drain(self) -> None:
+        """Read a small body that is refused: closing with unread data makes the system drop the answer too."""
+        with contextlib.suppress(ValueError, OSError):
+            length = int(self.headers.get("Content-Length") or 0)
+            if 0 < length <= 1 << 20:
+                self.connection.settimeout(2)
+                self.rfile.read(length)
+
+    def list_directory(self, path):
+        self.send_error(404)
+        return None
 
     def translate_path(self, path: str) -> str:
-        raw = posixpath.normpath(unquote(urlparse(path).path))
-        parts = [p for p in raw.split("/") if p and p not in (".", "..")]
+        parts = core.safe_parts(unquote(urlparse(path).path))
+        if parts is None:
+            return str(WEB_ROOT / "not-found")
         if len(parts) > 1 and parts[0] == "missions" and parts[1] == "models":
             base, rest = missions.MISSIONS_ROOT, parts[1:]
         elif parts and parts[0] == "data":
@@ -387,7 +499,10 @@ class StudioHandler(core.AtlasHandler):
         # Studio UI files change often during development; never cache them.
         if self._is_ui_file():
             self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "frame-ancestors 'self'")   # no other site may show it inside itself
         super().end_headers()
+        self._begun = True
 
     def _is_ui_file(self) -> bool:
         path = urlparse(self.path).path
@@ -402,31 +517,30 @@ class StudioHandler(core.AtlasHandler):
         return super().send_head()
 
     # ── HEAD ──────────────────────────────────────────────────────────────
-    def do_HEAD(self):
+    def _head(self):
         if urlparse(self.path).path.startswith("/media/"):
             return self._serve_media(head_only=True)
         return super().do_HEAD()
 
     # ── GET ───────────────────────────────────────────────────────────────
-    def do_GET(self):
+    def _get(self):
         path = urlparse(self.path).path
         if path.startswith("/media/"):
             return self._serve_media()
         if path == "/api/studio/media":
             return self._media_list(parse_qs(urlparse(self.path).query))
         if path == "/api/studio/info":
-            return self.send_json(self._studio_info())
+            info = self._studio_info()
+            if not _is_loopback(self.client_address[0]):     # folders carry the person's name
+                info = {k: v for k, v in info.items() if k not in ("root", "paths")}
+            return self.send_json(info)
         if path == "/api/studio/prefs":
             return self.send_json({"prefs": _read_json(PREFS_FILE, {})})
         if path == "/api/studio/bookmarks":
             return self.send_json({"bookmarks": _read_json(BOOKMARKS_FILE, [])})
         if path == "/api/studio/filecheck":
-            if not _is_loopback(self.client_address[0]):
-                return self.send_json({"error": "File check is local-only."}, 403)
             return self.send_json(dict(FILECHECK))
         if path == "/api/studio/updates":
-            if not _is_loopback(self.client_address[0]):
-                return self.send_json({"error": "Updates are local-only."}, 403)
             return self.send_json(_updates_status())
         if path == "/api/moons":
             query = parse_qs(urlparse(self.path).query)
@@ -524,7 +638,7 @@ class StudioHandler(core.AtlasHandler):
             answer = feeds.map_times(first.get("map", ""))
             return self.send_json(answer or {"error": "Unknown map."}, 200 if answer else 404)
         if what == "radio":
-            return self.send_json(feeds.radio(int(first["id"])) if first.get("id", "").isdigit() else {"error": "Give a number."})
+            return self.send_json(feeds.radio(int(first["id"])) if re.fullmatch(r"[0-9]{1,9}", first.get("id", "")) else {"error": "Give a number."})
         if what in ("map", "legend"):
             file, error = feeds.legend(first.get("map", "")) if what == "legend" else feeds.map_picture(first.get("map", ""), first.get("time", ""))
             return self._send_file(file, "image/png", keep=True) if file else self.send_json({"error": error}, 502)
@@ -667,13 +781,7 @@ class StudioHandler(core.AtlasHandler):
         return None
 
     def _tara(self, path: str, query: dict | None):
-        """The smart engine knows what the person looked at, so it answers this PC and the Studio's own page only. The
-        name in Host must be this PC's own: a foreign site can point its address here, but not change that name."""
-        host = self.headers.get("Host") or ""
-        origin = self.headers.get("Origin")
-        if (not _is_loopback(self.client_address[0]) or urlparse(f"//{host}").hostname not in ("127.0.0.1", "localhost", "::1")
-                or (origin and urlparse(origin).netloc != host) or self.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site")):
-            return self.send_json({"error": "Only the Studio itself may ask for this."}, 403)
+        """The smart engine knows what the person looked at: PRIVATE and _refusal keep it for this PC."""
         part = path[len("/api/tara"):].strip("/")
         if query is not None:
             answer = tara.get(part, query)
@@ -685,10 +793,8 @@ class StudioHandler(core.AtlasHandler):
         return self.send_json(answer or {"error": "Unknown request."}, 200 if answer else 404)
 
     # ── POST ──────────────────────────────────────────────────────────────
-    def do_POST(self):
+    def _post(self):
         path = urlparse(self.path).path
-        if not _is_loopback(self.client_address[0]):
-            return self.send_json({"error": "Studio write APIs are local-only."}, 403)
         if path == "/api/studio/prefs":
             body = self._read_body_json()
             if not isinstance(body, dict):
@@ -701,8 +807,6 @@ class StudioHandler(core.AtlasHandler):
                 return self.send_json({"error": "Bookmarks must be a JSON list (max 200)."}, 400)
             _write_json_atomic(BOOKMARKS_FILE, body)
             return self.send_json({"ok": True, "count": len(body)})
-        if path in ("/api/feeds/groups", "/api/store") and (origin := self.headers.get("Origin")) and urlparse(origin).netloc != self.headers.get("Host"):
-            return self.send_json({"error": "Only the Studio itself may ask for this."}, 403)
         if path == "/api/feeds/groups":
             body = self._read_body_json()
             return self.send_json(feeds.refresh_group(str(body.get("id"))) if isinstance(body, dict) else {"error": "Give a group."})
@@ -734,24 +838,21 @@ class StudioHandler(core.AtlasHandler):
                 settings["auto"] = bool(body.get("auto"))
                 _write_json_atomic(UPDATES_SETTINGS, settings)
                 return self.send_json({"ok": True, "settings": settings})
-            known = set(_updates_status()["sources"])
-            sources = [x for x in (body.get("sources") or []) if isinstance(x, str) and x in known]
-            return self.send_json(_updates_start(action, sources, run=body.get("run")))
+            asked, run, known = body.get("sources") or [], body.get("run"), set(_updates_status()["sources"])
+            if not isinstance(asked, list) or not isinstance(run, str | None) or any(x not in known for x in map(str, asked)):
+                return self.send_json({"error": "Unknown update source."}, 400)
+            return self.send_json(_updates_start(action, asked, run=run))
         if path == "/api/studio/capture":
             return self._save_capture()
         if path == "/api/studio/film":
             return self._save_film()
         if path == "/api/studio/shutdown":
-            # Safe exit: the page has already saved everything; answer, then stop serving. A JSON body is
-            # required and a foreign Origin refused, so another web page cannot stop the app (browsers
-            # must preflight a JSON POST, and this server grants no cross-origin access).
-            origin = self.headers.get("Origin")
-            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-            if ctype != "application/json" or (origin and urlparse(origin).netloc != self.headers.get("Host")):
-                return self.send_json({"error": "Shutdown is only accepted from the app itself."}, 403)
+            # Safe exit: the page has already saved everything; answer, then stop serving.
             body = self._read_body_json()
             if not isinstance(body, dict) or body.get("confirm") is not True:
                 return self.send_json({"error": "Send {\"confirm\": true}."}, 400)
+            if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
+                return self.send_json({"error": "Shutdown is only accepted from the app itself."}, 403)    # a second lock: a web page can't send JSON here without being asked first
             self.send_json({"ok": True})
             print("\nSafe exit requested from the app: settings saved, stopping.", flush=True)
             threading.Thread(target=self.server.shutdown, name="safe-exit", daemon=True).start()
@@ -823,7 +924,7 @@ class StudioHandler(core.AtlasHandler):
                 rel = p.relative_to(base)
                 if p.is_file() and p.suffix.lower() in MEDIA_TYPES and not any(part.startswith(".") for part in rel.parts):
                     files.append({"path": rel.as_posix(), "bytes": p.stat().st_size})
-        return self.send_json({"root": str(MEDIA_ROOT), "dir": sub, "exists": base.is_dir(), "files": files})
+        return self.send_json({"root": str(MEDIA_ROOT) if _is_loopback(self.client_address[0]) else "", "dir": sub, "exists": base.is_dir(), "files": files})
 
     # ── helpers ───────────────────────────────────────────────────────────
     def _read_body(self, limit: int) -> bytes:
@@ -834,14 +935,16 @@ class StudioHandler(core.AtlasHandler):
 
     def _read_body_json(self, most: int = MAX_JSON_BODY):
         try:
-            return json.loads(self._read_body(most).decode("utf-8"))
-        except (ValueError, UnicodeDecodeError):
+            body = json.loads(self._read_body(most).decode("utf-8"))
+            json.dumps(body, allow_nan=False)        # NaN or 1e999 would be stored and then never be read again
+            return body
+        except (ValueError, RecursionError):
             return None
 
     def _save_capture(self):
         try:
-            body = json.loads(self._read_body(MAX_CAPTURE_BODY).decode("utf-8"))
-            data_url = body.get("image", "")
+            body = self._read_body_json(MAX_CAPTURE_BODY)
+            data_url = str(body.get("image") or "") if isinstance(body, dict) else ""
             match = re.match(r"^data:image/(png|jpeg);base64,(.+)$", data_url, re.DOTALL)
             if not match:
                 raise ValueError("Expected a PNG or JPEG data URL.")
@@ -865,16 +968,15 @@ class StudioHandler(core.AtlasHandler):
         query = parse_qs(urlparse(self.path).query)
         name = (query.get("name") or [""])[0]
         try:
+            if not re.fullmatch(r"antariksha-film-[0-9-]{8,30}\.(mp4|webm)", name):
+                raise ValueError("Not a film of this program.")
             start = int((query.get("from") or ["0"])[0])
+            CAPTURE_DIR.mkdir(parents=True, exist_ok=True)
+            if shutil.disk_usage(CAPTURE_DIR).free < store.SPARE:
+                return self.send_json({"error": "Not enough room on this disk."}, 507)
             raw = self._read_body(MAX_FILM_PIECE)
         except ValueError as exc:
             return self.send_json({"error": str(exc)}, 400)
-        origin = self.headers.get("Origin")
-        if not re.fullmatch(r"antariksha-film-[0-9-]{8,30}\.(mp4|webm)", name) or (
-            origin and urlparse(origin).netloc != self.headers.get("Host")
-        ):
-            return self.send_json({"error": "Not a film of this program."}, 400)
-        CAPTURE_DIR.mkdir(parents=True, exist_ok=True)
         target = CAPTURE_DIR / name
         if start != (target.stat().st_size if target.exists() else 0):
             return self.send_json({"error": "The pieces do not follow each other."}, 409)
@@ -1044,6 +1146,10 @@ def main(argv: list[str] | None = None) -> None:
     # A longer accept backlog than socketserver's 5: the APOD gallery grid and the app ask for
     # dozens of small files at once, and on Windows a full backlog refuses the connection.
     ThreadingHTTPServer.request_queue_size = 128
+    if not _is_loopback(args.host):
+        own = socket.gethostname().lower()
+        StudioHandler.own_names = frozenset({"localhost", args.host.lower(), own, own + ".local"})
+        print("Note: other computers in this network can open this Studio. Settings, saved views and downloads stay on this one.")
     server = ThreadingHTTPServer((args.host, port), StudioHandler)
     print(f"{STUDIO_EDITION} {STUDIO_VERSION}")
     if os.name == "nt":

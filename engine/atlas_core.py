@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import math
 import os
-import posixpath
+import re
 import csv
 import threading
 from collections import OrderedDict
@@ -2184,6 +2184,8 @@ def satellite_positions(
     if Satrec is None:
         raise ValueError("The bundled SGP4 runtime is unavailable.")
     when = datetime.fromisoformat(epoch).replace(tzinfo=timezone.utc)
+    if not 1800 <= when.year <= 2200:       # SGP4 walks to a far date in small steps, for minutes
+        raise ValueError("Choose a date between 1800 and 2200.")
     _, candidates, counts = _select_satellites(selected_feed, query, country)
     owners = satcat.catalogue(SATELLITE_DATA)
     uses = satcat.purposes(SATELLITE_DATA)
@@ -2789,6 +2791,23 @@ ALLOWED_STATIC_PREFIXES = (
 )
 
 
+WINDOWS = os.name == "nt"
+_DEVICE = re.compile(r"(con|prn|aux|nul|conin\$|conout\$|(com|lpt)[0-9\u00b9\u00b2\u00b3]) *(\..*)?", re.IGNORECASE | re.DOTALL)
+
+
+def safe_parts(text: str) -> list[str] | None:
+    """The names in a decoded address, or None when one of them could lead somewhere else than below its folder. The check
+    and the opening of a file both use this list, so they can't disagree. Windows reads more into a name than other
+    systems: a drive (C:), another stream of a file (a:b), a device (NUL), dots and blanks at the end that vanish."""
+    parts = [part for part in text.split("/") if part not in ("", ".")]
+    for part in parts:
+        if part.startswith(".") or "\\" in part or "\0" in part:
+            return None
+        if WINDOWS and (part[-1] in ". " or re.search(r'[\x00-\x1f:*?"<>|]', part) or _DEVICE.fullmatch(part)):
+            return None
+    return parts
+
+
 class AtlasHandler(SimpleHTTPRequestHandler):
     extensions_map = {
         **SimpleHTTPRequestHandler.extensions_map,
@@ -2822,13 +2841,12 @@ class AtlasHandler(SimpleHTTPRequestHandler):
 
     @staticmethod
     def _is_allowed_static_path(path: str) -> bool:
-        raw = unquote(path).replace("\\", "/")
-        decoded = posixpath.normpath(raw)
-        if decoded in (".", "/"):
-            return True
-        parts = [part for part in decoded.split("/") if part]
-        if any(part.startswith(".") or part == ".." for part in parts):
+        parts = safe_parts(unquote(path))
+        if parts is None:
             return False
+        decoded = "/" + "/".join(parts)
+        if decoded == "/":
+            return True
         if decoded in ALLOWED_STATIC_FILES:
             return True
         return any(
@@ -3075,7 +3093,7 @@ class AtlasHandler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def send_json(self, payload: dict, status: int = 200):
-        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        data = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")   # no browser can read NaN
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")

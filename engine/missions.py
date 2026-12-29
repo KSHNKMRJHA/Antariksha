@@ -469,7 +469,10 @@ def trajectory(mission_id: str, max_points: int = 6000) -> dict:
         clean = [p[:4] for p in clean]
 
     def utc(et):
-        return None if et is None else core.spice.et2utc(et, "ISOC", 0) + "Z" if core.spice else None
+        if et is None or not core.spice:
+            return None
+        with core.SPICE_LOCK:                                # SPICE is not made for two threads at once
+            return core.spice.et2utc(et, "ISOC", 0) + "Z"
 
     return {
         "id": mission_id, "name": mission["name"], "color": mission["color"], "blurb": mission["blurb"], "agency": mission.get("agency"),

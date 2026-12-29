@@ -64,7 +64,7 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
 
   // ── the shelves ─────────────────────────────────────────────────────────
   async function load() {
-    try { state.shelves = await (await fetch("/api/pictures")).json(); } catch { state.shelves ||= null; }
+    try { const r = await fetch("/api/pictures"); if (r.ok) state.shelves = await r.json(); } catch { state.shelves ||= null; }
     return state.shelves;
   }
   const items = () => state.shelf === "deep" ? state.shelves.deep : state.shelves.isro.albums.flatMap((a) => a.pictures.map((p) => ({ ...p, album: a })));

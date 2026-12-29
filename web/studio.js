@@ -261,8 +261,8 @@ function pictureNow() {
 async function loadServerState() {
   try {
     const [p, b] = await Promise.all([
-      fetch("/api/studio/prefs").then((r) => r.json()),
-      fetch("/api/studio/bookmarks").then((r) => r.json()),
+      fetch("/api/studio/prefs").then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
+      fetch("/api/studio/bookmarks").then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
     ]);
     if (p?.prefs && Object.keys(migrate(p.prefs)).length) {
       prefs = { ...DEFAULTS, ...migrate(p.prefs) };
