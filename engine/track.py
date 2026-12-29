@@ -28,6 +28,9 @@ def track(start_ms: float, step_s: float, count: int, model: str = "spice") -> d
     count = max(1, min(MAX_SAMPLES, count))
     spice = model == "spice" and core._spice_ready()
     first, last = _range(spice)
+    ends = [start_ms / 1000, start_ms / 1000 + step_s * (count - 1)]
+    if max(ends) < (first - UNIX).total_seconds() or min(ends) > (last - UNIX).total_seconds():
+        raise ValueError(f"These positions are known from {first.year} to {last.year} only.")
     dates = [min(last, max(first, UNIX + timedelta(milliseconds=start_ms, seconds=step_s * i))) for i in range(count)]
     if not spice:
         rows = [core.positions_for(d.strftime("%Y-%m-%d %H:%M"))["positions"] for d in dates]

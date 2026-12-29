@@ -17,9 +17,10 @@ const watchers = new Set();
 const tell = (what) => watchers.forEach((f) => f(what));
 
 // ── the stretch ahead ─────────────────────────────────────
-let chunks = [], asking = 0, wantAt = null, gen = 0;
+let chunks = [], asking = 0, wantAt = null, gen = 0, took = 0.2;
 const model = () => app()?.getModel?.() || "spice";
-const stepFor = () => clamp(Math.abs(rate) * 0.25, 3600, 4 * 86400);   // seconds; four days still draw Mercury's orbit smoothly
+const range = () => model() === "kepler" ? [LO, Date.UTC(2050, 11, 31)] : [LO, HI];   // the quick formulas are made for 1800 to 2050
+const stepFor = () => clamp(Math.abs(rate) * 0.25, 3600, (Math.abs(rate) > 1e8 ? 16 : 4) * 86400);   // seconds; four days still draw Mercury's orbit smoothly; at ten years a second it goes round 41 times a second
 async function ask(start, step, count) {
   asking++;
   const g = gen, key = model();
@@ -33,13 +34,18 @@ async function ask(start, step, count) {
 const holds = (c) => c.times[0] <= t && t <= c.times.at(-1);
 async function lookAhead() {
   if (asking || app()?.getMode?.() !== "solar") return;
-  const step = stepFor(), dir = Math.sign(rate) || 1, have = chunks.find(holds);
-  const edge = have ? (dir > 0 ? have.times.at(-1) : have.times[0]) : t;
-  const left = have ? Math.abs(edge - t) / 1000 / Math.max(1, Math.abs(rate)) : 0;
-  if (have && left > 4) return;
+  const step = stepFor(), dir = Math.sign(rate) || 1, end = (c) => (dir > 0 ? c.times.at(-1) : c.times[0]), [first, final] = range();
+  chunks = chunks.filter((c) => (end(c) - t) * dir >= 0);   // what lies behind the clock goes, what lies ahead stays
+  const inside = (c, x) => c.times[0] <= x && x <= c.times.at(-1) && (end(c) - x) * dir > 0;
+  let edge = t, next;   // the end of the unbroken stretch from here on
+  while ((next = chunks.find((c) => inside(c, edge)))) edge = end(next);
+  if (edge === t) { const soon = t + rate * 1000 * took; if (soon > first && soon < final) edge = soon; }   // nothing here yet: begin where the clock will be when the answer comes
+  else if (Math.abs(edge - t) / 1000 / Math.max(1, Math.abs(rate)) > 2.5) return;
+  if (dir > 0 ? edge >= final : edge <= first) return;   // the files end here
   const count = clamp(Math.ceil(Math.abs(rate) * 10 / step) + 4, 6, 200), from = dir > 0 ? edge - step * 2000 : edge - step * 1000 * (count - 2);
-  const c = await ask(from, step, count);
-  if (c) chunks = [...chunks, c].slice(-3);
+  const began = performance.now(), c = await ask(from, step, count);
+  took = Math.min(1, (performance.now() - began) / 1000);
+  if (c) chunks = [...chunks, c].slice(-40);
 }
 const out = [];
 function between(c) {
@@ -104,7 +110,8 @@ export function frame(now) {
   if (!app()?.scene) return;
   if (playing && !dragging) {
     t = live && rate === 1 ? Date.now() : t + dt * 1000 * rate;
-    if (t <= LO || t >= HI) { t = clamp(t, LO, HI); setPlaying(false); }
+    const [first, final] = range();
+    if (t <= first || t >= final) { t = clamp(t, first, final); setPlaying(false); }
   }
   const mode = app().getMode?.(), moved = t !== drawnAt, slow = Math.abs(rate) < 60 && !dragging;
   if (mode === "solar" && moved && (!slow || now - lastPlace > 1000)) {
@@ -132,12 +139,12 @@ export const clock = {
   name: () => RATES.find((r) => r[0] === rate)?.[1] || "",
   toggle() { if (!playing && live) live = Math.abs(Date.now() - t) < 5000; setPlaying(!playing); },
   play(r) { if (r !== undefined && r !== rate) { rate = r; gen++; chunks = []; if (r !== 1) live = false; } setPlaying(true); tell("rate"); },
-  set(ms, { quiet } = {}) { t = clamp(ms, LO, HI); live = Math.abs(t - Date.now()) < 2000; gen++; chunks = []; moons = null; drawnAt = NaN; sync(20); askMoons(); tell(quiet ? "time" : "jump"); },
+  set(ms, { quiet } = {}) { t = clamp(ms, ...range()); live = Math.abs(t - Date.now()) < 2000; gen++; chunks = []; moons = null; drawnAt = NaN; sync(20); askMoons(); tell(quiet ? "time" : "jump"); },
   now() { rate = 1; live = true; clock.set(Date.now(), { quiet: true }); live = true; setPlaying(true); tell("rate"); },
   /** A drag along the timeline: planets follow the pointer, the numbers come when it is let go. */
   drag(ms) {
     if (!dragging) { dragging = true; gen++; chunks = []; if (!moons) askMoons(); }
-    t = clamp(ms, LO, HI); live = false; drawnAt = NaN; wantAt = t; tell("time"); chase();
+    t = clamp(ms, ...range()); live = false; drawnAt = NaN; wantAt = t; tell("time"); chase();
   },
   release() { if (!dragging) return; dragging = false; wantAt = null; clock.set(t, { quiet: true }); },
   watch(f) { watchers.add(f); return () => watchers.delete(f); },
