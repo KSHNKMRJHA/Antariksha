@@ -257,6 +257,9 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   const REST_AFTER=3000,REST_FPS=30;
   for(const type of ["pointerdown","pointermove","pointerup","wheel","keydown","keyup","touchstart","touchmove"])
     window.addEventListener(type,()=>{glass.stirred=performance.now();},{passive:true,capture:true});
+  // Maps of moons: a copy of 2048 pixels from afar, NASA's own file once the moon is big in the picture.
+  const FAR_COPY=/^.*\/(Triton_Voyager2_ClrMosaic_GlobalFill_600m|rhea|dione|enceladus|iapetus|mimas|tethys|io)\.(png|jpg)$/;
+  const farMoons=[];let farLooked=0;
   let lastDrawn = 0;
   const labels = document.querySelector("#sceneLabels");
   const canvasHolder = host;
@@ -3313,12 +3316,13 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       }
     } else {
       const mat = textureUrl
-        ? new THREE.MeshStandardMaterial({ map: cachedTexture(textureUrl, `moon:${name}`, true), roughness: .88, metalness: .02 })
+        ? new THREE.MeshStandardMaterial({ map: cachedTexture(textureUrl.replace(FAR_COPY,"/packs/moons/$1.jpg"), `moon:${name}`, true), roughness: .88, metalness: .02 })
         : new THREE.MeshStandardMaterial({ color: 0xcbc6d4, roughness: .9 });
       const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 20, 14), mat);
       moonMesh.position.x = orbitRadius;
       moonMesh.rotation.y = Math.PI;          // longitude 0 of these moons looks at their planet
       moonMesh.userData.isPlanetCore = true;
+      if (textureUrl && FAR_COPY.test(textureUrl)) farMoons.push({ mesh: moonMesh, url: textureUrl, far: mat.map, near: null });
       pivot.add(moonMesh);
     }
     parentAnchor.add(pivot);
@@ -3387,6 +3391,8 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
 
   function createWorlds() {
     orbitingMoons.length = 0;
+    for(const m of farMoons)m.near?.dispose();
+    farMoons.length=0;
     moonOrbitRings.length = 0;
     animatedSpinners.length = 0;
     for(const mesh of worldMeshes) if(mesh!==sun) {
@@ -3797,6 +3803,17 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     return time-glass.stirred>REST_AFTER&&!cameraFlight&&!glass.filming&&!renderHeld
       &&!(clock&&(clock.dragging||clock.playing&&Math.abs(clock.rate)>=60));
   }
+  function moonMaps(time){
+    if(time-farLooked<400)return;farLooked=time;
+    const focal=renderer.domElement.clientHeight*.5/Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
+    for(const m of farMoons){
+      const across=2*focal*m.mesh.geometry.parameters.radius*m.mesh.getWorldScale(tmpVecB).x/Math.max(1e-9,camera.position.distanceTo(m.mesh.getWorldPosition(tmpVecA)));
+      if(across>300&&!m.near&&atlasMode==="solar"){
+        const map=m.near=new THREE.TextureLoader().load(m.url,()=>{if(m.near===map){m.mesh.material.map=map;}});
+        map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=m.far.anisotropy;
+      }else if(m.near&&(across<150||atlasMode!=="solar")){m.mesh.material.map=m.far;m.near.dispose();m.near=null;}
+    }
+  }
   function animate(){
     if(disposed) return;
     requestAnimationFrame(animate);
@@ -3878,7 +3895,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       const high=tmpVecA.length(),least=EARTH_VIEW_RADIUS*1.03;
       if(high<least&&high>0){tmpVecA.multiplyScalar(least/high-1);camera.position.add(tmpVecA);controls.target.add(tmpVecA);}
     }
-    updateCameraClip();
+    updateCameraClip();moonMaps(time);
     if(focusGroup?.visible){
       const distance=camera.position.distanceTo(focusGroup.position);
       const viewHeight=2*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*distance;
