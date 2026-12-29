@@ -77,13 +77,14 @@ export function start(from, ended) {
   recorder.onerror = () => { if (job === mine) stop(); };
   mine.finish = finish;
   recorder.start(1000);
+  glass.filming = true;
   return true;
 }
 
 export function stop() {
   if (!job) return;
   const { recorder, finish } = job;
-  job = null;                              // no more pictures from this moment on
+  job = null; glass.filming = false;       // no more pictures from this moment on
   try { if (recorder.state !== "inactive") recorder.stop(); } catch { /* already stopped */ }
   setTimeout(finish, 4000);                // even if the encoder never answers
 }

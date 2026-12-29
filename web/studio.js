@@ -240,15 +240,19 @@ function pictureNow() {
 
 // Automatic: start at the full size of the screen, go down only while the picture is slow, and come back.
 (function monitorFrameRate() {
-  let frames = 0, windowStart = performance.now(), good = 0, last = -1;
+  let frames = 0, windowStart = performance.now(), good = 0, last = -1, spoilt = false;
+  document.addEventListener("visibilitychange", () => { spoilt = true; });
   const tick = (now) => {
     const drawn = scene()?.studio?.().renderer.info.render.frame ?? 0;   // pictures drawn, not screen refreshes
     if (drawn !== last) { frames++; last = drawn; }
+    if (glass.resting) spoilt = true;
     if (now - windowStart >= 2000) {
+      const fair = !spoilt && now - windowStart < 3000;
+      spoilt = false;
       fpsNow = (frames * 1000) / (now - windowStart);
       frames = 0;
       windowStart = now;
-      if (prefs.quality === "auto" && document.visibilityState === "visible" && scene() && !overlays.size) {
+      if (fair && prefs.quality === "auto" && document.visibilityState === "visible" && scene() && !overlays.size) {
         if (fpsNow < 28 && autoScale > 0.5) { autoScale = Math.max(0.5, autoScale - 0.125); good = 0; applySceneQuality(); }
         else if (fpsNow > 55 && autoScale < 1 && ++good >= 3) { autoScale = Math.min(1, autoScale + 0.125); good = 0; applySceneQuality(); }
       }
@@ -1297,8 +1301,14 @@ function armZen() {
   clearTimeout(zenTimer);
   document.documentElement.classList.remove("studio-idle");
   if (!prefs.zen || overlays?.size) return;
-  zenTimer = setTimeout(() => document.documentElement.classList.add("studio-idle"), prefs.zenDelay * 1000);
+  zenTimer = setTimeout(rest, prefs.zenDelay * 1000);
 }
+/** The controls fade, but never while a search, a menu or a control under the keyboard is in use. */
+function rest() {
+  if (document.querySelector("#search.on, #gsover .menu, #gs :focus-visible")) zenTimer = setTimeout(rest, 1000);
+  else document.documentElement.classList.add("studio-idle");
+}
+window.addEventListener("antariksha:stir", armZen);   // a menu or the search was opened by a program, not by a hand
 ["pointermove", "pointerdown", "wheel", "keydown", "touchstart"].forEach((type) => window.addEventListener(type, armZen, { passive: true }));
 
 // ── Keyboard ───────────────────────────────────────────────────────────────
@@ -1648,7 +1658,7 @@ function mountModelPicker() {
   document.addEventListener("click", (e) => { if (!wrap.contains(e.target)) close(); });
   window.addEventListener("antariksha:model-selected", label);
   document.getElementById("modelAsset")?.addEventListener("change", label);
-  setInterval(label, 1500);
+  setInterval(() => { if (app()?.getMode?.() === "models") label(); }, 1500);
 }
 
 // ── Boot ───────────────────────────────────────────────────────────────────

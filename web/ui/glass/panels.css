@@ -106,7 +106,7 @@ html body .studio-cosmos{inset:0;border:0;border-radius:0;font-family:var(--disp
 .studio-cosmos :is(.studio-cosmos-sheet,.studio-cosmos-pop){border:0;border-radius:30px;background:linear-gradient(#ffffff1c,#ffffff08 40%) rgba(17,22,35,.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);box-shadow:inset 0 0 0 1px #ffffff2b,inset 0 1px 0 #ffe0a866,0 24px 60px -24px #000}
 .studio-cosmos-sheet :is(h3,h4,.studio-row,.studio-btn,.studio-cosmos-note,.studio-cosmos-lang b,input){font-family:var(--display)}.studio-cosmos-sheet .studio-cosmos-sheet-foot{background:none}.studio-cosmos-sheet-icon{display:none!important}
 #rail{transition:opacity .9s}html:has(.studio-cosmos.is-staged) #rail:not(:hover){opacity:0}
-html:has(#sceneLoad:not(.loaded)) :is(#gs,#gsover){opacity:0;pointer-events:none}#gs,#gsover{transition:opacity .7s ease}
+html:not(.scene-ready) :is(#gs,#gsover){opacity:0;pointer-events:none}#gs,#gsover{transition:opacity .7s ease}
 @media(max-width:760px){
  .studio-explorer-head{left:var(--m);right:var(--m);max-width:none}.studio-explorer-side{left:var(--m);width:auto;top:auto;height:34vh;bottom:calc(var(--m) + 74px)}.studio-explorer-foot{left:var(--m);right:var(--m);max-width:none;bottom:calc(var(--m) + 82px + 34vh);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.studio-explorer-foot>*{flex:none}
  html[data-full=moons] #time,html[data-full] #cams{display:none}.studio-explorer-hud,.studio-explorer-scalebar{display:none}

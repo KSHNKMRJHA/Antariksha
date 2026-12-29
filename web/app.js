@@ -166,7 +166,7 @@ function setupScene(){
   const sceneOffline=$("#sceneOffline");
   const showFailure=error=>{
     clearTimeout(sceneReadyTimer);
-    sceneLoad.classList.add("loaded");
+    sceneLoaded();
     sceneOffline.hidden=false;
     const message=$("#sceneOfflineMessage");
     if(message)message.textContent=error?.message||"The 3D renderer did not start. Reload the page; if the problem continues, enable hardware acceleration or use a browser with WebGL support.";
@@ -183,7 +183,7 @@ function setupScene(){
       onModelError:error=>announce(`A spacecraft model could not load: ${error?.message||"file error"}`),
       onModelStatus:status=>{const node=$("#spacecraftModelStatus");if(node)node.textContent=status;},
       onSkyCoordinates:({ra,dec})=>{const node=$("#skyReadout");if(node)node.textContent=`RA ${formatRa(ra)} · DEC ${dec>=0?"+":""}${dec.toFixed(1)}°`;},
-      onReady:()=>{clearTimeout(sceneReadyTimer);pushOrbitPrefs();setLoadStage(86,"Drawing the Solar System");sceneView?.setHighDetail($("#textureDetail")?.value!=="base");sceneView?.setRenderStyle(currentRenderMode,currentModelOpacity);if(atlasObjects.length){setLoadStage(100,"Ready");$("#sceneLoad").classList.add("loaded");}},
+      onReady:()=>{clearTimeout(sceneReadyTimer);pushOrbitPrefs();setLoadStage(86,"Drawing the Solar System");sceneView?.setHighDetail($("#textureDetail")?.value!=="base");sceneView?.setRenderStyle(currentRenderMode,currentModelOpacity);if(atlasObjects.length){setLoadStage(100,"Ready");sceneLoaded();}},
       onFailure:showFailure
     });
   }catch(error){showFailure(error);}
@@ -900,6 +900,9 @@ async function loadSatellites(query="",preserveCamera=true){
   }
 }
 
+/** The start screen goes; the class on <html> shows the interface (index.html, panels.css). */
+function sceneLoaded(){$("#sceneLoad").classList.add("loaded");document.documentElement.classList.add("scene-ready");}
+
 function formatBytes(bytes){return bytes>=1e9?`${(bytes/1e9).toFixed(2)} GB`:`${(bytes/1e6).toFixed(1)} MB`;}
 
 function drawModelOptions(){
@@ -1135,7 +1138,7 @@ async function loadPositions(){
     status.className=`top-live${missing?" partial":" ready"}`;
     status.innerHTML=`<i></i> ${missing?`${positions.size} POSITIONS · ${missing} UNAVAILABLE`:usesSpice?"LOCAL JPL DE430 SPICE":isFallback?"KEPLER FALLBACK MODE":"LOCAL KEPLER MODEL"}`;
     drawObjects();if(selectedId)renderDetails(atlasObjects.find(body=>body.id===selectedId));
-    setLoadStage(100,"Ready");$("#sceneLoad").classList.add("loaded");
+    setLoadStage(100,"Ready");sceneLoaded();
     if(missing)announce(`${missing} object position${missing===1?"":"s"} unavailable for this date.`);
   }catch(error){
     console.error("Could not load local ephemeris positions:",error);
@@ -1342,7 +1345,7 @@ async function init(){
     const defaultEnd=new Date();defaultEnd.setUTCFullYear(defaultEnd.getUTCFullYear()+1);$("#timeLapseEnd").value=defaultEnd.toISOString().slice(0,16);
     setLoadStage(74,"Working out where everything is now");
     await loadPositions();
-  }catch(error){console.error(error);announce("Could not load the object catalogue.");$("#sceneLoad").classList.add("loaded");}
+  }catch(error){console.error(error);announce("Could not load the object catalogue.");sceneLoaded();}
 }
 
 $("#searchInput").addEventListener("input",event=>{

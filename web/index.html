@@ -16,8 +16,8 @@
   <style>
     /* While the program starts, only the start screen shows: nothing half built may appear over it. */
     html{background:#04060e}
-    html:has(#sceneLoad:not(.loaded)) body :not(#sceneLoad,#sceneLoad *){visibility:hidden!important;transition:none!important}
-    html:has(#sceneLoad:not(.loaded)) :is(#sceneLoad,#sceneLoad *){visibility:visible}
+    html:not(.scene-ready) body :not(#sceneLoad,#sceneLoad *){visibility:hidden!important;transition:none!important}
+    html:not(.scene-ready) :is(#sceneLoad,#sceneLoad *){visibility:visible}
   </style>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="studio.css">

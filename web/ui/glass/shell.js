@@ -202,7 +202,7 @@ function crumbs() {
 // ── menus grow out of what was clicked ────────────────────
 let menus = [];
 export function menu(items, x, y, { title, touch, checked } = {}) {
-  closeMenu(); hideTip(); const m = el(`<div class="menu ${touch ? "touch" : ""}" data-glass="2" role="menu">${title ? `<h3>${esc(title)}</h3>` : ""}</div>`, over);
+  dispatchEvent(new Event("antariksha:stir")); closeMenu(); hideTip(); const m = el(`<div class="menu ${touch ? "touch" : ""}" data-glass="2" role="menu">${title ? `<h3>${esc(title)}</h3>` : ""}</div>`, over);
   for (const [i, t, f, key, val] of items) { if (i === "-") { el('<div class="gap"></div>', m); continue; } if (i === "=") { el(`<h3>${esc(t)}</h3>`, m); continue; } const on = checked !== undefined && String(val) === String(checked); el(`<button role="${checked !== undefined ? "menuitemradio" : "menuitem"}" ${on ? 'aria-checked="true"' : ""}>${i ? I(i) : ""}<span>${esc(t)}</span>${key ? `<kbd class="end">${key}</kbd>` : on ? `<span class="end">${I("check")}</span>` : ""}</button>`, m).onclick = () => { closeMenu(); tick(); f(); }; }
   const w = m.offsetWidth, h = m.offsetHeight, l = clamp(x + w > innerWidth - 10 ? x - w : x, 10, innerWidth - w - 10), t = clamp(y + h > innerHeight - 10 ? y - h : y, 10, Math.max(10, innerHeight - h - 10));
   m.style.cssText = `left:${l}px;top:${t}px;transform-origin:${x - l}px ${y - t}px`; menus.push(m); (m.querySelector("[aria-checked=true]") || m.querySelector("button"))?.focus({ preventScroll: true }); m.querySelector("[aria-checked=true]")?.scrollIntoView({ block: "center" });
@@ -612,7 +612,7 @@ function paint(r, t, fresh, at) {
   }); if (!at) hits.scrollTop = 0;
 }
 const mark = () => $$(".hit", hits).forEach((h, i) => h.classList.toggle("on", i === cur)), choose = (i) => { const x = list[i]; if (!x) return; search(false); x.run(); };
-export function search(on) { if (on === searchN.classList.contains("on")) return false; searchN.classList.toggle("on", on); if (on) { closeMenu(); hideTip(); shutRail(); q.value = ""; look("", true); if (!events.length) loadEvents(); q.focus({ preventScroll: true }); } else q.blur(); return true; }
+export function search(on) { if (on === searchN.classList.contains("on")) return false; searchN.classList.toggle("on", on); if (on) { dispatchEvent(new Event("antariksha:stir")); closeMenu(); hideTip(); shutRail(); q.value = ""; look("", true); if (!events.length) loadEvents(); q.focus({ preventScroll: true }); } else q.blur(); return true; }
 q.oninput = () => look(q.value); q.onkeydown = (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); cur = clamp(cur + d, 0, list.length - 1); mark(); $$(".hit", hits)[cur]?.scrollIntoView({ block: "nearest" }); } else if (e.key === "Enter") choose(cur); };
 
 // ── the panels of the program, as windows ─────────────────
@@ -668,9 +668,9 @@ let calmT; const exploring = (on) => { clearTimeout(calmT); if (on) { root.class
 holder?.addEventListener("pointermove", (e) => { if (e.buttons && rdown && Math.hypot(e.clientX - rdown.x, e.clientY - rdown.y) > 8) exploring(true); }, { passive: true }); holder?.addEventListener("wheel", () => exploring(true), { passive: true });
 
 // ── the loop ──────────────────────────────────────────────
-let last = performance.now(), lookAt = 0, modeWas = null;
+let last = performance.now(), lookAt = 0, modeWas = null, shown = -1;
 function loop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); clockFrame(now);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); if (glass.pictures !== shown) { shown = glass.pictures; clockFrame(now); }
   if (now - lookAt > 300 && A()?.getMode) {
     lookAt = now; const m = A().getMode(), full = [...(S()?.overlays || [])].find((n) => n.matches(".studio-explorer,.studio-cosmos,.studio-guide"));
     if (m !== modeWas) { modeWas = m; root.dataset.mode = m; dispatchEvent(new CustomEvent("antariksha:mode", { detail: m })); if (m === "models") modelsCard(); else if (cardOf === "models") closeCard(); if (cardOf === "view") viewCard(); const want = { solar: "worlds", satellites: "sky", universe: "universe", models: "worlds" }[m]; if (!S()?.overlays?.size && tab !== want) setTab(want); if (m !== "satellites" && cardOf === "satellites") closeCard(); }

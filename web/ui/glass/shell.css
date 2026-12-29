@@ -155,7 +155,7 @@ html[data-mode=universe] :is(#time,#strip),html[data-mode=models] :is(#time,#str
 /* What the new screen replaces stays alive underneath, unseen. */
 body.gs-on .hud-shell,body.gs-on #toast{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 body.gs-on .hud-shell *{visibility:hidden!important;pointer-events:none!important}
-html.studio-idle body:not(:has(#search.on,#gsover .menu,#gs :focus-visible)) #gs>:not(#wins),html.gs-hidden :is(#gs,#gsover>:not(#note,#recpill)){opacity:0!important;pointer-events:none!important;transition:opacity .4s}html.gs-hidden #gs *{pointer-events:none!important}
+html.studio-idle #gs>:not(#wins),html.gs-hidden :is(#gs,#gsover>:not(#note,#recpill)){opacity:0!important;pointer-events:none!important;transition:opacity .4s}html.gs-hidden #gs *{pointer-events:none!important}
 html.studio-idle #gs>*{transition:opacity .5s}
 html[data-reduce-motion=on] :is(#gs,#gsover,#gs *,#gsover *){animation-duration:.01s!important;transition-duration:.12s!important}
 @media(prefers-reduced-motion:reduce){:is(#gs,#gsover,#gs *,#gsover *){animation-duration:.01s!important;transition-duration:.01s!important}}

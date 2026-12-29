@@ -253,6 +253,10 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   };
   let disposed = false;
   let firstFrame = true;
+  const labelWrites=[],hide=el=>{if(!el.classList.contains("is-hidden"))labelWrites.push(()=>el.classList.add("is-hidden"));};   // label changes, written together at the end of a picture
+  const REST_AFTER=3000,REST_FPS=30;
+  for(const type of ["pointerdown","pointermove","pointerup","wheel","keydown","keyup","touchstart","touchmove"])
+    window.addEventListener(type,()=>{glass.stirred=performance.now();},{passive:true,capture:true});
   let lastDrawn = 0;
   const labels = document.querySelector("#sceneLabels");
   const canvasHolder = host;
@@ -3651,7 +3655,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     const entries=[...labelById.entries()].map(([id,label])=>{
       const mesh=meshById.get(id);
       if(!mesh)return null;
-      if(id==="moon"&&!moonCallout){label.classList.add("is-hidden");return null;}
+      if(id==="moon"&&!moonCallout){labelWrites.push(()=>label.classList.add("is-hidden"));return null;}
       const world=mesh.getWorldPosition(tmpVecA);
       const projected=world.clone().project(camera);
       const dist=Math.max(0.005,camera.position.distanceTo(world));
@@ -3674,7 +3678,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       if(isHovered){
         const r=label.getBoundingClientRect();
         occupied.push({left:r.left-rect.left-2,right:r.right-rect.left+2,top:r.top-rect.top-2,bottom:r.bottom-rect.top+2});
-        label.classList.toggle("is-selected",id===selectedId);
+        labelWrites.push(()=>label.classList.toggle("is-selected",id===selectedId));
         continue;
       }
       const width=label.offsetWidth||96,height=label.offsetHeight||24;
@@ -3693,13 +3697,13 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       }
       if(slot){
         occupied.push(slot.box);
-        label.dataset.placement=slot.dir;
-        label.style.transform=`translate3d(${Math.round(slot.cx)}px,${Math.round(slot.cy)}px,0) translate(-50%,-50%)`;
-        label.classList.remove("is-hidden");
+        const sl=slot;labelWrites.push(()=>{label.dataset.placement=sl.dir;
+        label.style.transform=`translate3d(${Math.round(sl.cx)}px,${Math.round(sl.cy)}px,0) translate(-50%,-50%)`;
+        label.classList.remove("is-hidden");});
       }else{
-        label.classList.add("is-hidden");
+        labelWrites.push(()=>label.classList.add("is-hidden"));
       }
-      label.classList.toggle("is-selected",id===selectedId);
+      labelWrites.push(()=>label.classList.toggle("is-selected",id===selectedId));
     }
     return occupied;
   }
@@ -3748,24 +3752,24 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       else if(group==="meteor")allowed=allowed&&layerState.meteor;
       else if(group==="model")allowed=allowed&&atlasMode==="models";
       else if(group==="mission")allowed=allowed&&atlasMode==="solar";
-      if(!allowed){el.classList.add("is-hidden");continue;}
+      if(!allowed){hide(el);continue;}
       if(!cameraFlight&&(el.matches(":hover")||activePointerLabel===el)){
         const r=el.getBoundingClientRect();
         occupied.push({left:r.left-rect.left-2,right:r.right-rect.left+2,top:r.top-rect.top-2,bottom:r.bottom-rect.top+2});
-        el.classList.remove("is-hidden");
+        labelWrites.push(()=>el.classList.remove("is-hidden"));
         continue;
       }
-      if(group==="constellationStar"&&shownConstStars>=26){el.classList.add("is-hidden");continue;}
+      if(group==="constellationStar"&&shownConstStars>=26){hide(el);continue;}
       const dense=group==="universe"||group.startsWith("satellite")||group==="studio-moon";
-      if(dense&&shownDense>=denseBudget&&entry.priority>1){el.classList.add("is-hidden");continue;}
+      if(dense&&shownDense>=denseBudget&&entry.priority>1){hide(el);continue;}
       let world=entry.position.clone();
       if(entry.parent){entry.parent.updateWorldMatrix(true,false);world.applyMatrix4(entry.parent.matrixWorld);}
-      if(globes.length&&(entry.parent===skyAnchor||/^(constellation|ecliptic|meteor|satellite)/.test(group))&&behindGlobe(world,globes)){el.classList.add("is-hidden");continue;}
+      if(globes.length&&(entry.parent===skyAnchor||/^(constellation|ecliptic|meteor|satellite)/.test(group))&&behindGlobe(world,globes)){hide(el);continue;}
       const projected=world.project(camera);
-      if(projected.z<-1||projected.z>1){el.classList.add("is-hidden");continue;}
+      if(projected.z<-1||projected.z>1){hide(el);continue;}
       const x=(projected.x*.5+.5)*rect.width,y=(-projected.y*.5+.5)*rect.height;
-      if(x<-10||x>rect.width+10||y<-10||y>rect.height+10){el.classList.add("is-hidden");continue;}
-      if(group==="constellationStar"&&starCenters.some(p=>((p.x-x)**2+(p.y-y)**2)<2304)){el.classList.add("is-hidden");continue;}
+      if(x<-10||x>rect.width+10||y<-10||y>rect.height+10){hide(el);continue;}
+      if(group==="constellationStar"&&starCenters.some(p=>((p.x-x)**2+(p.y-y)**2)<2304)){hide(el);continue;}
       const width=el.offsetWidth||100,height=el.offsetHeight||24;
       const keepR=entry.keepR??9;
       if(!entry.allowCenter){
@@ -3776,22 +3780,33 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
         allowCenter:Boolean(entry.allowCenter),
         prefer:el.classList.contains("is-hidden")?null:el.dataset.placement||null,
       });
-      if(!slot){el.classList.add("is-hidden");continue;}
+      if(!slot){hide(el);continue;}
       occupied.push(slot.box);
-      el.dataset.placement=slot.dir;
+      labelWrites.push(()=>{el.dataset.placement=slot.dir;
       el.style.transform=`translate3d(${Math.round(slot.cx)}px,${Math.round(slot.cy)}px,0) translate(-50%,-50%)`;
-      el.classList.remove("is-hidden");
+      el.classList.remove("is-hidden");});
       if(group==="constellationStar"){shownConstStars++;starCenters.push({x,y});}
       if(dense)shownDense++;
     }
+    for(const write of labelWrites)write();labelWrites.length=0;
   }
 
+  // Rest: with nobody at the PC the picture changes slowly, and half the pictures are enough for that.
+  function mayRest(time){
+    const clock=window.__antarikshaClock;
+    return time-glass.stirred>REST_AFTER&&!cameraFlight&&!glass.filming&&!renderHeld
+      &&!(clock&&(clock.dragging||clock.playing&&Math.abs(clock.rate)>=60));
+  }
   function animate(){
     if(disposed) return;
     requestAnimationFrame(animate);
     const time=performance.now();
-    if(glass.frameGap&&time-lastDrawn<glass.frameGap)return;   // Save battery draws fewer pictures a second
-    lastDrawn=time;
+    glass.resting=mayRest(time);
+    // a little under the wanted gap: a screen of 60, 75, 120 or 144 Hz then gives 30, 37, 30 and 36, never fewer than 25 (50 Hz)
+    const gap=Math.max(glass.frameGap||0,glass.resting?1000/REST_FPS-7:0);
+    if(gap&&time-lastDrawn<gap)return;   // Save battery draws fewer pictures a second
+    const dt=Math.min(.1,(time-(lastDrawn||time))/1000),turns=dt*60;   // the speeds below are meant for 60 pictures a second
+    lastDrawn=time;glass.pictures++;
     if(atlasMode==="models")turnModel(Math.min(.1,(time-(turnedAt||time))/1000));turnedAt=time;
     const labelHovered=Boolean(activePointerLabel||labels?.querySelector(".world-label:hover, .extra-label:hover"));
     if(controls)controls.autoRotate=atlasMode!=="models"&&running&&!manualMode&&!labelHovered&&!(freeCamera&&roamed);
@@ -3823,12 +3838,12 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     }
     standWorlds();
     if(running){
-      sun.rotation.y+=.0012;
-      for(const item of animatedSpinners) item.mesh.rotation.y += item.speed;
-      for(const moon of orbitingMoons) moon.pivot.rotation.y += moon.speed;
-      for(const exo of animatedExoPlanets) exo.pivot.rotation.y += exo.speed;
-      asteroidBelt.rotation.y+=.00009;
-      if(kuiperBelt)kuiperBelt.rotation.y+=.000018;
+      sun.rotation.y+=.0012*turns;
+      for(const item of animatedSpinners) item.mesh.rotation.y += item.speed*turns;
+      for(const moon of orbitingMoons) moon.pivot.rotation.y += moon.speed*turns;
+      for(const exo of animatedExoPlanets) exo.pivot.rotation.y += exo.speed*turns;
+      asteroidBelt.rotation.y+=.00009*turns;
+      if(kuiperBelt)kuiperBelt.rotation.y+=.000018*turns;
       sunGlow.material.opacity=renderStyle==="solid"?0:.28+Math.sin(time*.00065)*.05;
       if(sunFlare) sunFlare.material.opacity=renderStyle==="solid"?0:.42+Math.cos(time*.00045)*.06;
     }
@@ -3857,7 +3872,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       }
       if(raw>=1)cameraFlight=null;
     }
-    controls.update();
+    controls.update(dt);
     if(atlasMode==="satellites"){                // the ground is where it ends: the camera never goes into the Earth
       tmpVecA.copy(camera.position).sub(earthGroup.position);
       const high=tmpVecA.length(),least=EARTH_VIEW_RADIUS*1.03;
@@ -3957,10 +3972,16 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     }
     rodeTo=(rodeTo||new THREE.Vector3()).copy(place);
   }
+  /** What else in the picture hangs on the places of the satellites: when it changes they are set again at once. */
+  const satelliteShows=()=>[selectedPoint?.id,satelliteSelection?.visible,spacecraftGroup.children.length,spacecraftGroup.visible,satelliteFleetMesh?.uuid,fleetOf.length,featuredSatelliteLabels.length,featuredSatelliteLabels[0]?.key].join();
   function advanceSatellites(seconds){
     const attr=satelliteCloud?.geometry?.getAttribute("position");
     if(!attr||attr.count!==satelliteRecords.length)return;
+    // A tenth of a second is 0.8 km: nothing to see from afar. Close up, or riding along, every picture counts.
+    const near=ridden||camera.position.length()<EARTH_VIEW_RADIUS*2;
+    if(orbiters?.records===satelliteRecords&&orbiters.placed===attr&&orbiters.shows===satelliteShows()&&(seconds===orbiters.seconds||!near&&Math.abs(seconds-orbiters.seconds)<.1))return;
     if(orbiters?.records!==satelliteRecords)prepareOrbiters();
+    orbiters.placed=attr;orbiters.seconds=seconds;orbiters.shows=satelliteShows();
     const d=orbiters.data,out=attr.array,k=EARTH_VIEW_RADIUS/EARTH_RADIUS_KM,ct=Math.cos(EARTH_SPIN*seconds),st=Math.sin(EARTH_SPIN*seconds);
     for(let i=0,o=0,p=0;p<out.length;i++,o+=11,p+=3){
       const e=d[o+6];

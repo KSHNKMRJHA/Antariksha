@@ -14,6 +14,10 @@ export const glass = {
   film: null,            // while a film is recorded: gets each picture before the glass is drawn on it
   scale: 1,              // picture size against the screen's own, set by Quality
   panes: [],
+  filming: false,        // full picture rate while a film is recorded
+  resting: false,        // nobody is doing anything: about 30 pictures a second
+  pictures: 0,           // counts the pictures of the main view
+  stirred: 0,            // when something last moved on the screen
   /** Boxes in the window that names in the 3D picture have to stay clear of. */
   rects: [],
   pixelRatio(w = innerWidth, h = innerHeight) {
@@ -143,7 +147,7 @@ export function createLens(renderer, { sun } = {}) {
       const canvas = renderer.domElement, frame = canvas.getBoundingClientRect();
       glass.film?.(canvas);
       if (!frame.width) return;
-      const list = measure(performance.now()); drawnAs = signature();
+      const list = measure(performance.now()), was = drawnAs; drawnAs = signature(); if (drawnAs !== was) glass.stirred = performance.now();
       const shows = glass.mode === "full";
       document.documentElement.classList.toggle("lens", shows);
       if (!shows || !list.length) return;
