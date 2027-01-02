@@ -40,18 +40,18 @@ with sync_playwright() as pw:
     def free(): user.mouse_event(4, 0, 0, 0, 0); time.sleep(0.04)
     def sweep(dx, n=40):
         for _ in range(n): user.mouse_event(1, dx, 0, 0, 0); time.sleep(0.01)
-    SKY = """()=>{for(let y=innerHeight*.75;y>innerHeight*.3;y-=17)for(let x=innerWidth*.3;x<innerWidth*.6;x+=23)if([0,1,2].every(k=>document.elementFromPoint(x+k*9,y)?.matches('.three-canvas')))return [x,y]}"""
+    SKY = """()=>{for(let y=innerHeight*.8;y>innerHeight*.15;y-=7)for(let x=innerWidth*.3;x<innerWidth*.6;x+=11)if([0,1].every(k=>document.elementFromPoint(x+k*9,y)?.matches('.three-canvas')))return [x,y]}"""
     CAM = "()=>window.__antariksha.scene.studio().camera.position.toArray().map(v=>+v.toFixed(1)).join()"
     def check(name):
         d = p.evaluate(LOOK); print("==", name, d["inner"], "names that can be reached", len([1 for l in d["ls"]]), "of", d["all"], flush=True)
-        sky = p.evaluate(SKY); to(*sky); a = p.evaluate(CAM); print("   sky", shape(), p.evaluate("()=>[window.__m,document.querySelector('.three-canvas').hasPointerCapture(1)]"), flush=True)
+        sky = p.evaluate(SKY); sky and to(*sky); print("   sky", shape(), p.evaluate("()=>[window.__m,document.querySelector('.three-canvas').hasPointerCapture(1)]"), flush=True)
         for l in d["ls"][:2]:
             q = p.evaluate("(i)=>{const r=document.querySelector(`.world-label[data-id='${i}']`).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}", l[0])
             to(*q); m = p.evaluate("()=>[document.querySelector('.world-label:hover')?.dataset.id,window.__m]"); sh = shape(); press(); free(); time.sleep(0.9)
             print("   name", l[0], sh, m, "card", p.evaluate("()=>document.querySelector('#card h1,#card h2')?.innerText"), flush=True)
     LOOK = LOOK.replace(".slice(0,4)", ".slice(0,40)")
     print(user.GetSystemMetrics(0), user.GetSystemMetrics(1))
-    check("start, small window"); 
+    check("start, full"); key(); check("small"); 
     if film: p.evaluate("()=>{window.__antarikshaStudio.runAction('film')}")
     key(); check("full by F11")
     to(*p.evaluate(SKY)); a = p.evaluate(CAM); press(); sweep(-8); free(); time.sleep(0.3); print("drag turned", a, p.evaluate(CAM)); check("full, after a drag")
