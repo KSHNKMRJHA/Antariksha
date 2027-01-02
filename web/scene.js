@@ -5,7 +5,7 @@ import { clock } from "/ui/glass/clock.js";
 import { cityLights, exoLayout, exoSystem, onEllipse, showerAt } from "/ui/real.js";
 import { stand, steady, sunward, turns, helio, moonKm } from "/ui/glass/turn.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { goOnAtEdge } from "/ui/glass/edge.js";
+import { letGoWhenUp } from "/ui/glass/edge.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
 import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
@@ -187,7 +187,9 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   let manualMode = false;
   let lastSkyCoordinate = 0;
   let selectedUniverseIndex = -1;
-  let activePointerLabel = null;
+  let activePointerLabel = null, freeWay = 0, freeAt = 0;
+  const GLIDE = .065;
+  const TAP_ON_MS = 250;          // a button held for less before the pointer moves on was a tap
   const skyTextures = new Map();
   const extraLabels = new Map();
   let extraLabelSerial = 0;
@@ -322,7 +324,7 @@ const MAP_TRUE_PC = 3, MAP_GONE_PC = 8;
     camera.position.set(0,40,88);
     controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = .065;
+    controls.dampingFactor = GLIDE;
     controls.enablePan = true;
     controls.minDistance = .002;
     controls.maxDistance = 1400;
@@ -429,7 +431,7 @@ const MAP_TRUE_PC = 3, MAP_GONE_PC = 8;
     pointer = new THREE.Vector2();
     renderer.domElement.addEventListener("pointerdown", event => { cameraFlight=null; clickOrigin.x=event.clientX; clickOrigin.y=event.clientY; });
     renderer.domElement.addEventListener("wheel",()=>{cameraFlight=null;},{passive:true});
-    goOnAtEdge(renderer.domElement,windowListeners.signal);
+    letGoWhenUp(renderer.domElement,windowListeners.signal);
     window.addEventListener("pointerdown",event=>{secondTap=false;tapDown={x:event.clientX,y:event.clientY};},{capture:true,signal:windowListeners.signal});
     window.addEventListener("pointerup",event=>{
       const tapped=firstTap;firstTap=null;
@@ -439,6 +441,23 @@ const MAP_TRUE_PC = 3, MAP_GONE_PC = 8;
       secondTap=true;
       tapped.fly();
     },{capture:true,signal:windowListeners.signal});
+    // A touchpad makes "tap, then move on" into a held button. On a small planet or a name that is a choice, and the view stays.
+    let pressed=null;
+    renderer.domElement.addEventListener("pointerdown",event=>{pressed=event.isTrusted&&event.pointerType==="mouse"&&event.button===0&&atlasMode==="solar"?{id:smallWorldAt(event),at:event.timeStamp,x:event.clientX,y:event.clientY}:null;},true);
+    window.addEventListener("pointermove",event=>{
+      if(!event.isTrusted||event.pointerType!=="mouse")return;
+      if(!event.buttons){                         // a pointer that moves freely: the view stands still under it, so that names can be reached
+        pressed=null;
+        freeWay=event.timeStamp-freeAt<300?freeWay+Math.abs(event.movementX)+Math.abs(event.movementY):0;freeAt=event.timeStamp;
+        return;
+      }
+      freeWay=0;
+      if(!pressed?.id||Math.hypot(event.clientX-pressed.x,event.clientY-pressed.y)<=6)return;
+      const {id,at}=pressed;pressed=null;
+      if(event.timeStamp-at>=TAP_ON_MS)return;
+      renderer.domElement.dispatchEvent(new PointerEvent("pointercancel",{pointerId:event.pointerId,pointerType:"mouse",isPrimary:true,bubbles:true}));
+      stopGlide(1);undoAnchor();tapBody(event,id);
+    },{capture:true,signal:windowListeners.signal});
     // names lie over the view: a drag that begins on one turns the view as well, and a name is let go when the button is
     window.addEventListener("pointermove",event=>{
       const name=activePointerLabel;
@@ -447,6 +466,7 @@ const MAP_TRUE_PC = 3, MAP_GONE_PC = 8;
       const from={clientX:Number(name.dataset.px),clientY:Number(name.dataset.py)};
       if(event.buttons!==1||Math.hypot(event.clientX-from.clientX,event.clientY-from.clientY)<=14)return;
       activePointerLabel=null;
+      if(event.timeStamp-Number(name.dataset.pt)<TAP_ON_MS){name._lastTriggerAt=performance.now();name._choose(event);return;}
       renderer.domElement.dispatchEvent(new PointerEvent("pointerdown",{...from,pointerId:event.pointerId,pointerType:"mouse",isPrimary:true,bubbles:true,cancelable:true,button:0,buttons:1,ctrlKey:event.ctrlKey,shiftKey:event.shiftKey,metaKey:event.metaKey}));
     },{capture:true,signal:windowListeners.signal});
     // the second click belongs to the view, not to a button that opened under the pointer
@@ -497,8 +517,9 @@ const MAP_TRUE_PC = 3, MAP_GONE_PC = 8;
       pointer.x = ((event.clientX-rect.left)/rect.width)*2-1;
       pointer.y = -((event.clientY-rect.top)/rect.height)*2+1;
       raycaster.setFromCamera(pointer,camera);
-      const solarHit = atlasMode==="solar" && raycaster.intersectObjects(worldMeshes,false).length;
-      renderer.domElement.style.cursor = solarHit ? "pointer" : "grab";
+      // the arrow stays an arrow: a hand would say that the view is being held
+      const solarHit = !event.buttons && atlasMode==="solar" && (raycaster.intersectObjects(worldMeshes,false).length || pickSolarMeshOnScreen(event));
+      renderer.domElement.style.cursor = event.buttons ? "grabbing" : solarHit ? "pointer" : "default";
       const now = performance.now();
       if(now-lastSkyCoordinate>80){
         lastSkyCoordinate = now;
@@ -540,6 +561,21 @@ const MAP_TRUE_PC = 3, MAP_GONE_PC = 8;
     camera.far = atlasMode==="satellites" ? 1.2e7 : Math.max(12000,distance*14+5500);
     controls.zoomSpeed = atlasMode==="satellites" ? THREE.MathUtils.clamp(1+Math.log10(Math.max(1,distance/30))*1.6,1,6) : 1;
     camera.updateProjectionMatrix();
+  }
+
+  /** The planet or moon under the pointer, if it is small in the picture: a big one is a place to turn the view from. */
+  function smallWorldAt(event) {
+    const id = pickSolarMeshOnScreen(event, 16), mesh = id && worldMeshes.find(m => m.userData?.objectId === id);
+    if (!mesh) return null;
+    if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+    const v = new THREE.Vector3(), far = camera.position.distanceTo(mesh.getWorldPosition(v));
+    const across = mesh.geometry.boundingSphere.radius * mesh.getWorldScale(v).x / Math.max(1e-9, far) * renderer.domElement.clientHeight / Math.tan(THREE.MathUtils.degToRad(camera.fov * .5));
+    return across < 60 ? id : null;
+  }
+  /** What is left of the last drag fades by this share. */
+  function stopGlide(share) {
+    controls._sphericalDelta.theta *= 1 - share; controls._sphericalDelta.phi *= 1 - share;
+    controls._panOffset.multiplyScalar(1 - share);
   }
 
   function pickSolarMeshOnScreen(event, threshold = 24){
@@ -738,10 +774,12 @@ const MAP_TRUE_PC = 3, MAP_GONE_PC = 8;
   }
 
   function bindLabelClick(el, handler) {
+    el._choose = handler;
     el.addEventListener("pointerdown", e => {
       e.stopPropagation();
       el.dataset.px = String(e.clientX);
       el.dataset.py = String(e.clientY);
+      el.dataset.pt = String(e.timeStamp);
       activePointerLabel = el;
     });
     el.addEventListener("pointerup", e => {
@@ -3921,7 +3959,7 @@ const MAP_TRUE_PC = 3, MAP_GONE_PC = 8;
     lastDrawn=time;glass.pictures++;
     if(atlasMode==="models")turnModel(Math.min(.1,(time-(turnedAt||time))/1000));turnedAt=time;
     const labelHovered=Boolean(activePointerLabel||labels?.querySelector(".world-label:hover, .extra-label:hover"));
-    if(controls)controls.autoRotate=atlasMode!=="models"&&running&&document.documentElement.dataset.reduceMotion!=="on"&&!manualMode&&!labelHovered&&!(freeCamera&&roamed);
+    if(controls)controls.autoRotate=atlasMode!=="models"&&running&&document.documentElement.dataset.reduceMotion!=="on"&&!manualMode&&!labelHovered&&!(freeWay>10&&time-freeAt<1500)&&!(freeCamera&&roamed);
     if(skyAnchor){
       skyAnchor.position.copy(camera.position);
       const frameQuat=atlasMode==="universe"?Q_J2000_TO_GALACTIC:atlasMode==="solar"?Q_J2000_TO_ECLIPTIC:Q_IDENTITY;
@@ -3983,6 +4021,8 @@ const MAP_TRUE_PC = 3, MAP_GONE_PC = 8;
       }
       if(raw>=1)cameraFlight=null;
     }
+    controls.dampingFactor=1-Math.pow(1-GLIDE,turns);      // the glide after a drag lasts as long with few pictures a second as with many
+    if(freeWay>10&&time-freeAt<300)stopGlide(1-Math.pow(.7,turns));
     controls.update(dt);
     if(atlasMode==="satellites"){                // the ground is where it ends: the camera never goes into the Earth
       tmpVecA.copy(camera.position).sub(earthGroup.position);

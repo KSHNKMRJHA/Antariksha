@@ -51,12 +51,19 @@ with sync_playwright() as pw:
             print("   name", l[0], sh, m, "card", p.evaluate("()=>document.querySelector('#card h1,#card h2')?.innerText"), flush=True)
     LOOK = LOOK.replace(".slice(0,4)", ".slice(0,40)")
     print(user.GetSystemMetrics(0), user.GetSystemMetrics(1))
-    check("start, full"); key(); check("small"); 
-    if film: p.evaluate("()=>{window.__antarikshaStudio.runAction('film')}")
-    key(); check("full by F11")
-    to(*p.evaluate(SKY)); a = p.evaluate(CAM); press(); sweep(-8); free(); time.sleep(0.3); print("drag turned", a, p.evaluate(CAM)); check("full, after a drag")
-    to(*p.evaluate(SKY)); press(); free(); press(); sweep(-30, 90); free(); time.sleep(0.3); check("full, after tap and drag over the edge")
-    to(*p.evaluate(SKY)); press(); sweep(5, 20); key(); sweep(5, 20); free(); time.sleep(0.3); check("F11 during a drag: small"); to(*p.evaluate(SKY)); press(); sweep(5, 20); key(); sweep(5, 20); free(); time.sleep(0.3); check("F11 during a drag: full")
-    q = [l for l in p.evaluate(LOOK)["ls"]][0]; to(q[1], q[2]); a = p.evaluate(CAM); press(); sweep(8, 30); free(); time.sleep(0.3); print("drag from a name", a, p.evaluate(CAM)); check("full, after a drag from a name")
+    NAME="()=>{for(const n of document.querySelectorAll('.world-label')){const r=n.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;if(r.width&&x>250&&x<innerWidth-350&&document.elementFromPoint(x,y)?.closest('.world-label')===n)return [n.dataset.id,x,y]}}"
+    CARD="()=>document.querySelector('#card h1,#card h2')?.innerText"
+    dist=lambda a,b: sum((float(m)-float(n))**2 for m,n in zip(a.split(','),b.split(',')))**.5
+    def finger(where):
+        check(where)
+        to(*p.evaluate(SKY)); a=p.evaluate(CAM); press(); time.sleep(.3); sweep(-8); free(); b=p.evaluate(CAM); sweep(4,60); c=p.evaluate(CAM); sweep(-4,60); d=p.evaluate(CAM)
+        print("   drag", round(dist(a,b),1), "glide, first 0.6 s of a free pointer", round(dist(b,c),1), "then", round(dist(c,d),1), "cursor", shape(), flush=True)
+        n=p.evaluate(NAME)
+        if n:
+            to(n[1],n[2]); a=p.evaluate(CAM); press(); sweep(8,15); b=p.evaluate(CAM); free(); time.sleep(.9); print("   tap and move on from", n[0], "view moved", round(dist(a,b),1), "card", p.evaluate(CARD), flush=True)
+    finger("start, full")
+    P=taskbar._Taskbar.POINT if hasattr(taskbar._Taskbar,"POINT") else bar.POINT; at=P()
+    to(*p.evaluate(SKY)); press(); time.sleep(.3); sweep(-30,90); user.GetCursorPos(ctypes.byref(at)); free(); print("== dragged past the left edge, the pointer is at", at.x, at.y, flush=True)
+    key(); finger("small"); key(); finger("full by F11")
     print(p.evaluate("()=>__l.slice(-40).join(' ')"))
 server.terminate(); user.PostMessageW(window, 0x10, 0, 0)

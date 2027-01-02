@@ -4,7 +4,7 @@ permissions: {contents: read}
 jobs:
   w:
     strategy:
-      matrix: {a: ["1.25", "1.25 film"]}
+      matrix: {a: ["1.25"]}
     runs-on: windows-latest
     timeout-minutes: 9
     steps:
