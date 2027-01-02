@@ -71,9 +71,10 @@ downloaded or updated; files already on the PC stay. `installed.json` keeps the 
     cd studio && go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64
     GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o Antariksha.exe ./studio
 
-`studio/` is the Studio's own window, `Antariksha.exe` in the Studio's folder. It starts the engine without a console,
-shows the page with WebView2 and ends the engine when the window is closed. `--window edge` takes an app window of Edge
-instead. What the engine says goes to `user/studio.log`.
+`studio/` is the Studio's program, `Antariksha.exe` in the Studio's folder. It starts the engine without a console, shows
+the page in an app window of Edge and ends the engine when the window is closed. `--window own` draws the page with
+WebView2 in a window of its own instead. That one has only the voices of Windows, not Edge's natural ones, so it is not
+the default yet. What the engine says goes to `user/studio.log`.
 
 `.github/workflows/helper.yml` does the same on Windows. `rsrc_windows_amd64.syso` holds the icon,
 version and manifest; rebuild it after a change in `winres/`.

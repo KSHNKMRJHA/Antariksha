@@ -133,7 +133,8 @@ func show(s *studio, how string, voices bool) {
 	trying := filepath.Join(s.user, "own-window.trying") // stays behind when WebView2 took the program down with it
 	_, failed := os.Stat(trying)
 	version, err := webviewloader.GetInstalledVersion()
-	if how == "edge" || how == "" && (failed == nil || err != nil || version == "") {
+	// Edge is the default as long as WebView2 lacks Edge's natural voices (measured 2 January 2027: 3 voices, none Hindi, against 324)
+	if how != "own" && !voices || failed == nil || err != nil || version == "" {
 		_ = os.Remove(trying)
 		showEdge(s)
 		return

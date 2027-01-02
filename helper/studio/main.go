@@ -3,8 +3,9 @@
 // It lies in the Studio's folder, next to studio_server.py. It starts the engine without a black window, shows the page,
 // and ends the engine when the window is closed. Nothing is installed: a new version is a new file in the same folder.
 //
-// The page is drawn by WebView2, the same Chromium as in Edge, so it looks the same. Where WebView2 is missing or did
-// not start the last time, Edge, Chrome or Brave shows the page in an app window, as the launcher does.
+// The page is shown in an app window of Edge, Chrome or Brave, as the launcher does, because those have the natural voices
+// that read the texts aloud. With --window own it is drawn by WebView2 in a window of this program: the same Chromium and
+// the same look, but only the voices of Windows.
 package main
 
 import (
@@ -40,7 +41,7 @@ type studio struct {
 }
 
 func main() {
-	how := flag.String("window", "", "own or edge; without it the best one is chosen")
+	how := flag.String("window", "", "edge (as without it) or own, a window of this program, which has only the voices of Windows")
 	dir := flag.String("dir", "", "the Studio's folder; without it the folder of this program")
 	voices := flag.Bool("voices", false, "for tests: write the names of the voices this window can speak with to user/voices.txt, and end")
 	flag.Parse()
