@@ -34,6 +34,8 @@ class Page(unittest.TestCase):
         cls.addClassCleanup(cls.browser.close)
 
     def setUp(self):
+        for f in (*USER.glob("prefs*"), *USER.glob("bookmarks*")):      # the place is kept there too, not only in the browser
+            f.unlink()
         self.s.json("POST", "/api/studio/prefs", {"_v": 4, "quality": "battery"})
         for v in self.s.json("GET", "/api/studio/state")[1]["views"]:
             self.s.json("POST", "/api/studio/state", {"views": [{"remove": v["id"]}]})

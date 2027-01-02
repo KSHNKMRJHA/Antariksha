@@ -149,7 +149,7 @@ function loadEvents() {
   const from = epoch.toISOString();
   const q = (path, params) => window.__antarikshaLink.ask(`${path}?${new URLSearchParams(params)}`).then((r) => r.json());
   Promise.all([
-    q("/api/events/eclipses", { from: new Date(+epoch - 864e5).toISOString(), years: "6", lat: String(obs.lat), lon: String(obs.lon) }),
+    q("/api/events/eclipses", { from: new Date(+epoch - 864e5).toISOString(), clock: new Date(+epoch).toISOString(), years: "6", lat: String(obs.lat), lon: String(obs.lon) }),
     q("/api/events/galilean", { from, days: "3" }),
   ]).then(([ecl, gal]) => {
     eventsCache.eclipses = ecl.error ? null : ecl;

@@ -722,7 +722,8 @@ class StudioHandler(core.AtlasHandler):
                 if query.get("lat") and query.get("lon"):
                     site = {"lat": float(query["lat"][0]), "lon": float(query["lon"][0]),
                             "altKm": float(query.get("alt", ["0"])[0]) / 1000.0}
-                return self.send_json(events.eclipses(start, years, site))
+                clock = events.parse_start(query["clock"][0]) if query.get("clock") else None
+                return self.send_json(events.eclipses(start, years, site, clock))
             if path == "/api/events/galilean":
                 return self.send_json(events.galilean_events(start, int(query.get("days", ["3"])[0])))
         except (ValueError, OverflowError) as exc:
@@ -1153,6 +1154,9 @@ def main(argv: list[str] | None = None) -> None:
     while (_port_listening(url_host, port) or not _port_free(args.host, port)) and port < args.port + 20:
         port += 1
     url = f"http://{url_host}:{port}/"
+
+    if any((STUDIO_ROOT / "user" / "updates" / n).is_file() for n in ("swap.json", "release/pending.json")):   # an update was cut off
+        subprocess.run([sys.executable, str(STUDIO_ROOT / "tools" / "update.py"), "recover"], cwd=str(STUDIO_ROOT), timeout=600, check=False)
 
     # A longer accept backlog than socketserver's 5: the APOD gallery grid and the app ask for
     # dozens of small files at once, and on Windows a full backlog refuses the connection.

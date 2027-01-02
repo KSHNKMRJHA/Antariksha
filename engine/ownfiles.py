@@ -113,8 +113,10 @@ class Book:
         with self.lock:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self._put(value)
-            with contextlib.suppress(OSError):
-                shutil.copyfile(self.path, self.copy)       # after the file itself: at any moment one of the two is whole
+            try:
+                patiently(lambda: shutil.copyfile(self.path, self.copy))    # after the file itself: at any moment one of the two is whole
+            except OSError:
+                patiently(lambda: self.copy.unlink(missing_ok=True))        # an old copy would bring deleted things back
 
     @contextlib.contextmanager
     def change(self):

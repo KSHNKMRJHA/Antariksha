@@ -15,6 +15,10 @@ class Api(unittest.TestCase):
         cls.s = Server()
         cls.addClassCleanup(cls.s.close)
 
+    def setUp(self):
+        for f in (*USER.glob("prefs*"), *USER.glob("bookmarks*")):      # nothing left over from another test
+            f.unlink()
+
     # ── settings and saved views ──
     def test_settings_come_back(self):
         self.assertEqual(self.s.json("POST", "/api/studio/prefs", {"theme": "aurora", "x": "हिन्दी"})[0], 200)

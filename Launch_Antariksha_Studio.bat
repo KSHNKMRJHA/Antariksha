@@ -21,5 +21,6 @@ if not defined PY (
   echo Installing the three scientific packages once ^(numpy, sgp4, spiceypy^)...
   %PY% -m pip install --user -r requirements.txt || echo Continuing without them: Kepler fallback mode.
 )
+if exist user\updates\release\pending.json %PY% tools\update.py recover
 %PY% studio_server.py %*
 endlocal

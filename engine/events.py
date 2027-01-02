@@ -343,15 +343,15 @@ def _eclipses_between(et0: float, et1: float, site: dict | None = None) -> list[
     return found
 
 
-def eclipses(start: datetime, years: float = 5.0, site: dict | None = None) -> dict:
-    """The eclipses from start on. One that is still going on is listed too, with "now": True."""
+def eclipses(start: datetime, years: float = 5.0, site: dict | None = None, clock: datetime | None = None) -> dict:
+    """The eclipses from start on. One that goes on at clock (without it: at start) carries "now": True."""
     with core.SPICE_LOCK:
         core._ensure_spice_loaded()
         et0 = _et(start)
-        now = _utc(et0)
-        found = [e for e in _eclipses_between(et0 - 6 * 3600, et0 + years * 365.25 * 86400, site) if e["ends"] > now]
+        begin, now = _utc(et0), _utc(_et(clock)) if clock else _utc(et0)
+        found = [e for e in _eclipses_between(et0 - 6 * 3600, et0 + years * 365.25 * 86400, site) if e["ends"] > begin]
     for e in found:
-        if e["begins"] <= now:
+        if e["begins"] <= now < e["ends"]:
             e["now"] = True
     return {
         "from": start.strftime("%Y-%m-%dT%H:%M:%SZ"), "years": years, "site": site,

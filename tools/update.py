@@ -32,6 +32,7 @@ import json
 import os
 import shutil
 import socket
+import stat
 import sys
 import time
 import urllib.request
@@ -51,6 +52,7 @@ STATE = UPD / "state.json"
 PROGRESS = UPD / "progress.json"
 LOCK = UPD / "lock"
 JOURNAL = UPD / "swap.json"          # exists only while files are being swapped; names what to undo after a cut
+PENDING = UPD / "release" / "pending.json"       # the same for an update of the Studio itself (updaters/studio_release.py)
 UA = {"User-Agent": "AntarikshaStudio-update/1.0"}
 FREE_MARGIN = 2 * 1024**3          # keep at least 2 GB free after a download
 ASK_ABOVE = 500 * 1024**2          # downloads bigger than this always need --yes
@@ -98,6 +100,13 @@ def patiently(change, tries: int = 10) -> None:
             if n == tries - 1:
                 raise
             time.sleep(min(0.01 * 2 ** n, 0.4))
+
+
+def _over(new: Path, live: Path) -> None:
+    """new takes the place of live. Windows refuses that for a write-protected file, so the protection goes first."""
+    if live.exists() and not live.stat().st_mode & stat.S_IWRITE:
+        live.chmod(live.stat().st_mode | stat.S_IWRITE)
+    os.replace(new, live)
 
 
 def _keep(live: Path, spare: Path) -> None:
@@ -526,7 +535,7 @@ def apply_source(src: dict, items: list[dict], run_id: str, log=print) -> dict:
                 if entry["backup"]:
                     _keep(live, spare)
                 live.parent.mkdir(parents=True, exist_ok=True)
-                patiently(lambda: os.replace(staged[path], live))
+                patiently(lambda: _over(staged[path], live))
                 entry["new"] = new_entries(path, src, entry["old"], live, items_by[path])
                 entry["sha256"] = (entry["new"].get("main") or {}).get("sha256") or sha256(live)
             m.set(path, src, entry["new"])
@@ -577,6 +586,12 @@ def _undo_swap(cut: dict, src: dict) -> list[str]:
 
 def recover(log=print) -> dict | None:
     """Undoes a swap that was cut off (Studio closed, power gone). Call it with the lock held, before any check."""
+    if half := read_json(PENDING, None):             # the Studio's own update: its helper was stopped half way
+        problems = importlib.import_module("updaters.studio_release")._put_back(half["run"], Ctx(Manifests(), log), sys.modules[__name__])
+        if problems:
+            raise SystemExit("An update of the Studio that was cut off could not be undone yet: " + "; ".join(problems))
+        patiently(lambda: PENDING.unlink(missing_ok=True))
+        log("The Studio's last update was cut off, the old files were put back")
     cut = read_json(JOURNAL, None)
     if not cut:
         return None
@@ -616,7 +631,7 @@ def _undo_files(entries: list[dict], run_id: str) -> list[str]:
                         continue
                     _keep(live, dst)                 # the run's new copy: set aside, not deleted
                 live.parent.mkdir(parents=True, exist_ok=True)
-                patiently(lambda: os.replace(spare, live))
+                patiently(lambda: _over(spare, live))
             elif entry["action"] != "remove" and live.exists():
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 patiently(lambda: os.replace(live, dst))
