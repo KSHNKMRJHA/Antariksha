@@ -24,29 +24,39 @@ with sync_playwright() as pw:
     p.wait_for_function("() => window.__antariksha?.scene && window.__antarikshaShell && window.__antarikshaStudio && document.querySelector('#sceneLoad.loaded')", timeout=90000); p.wait_for_timeout(2500)
     p.evaluate("""()=>{window.__l=[];for(const t of ['pointerdown','pointerup','pointercancel','lostpointercapture','click','blur','focus'])addEventListener(t,e=>__l.push(t+':'+(e.target.className?.baseVal??e.target.className??'window').toString().slice(0,24)+(e.buttons??'')),true);addEventListener('pointermove',e=>{window.__m=[e.clientX,e.clientY,e.buttons,(e.target.className||e.target.id||e.target.tagName).toString().slice(0,30)]},true)}""")
     window = bar.windows()[0]
-    def check(name):
-        d = p.evaluate(LOOK); page = bar._page(window); print("==", name, page, d["inner"], d["cv"], d["all"], d["cls"], flush=True)
-        for id_, x, y, _ in d["ls"]:
-            px, py = round(page[0] + x * S), round(page[1] + y * S)
-            p.evaluate("()=>{document.querySelector('#card .x,#card [data-tip=Close]')?.click();__l.length=0;window.__m=null}")
-            for k in range(8): user.SetCursorPos(px + 40 - 5 * k, py + 3); time.sleep(0.02)
-            user.SetCursorPos(px, py); time.sleep(0.6)
-            m = p.evaluate("()=>[window.__m,document.querySelector('.world-label:hover')?.dataset.id]")
-            user.mouse_event(2, 0, 0, 0, 0); time.sleep(0.05); user.mouse_event(4, 0, 0, 0, 0); time.sleep(1.2)
-            print("  ", id_, [round(x), round(y)], "moved", m, "card", p.evaluate("()=>[getComputedStyle(document.querySelector('#card')).opacity,document.querySelector('#card h1,#card h2')?.innerText]"), p.evaluate("()=>__l.join(' ')"), flush=True)
-    check("window")
-    if film: print("film", p.evaluate("()=>window.__antarikshaStudio.runAction('film')")); time.sleep(1)
-    for k in range(2):
+    class CI(ctypes.Structure): _fields_ = [("size", ctypes.c_uint), ("flags", ctypes.c_uint), ("h", ctypes.c_void_p), ("x", ctypes.c_int), ("y", ctypes.c_int)]
+    user.LoadCursorW.restype = ctypes.c_void_p; user.LoadCursorW.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    shapes = {user.LoadCursorW(None, ctypes.c_void_p(n)): w for n, w in ((32512, "arrow"), (32649, "finger"), (32513, "text"))}
+    def shape():
+        c = CI(ctypes.sizeof(CI)); user.GetCursorInfo(ctypes.byref(c)); return shapes.get(c.h, "other (hand)")
+    def key():
         for up in (0, 2): user.keybd_event(0x7A, 0, up, 0)
-        time.sleep(2.5); check("after F11")
-    # a drag, then again
-    user.SetCursorPos(500, 300); user.mouse_event(2, 0, 0, 0, 0)
-    for _ in range(40): user.mouse_event(1, -20, 0, 0, 0); time.sleep(0.01)
-    user.mouse_event(4, 0, 0, 0, 0)
-    for up in (0, 2): user.keybd_event(0x7A, 0, up, 0)
-    time.sleep(2.5); check("drag, then full")
-    btn = p.evaluate("()=>{const r=document.querySelector('#big').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
-    for n in range(2):
-        btn = p.evaluate("()=>{const r=document.querySelector('#big').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}"); page = bar._page(window)
-        user.SetCursorPos(round(page[0] + btn[0] * S), round(page[1] + btn[1] * S)); time.sleep(0.3); user.mouse_event(2, 0, 0, 0, 0); time.sleep(0.05); user.mouse_event(4, 0, 0, 0, 0); time.sleep(2.5); check(f"button {n}")
+        time.sleep(2)
+    def to(x, y):
+        page = bar._page(window); px, py = round(page[0] + x * S), round(page[1] + y * S)
+        for k in range(6): user.SetCursorPos(px + 30 - 6 * k, py + 2); time.sleep(0.015)
+        user.SetCursorPos(px, py); time.sleep(0.35)
+    def press(): user.mouse_event(2, 0, 0, 0, 0); time.sleep(0.04)
+    def free(): user.mouse_event(4, 0, 0, 0, 0); time.sleep(0.04)
+    def sweep(dx, n=40):
+        for _ in range(n): user.mouse_event(1, dx, 0, 0, 0); time.sleep(0.01)
+    SKY = """()=>{for(let y=innerHeight*.75;y>innerHeight*.3;y-=17)for(let x=innerWidth*.3;x<innerWidth*.6;x+=23)if([0,1,2].every(k=>document.elementFromPoint(x+k*9,y)?.matches('.three-canvas')))return [x,y]}"""
+    CAM = "()=>window.__antariksha.scene.studio().camera.position.toArray().map(v=>+v.toFixed(1)).join()"
+    def check(name):
+        d = p.evaluate(LOOK); print("==", name, d["inner"], "names that can be reached", len([1 for l in d["ls"]]), "of", d["all"], flush=True)
+        sky = p.evaluate(SKY); to(*sky); a = p.evaluate(CAM); print("   sky", shape(), p.evaluate("()=>[window.__m,document.querySelector('.three-canvas').hasPointerCapture(1)]"), flush=True)
+        for l in d["ls"][:2]:
+            q = p.evaluate("(i)=>{const r=document.querySelector(`.world-label[data-id='${i}']`).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}", l[0])
+            to(*q); m = p.evaluate("()=>[document.querySelector('.world-label:hover')?.dataset.id,window.__m]"); sh = shape(); press(); free(); time.sleep(0.9)
+            print("   name", l[0], sh, m, "card", p.evaluate("()=>document.querySelector('#card h1,#card h2')?.innerText"), flush=True)
+    LOOK = LOOK.replace(".slice(0,4)", ".slice(0,40)")
+    print(user.GetSystemMetrics(0), user.GetSystemMetrics(1))
+    check("start, small window"); 
+    if film: p.evaluate("()=>{window.__antarikshaStudio.runAction('film')}")
+    key(); check("full by F11")
+    to(*p.evaluate(SKY)); a = p.evaluate(CAM); press(); sweep(-8); free(); time.sleep(0.3); print("drag turned", a, p.evaluate(CAM)); check("full, after a drag")
+    to(*p.evaluate(SKY)); press(); free(); press(); sweep(-30, 90); free(); time.sleep(0.3); check("full, after tap and drag over the edge")
+    to(*p.evaluate(SKY)); press(); sweep(5, 20); key(); sweep(5, 20); free(); time.sleep(0.3); check("F11 during a drag: small"); to(*p.evaluate(SKY)); press(); sweep(5, 20); key(); sweep(5, 20); free(); time.sleep(0.3); check("F11 during a drag: full")
+    q = [l for l in p.evaluate(LOOK)["ls"]][0]; to(q[1], q[2]); a = p.evaluate(CAM); press(); sweep(8, 30); free(); time.sleep(0.3); print("drag from a name", a, p.evaluate(CAM)); check("full, after a drag from a name")
+    print(p.evaluate("()=>__l.slice(-40).join(' ')"))
 server.terminate(); user.PostMessageW(window, 0x10, 0, 0)
