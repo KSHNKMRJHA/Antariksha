@@ -4,6 +4,10 @@ data/openspace-0.22.1/
 data/satellites/current/
 data/moonmap/
 data/pictures/originals/
+# Roman in good size: fetched on demand (tools/fetch_roman.py); the still of the clip is shipped
+data/pictures/roman-*.jpg
+!data/pictures/roman-betacarinae.jpg
+data/pictures/*.part
 media/apod/
 media/cosmos/video/
 media/cosmos/voice/

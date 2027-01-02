@@ -856,7 +856,7 @@ class StudioHandler(core.AtlasHandler):
             return self._tara(path, None)
         if path == "/api/pictures":
             body = self._read_body_json()
-            answer = pictures.act(str(body.get("id")), str(body.get("do"))) if isinstance(body, dict) else None
+            answer = pictures.act(str(body.get("id")), str(body.get("do")), str(body.get("size") or "original")) if isinstance(body, dict) else None
             return self.send_json(answer or {"error": "Unknown picture."}, 200 if answer else 404)
         if path == "/api/studio/filecheck":
             body = self._read_body_json()

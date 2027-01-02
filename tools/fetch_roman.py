@@ -1,11 +1,12 @@
-"""The first pictures of the Nancy Grace Roman Space Telescope: copies to ship, and the facts about the originals.
+"""The first pictures of the Nancy Grace Roman Space Telescope: previews to ship, and the facts about the two sizes to fetch.
 
     python tools/fetch_roman.py [--keep folder] [id ...]
 
-Six large pictures and one short clip, released by NASA on 7 December 2026. Writes data/pictures/<id>.jpg,
-NASA's own download in a good size, unchanged, and puts size, SHA-256 and place in the sky of each
-original into data/pictures/index.json, in front of Webb and Hubble (tools/fetch_deepzoom.py). The
-originals (1.1 to 6.4 GB each) are not shipped: the Studio fetches them one by one when somebody asks.
+Six large pictures and one short clip, released by NASA on 7 December 2026. Writes data/pictures/preview/<id>.jpg,
+a small copy made here, and puts size, SHA-256 and place in the sky of each picture into
+data/pictures/index.json, in front of Webb and Hubble (tools/fetch_deepzoom.py). Two sizes are not shipped,
+the Studio fetches them one by one when somebody asks: the good size (data/pictures/<id>.jpg, NASA's own
+JPG, 26 to 40 MB) and the original (1.1 to 6.4 GB). Both are also in the release studio-roman of antariksha-data.
 
 The place in the sky is read from the original itself (the AVM tags that STScI writes into it). Checked
 against Gaia's stars: right to a few arcseconds.
@@ -13,6 +14,7 @@ against Gaia's stars: right to a few arcseconds.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import re
@@ -20,12 +22,15 @@ import struct
 import urllib.request
 from pathlib import Path
 
+from PIL import Image
+
 from fetch_deepzoom import OUT, UA, original, read
 from fetch_isro import small
 
 SITE = "https://assets.science.nasa.gov/content/dam/science/missions/rst"
 TEAM = "NASA, STScI, Caltech/IPAC; image processing: "
 COPIES = "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/"
+PREVIEW = 2000                 # longer side of the copy that is shipped
 PART = 1900 << 20              # GitHub takes files under 2 GiB; tools/studio_roman.py of antariksha-data cuts there
 LICENCE = "Free to use with credit to NASA and STScI"
 
@@ -75,6 +80,22 @@ def copies(name: str, size: int) -> list[list]:
     if size <= PART:
         return [[f"{COPIES}{name}.tif", size]]
     return [[f"{COPIES}{name}.tif.part{i + 1}", min(PART, size - i * PART)] for i in range(-(-size // PART))]
+
+
+def good(copy: Path, url: str) -> dict:
+    """The good size: our copy of NASA's JPG, and NASA's own address for the day ours doesn't answer."""
+    data = copy.read_bytes()
+    with Image.open(copy) as im:
+        w, h = im.size
+    return {"url": f"{COPIES}{copy.name}", "original": url, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "w": w, "h": h}
+
+
+def preview(copy: Path, out: Path) -> None:
+    with Image.open(copy) as im:
+        keep = im.info.get("icc_profile")
+        im.thumbnail((PREVIEW, PREVIEW), Image.LANCZOS)
+        out.parent.mkdir(exist_ok=True)
+        im.convert("RGB").save(out, quality=88, optimize=True, progressive=True, **({"icc_profile": keep} if keep else {}))
 
 
 def part(url: str, start: int, length: int) -> bytes:
@@ -163,7 +184,8 @@ def main() -> None:
             url = f"{base}/jcr:content/renditions/{f.get('print', 'Full-Res-For-Print.tif')}"
             t = tags(url)
             size, digest = original(url, a.keep / f"{name}.tif" if a.keep else None)
-            known[name] = {**row, "original": url, "bytes": size, "sha256": digest, "copies": copies(name, size), "w": t[256], "h": t[257], **place(t[700].decode("utf-8", "replace"))}
+            preview(copy, OUT / "preview" / f"{name}.jpg")
+            known[name] = {**row, "good": good(copy, base), "original": url, "bytes": size, "sha256": digest, "copies": copies(name, size), "w": t[256], "h": t[257], **place(t[700].decode("utf-8", "replace"))}
         small(copy, OUT / "small" / f"{name}.jpg")
         rows = [known[i] for i in PICTURES if i in known] + [r for r in have["pictures"] if r["id"] not in PICTURES]
         index.write_text(json.dumps({**have, "pictures": rows}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")

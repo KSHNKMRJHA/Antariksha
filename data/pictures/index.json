@@ -11,6 +11,14 @@
    "from": "NASA",
    "licence": "Free to use with credit to NASA and STScI",
    "page": "https://science.nasa.gov/asset/roman/carina-nebula-complex/",
+   "good": {
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-carina.jpg",
+    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg",
+    "bytes": 32703391,
+    "sha256": "0536665060477a7e4bd5404770ab75958365ad944278b4661224fb9d5e5e8fa3",
+    "w": 6000,
+    "h": 3731
+   },
    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg/jcr:content/renditions/Full-Res-For-Print.tif",
    "bytes": 2229179222,
    "sha256": "df4d7287e6cc6c0e437d6281a81f3b635dd0cb3e80665b2d627feb762902044f",
@@ -51,6 +59,14 @@
    "from": "NASA",
    "licence": "Free to use with credit to NASA and STScI",
    "page": "https://science.nasa.gov/asset/roman/galactic-center/",
+   "good": {
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-milkyway.jpg",
+    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M91239P2E7R443PXVB8R7Y3H.jpg",
+    "bytes": 26407473,
+    "sha256": "847e7a2973340bcfd7a2f529f114197ba0bf5f347dceac28af16896e9b2a2dd0",
+    "w": 3617,
+    "h": 4000
+   },
    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M91239P2E7R443PXVB8R7Y3H.jpg/jcr:content/renditions/50-Full-Res-For-Print.tif",
    "bytes": 6431889220,
    "sha256": "56e6969ef7cc60754f94e0fa8b1f8126aec55a5e12f4de9ee3d50818b6a7428b",
@@ -99,6 +115,14 @@
    "from": "NASA",
    "licence": "Free to use with credit to NASA and STScI",
    "page": "https://science.nasa.gov/asset/roman/large-magellanic-cloud/",
+   "good": {
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-lmc.jpg",
+    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912A0QA0JKBN3A99GAVHWZQ.jpg",
+    "bytes": 33717421,
+    "sha256": "31d732ca58662cb8abbef3008147e979a6fee6553591c79c9691fcd490f82b9b",
+    "w": 6000,
+    "h": 3583
+   },
    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912A0QA0JKBN3A99GAVHWZQ.jpg/jcr:content/renditions/Full-Res-For-Print.tif",
    "bytes": 2835509388,
    "sha256": "dfeaa33b488b76ff396e97552fb6254b040b425e200082b336b3d587f6913532",
@@ -139,6 +163,14 @@
    "from": "NASA",
    "licence": "Free to use with credit to NASA and STScI",
    "page": "https://science.nasa.gov/asset/roman/orion-nebula/",
+   "good": {
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-orion.jpg",
+    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg",
+    "bytes": 34966723,
+    "sha256": "27eb40e3c71bbcd3cb7545e4c5b511878107b7df2957d293706c5ecc87d950cd",
+    "w": 6695,
+    "h": 7000
+   },
    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg/jcr:content/renditions/Full-Res-For-Print.tif",
    "bytes": 5021126673,
    "sha256": "3d3ca872e310bd2211ed93c1dcc70946b008c62f9c54732e0f2568a814d8a9f9",
@@ -183,6 +215,14 @@
    "from": "NASA",
    "licence": "Free to use with credit to NASA and STScI",
    "page": "https://science.nasa.gov/asset/roman/fornax-a/",
+   "good": {
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-fornaxa.jpg",
+    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M90ZZTSTZEH4SZN6SVCJZVN4.jpg",
+    "bytes": 37841875,
+    "sha256": "d553f5b4998f69224242c05937ad526152d7a6e81f521a445dab6f8cb57c7b5e",
+    "w": 7559,
+    "h": 4994
+   },
    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M90ZZTSTZEH4SZN6SVCJZVN4.jpg/jcr:content/renditions/Full-Res-For-Print.tif",
    "bytes": 1134078538,
    "sha256": "cfede162afffca6099d3f99d67bc70a457bcb8341c3597ebeecd8242762c8731",
@@ -219,6 +259,14 @@
    "from": "NASA",
    "licence": "Free to use with credit to NASA and STScI",
    "page": "https://science.nasa.gov/asset/roman/abell-3128/",
+   "good": {
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-abell3128.jpg",
+    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M8YEM6DKGDVYNZAXYC0F3DBX.jpg",
+    "bytes": 39949857,
+    "sha256": "48c59fc2df44cae588873e12e98477aae1de2073df3ac6cc92029575b305c8ba",
+    "w": 7750,
+    "h": 5250
+   },
    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M8YEM6DKGDVYNZAXYC0F3DBX.jpg/jcr:content/renditions/Full-Res-For-Print.tif",
    "bytes": 1953021750,
    "sha256": "629ad23cf4c7e27fe9516ad2cedddd00f288b3cb48a14d41bd68c3230353123b",

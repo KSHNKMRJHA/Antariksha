@@ -231,7 +231,8 @@ class Pictures(unittest.TestCase):
             said = (ROOT / f"web/packs/voiceover/{lang}.json").read_text("utf-8")
             self.assertEqual([p["id"] for p in self.list if f'"picture/{p["id"]}"' not in said], [])
         for p in self.list:
-            for file in (f"{p['id']}.jpg", f"small/{p['id']}.jpg", p.get("clip") or f"{p['id']}.jpg"):
+            shipped = f"preview/{p['id']}.jpg" if "good" in p else f"{p['id']}.jpg"
+            for file in (shipped, f"small/{p['id']}.jpg", p.get("clip") or shipped):
                 self.assertTrue((ROOT / "data/pictures" / file).is_file(), file)
             if "copies" in p:
                 self.assertEqual(sum(n for _, n in p["copies"]), p["bytes"])
@@ -277,6 +278,31 @@ class Pictures(unittest.TestCase):
         self.assertEqual((job["state"], right, asked[1:]), ("done", True, [("http://own/2", "bytes=20-"), ("http://own/3", None)]))
         job, right, _ = self.fetch({**own, "http://own/3": gone})
         self.assertEqual((job["state"], right), ("failed", None))
+
+    def test_the_good_size_is_fetched_apart_from_the_original(self):
+        data, gone = b"good" * 50, urllib.error.URLError("gone")
+        facts = {"id": "x", "from": "NASA", "original": "http://nasa/x.tif", "bytes": 999, "w": 9, "h": 9, "sha256": "",
+                 "good": {"url": "http://own/x.jpg", "original": "http://nasa/x.jpg", "bytes": 200, "w": 3, "h": 3, "sha256": hashlib.sha256(data).hexdigest()}}
+        for answers in ({"http://own/x.jpg": data}, {"http://own/x.jpg": gone, "http://nasa/x.jpg": data}):
+            asked = []
+
+            class Reply(io.BytesIO):
+                status = 200
+
+            def urlopen(ask, timeout):
+                asked.append(ask.full_url)
+                if isinstance(answers[ask.full_url], Exception):
+                    raise answers[ask.full_url]
+                return Reply(answers[ask.full_url])
+            with tempfile.TemporaryDirectory() as d, mock.patch.object(self.m, "_index", lambda: {"x": facts}), mock.patch.object(self.m, "_data", Path(d)), \
+                    mock.patch.object(self.m.urllib.request, "urlopen", urlopen), mock.patch.object(self.m, "SPARE", 0), mock.patch.object(self.m, "_jobs", {}):
+                self.assertEqual((self.m.state("x")["state"], self.m.state("x")["good"]["state"]), ("away", "away"))
+                self.m._fetch("x", {"state": "coming", "done": 0, "stop": False, "error": ""}, "good")
+                self.assertEqual(asked, list(answers))
+                self.assertEqual((Path(d) / "pictures/x.jpg").read_bytes(), data)
+                self.assertEqual((self.m.state("x")["state"], self.m.state("x")["good"]["state"]), ("away", "here"))
+                self.assertEqual(self.m.act("x", "remove", "good")["good"]["state"], "away")
+                self.assertIsNone(self.m.act("x", "get", "other"))
 
     def test_a_clip_has_no_original(self):
         with mock.patch.object(self.m, "_index", lambda: {"c": {"id": "c", "clip": "c.mp4"}}):

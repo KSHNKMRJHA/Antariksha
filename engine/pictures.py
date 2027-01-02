@@ -3,7 +3,8 @@
 data/isro/ holds the files of ISRO's website as they are. data/pictures/ holds good-sized copies of
 pictures of Roman, Webb and Hubble; the originals (TIFF, 0.1 to 6.4 GB each) stay at NASA and ESA until somebody
 asks for one. Then the untouched file is fetched into data/pictures/originals/, checked against its SHA-256,
-and web/pictures-worker.js reads it in pieces.
+and web/pictures-worker.js reads it in pieces. Of Roman's pictures only a preview is shipped; the good size
+("good" in the list) is fetched into data/pictures/ in the same way, for those who want it.
 """
 from __future__ import annotations
 
@@ -21,7 +22,7 @@ UA = {"User-Agent": "Antariksha-Studio"}
 MAX_PIECE = 128 << 20
 SPARE = 2 << 30                      # leave this much room on the disk
 _data: Path | None = None
-_jobs: dict[str, dict] = {}
+_jobs: dict[tuple[str, str], dict] = {}      # (picture, size) -> its download
 _guard = threading.Lock()
 
 
@@ -36,13 +37,20 @@ def _index() -> dict[str, dict]:
     return {p["id"]: p for p in json.loads(path.read_text("utf-8"))["pictures"]} if path.is_file() else {}
 
 
-def _file(pid: str) -> Path:
-    return _data / "pictures" / "originals" / f"{pid}.tif"
+def _file(pid: str, size: str = "original") -> Path:
+    return _data / "pictures" / f"{pid}.jpg" if size == "good" else _data / "pictures" / "originals" / f"{pid}.tif"
 
 
-def _ready(pid: str) -> bool:
-    file = _file(pid)
-    return "bytes" in _index()[pid] and file.is_file() and file.stat().st_size == _index()[pid]["bytes"]
+def _facts(pid: str, size: str) -> dict | None:
+    """What is known of one size; None where there is nothing to fetch."""
+    facts = _index()[pid].get("good") if size == "good" else _index()[pid]
+    return facts if facts and "bytes" in facts else None
+
+
+def _ready(pid: str, size: str = "original") -> bool:
+    file, facts = _file(pid, size), _facts(pid, size)
+    # a good size that is there was checked when it came, or was put there by hand
+    return bool(facts) and file.is_file() and (size == "good" or file.stat().st_size == facts["bytes"])
 
 
 def shelves() -> dict:
@@ -52,44 +60,53 @@ def shelves() -> dict:
 
 
 def state(pid: str) -> dict:
-    """state: away (at NASA or ESA), coming (being fetched), here, or failed; done: bytes so far. none: a clip, it has no original."""
-    if "bytes" not in _index()[pid]:
+    """state: away (at NASA or ESA), coming (being fetched), here, or failed; done: bytes so far. none: a clip, it has no original.
+    good: the same for the good size, with its facts, where it isn't shipped."""
+    out = _state(pid, "original")
+    return {**out, "good": {**_facts(pid, "good"), "error": "", **_state(pid, "good")}} if _facts(pid, "good") else out
+
+
+def _state(pid: str, size: str) -> dict:
+    facts = _facts(pid, size)
+    if not facts:
         return {"state": "none", "done": 0}
-    job = _jobs.get(pid)
+    job = _jobs.get((pid, size))
     if job and job["state"] == "coming":
         return {"state": "coming", "done": job["done"]}
-    if _ready(pid):
-        return {"state": "here", "done": _index()[pid]["bytes"]}
-    part = _file(pid).with_suffix(".part")
+    if _ready(pid, size):
+        return {"state": "here", "done": facts["bytes"]}
+    part = _file(pid, size).with_suffix(".part")
     out = {"state": "failed" if job and job.get("error") else "away", "done": part.stat().st_size if part.is_file() else 0}
     if job and job.get("error"):
         out["error"] = job["error"]
     return out
 
 
-def act(pid: str, what: str) -> dict | None:
-    if pid not in _index():
+def act(pid: str, what: str, size: str = "original") -> dict | None:
+    """what: get, stop or remove. size: original or good."""
+    if pid not in _index() or size not in ("original", "good"):
         return None
-    if "bytes" not in _index()[pid]:
+    if not _facts(pid, size):
         return state(pid)
+    key = (pid, size)
     if what == "get":
         with _guard:
-            job = _jobs.get(pid)
-            if not _ready(pid) and not (job and job["state"] == "coming"):
-                job = _jobs[pid] = {"state": "coming", "done": 0, "stop": False, "error": ""}
-                threading.Thread(target=_fetch, args=(pid, job), daemon=True, name=f"picture-{pid}").start()
-    elif what == "stop" and pid in _jobs:
-        _jobs[pid]["stop"] = True
-    elif what == "remove" and _jobs.get(pid, {}).get("state") != "coming":
-        for file in (_file(pid), _file(pid).with_suffix(".part")):
+            job = _jobs.get(key)
+            if not _ready(pid, size) and not (job and job["state"] == "coming"):
+                job = _jobs[key] = {"state": "coming", "done": 0, "stop": False, "error": ""}
+                threading.Thread(target=_fetch, args=(pid, job, size), daemon=True, name=f"picture-{pid}-{size}").start()
+    elif what == "stop" and key in _jobs:
+        _jobs[key]["stop"] = True
+    elif what == "remove" and _jobs.get(key, {}).get("state") != "coming":
+        for file in (_file(pid, size), _file(pid, size).with_suffix(".part")):
             file.unlink(missing_ok=True)
-        _jobs.pop(pid, None)
+        _jobs.pop(key, None)
     return state(pid)
 
 
-def _fetch(pid: str, job: dict) -> None:
-    facts, file = _index()[pid], _file(pid)
-    maker = facts.get("from", "ESA")
+def _fetch(pid: str, job: dict, size: str = "original") -> None:
+    facts, file = _facts(pid, size), _file(pid, size)
+    maker = _index()[pid].get("from", "ESA")
     part = file.with_suffix(".part")
     try:
         file.parent.mkdir(parents=True, exist_ok=True)
@@ -97,7 +114,7 @@ def _fetch(pid: str, job: dict) -> None:
         if have > facts["bytes"]:
             part.unlink()
             have = 0
-        if shutil.disk_usage(file.parent).free < facts["bytes"] - have + facts["w"] * facts["h"] + SPARE:      # w * h: the smaller sizes that the worker keeps
+        if shutil.disk_usage(file.parent).free < facts["bytes"] - have + (facts["w"] * facts["h"] if size == "original" else 0) + SPARE:      # w * h: the smaller sizes that the worker keeps
             raise ValueError("There is not enough room on this disk.")
         digest = job["sum"] = hashlib.sha256()
         if have:
@@ -106,6 +123,8 @@ def _fetch(pid: str, job: dict) -> None:
                     digest.update(block)
         job["done"] = have
         sources = [[[facts["original"], facts["bytes"]]], *([facts["copies"]] if facts.get("copies") else [])]
+        if size == "good":                                  # our copy first, the owner's second
+            sources.insert(0, [[facts["url"], facts["bytes"]]])
         for pieces in sources:
             try:
                 _pour(pieces, part, job)

@@ -2,8 +2,8 @@
 // Antariksha Studio — the photo shelves
 //
 // Photos from ISRO, as they are on ISRO's website, and large pictures of
-// Roman, Webb and Hubble. Those open at once in a good size. The original file
-// can be fetched for each one (engine/pictures.py); pictures-worker.js then reads
+// Roman, Webb and Hubble. Webb's and Hubble's open at once in a good size, Roman's as a
+// preview with the good size to fetch. The original file can be fetched for each one (engine/pictures.py); pictures-worker.js then reads
 // it piece by piece, so that every pixel can be looked at.
 // ═══════════════════════════════════════════════════════════════════════════
 const TILE = 512, KEEP = 160;
@@ -73,7 +73,7 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
   }
   const items = () => state.shelf === "deep" ? state.shelves.deep : state.shelves.isro.albums.flatMap((a) => a.pictures.map((p) => ({ ...p, album: a })));
   const small = (p) => p.album ? `/data/isro/${p.album.id}/small/${encodeURIComponent(p.file)}.jpg` : `/data/pictures/small/${p.id}.jpg`;
-  const full = (p) => p.album ? `/data/isro/${p.album.id}/${encodeURIComponent(p.file)}` : `/data/pictures/${p.id}.jpg`;
+  const full = (p) => p.album ? `/data/isro/${p.album.id}/${encodeURIComponent(p.file)}` : `/data/pictures/${p.good && p.good.state !== "here" ? "preview/" : ""}${p.id}.jpg`;
   const maker = (p) => p.from || "ESA";                  // whose file the original is
   const tile = (p, i, sub) => `<button type="button" class="pics-tile" data-open="${i}"><img src="${small(p)}" alt="" loading="lazy" decoding="async"><span><b>${esc(p.title)}</b><small>${sub}</small></span></button>`;
 
@@ -85,8 +85,8 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
     if (!items().length) { list.innerHTML = `<p class="studio-note">These pictures are not installed. Open Antariksha Helper and switch them on.</p>`; return; }
     let i = 0;
     list.innerHTML = name === "deep"
-      ? `<p class="pics-intro">Pictures you can go into, down to single stars and far galaxies. Each one opens at once in a good size. With the original file from NASA or ESA you see every pixel.</p>`
-        + [["Roman's first pictures, December 2026", items().filter((p) => p.telescope === "Roman")], ["Webb and Hubble", items().filter((p) => p.telescope !== "Roman")]].filter(([, l]) => l.length).map(([title, l]) => `<section><h3>${title}</h3><div class="pics-grid is-big">${l.map((p) => tile(p, items().indexOf(p), p.clip ? `${esc(p.telescope)}, a short clip` : `${esc(p.telescope)}, ${count(p.w * p.h)} pixels${p.state === "here" ? ". Full picture is here" : ""}`)).join("")}</div></section>`).join("")
+      ? `<p class="pics-intro">Pictures you can go into, down to single stars and far galaxies. Each one opens at once. Roman's come as a preview, and you choose between a good size and the original. With the original file from NASA or ESA you see every pixel.</p>`
+        + [["Roman's first pictures, December 2026", items().filter((p) => p.telescope === "Roman")], ["Webb and Hubble", items().filter((p) => p.telescope !== "Roman")]].filter(([, l]) => l.length).map(([title, l]) => `<section><h3>${title}</h3><div class="pics-grid is-big">${l.map((p) => tile(p, items().indexOf(p), p.clip ? `${esc(p.telescope)}, a short clip` : `${esc(p.telescope)}, ${count(p.w * p.h)} pixels${p.state === "here" ? ". Full picture is here" : p.good?.state === "here" ? ". Good size is here" : ""}`)).join("")}</div></section>`).join("")
       : state.shelves.isro.albums.map((a) => `<section data-album="${a.id}"><h3>${esc(a.title)}</h3><p class="pics-intro">${esc(a.about)}</p><button type="button" class="gal-chip" data-read="photos/${a.id}">Read aloud</button><div class="pics-grid">${a.pictures.map((p) => tile({ ...p, album: a }, i++, `${p.w} × ${p.h}`)).join("")}</div></section>`).join("")
         + `<p class="studio-note">Photos: ISRO, shown as they are on <a href="https://www.isro.gov.in" target="_blank" rel="noopener">isro.gov.in</a>.</p>`;
     list.scrollTop = 0;
@@ -160,32 +160,62 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
     box.innerHTML = `${head(p.telescope)}<p class="gal-credit">Picture: ${esc(p.credit)}</p><p class="gal-exp">${esc(p.text)}</p>
       <p class="gal-meta" data-where>${p.clip ? "Place in the sky" : "Centre"}: ${skyText(p)}</p>
       ${p.clip ? "" : `<div class="pics-full" data-full></div>`}
-      <div class="gal-actions"><button type="button" class="studio-btn is-primary" data-sky>Show it in the sky</button><button type="button" class="studio-btn" data-read="picture/${p.id}">Read aloud</button><a class="studio-btn" href="${p.clip ? `/data/pictures/${p.clip}` : full(p)}" download="${p.clip || `${p.id}.jpg`}">Save a copy</a><a class="studio-btn" href="${esc(p.page)}" target="_blank" rel="noopener">${maker(p)}'s page</a></div>
+      <div class="gal-actions"><button type="button" class="studio-btn is-primary" data-sky>Show it in the sky</button><button type="button" class="studio-btn" data-read="picture/${p.id}">Read aloud</button>${p.good ? "" : `<a class="studio-btn" href="${p.clip ? `/data/pictures/${p.clip}` : full(p)}" download="${p.clip || `${p.id}.jpg`}">Save a copy</a>`}<a class="studio-btn" href="${esc(p.page)}" target="_blank" rel="noopener">${maker(p)}'s page</a></div>
       <p class="gal-meta">${esc(p.official)}. ${esc(p.licence || "CC BY 4.0")}. ${p.clip ? "" : `North and place in the sky come from ${maker(p)}'s own data for this picture.`}</p>`;
     fullBox();
   }
+  /** What can be fetched, size by size. Roman's pictures come as a preview with two sizes to choose from, the others with the original only. */
   function fullBox() {
     const p = state.item, box = $("[data-full]");
     if (!box) return;
-    const bar = (part, text) => `<div class="pics-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(part * 100)}"><i style="inline-size:${(part * 100).toFixed(1)}%"></i></div><small>${text}</small>`;
-    const html = state.note ? `<p class="sn-warn">${esc(state.note)}</p>${p.state === "here" ? "" : `<button type="button" class="studio-btn" data-do="get">Try again</button>`}`
-      : p.state === "coming" ? `${bar(p.done / p.bytes, `${mb(p.done)} of ${mb(p.bytes)}`)}<button type="button" class="studio-btn" data-do="stop">Stop</button>`
-        : p.state === "here" ? (state.levels ? `<p>You see the original, all ${count(p.w * p.h)} pixels.</p><button type="button" class="studio-btn" data-do="remove">Remove it from this computer (${mb(p.bytes)})</button>`
-          : bar(state.ready || 0, "Getting it ready. This happens only once."))
-          : `${p.error ? `<p class="sn-warn">${esc(p.error)}</p>` : `<p>This is the smaller copy. The original has ${count(p.w * p.h)} pixels, straight from ${maker(p)} with nothing taken away.${p.bytes > 1e9 ? ` With the smaller sizes that the zoom needs it takes ${mb(p.bytes + p.w * p.h)} on this computer.` : ""}</p>`}<button type="button" class="studio-btn is-primary" data-do="get">${p.done ? "Go on with the download" : "Get the original"} (${mb(p.bytes - (p.done || 0))})</button>`;
-    // the button under the pointer must not be made anew twice a second
+    if (!p.good) return part(box, originalHtml(p));
+    if (!box.querySelector("[data-size]")) box.innerHTML = `<p data-seen></p><div class="pics-size" data-size="good"></div><div class="pics-size" data-size="original"></div>`;
+    const seen = p.state === "here" && state.levels ? `You see the original, all ${count(p.w * p.h)} pixels.` : p.good.state === "here" ? "You see the good size." : "You see a small preview. Choose how much of the picture you want on this computer.";
+    if (box.firstElementChild.textContent !== seen) box.firstElementChild.textContent = seen;
+    const size = (name, f, about) => `<h4>${name}</h4><small>${f.w.toLocaleString("en")} × ${f.h.toLocaleString("en")} pixels, ${mb(f.bytes)}</small><p>${about}</p>`;
+    part(box.querySelector('[data-size="good"]'), size("Good size", p.good, "A JPG, sharp on the whole screen and for a first look closer.") + (
+      p.good.state === "coming" ? coming(p.good)
+        : p.good.state === "here" ? `<div class="pics-do"><a class="studio-btn" href="${full(p)}" download="${p.id}.jpg">Save a copy</a>${button("remove", "Remove")}</div>`
+          : `${warn(p.good.error)}${button("get", `${p.good.done ? "Go on with the download" : "Download"} (${mb(p.good.bytes - p.good.done)})`, true)}`));
+    part(box.querySelector('[data-size="original"]'), size("Original", p, `The raw file from ${maker(p)} with nothing taken away, for going in to every pixel.`) + (p.state === "here" && state.levels && !state.note ? button("remove", "Remove") : originalHtml(p, true)));
+  }
+  const bar = (share, text) => `<div class="pics-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(share * 100)}"><i style="inline-size:${(share * 100).toFixed(1)}%"></i></div><small data-left>${text}</small>`;
+  const button = (what, text, main) => `<button type="button" class="studio-btn${main ? " is-primary" : ""}" data-do="${what}">${text}</button>`;
+  const warn = (text) => text ? `<p class="sn-warn">${esc(text)}</p>` : "";
+  const coming = (f) => bar(f.done / f.bytes, `${mb(f.done)} of ${mb(f.bytes)}`) + button("stop", "Stop");
+  /** chosen: it stands under its own heading, which has said already what it is. */
+  function originalHtml(p, chosen) {
+    if (state.note) return `${warn(state.note)}${p.state === "here" ? "" : button("get", "Try again")}`;
+    if (p.state === "coming") return coming(p);
+    if (p.state === "here") return state.levels ? `<p>You see the original, all ${count(p.w * p.h)} pixels.</p>${button("remove", `Remove it from this computer (${mb(p.bytes)})`)}` : bar(state.ready || 0, "Getting it ready. This happens only once.");
+    const room = p.bytes > 1e9 ? `With the smaller sizes that the zoom needs it takes ${mb(p.bytes + p.w * p.h)} on this computer.` : "";
+    return (p.error ? warn(p.error) : chosen ? `<p>${room}</p>` : `<p>This is the smaller copy. The original has ${count(p.w * p.h)} pixels, straight from ${maker(p)} with nothing taken away. ${room}</p>`)
+      + button("get", `${p.done ? "Go on with the download" : chosen ? "Download" : "Get the original"} (${mb(p.bytes - (p.done || 0))})`, !chosen);
+  }
+  /** Fills a box anew, but the button under the pointer must not be made anew twice a second. */
+  function part(box, html) {
     const old = box.querySelector(".pics-bar"), next = document.createElement("div");
     next.innerHTML = html;
-    if (old && next.querySelector(".pics-bar") && box.children.length === next.children.length) { old.replaceWith(next.querySelector(".pics-bar")); box.querySelector("small").replaceWith(next.querySelector("small")); } else box.replaceChildren(...next.childNodes);
+    if (old && next.querySelector(".pics-bar") && box.children.length === next.children.length) { old.replaceWith(next.querySelector(".pics-bar")); box.querySelector("[data-left]").replaceWith(next.querySelector("[data-left]")); }
+    else if (box.dataset.was !== html || old) box.replaceChildren(...next.childNodes);
+    box.dataset.was = html;
   }
-  async function act(what) {
+  /** Puts the best copy that is here behind the squares of the original. */
+  async function back(p) {
+    const img = new Image();
+    img.src = full(p);
+    try { await img.decode(); } catch { return; }
+    if (state.item?.id === p.id) { state.base = img; draw(); }
+  }
+  async function act(what, size = "original") {
     const p = state.item;
-    state.note = "";
-    if (what === "remove") { clear(); worker?.postMessage({ op: "forget", id: p.id }); const img = new Image(); img.src = full(p); img.decode().then(() => { if (state.item === p) { state.base = img; draw(); } }); }
+    if (size === "original") state.note = "";
+    if (what === "remove" && size === "original") { clear(); worker?.postMessage({ op: "forget", id: p.id }); back(p); }
     try {
-      const r = await fetch("/api/pictures", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id, do: what }) });
+      const r = await fetch("/api/pictures", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id, do: what, size }) });
       Object.assign(p, { error: "" }, await r.json());
-    } catch { p.error = "The Studio's own server does not answer."; }
+    } catch { (size === "good" ? p.good : p).error = "The Studio's own server does not answer."; }
+    if (what === "remove" && size === "good") back(p);
     if (state.item === p) fullBox();
     follow();
   }
@@ -196,12 +226,13 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
     if (!got) return;
     const p = state.item && !state.item.album ? got.deep.find((x) => x.id === state.item.id) : null;
     if (p) {
-      const came = state.item.state === "coming" && p.state === "here";
+      const came = state.item.state === "coming" && p.state === "here", good = state.item.good?.state === "coming" && p.good?.state === "here";
       state.item = p;
       fullBox();
+      if (good) { announce?.(`${p.title}: the good size is here`); back(p); }
       if (came) { announce?.(`${p.title}: the original is here`); prepare(p); }
     }
-    if (got.deep.some((x) => x.state === "coming") && panel.classList.contains("is-open")) timer = setTimeout(follow, 600);
+    if (got.deep.some((x) => x.state === "coming" || x.good?.state === "coming") && panel.classList.contains("is-open")) timer = setTimeout(follow, 600);
   }
 
   // ── the original, piece by piece ────────────────────────────────────────
@@ -358,7 +389,7 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
     if (b.dataset.step) return show(state.at + Number(b.dataset.step));
     if (b.hasAttribute("data-back")) return shut();
     if (b.hasAttribute("data-sky")) return showInSky(state.item);
-    if (b.dataset.do) return act(b.dataset.do);
+    if (b.dataset.do) return act(b.dataset.do, b.closest("[data-size]")?.dataset.size);
     if (b.dataset.z === "fit") return fit();
     if (b.dataset.z === "one") return move({ ...state.view, k: 1 / (devicePixelRatio || 1) });
     if (b.dataset.z) zoomAt(b.dataset.z === "in" ? 1.6 : 1 / 1.6);
