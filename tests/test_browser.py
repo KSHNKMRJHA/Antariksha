@@ -228,16 +228,16 @@ class Page(unittest.TestCase):
         self.assertEqual(asked.pop(), {"on": False})            # here the page is as big as the screen
         self.assertFalse(p.evaluate("() => Boolean(document.fullscreenElement)"))
         # a link keeps its address to itself and opens outside
-        p.evaluate("""() => { const a = document.createElement('a'); a.id = 'out'; a.href = 'https://example.com/x'; a.target = '_blank'; a.title = 'Somewhere'; a.textContent = 'out';
+        p.evaluate("""() => { const a = document.createElement('a'); a.id = 'awayLink'; a.href = 'https://example.com/x'; a.target = '_blank'; a.title = 'Somewhere'; a.textContent = 'out';
           a.style.cssText = 'position:fixed;left:300px;top:200px;z-index:99999;background:#fff'; document.body.append(a) }""")
-        p.hover("#out"); p.wait_for_timeout(100)
-        self.assertEqual(p.evaluate("() => [out.hasAttribute('href'), out.hasAttribute('title'), out.dataset.tip]"), [False, False, "Somewhere"])
-        p.click("#out"); p.wait_for_timeout(300)
+        p.hover("#awayLink"); p.wait_for_timeout(100)
+        self.assertEqual(p.evaluate("() => [awayLink.hasAttribute('href'), awayLink.hasAttribute('title'), awayLink.dataset.tip]"), [False, False, "Somewhere"])
+        p.click("#awayLink"); p.wait_for_timeout(300)
         self.assertEqual(asked.pop(), {"url": "https://example.com/x"})
-        p.click("#out", button="right"); p.wait_for_timeout(60)
+        p.click("#awayLink", button="right"); p.wait_for_timeout(60)
         self.assertEqual(p.evaluate("() => __said.at(-1)"), ["contextmenu", "", True])
-        p.mouse.move(5, 5); p.wait_for_timeout(60); p.evaluate("() => out.blur()")
-        self.assertEqual(p.evaluate("() => out.getAttribute('href')"), "https://example.com/x")
+        p.mouse.move(5, 5); p.wait_for_timeout(60); p.evaluate("() => awayLink.blur()")
+        self.assertEqual(p.evaluate("() => awayLink.getAttribute('href')"), "https://example.com/x")
         # a box over the whole window, and Esc brings only that back
         p.evaluate(f"""async () => {{ {SHELL}.win('about'); await new Promise((r) => setTimeout(r, 600)); const {{ whole }} = await import('/ui/glass/shell.js'); const d = document.createElement('div'); d.id = 'bx'; document.querySelector('.win').append(d); whole(d); }}""")
         self.assertEqual(p.evaluate("() => { const r = bx.getBoundingClientRect(); return [r.left, r.top, r.width === innerWidth, r.height === innerHeight, Boolean(document.fullscreenElement)] }"), [0, 0, True, True, False])
