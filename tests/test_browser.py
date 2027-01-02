@@ -181,6 +181,21 @@ class Page(unittest.TestCase):
         self.save_view(p, "lost")
         self.assertNotIn("Saved view", p.inner_text("#note"))
 
+    def test_a_drag_goes_on_at_the_edge_of_the_screen(self):
+        """In full screen the pointer stops at the edge; the view must not stop with it. (Here the screen is as big as the page.)"""
+        p = self.open()
+        p.evaluate("""() => { window.__x = []; document.querySelector('.three-canvas').addEventListener('pointermove', (e) => e.buttons && __x.push(e.clientX)) }""")
+        free = p.evaluate("""() => { for (let y = innerHeight - 150; y > 60; y -= 15) for (let x = 340; x > 120; x -= 20) if ([0, 1, 2, 3].every((k) => document.elementFromPoint(x - k * 8, y)?.matches('.three-canvas'))) return [x, y] }""")
+        for edge, goes_on in ((0, True), (40, False)):
+            p.evaluate("() => { __x.length = 0 }")
+            p.mouse.move(*free); p.mouse.down(); p.mouse.move(edge, free[1], steps=5); p.wait_for_timeout(1200)
+            held = p.evaluate("() => Math.min(...__x)")
+            p.mouse.move(edge + 30, free[1]); step = p.evaluate("() => __x.at(-1) - __x.at(-2)")
+            p.mouse.up(); n = p.evaluate("() => __x.length"); p.wait_for_timeout(300)
+            self.assertEqual(held < -20, goes_on, held)
+            self.assertAlmostEqual(step, 30, delta=1, msg="it jumped on the way back")
+            self.assertEqual(n, p.evaluate("() => __x.length"), "it goes on after the button was let go")
+
     def test_windows_stay_on_the_screen_when_it_gets_smaller(self):
         p = self.open()
         p.set_viewport_size({"width": 1500, "height": 900})
