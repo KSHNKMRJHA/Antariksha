@@ -16,6 +16,10 @@
   <link rel="preload" href="/ui/glass/night.webp" as="image" type="image/webp" fetchpriority="high">
   <link rel="preload" href="/ui/glass/start.webp" as="image" type="image/webp">
   <style>
+    /* A program, not a page: words are no text to mark, so no text pointer and no selection. Fields keep theirs; what may
+       be copied (Tara's answers, numbers in her viewer) says user-select: text itself, and keeps the arrow. */
+    html { cursor: default; user-select: none; -webkit-user-select: none; }
+    input, textarea, [contenteditable] { user-select: text; -webkit-user-select: text; }
     /* While the program starts, only the start screen shows: nothing half built may appear over it. */
     html{background:#04060e}
     html:not(.scene-ready) body :not(#sceneLoad,#sceneLoad *){visibility:hidden!important;transition:none!important}

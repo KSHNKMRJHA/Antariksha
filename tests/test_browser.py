@@ -405,6 +405,34 @@ class Page(unittest.TestCase):
         self.assertEqual(balls, 8)
         self.assertEqual(self.errors, [])
 
+    def test_no_text_pointer_over_words(self):
+        """The I-beam and the caret are for fields. Tara's answers can be copied, but the pointer stays an arrow there too."""
+        look = """() => { const out = new Set(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            while (w.nextNode()) { const e = w.currentNode.parentElement; if (!w.currentNode.data.trim() || e.closest('script,style,textarea,option')) continue;
+              const c = getComputedStyle(e); if (c.cursor === 'text' || c.userSelect !== 'none' && (c.cursor === 'auto' || !e.closest('.say,.data,.points'))) out.add(e.tagName + '.' + e.className); }
+            return [...out]; }"""
+        p = self.context.new_page()
+        p.goto(f"http://127.0.0.1:{self.s.port}/", wait_until="commit")
+        p.wait_for_selector(".loader-status")
+        self.assertEqual(p.evaluate(look), [], "while it loads")
+        self.ready(p)
+        for panel in ("about", "help", "credits"):
+            p.evaluate(f"(n) => {{ try {{ {SHELL}.win(n); }} catch {{}} }}", panel)
+        p.evaluate(f"() => {{ {SHELL}.settings(); {SHELL}.tara(); }}")
+        p.wait_for_timeout(900)
+        p.evaluate("""() => { const d = document.createElement('div'); d.id = 'probe'; d.className = 'say'; d.innerHTML = '<p>An answer to copy</p>'; document.querySelector('#gs').append(d) }""")
+        self.assertEqual(p.evaluate(look), [])
+        self.assertEqual(p.evaluate("() => { const c = getComputedStyle(document.querySelector('#probe p')); return [c.userSelect, c.cursor] }"), ["text", "default"])
+        p.evaluate("() => probe.remove()")
+        p.evaluate(f"() => {SHELL}.search()"); p.wait_for_selector("#q"); p.fill("#q", "Mars")
+        self.assertEqual(p.evaluate("() => { const c = getComputedStyle(q); return [c.userSelect, c.cursor] }"), ["text", "text"])
+        p.evaluate("() => document.execCommand('selectAll')")
+        self.assertEqual(p.evaluate("() => q.value.slice(q.selectionStart, q.selectionEnd)"), "Mars")
+        p.keyboard.press("Escape")
+        p.evaluate("() => { document.activeElement?.blur?.(); document.execCommand('selectAll') }")
+        self.assertNotIn("Settings", p.evaluate("() => String(getSelection())"))
+        self.assertEqual(p.evaluate("() => [...document.querySelectorAll('input[type=range],input[type=checkbox]')].filter((i) => getComputedStyle(i).cursor === 'text').length"), 0)
+
     def test_windows_stay_on_the_screen_when_it_gets_smaller(self):
         p = self.open()
         p.set_viewport_size({"width": 1500, "height": 900})
