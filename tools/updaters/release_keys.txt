@@ -1,0 +1,2 @@
+# The public halves of the keys that sign a release, one per line (base64). tools/sign.py new-key adds one.
+# With no key here, updates are checked against the sums on GitHub only, as before.

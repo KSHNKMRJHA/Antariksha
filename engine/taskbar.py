@@ -25,7 +25,9 @@ def keep_icon(profile: Path, root: Path) -> None:
     """Start the background thread (does nothing except on Windows)."""
     if sys.platform != "win32":
         return
-    icon, starter = root / "web" / "antariksha.ico", root / "Launch_Antariksha_Studio.bat"
+    icon, starter = root / "web" / "antariksha.ico", root / "Antariksha.exe"
+    if not starter.is_file():
+        starter = root / "Launch_Antariksha_Studio.bat"
     if icon.is_file():
         threading.Thread(target=_watch, args=(profile, icon, starter), name="taskbar-icon", daemon=True).start()
 
@@ -50,7 +52,7 @@ class _Taskbar:
         self.profile = os.path.normcase(os.path.abspath(profile))
         self.icon = str(icon)
         shell = os.environ.get("COMSPEC") or "cmd.exe"
-        self.command = f'"{shell}" /c ""{starter}""'
+        self.command = f'"{starter}"' if starter.suffix == ".exe" else f'"{shell}" /c ""{starter}""'
         self.icons: dict[int, int] = {}
 
         class GUID(c.Structure):

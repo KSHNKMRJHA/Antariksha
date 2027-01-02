@@ -80,7 +80,8 @@ town, the Sun and the solar wind right now, and Cosmic History, which starts at 
 2. Choose a folder. It fetches about 21 GB, because the maps, orbits and films come with it. NASA's picture of the day
    gallery is another 12 GB, if you want it. The helper also lets you leave parts out, such as the 4K film, and add
    Tara.
-3. Open `Launch_Antariksha_Studio.bat`.
+3. Open `Antariksha.exe` in that folder. Closing its window ends the program. Nothing is installed, and an update never
+   asks for the place again.
 
 It needs Python 3.10 or newer; the helper tells you if that is missing and where to get it. Windows may warn about an
 unknown publisher: choose **More info**, then **Run anyway**.
@@ -110,7 +111,8 @@ like looking up, a star on this page helps other people find it.
 ## For developers
 
 This repository holds the code; the data comes with the release. The screen is plain JavaScript with three.js, the
-engine is Python, and nothing has to be compiled.
+engine is Python, and nothing has to be compiled. Only the Windows window (`helper/studio`) and the download helper are
+written in Go; `Launch_Antariksha_Studio.bat` starts the Studio without them, with a console.
 
 - Start options: `--browser` (a normal tab), `--no-window` (server only), `--port 8030`.
 - Tara, the smart engine, is `engine/tara*.py` with `data/tara/`. What she remembers and her optional downloads live in `user/tara/`. `tools/tara_train/measure.py` scores her on fixed lists of requests.

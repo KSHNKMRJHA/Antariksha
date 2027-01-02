@@ -29,6 +29,9 @@ jobs:
       - name: Build
         shell: pwsh
         run: go build -trimpath -ldflags "-s -w -H windowsgui" -o AntarikshaHelper.exe .
+      - name: Build the Studio's own window
+        shell: pwsh
+        run: go build -trimpath -ldflags "-s -w -H windowsgui" -o Antariksha.exe ./studio
       - name: Try the program against the published release
         shell: pwsh
         run: ./ci/smoke.ps1
@@ -38,5 +41,6 @@ jobs:
           name: AntarikshaHelper
           path: |
             helper/AntarikshaHelper.exe
+            helper/Antariksha.exe
             helper/ci/*.png
             helper/ci/*.log

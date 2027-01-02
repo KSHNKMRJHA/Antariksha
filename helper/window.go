@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -177,7 +178,7 @@ func (a *app) handler(prefix, host string) http.Handler {
 		case "zips":
 			return nil, openPath(a.eng.ZipFolder())
 		case "studio":
-			return nil, openPath(filepath.Join(a.eng.Dir(), studioLauncher))
+			return nil, openPath(launcher(a.eng.Dir()))
 		}
 		return nil, errors.New("unknown link")
 	})
@@ -243,6 +244,16 @@ func choicesFor(rel *engine.Release) []map[string]any {
 		out = append(out, map[string]any{"id": c.ID, "title": c.Title, "note": c.Note, "needs": c.Needs, "bytes": c.Bytes, "extra": len(c.Files) > 0, "early": c.Early})
 	}
 	return out
+}
+
+// launcher is Antariksha.exe where the Studio has it, else the script of older releases and other systems.
+func launcher(dir string) string {
+	if p := filepath.Join(dir, "Antariksha.exe"); runtime.GOOS == "windows" {
+		if _, err := os.Stat(p); err == nil {
+			return p
+		}
+	}
+	return filepath.Join(dir, studioLauncher)
 }
 
 func loadSettings() settings {

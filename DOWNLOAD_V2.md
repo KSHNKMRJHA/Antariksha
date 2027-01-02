@@ -52,10 +52,15 @@ A fix never needs the big zips again. Every update zip holds all changes since v
 
 1. Merge the fix into `main` and run `git fetch`.
 2. `python tools/release_update.py v2.0.2 --out D:\release\v2.0.2 --dry-run` lists what will ship; run it again
-   without `--dry-run` to write the files.
+   without `--dry-run` to write the files. `--window Antariksha.exe` adds the Studio's own window; it and
+   `AntarikshaHelper.exe` come from the newest *Antariksha Helper* workflow run on `main`.
 3. Create a **draft** release `v2.0.2` and upload everything from that folder, plus `AntarikshaHelper.exe`
-   (from the newest *Antariksha Helper* workflow run on `main`).
+   and its signature.
 4. Check the draft, then publish it as **Latest**. Installed helpers offer the update the next time they open.
+
+**Signatures.** `python tools/sign.py new-key` makes the key, once, on the maintainer's own PC. From the next release
+on, `release_update.py` signs the parts list on that PC, and `python tools/sign.py sign AntarikshaHelper.exe` signs the
+helper; upload both `.sig` files too. A Studio that knows the key takes no update without them.
 
 New downloads that people should be able to choose go into `tools/choices.json`; the helper then shows them by itself.
 

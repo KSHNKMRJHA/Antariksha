@@ -136,6 +136,8 @@ func (s Source) Latest(ctx context.Context) (*Release, error) {
 	if tag := s.latestTag(ctx); tag != "" {
 		if rel, err := s.load(ctx, tag, "Antariksha-"+tag+"-parts.json"); err == nil {
 			return rel, nil
+		} else if errors.Is(err, errUnsigned) {
+			return nil, err
 		}
 	}
 	rel, ferr := s.load(ctx, fallbackVersion, "Antariksha-"+fallbackVersion+"-parts.json")
@@ -194,7 +196,14 @@ func (s Source) load(ctx context.Context, tag, asset string) (*Release, error) {
 		Removed []Entry           `json:"removed"`
 		Choices []Choice          `json:"choices"`
 	}
-	if err := getJSON(ctx, base+tag+"/"+asset, &m); err != nil {
+	list, err := getBytes(ctx, base+tag+"/"+asset, 32<<20)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkSigned(ctx, base+tag+"/"+asset, list); err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(list, &m); err != nil {
 		return nil, err
 	}
 	rel := &Release{Version: m.Version, Removed: m.Removed, owner: map[string]string{}}
@@ -227,20 +236,28 @@ func (s Source) load(ctx context.Context, tag, asset string) (*Release, error) {
 }
 
 func getJSON(ctx context.Context, url string, v any) error {
+	b, err := getBytes(ctx, url, 32<<20)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(b, v)
+}
+
+func getBytes(ctx context.Context, url string, most int64) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	req.Header.Set("User-Agent", userAgent)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		return fmt.Errorf("the server answered %s", resp.Status)
+		return nil, fmt.Errorf("the server answered %s", resp.Status)
 	}
-	return json.NewDecoder(io.LimitReader(resp.Body, 32<<20)).Decode(v)
+	return io.ReadAll(io.LimitReader(resp.Body, most))
 }

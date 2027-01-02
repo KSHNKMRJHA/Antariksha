@@ -168,7 +168,7 @@ func makeShortcut(dir string) error {
 $s=(New-Object -ComObject WScript.Shell).CreateShortcut([IO.Path]::Combine([Environment]::GetFolderPath('Desktop'),'Antariksha Studio.lnk'))
 $s.TargetPath=$env:AH_TARGET; $s.WorkingDirectory=$env:AH_DIR; $s.IconLocation=$env:AH_ICON; $s.WindowStyle=7; $s.Save()`
 	cmd := hidden("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
-	cmd.Env = append(os.Environ(), "AH_TARGET="+filepath.Join(dir, studioLauncher), "AH_DIR="+dir, "AH_ICON="+icon)
+	cmd.Env = append(os.Environ(), "AH_TARGET="+launcher(dir), "AH_DIR="+dir, "AH_ICON="+icon)
 	if err := cmd.Run(); err != nil {
 		return errors.New("Windows did not let the helper create the shortcut")
 	}

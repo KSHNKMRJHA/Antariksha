@@ -193,6 +193,7 @@ def main(argv=None) -> None:
     ap.add_argument("--ref", default="origin/main", help="git commit to ship (default: origin/main; run git fetch first)")
     ap.add_argument("--base", help="release to build on (default: the latest published one)")
     ap.add_argument("--remove", action="append", default=[], metavar="PATH", help="file of the big zips to retire")
+    ap.add_argument("--window", metavar="FILE", help="Antariksha.exe, built by the workflow from helper/studio; left out, the one of the release before stays")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--choices", metavar="FILE", help="only write the list of choices for the published release --base")
     ap.add_argument("--coming", metavar="REF", help="with --choices: also list what only this branch has, marked as early")
@@ -247,6 +248,13 @@ def main(argv=None) -> None:
         if path.endswith((".bat", ".cmd")):     # cmd.exe needs CRLF
             data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
         update[path] = data
+    if a.window:
+        program = Path(a.window).read_bytes()
+        if program[:2] != b"MZ":
+            sys.exit(f"{a.window} is not a Windows program.")
+        update["Antariksha.exe"] = program
+    elif "Antariksha.exe" in history:
+        sys.exit("The last release has Antariksha.exe. Name it with --window, or this update would leave it out.")
     if not update and not retired:
         sys.exit(f"Nothing changed since {base}.")
     # The one place that names the version (engine/version.py): window title, brand, Settings and About page read it.
@@ -300,6 +308,13 @@ def main(argv=None) -> None:
     sums = [f"{p['sha256']}  {p['name']}" for k in sets.values() for p in k]
     sums += [f"{hashlib.sha256((out / f).read_bytes()).hexdigest()}  {f}" for f in (parts_name, "restore_data.py")]
     (out / f"Antariksha-{a.version}-SHA256SUMS.txt").write_text("\n".join(sums) + "\n", encoding="utf-8", newline="\n")
+    import sign
+    if sign.keys():
+        if sign.SECRET.is_file():
+            sign.sign_file(out / parts_name)
+            print(f"\nSigned {parts_name}. If this release carries AntarikshaHelper.exe, sign it too: python tools/sign.py sign AntarikshaHelper.exe")
+        else:
+            print(f"\nNOT SIGNED, and every Studio with the key will refuse it. On the PC with the key: python tools/sign.py sign {out / parts_name}")
     print(f"\nWrote {out}. Upload its files to a draft release {a.version}, check it, then publish it as Latest.")
 
 

@@ -6,7 +6,8 @@ the user edited and what the other sources here brought in, and keeps MANIFEST.j
   check()   AntarikshaHelper.exe --plan             compares every file, changes nothing
   apply()   AntarikshaHelper.exe --install --undo   moves replaced files to this run's backup folder
 The helper is fetched from the newest GitHub release that carries it, checked against the SHA-256 that
-GitHub lists, and kept in user/updates/release/. It is a Windows program; elsewhere this source reports
+GitHub lists and, once tools/updaters/release_keys.txt names a key, against the maker's signature; it is kept in
+user/updates/release/. It is a Windows program; elsewhere this source reports
 "waiting" and restore_data.py does the job. ANTARIKSHA_HELPER can name another build of it.
 
 An update is all or nothing: when one file cannot be replaced, the others are put back. Restored files
@@ -21,6 +22,8 @@ import shutil
 import subprocess
 import time
 from pathlib import Path
+
+import sign                                # tools/sign.py
 
 WORK = "user/updates/release"
 RECORD = f"{WORK}/installed.json"          # the helper's list of installed parts and files
@@ -39,24 +42,36 @@ def _exe(src, ctx) -> Path | None:
     if os.name != "nt":
         return None
     exe = ctx.studio / WORK / EXE
+    signature = exe.with_name(EXE + ".sig")
+
+    def kept() -> bool:                    # the copy we have: still the one that was signed?
+        return exe.is_file() and (not sign.keys() or signature.is_file() and sign.good(exe.read_bytes(), signature.read_bytes()))
+
     try:
         releases = json.loads(ctx.http_get(f"https://api.github.com/repos/{src['repo']}/releases?per_page=30"))
     except (OSError, ValueError):
-        if exe.is_file():                  # GitHub's hourly limit: the copy we have still works
+        if kept():                         # GitHub's hourly limit: the copy we have still works
             return exe
         raise
-    asset = next((a for r in releases if not r.get("draft") and not r.get("prerelease")
-                  for a in r.get("assets", []) if a["name"] == EXE), None)
+    asset, rest = next(((a, r["assets"]) for r in releases if not r.get("draft") and not r.get("prerelease")
+                  for a in r.get("assets", []) if a["name"] == EXE), (None, []))
     digest = (asset or {}).get("digest") or ""
     if not digest.startswith("sha256:"):
         raise OSError(f"no {EXE} with a checksum was found on GitHub")
     want = digest.removeprefix("sha256:")
-    if not exe.is_file() or ctx.sha256(exe) != want:
+    if not kept() or ctx.sha256(exe) != want:
         new = exe.with_name(EXE + ".new")
         ctx.download(asset["browser_download_url"], new, asset.get("size"), MAX_HELPER_MB * 1024**2)
         if ctx.sha256(new) != want:
             new.unlink()
             raise OSError(f"{EXE} does not match the SHA-256 on GitHub")
+        if sign.keys():
+            at = next((a["browser_download_url"] for a in rest if a["name"] == EXE + ".sig"), None)
+            own = ctx.http_get(at) if at else b""
+            if not sign.good(new.read_bytes(), own):
+                new.unlink()
+                raise OSError(f"{EXE} does not carry the signature of Antariksha's maker, so it is not used")
+            signature.write_bytes(own)
         os.replace(new, exe)
     return exe
 

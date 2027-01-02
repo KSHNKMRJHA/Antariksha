@@ -106,7 +106,15 @@ def _over(new: Path, live: Path) -> None:
     """new takes the place of live. Windows refuses that for a write-protected file, so the protection goes first."""
     if live.exists() and not live.stat().st_mode & stat.S_IWRITE:
         live.chmod(live.stat().st_mode | stat.S_IWRITE)
-    os.replace(new, live)
+    try:
+        os.replace(new, live)
+    except PermissionError:
+        if live.suffix.lower() != ".exe" or not live.exists():
+            raise
+        aside = live.with_name(live.name + ".old")       # a program that is running can be renamed, not replaced: Antariksha.exe
+        aside.unlink(missing_ok=True)
+        os.rename(live, aside)
+        os.replace(new, live)
 
 
 def _keep(live: Path, spare: Path) -> None:
