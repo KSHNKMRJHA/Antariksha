@@ -4,7 +4,7 @@
 // more, and what was in them has moved into the cards and windows here.
 import { spring, step, roll, calm, rubber } from "/ui/glass/motion.js";
 import { glass } from "/ui/glass/lens.js";
-import { wholeScreen } from "/ui/glass/edge.js";
+import { wholeScreen, fillWith } from "/ui/glass/edge.js";
 import { clock, frame as clockFrame, RATES, LO, HI } from "/ui/glass/clock.js";
 import { TABS, PLACES, VIEW, SETTINGS, KEYS, CAME } from "/ui/glass/catalog.js";
 import { GROUND_PLACES } from "/ground.js";
@@ -529,11 +529,11 @@ export function settings(flash) {
 }
 setInterval(() => $$("[data-live]").forEach((n) => { n.textContent = opt(n.dataset.live).live() || ""; }), 700);
 /** One box of a window over the whole screen, and back. */
-export function whole(n) { document.fullscreenElement === n ? document.exitFullscreen() : n.requestFullscreen?.().catch(() => toast("This screen can't be filled")); }
+export function whole(n) { try { fillWith(n); } catch { toast("This can't be made bigger"); } }
 /** A question with one line to fill in. */
-export function ask(title, label, value = "", yes = "Save") {
+export function ask(title, label, value = "", yes = "Save", most = 60) {
   return new Promise((done) => {
-    const b = frameWin("ask", title, `<form><label class="lead">${esc(label)}<input class="field" value="${esc(value)}" maxlength="60"></label><div class="btns"><button type="button" class="btn press" data-no>Cancel</button><button class="btn main press">${esc(yes)}</button></div></form>`, 420, "save"), i = $("input", b); let said = null;
+    const b = frameWin("ask", title, `<form><label class="lead">${esc(label)}<input class="field" value="${esc(value)}" maxlength="${most}"></label><div class="btns"><button type="button" class="btn press" data-no>Cancel</button><button class="btn main press">${esc(yes)}</button></div></form>`, 420, "save"), i = $("input", b); let said = null;
     open.get("ask").closed = () => done(said); i.focus(); i.select(); $("[data-no]", b).onclick = () => closeWin("ask"); $("form", b).onsubmit = (e) => { e.preventDefault(); said = i.value.trim() || null; closeWin("ask"); };
   });
 }

@@ -467,10 +467,9 @@ func showEdge(s *studio) {
 			if _, err := os.Stat(exe); os.Getenv(env) == "" || err != nil {
 				continue
 			}
-			cmd := exec.Command(exe, "--app="+at, "--user-data-dir="+profile, "--window-size=1600,960", "--no-first-run", "--no-default-browser-check")
-			if s.startsFull() {
-				cmd.Args = append(cmd.Args, "--start-fullscreen")
-			}
+			cmd := exec.Command(exe, "--app="+at, "--user-data-dir="+profile, "--window-size=1600,960", "--no-first-run", "--no-default-browser-check",
+				// what the browser would show by itself; full screen is made by engine/taskbar.py, because the browser's own brings a note about Esc
+				"--hide-crash-restore-bubble", "--disable-pinch", "--overscroll-history-navigation=0", "--disable-features=Translate")
 			if cmd.Start() == nil {
 				began := time.Now()
 				_ = cmd.Wait() // with a profile of its own it runs as long as the window is open

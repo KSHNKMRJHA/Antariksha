@@ -11,14 +11,29 @@ const SPEED = 0.35;   // widths of the screen per second
 /** Full screen by F11, by the way the Studio was started or by its own button: the page only sees that it is so. */
 export const wholeScreen = () => Boolean(document.fullscreenElement) || matchMedia("(display-mode: fullscreen)").matches || (innerWidth >= screen.width - 1 && innerHeight >= screen.height - 1);
 
-/** Full screen on or off. What was not asked for by the page can only be ended by its window, so that is told. */
+/**
+ * Full screen on or off. The Studio's window covers the screen by itself. The browser's own full screen is only the way out
+ * where that is not possible: it brings a note about Esc with it, and Esc ends it.
+ */
 export async function toggleFull() {
   if (document.fullscreenElement) return document.exitFullscreen();
-  if (!wholeScreen()) return document.documentElement.requestFullscreen();
-  if (window.__leaveFull) return window.__leaveFull();
-  const r = await fetch("/api/studio/leave-full", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-  if (!r.ok || !(await r.json()).ok) throw new Error("Press F11 to leave full screen");
+  const on = !wholeScreen();
+  if (window.__full) return window.__full(on);
+  const r = await fetch("/api/studio/full", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on }) }).then((a) => a.json(), () => ({}));
+  if (r.ok) return;
+  if (!on) throw new Error("Press F11 to leave full screen");
+  return document.documentElement.requestFullscreen();
 }
+
+/** One box over the whole window, and back. It lies above everything else without the browser's full screen. */
+let big = null;
+export function fillWith(n) {
+  if (big) { const b = big; big = null; if (b.matches(":popover-open")) b.hidePopover(); b.removeAttribute("popover"); b.classList.remove("fills"); if (b === n || !n) return true; }
+  if (!n) return false;
+  n.setAttribute("popover", "manual"); n.classList.add("fills"); n.showPopover(); big = n;
+  return true;
+}
+addEventListener("keydown", (e) => { if (e.key === "Escape" && big) { if (big.isConnected) { e.preventDefault(); e.stopImmediatePropagation(); } fillWith(null); } }, true);
 
 export function goOnAtEdge(canvas, signal) {
   let drag = null, frame = 0;

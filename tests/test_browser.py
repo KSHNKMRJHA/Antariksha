@@ -211,6 +211,40 @@ class Page(unittest.TestCase):
             self.assertAlmostEqual(step, 30, delta=1, msg="it jumped on the way back")
             self.assertEqual(n, p.evaluate("() => __x.length"), "it goes on after the button was let go")
 
+    def test_nothing_of_the_browser_shows_in_the_program(self):
+        p = self.context.new_page()
+        p.add_init_script("window.__program = true; window.__said = []; for (const t of ['keydown', 'contextmenu', 'wheel']) addEventListener(t, (e) => setTimeout(() => __said.push([t, e.key || '', e.defaultPrevented])), { passive: true })")
+        p.on("pageerror", lambda e: self.errors.append(str(e)))
+        asked = []
+        p.route("**/api/studio/full", lambda r: (asked.append(r.request.post_data_json), r.fulfill(json={"ok": True})))
+        p.route("**/api/studio/open-link", lambda r: (asked.append(r.request.post_data_json), r.fulfill(json={"ok": True})))
+        p.goto(f"http://127.0.0.1:{self.s.port}/", wait_until="commit")
+        self.ready(p)
+        for key, off in (("F5", True), ("Control+r", True), ("Control+p", True), ("Control+f", True), ("F12", True), ("Control+=", True), ("Alt+ArrowLeft", True), ("F3", True), ("Control+c", False), ("Control+v", False)):
+            p.evaluate("() => { __said.length = 0 }")
+            p.keyboard.press(key); p.wait_for_timeout(60)
+            self.assertEqual(p.evaluate("() => __said.filter((s) => s[0] === 'keydown').at(-1)?.[2]"), off, key)
+        p.keyboard.press("F11"); p.wait_for_timeout(300)
+        self.assertEqual(asked.pop(), {"on": False})            # here the page is as big as the screen
+        self.assertFalse(p.evaluate("() => Boolean(document.fullscreenElement)"))
+        # a link keeps its address to itself and opens outside
+        p.evaluate("""() => { const a = document.createElement('a'); a.id = 'awayLink'; a.href = 'https://example.com/x'; a.target = '_blank'; a.title = 'Somewhere'; a.textContent = 'out';
+          a.style.cssText = 'position:fixed;left:300px;top:200px;z-index:99999;background:#fff'; document.body.append(a) }""")
+        p.hover("#awayLink"); p.wait_for_timeout(100)
+        self.assertEqual(p.evaluate("() => [awayLink.hasAttribute('href'), awayLink.hasAttribute('title'), awayLink.dataset.tip]"), [False, False, "Somewhere"])
+        p.click("#awayLink"); p.wait_for_timeout(300)
+        self.assertEqual(asked.pop(), {"url": "https://example.com/x"})
+        p.click("#awayLink", button="right"); p.wait_for_timeout(60)
+        self.assertEqual(p.evaluate("() => __said.at(-1)"), ["contextmenu", "", True])
+        p.mouse.move(5, 5); p.wait_for_timeout(60); p.evaluate("() => awayLink.blur()")
+        self.assertEqual(p.evaluate("() => awayLink.getAttribute('href')"), "https://example.com/x")
+        # a box over the whole window, and Esc brings only that back
+        p.evaluate(f"""async () => {{ {SHELL}.win('about'); await new Promise((r) => setTimeout(r, 600)); const {{ whole }} = await import('/ui/glass/shell.js'); const d = document.createElement('div'); d.id = 'bx'; document.querySelector('.win').append(d); whole(d); }}""")
+        self.assertEqual(p.evaluate("() => { const r = bx.getBoundingClientRect(); return [r.left, r.top, r.width === innerWidth, r.height === innerHeight, Boolean(document.fullscreenElement)] }"), [0, 0, True, True, False])
+        p.keyboard.press("Escape"); p.wait_for_timeout(100)
+        self.assertEqual(p.evaluate("() => [bx.hasAttribute('popover'), Boolean(document.querySelector('.win'))]"), [False, True])
+        self.assertEqual(self.errors, [])
+
     def test_taras_button_offers_chat_call_and_more(self):
         """Bottom left, an icon alone. What it opens stays on the screen, also with larger text; her small chat goes back into it."""
         p = self.open()

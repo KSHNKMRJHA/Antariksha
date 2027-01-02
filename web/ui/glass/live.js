@@ -29,7 +29,8 @@ const pickList = (list, at, k = "data-i") => `<div class="list">${list.map((x) =
 let film = "";
 function films(box, c) {
   const f = c.films.find((x) => x.id === film) || c.films[0]; film = f.id;
-  box.innerHTML = `<div class="eye"><video src="${esc(f.url)}" controls loop autoplay muted playsinline></video></div><p class="note" data-say>The last two days, from NASA's Solar Dynamics Observatory.</p><div class="btns wrap">${saveButton(`film:${f.id}`, "Save the film")}${readAloud("live/sun-films")}</div>${pickList(c.films, film)}`;
+  box.innerHTML = `<div class="eye"><video src="${esc(f.url)}" controls controlslist="nofullscreen nodownload noremoteplayback" disablepictureinpicture loop autoplay muted playsinline></video></div><p class="note" data-say>The last two days, from NASA's Solar Dynamics Observatory.</p><div class="btns wrap"><button class="btn sq press" data-full aria-label="Full screen">${I("full")}</button>${saveButton(`film:${f.id}`, "Save the film")}${readAloud("live/sun-films")}</div>${pickList(c.films, film)}`;
+  $("[data-full]", box).onclick = () => whole($(".eye", box));
   $("video", box).onerror = () => { $("[data-say]", box).textContent = "The film could not be fetched. Check the internet connection."; };
   box.querySelectorAll("[data-i]").forEach((n) => { n.onclick = () => { film = n.dataset.i; films(box, c); bindSave(box); bindRead(box); }; });
 }
@@ -39,7 +40,7 @@ let sound = "";
 function sounds(box, c) {
   const s = c.sounds.find((x) => x.id === sound);
   box.innerHTML = `<p class="lead">Real radio waves, picked up by spacecraft and played as sound. Nobody could hear them with their ears: space has no air.</p>
-    ${s ? `<h3>${esc(s.name)}</h3><audio src="${esc(s.url)}" controls autoplay></audio>` : ""}<div class="btns wrap">${s ? saveButton(`sound:${s.id}`, "Save the sound") : ""}${readAloud("live/sounds")}</div>${pickList(c.sounds, sound)}<p class="note">University of Iowa, D. Gurnett and W. Kurth, CC BY 4.0.</p>`;
+    ${s ? `<h3>${esc(s.name)}</h3><audio src="${esc(s.url)}" controls controlslist="nodownload noremoteplayback" autoplay></audio>` : ""}<div class="btns wrap">${s ? saveButton(`sound:${s.id}`, "Save the sound") : ""}${readAloud("live/sounds")}</div>${pickList(c.sounds, sound)}<p class="note">University of Iowa, D. Gurnett and W. Kurth, CC BY 4.0.</p>`;
   const a = $("audio", box); if (a) { a.volume = volume(); a.onerror = () => toast("The sound could not be fetched. Check the internet connection."); }
   box.querySelectorAll("[data-i]").forEach((n) => { n.onclick = () => { sound = n.dataset.i; sounds(box, c); bindSave(box); bindRead(box); }; });
 }
