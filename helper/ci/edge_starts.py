@@ -72,7 +72,7 @@ def main():
     for n, slow in enumerate((0, 0, 4, 0, 4, 0)):
         bar, window = start(server)
         covered = until(lambda: bar.covers(window), 10)
-        exact = until(lambda: bar._page(window) == bar._screen(window), 15)
+        exact = until(lambda: bar._page(window) == bar._aim(window), 15)
         print(f"start {n + 1}, page after {slow} s: covers the screen after {covered} s, exact {exact} s later", flush=True)
         if covered is None or covered > 1.5 or exact is None:
             wrong.append(f"start {n + 1}")

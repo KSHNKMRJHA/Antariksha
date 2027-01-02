@@ -40,7 +40,7 @@ def main():
             raise SystemExit("no window")
         time.sleep(0.02)
     window, first = found[0], time.time()
-    while bar._page(window) != bar._screen(window) and time.time() - first < 30:
+    while bar._page(window) != bar._aim(window) and time.time() - first < 30:
         time.sleep(0.02)
     print(f"filled {time.time() - first:.2f} s after the window was there")
     time.sleep(1.5)
@@ -51,7 +51,7 @@ def main():
     def look(name, full):
         page, screen = bar._page(window), bar._screen(window)
         print(name, "page", page, "screen", screen, "window", bar._box(window), "in front", user.GetForegroundWindow() == window)
-        if (page == screen) != full:
+        if (page == bar._aim(window)) != full:
             wrong.append(name)
         shot(name)
 

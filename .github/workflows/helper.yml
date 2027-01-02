@@ -47,6 +47,9 @@ jobs:
       - name: Many starts while the engine calculates, and the taskbar
         shell: pwsh
         run: python ci/edge_starts.py
+      - name: Nothing of Edge is left at the rim, where everything in Windows is larger
+        shell: pwsh
+        run: python ci/edge_rim.py
       - name: Nothing of Edge shows in the Studio's window
         shell: pwsh
         run: python ci/edge_quiet.py

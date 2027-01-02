@@ -30,6 +30,8 @@ NAME = "Antariksha Studio"
 QUIET = ["--hide-crash-restore-bubble", "--disable-pinch", "--overscroll-history-navigation=0", "--disable-features=Translate"]
 _filled: dict[int, dict] = {}       # windows that cover the screen: where they were, and where they were put
 _early: dict[int, tuple] = {}        # the same before their page was there
+OVER = 2                            # dots that the page reaches past the screen on each side: where Windows shows everything larger
+                                    # (125 %), Edge draws it up to a dot beside the place it tells, and its title bar would look in
 _lock = threading.RLock()
 
 
@@ -251,6 +253,11 @@ class _Taskbar:
         m = info.monitor
         return m.left, m.top, m.right, m.bottom
 
+    def _aim(self, window) -> tuple:
+        """Where the page belongs in full screen."""
+        left, top, right, bottom = self._screen(window)
+        return left - OVER, top - OVER, right + OVER, bottom + OVER
+
     def _page(self, window) -> tuple | None:
         """Where the page is in the window: everything but the title bar and the borders."""
         found = []
@@ -289,19 +296,20 @@ class _Taskbar:
                 if window not in _early:        # the page is not in it yet: nearly right now, exactly a moment later
                     _early[window] = have
                     side, top = self._frame(window)
-                    self._put(window, (screen[0] - side, screen[1] - top, screen[2] + side, screen[3] + side))
+                    self._put(window, (screen[0] - side - OVER, screen[1] - top - OVER, screen[2] + side + OVER, screen[3] + side + OVER))
                     self._mark(window, True)
                 return False
             have = _early.pop(window, have)
+            aim = self._aim(window)
             for _ in range(2):      # the borders can change with the place, on screens of different sharpness
-                box = tuple(s + h - p for s, h, p in zip(screen, self._box(window), page))
+                box = tuple(s + h - p for s, h, p in zip(aim, self._box(window), page))
                 self._put(window, box)
                 for _ in range(20):     # the page follows a moment later
                     page = self._page(window) or page
-                    if page == screen:
+                    if page == aim:
                         break
                     time.sleep(0.02)
-                if page == screen:
+                if page == aim:
                     break
             _filled[window] = {"before": (_filled.get(window) or {}).get("before") or have, "zoomed": zoomed, "box": self._box(window), "screen": screen}
             self._mark(window, True)
