@@ -1,0 +1,17 @@
+name: Edge, one look
+on:
+  push:
+    branches: [try-edge-window]
+permissions:
+  contents: read
+jobs:
+  edge:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: python helper/ci/edge_starts.py
+      - run: python helper/ci/edge_quiet.py

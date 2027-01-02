@@ -29,6 +29,7 @@ NAME = "Antariksha Studio"
 # What the browser would show by itself in the Studio's window: offers, translation, "restore pages", pinch and swipe.
 QUIET = ["--hide-crash-restore-bubble", "--disable-pinch", "--overscroll-history-navigation=0", "--disable-features=Translate"]
 _filled: dict[int, dict] = {}       # windows that cover the screen: where they were, and where they were put
+_early: dict[int, tuple] = {}        # the same before their page was there
 _lock = threading.RLock()
 
 
@@ -91,15 +92,26 @@ def full_screen(profile: Path, root: Path, on: bool) -> bool:
         return False
 
 
+def nobody_looks(profile: Path) -> bool:
+    """True when it is sure that no window of the Studio is open. Only Windows can tell."""
+    if sys.platform != "win32":
+        return False
+    try:
+        return not _Taskbar(profile, profile, profile).windows(early=True)
+    except (OSError, AttributeError, ValueError):
+        return False
+
+
 def _watch(profile: Path, icon: Path, starter: Path, full) -> None:
     try:
         taskbar, met, began = _Taskbar(profile, icon, starter), set(), time.monotonic()
         while True:
-            windows = taskbar.windows()
+            windows = taskbar.windows(early=True)
             for window in windows:
-                if window not in met and full() and not taskbar.covers(window):
-                    if not taskbar.fill(window) and time.monotonic() - began < 20:
-                        continue        # the page is not in it yet
+                if window in _early or window not in met and full() and not taskbar.covers(window):
+                    # at once, still empty, by what its frame measures; exactly as soon as the page is in it
+                    if not taskbar.fill(window) and time.monotonic() - began < 30:
+                        continue
                 met.add(window)
                 taskbar.dress(window)
                 taskbar.stay(window)
@@ -164,12 +176,18 @@ class _Taskbar:
         u.EnumWindows.argtypes = [self.VISIT, w.LPARAM]
         u.EnumChildWindows.argtypes = [w.HWND, self.VISIT, w.LPARAM]
         u.IsWindowVisible.argtypes = [w.HWND]
+        u.GetWindowLongW.argtypes = [w.HWND, c.c_int]
+        u.GetWindow.argtypes, u.GetWindow.restype = [w.HWND, w.UINT], w.HWND
         u.LoadImageW.argtypes = [w.HINSTANCE, w.LPCWSTR, w.UINT, c.c_int, c.c_int, w.UINT]
         u.LoadImageW.restype = w.HANDLE
         u.SendMessageTimeoutW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM, w.UINT, w.UINT, c.POINTER(c.c_size_t)]
         self.shell.SHGetPropertyStoreForWindow.argtypes = [w.HWND, c.POINTER(GUID), c.POINTER(c.c_void_p)]
         self.ole.PropVariantClear.argtypes = [c.POINTER(VALUE)]
         self.ole.CoInitializeEx(None, 0)
+        self.list = None
+        self.LIST = GUID(0x56FDF344, 0xFD6D, 0x11D0, (c.c_ubyte * 8)(0x95, 0x8A, 0x00, 0x60, 0x97, 0xC9, 0xA0, 0x90))
+        self.LIST2 = GUID(0x602D4995, 0xB13A, 0x429B, (c.c_ubyte * 8)(0xA6, 0x6E, 0x19, 0x35, 0xE4, 0x4F, 0x43, 0x17))
+        self.ole.CoCreateInstance.argtypes = [c.POINTER(GUID), c.c_void_p, w.DWORD, c.POINTER(GUID), c.POINTER(c.c_void_p)]
 
         call = c.WINFUNCTYPE
         self.release = call(c.c_ulong, c.c_void_p)
@@ -198,19 +216,20 @@ class _Taskbar:
             if os.path.normcase(self._text(self.user.GetWindowTextW, window)) == self.profile:
                 return self._process(window)
 
-    def windows(self) -> list[int]:
-        browser, found = self._browser(), []
-        if not browser:
-            return found
-
-        def visit(window, _):
-            if (self.user.IsWindowVisible(window) and self._process(window) == browser
-                    and self._text(self.user.GetClassNameW, window).startswith("Chrome_WidgetWin_")
-                    and self._text(self.user.GetWindowTextW, window).startswith("Antariksha")):
+    def windows(self, early: bool = False) -> list[int]:
+        """The Studio's windows. ``early``: also one whose page has not told its name yet."""
+        # Only windows of this class are asked for. Going through all windows of the PC takes a thousand calls, and each one
+        # waits for its turn while the engine calculates: at the start that took many seconds.
+        browser, found, window = self._browser(), [], None
+        while browser:
+            window = self.user.FindWindowExW(None, window, "Chrome_WidgetWin_1", None)
+            if not window:
+                break
+            if self._process(window) != browser or not self.user.IsWindowVisible(window):
+                continue
+            if self._text(self.user.GetWindowTextW, window).startswith("Antariksha") or (
+                    early and self.user.GetWindowLongW(window, -16) & 0xC00000 == 0xC00000 and not self.user.GetWindow(window, 4)):     # a title bar, and nobody's pop-up
                 found.append(window)
-            return True
-
-        self.user.EnumWindows(self.VISIT(visit), 0)
         return found
 
     def f11(self, window: int) -> bool:
@@ -265,9 +284,15 @@ class _Taskbar:
             if zoomed:
                 self.user.ShowWindow(window, 9)     # SW_RESTORE: a maximized window can't be put anywhere
             have, page, screen = self._box(window), self._page(window), self._screen(window)
-            if not page:
-                return False
             self._edges(window, True)
+            if not page:
+                if window not in _early:        # the page is not in it yet: nearly right now, exactly a moment later
+                    _early[window] = have
+                    side, top = self._frame(window)
+                    self._put(window, (screen[0] - side, screen[1] - top, screen[2] + side, screen[3] + side))
+                    self._mark(window, True)
+                return False
+            have = _early.pop(window, have)
             for _ in range(2):      # the borders can change with the place, on screens of different sharpness
                 box = tuple(s + h - p for s, h, p in zip(screen, self._box(window), page))
                 self._put(window, box)
@@ -279,7 +304,30 @@ class _Taskbar:
                 if page == screen:
                     break
             _filled[window] = {"before": (_filled.get(window) or {}).get("before") or have, "zoomed": zoomed, "box": self._box(window), "screen": screen}
+            self._mark(window, True)
             return True
+
+    def _frame(self, window: int) -> tuple:
+        """Width of the border, and height of the title bar with it."""
+        try:
+            dots = self.user.GetDpiForWindow(self.c.c_void_p(window)) or 96
+            size = lambda n: self.user.GetSystemMetricsForDpi(n, dots)
+        except AttributeError:
+            size = self.user.GetSystemMetrics
+        return size(32) + size(92), size(33) + size(92) + size(4)
+
+    def _mark(self, window: int, on: bool) -> None:
+        """Tells the taskbar that this window fills the screen. Without it the taskbar stays in front: the window still has a
+        title bar, and Windows only takes windows without one for full screen."""
+        if not self.list:
+            made = self.c.c_void_p()
+            if self.ole.CoCreateInstance(self.c.byref(self.LIST), None, 1, self.c.byref(self.LIST2), self.c.byref(made)) or not made:
+                return
+            self.list = made
+            table = self.c.cast(self.c.cast(made, self.c.POINTER(self.c.c_void_p))[0], self.c.POINTER(self.c.c_void_p))
+            self.c.WINFUNCTYPE(self.c.c_long, self.c.c_void_p)(table[3])(made)
+            self.tell = self.c.WINFUNCTYPE(self.c.c_long, self.c.c_void_p, self.c.c_void_p, self.c.c_int)(table[8])
+        self.tell(self.list, window, int(on))
 
     def unfill(self, window: int) -> bool:
         with _lock:
@@ -287,6 +335,7 @@ class _Taskbar:
             if not was:
                 return False
             self._edges(window, False)
+            self._mark(window, False)
             left, top, right, bottom = self._screen(window)
             box = was["before"]
             wide, high = box[2] - box[0], box[3] - box[1]
@@ -302,13 +351,18 @@ class _Taskbar:
         """Another size of the screen: fill the new one. Moved by the person (Windows key and arrow): no longer full screen."""
         with _lock:
             was = _filled.get(window)
-            if not was or self.user.IsIconic(window) or self._box(window) == was["box"]:
+            if not was or self.user.IsIconic(window):
+                return
+            if self._box(window) == was["box"]:
+                if self.user.GetForegroundWindow() == window:
+                    self._mark(window, True)        # the taskbar forgets it when Explorer starts anew
                 return
             if self._screen(window) != was["screen"]:
                 self.fill(window)
             else:
                 del _filled[window]
                 self._edges(window, False)
+                self._mark(window, False)
 
     # -- dressing one ----------------------------------------------------------------------------------
     def dress(self, window: int) -> None:

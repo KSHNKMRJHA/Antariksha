@@ -209,10 +209,22 @@ def _events_catalog():
     return None
 
 
+LAST_ASKED = [0.0]      # when the page asked for something last
+
+
+def _wait_for_calm(calm: float, most: float) -> None:
+    """Work that nobody waits for begins when the page has what it asked for. Python does one thing at a time: calculating
+    while the window opens kept the page without its files, and the window stayed black."""
+    began = time.monotonic()
+    while (now := time.monotonic()) - began < most and not (LAST_ASKED[0] and now - LAST_ASKED[0] > calm):
+        time.sleep(0.1)
+
+
 def _join_stars() -> None:
     """The first start after an update joins the star tables once, so that the star layer opens at once later."""
     try:
         if core.gaia.available() and not core.gaia.kept():
+            _wait_for_calm(5, 90)
             core.gaia.join()
     except Exception as exc:  # noqa: BLE001 - the layer tries again when it is opened
         print(f"Stars: {exc}")
@@ -435,6 +447,7 @@ class StudioHandler(core.AtlasHandler):
     def _answer(self, route) -> None:
         """Every request passes here: first who asks and for what, then the route, and an answer in any case."""
         self._begun = False
+        LAST_ASKED[0] = time.monotonic()
         try:
             refused = self._refusal()
             if refused:
@@ -1107,6 +1120,21 @@ def _running_studio(host: str, port: int) -> dict | None:
     return info if isinstance(info, dict) and info.get("edition") == STUDIO_EDITION else None
 
 
+def _retire(host: str, port: int) -> bool:
+    """Ends an engine of this folder that was left over from before an update, without a window. True when it is gone."""
+    try:
+        ask = urllib.request.Request(f"http://{host}:{port}/api/studio/shutdown", b'{"confirm": true}', {"Content-Type": "application/json"})
+        urllib.request.urlopen(ask, timeout=3).close()
+    except (OSError, ValueError):
+        return False
+    for _ in range(50):
+        if not _port_listening(host, port):
+            print("An engine from before the update was still running without a window. It has ended.")
+            return True
+        time.sleep(0.1)
+    return False
+
+
 def _find_app_browser() -> str | None:
     """Chromium-family browser that supports --app (frameless desktop window)."""
     candidates = []
@@ -1178,6 +1206,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--browser", action="store_true", help="open a normal browser tab instead of an app window")
     args = parser.parse_args(argv)
 
+    sys.setswitchinterval(0.0005)      # an answer to the page waits ten times less for its turn while something calculates
     url_host = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
     port = args.port
     if _port_listening(url_host, port):
@@ -1189,6 +1218,8 @@ def main(argv: list[str] | None = None) -> None:
             if not args.no_window:
                 _open_window(url, not args.browser)
             return
+        if running and running.get("root") == str(STUDIO_ROOT) and taskbar.nobody_looks(APP_PROFILE) and _retire(url_host, port):
+            running = None
         if running:
             print(f"Note: an older or different {STUDIO_EDITION} is still running on port {port}.")
             print("      Close its console window to stop it; this one starts on the next free port.")
@@ -1224,6 +1255,7 @@ def main(argv: list[str] | None = None) -> None:
     # Warm the SPICE kernels (DE430 + moon kernels) off the request path so the
     # first view after launch is instant even on a cold disk.
     def _prewarm() -> None:
+        _wait_for_calm(1.5, 20)
         try:
             now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
             core.spice_positions_for(now[:16])
