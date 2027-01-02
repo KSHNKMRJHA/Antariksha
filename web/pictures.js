@@ -12,7 +12,7 @@ export const DEEP_PICTURES = [["roman-carina", "Carina Nebula and Gum 31"], ["ro
   ["weic2205a", "Cosmic Cliffs, Carina Nebula"], ["weic2216b", "Pillars of Creation"], ["weic2316a", "Rho Ophiuchi"], ["weic2208a", "Stephan's Quintet"], ["weic2305a", "Pandora's Cluster"], ["heic2501a", "Andromeda Galaxy"], ["heic1901a", "Triangulum Galaxy"], ["heic0506a", "Whirlpool Galaxy"], ["heic0710a", "Bode's Galaxy, M81"], ["heic0601a", "Orion Nebula"], ["heic1206a", "Tarantula Nebula"], ["heic0611b", "Hubble Ultra Deep Field"]];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const mb = (b) => b >= 995e6 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.max(1, Math.round(b / 1e3))} kB`;
-const count = (n) => n >= 1e6 ? `${Math.round(n / 1e6)} million` : Math.round(n).toLocaleString("en");
+const count = (n) => n >= 1e9 ? `${(n / 1e9).toFixed(1)} billion` : n >= 1e6 ? `${Math.round(n / 1e6)} million` : Math.round(n).toLocaleString("en");
 const rad = Math.PI / 180;
 
 /** Where a point of a picture is in the sky, in degrees. x and y run from 0 to 1, from the top left.
