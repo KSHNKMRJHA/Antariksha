@@ -5,7 +5,7 @@ import { clock } from "/ui/glass/clock.js";
 import { cityLights, exoLayout, exoSystem, onEllipse, showerAt } from "/ui/real.js";
 import { stand, steady, sunward, turns, helio, moonKm } from "/ui/glass/turn.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { letGoWhenUp } from "/ui/glass/edge.js";
+import { goOnAtEdge } from "/ui/glass/edge.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
 import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
@@ -431,7 +431,7 @@ const MAP_TRUE_PC = 3, MAP_GONE_PC = 8;
     pointer = new THREE.Vector2();
     renderer.domElement.addEventListener("pointerdown", event => { cameraFlight=null; clickOrigin.x=event.clientX; clickOrigin.y=event.clientY; });
     renderer.domElement.addEventListener("wheel",()=>{cameraFlight=null;},{passive:true});
-    letGoWhenUp(renderer.domElement,windowListeners.signal);
+    goOnAtEdge(renderer.domElement,windowListeners.signal);
     window.addEventListener("pointerdown",event=>{secondTap=false;tapDown={x:event.clientX,y:event.clientY};},{capture:true,signal:windowListeners.signal});
     window.addEventListener("pointerup",event=>{
       const tapped=firstTap;firstTap=null;

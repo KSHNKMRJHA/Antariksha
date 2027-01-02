@@ -140,6 +140,8 @@ button {
   cursor: grabbing;
 }
 
+html.drag-on .three-canvas { cursor: none !important; }
+
 .scene-vignette {
   position: absolute;
   inset: 0;
