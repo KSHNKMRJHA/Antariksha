@@ -439,6 +439,10 @@ func engineEnded(s *studio, err error) {
 		return
 	}
 	if err == nil {
+		time.Sleep(8 * time.Second) // the page shows its end screen and closes the window itself before that
+		if w.closing.Load() {
+			return
+		}
 		w.do(func() { call("PostMessageW", w.hwnd, wmClose, 0, 0) })
 		return
 	}

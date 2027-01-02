@@ -1055,11 +1055,13 @@ async function safeExit(btn) {
     announce(`Could not save your settings (${err.message || err}), so the app stayed open. Try again.`);
     return;
   }
-  // the end screen's logo has to be in memory before the server stops
-  const logo = new Image();
-  logo.src = "/brand-icon-192.png";
-  logo.alt = "";
-  await logo.decode().catch(() => {});
+  // the pictures of the end screen have to be in memory before the server stops
+  const pictures = await Promise.all(["/brand-icon-192.png", "/ui/glass/start.webp", "/ui/glass/night.webp"].map(async (src) => {
+    const img = new Image();
+    img.src = src;
+    img.alt = "";
+    return img.decode().then(() => img, () => null);
+  }));
   let stopped = false;
   try {
     const r = await fetch("/api/studio/shutdown", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: true }) });
@@ -1067,26 +1069,58 @@ async function safeExit(btn) {
   } catch { stopped = false; }
   prog.set(1);
   prog.done(`${icon("check")}<span>Saved</span>`, { ms: 60000 });
-  setTimeout(() => showEndScreen(stopped, logo), 380);
+  setTimeout(() => showEndScreen(stopped, pictures), 380);
 }
 
-function showEndScreen(stopped, logo) {
+/** How much of the Moon is lit (0 to 1) and whether it grows, good to about one percent (Meeus, Astronomical Algorithms, 48). */
+export function moonLit(date) {
+  const t = (date / 864e5 + 2440587.5 - 2451545) / 36525, sin = (deg) => Math.sin(deg * Math.PI / 180);
+  const d = 297.8501921 + 445267.1114034 * t, sun = 357.5291092 + 35999.0502909 * t, moon = 134.9633964 + 477198.8675055 * t;
+  const angle = 180 - d - 6.289 * sin(moon) + 2.1 * sin(sun) - 1.274 * sin(2 * d - moon) - 0.658 * sin(2 * d) - 0.214 * sin(2 * moon) - 0.11 * sin(d);
+  return { lit: (1 + Math.cos(angle * Math.PI / 180)) / 2, grows: sin(d) > 0 };
+}
+
+function moonTonight() {
+  const { lit, grows } = moonLit(new Date().setHours(21, 0, 0, 0)), part = Math.round(lit * 100);
+  if (part < 2) return "New Moon tonight, so the sky is at its darkest.";
+  if (part > 98) return "Full Moon tonight.";
+  return `Tonight the Moon is ${part}% lit and ${grows ? "growing" : "shrinking"}.`;
+}
+
+function showEndScreen(stopped, [logo, day, night]) {
   exitPop.hidden = true;
   closeAll();
   const s = prefs.lastSession || {};
   const view = [MODES.find((m) => m.id === s.mode)?.name, s.objectId, s.epoch?.slice(0, 10)].filter(Boolean).join(" · ");
   const end = el("div", { class: "studio-end", role: "alertdialog", "aria-modal": "true", "aria-labelledby": "studioEndTitle", tabindex: "-1" }, `
-    <div class="studio-end-card studio-surface">
-      <h2 id="studioEndTitle">${stopped ? "Saved. See you soon" : "Your settings are saved"}</h2>
+    <div class="studio-end-card">
+      <h2 id="studioEndTitle">${stopped ? "See you soon" : "Your settings are saved"}</h2>
+      <p class="studio-end-moon">${moonTonight()}</p>
       <p>Saved: settings${view ? `, the view (${esc(view)})` : ""}${prefs.cosmosResume ? ", your place in Cosmic History" : ""}.</p>
-      <p class="studio-end-note">${stopped ? "You can close this window now." : "Antariksha is still running in the background. Close its small text window, then this one."}</p>
+      <p class="studio-end-note">${stopped ? "This window closes in a moment. Click to close it now." : "Antariksha is still running in the background. Close its small text window, then this one."}</p>
     </div>`);
   if (logo) end.querySelector(".studio-end-card").prepend(logo);
+  if (night) { night.className = "studio-end-sky is-night"; end.prepend(night); }
+  if (day) { day.className = "studio-end-sky"; end.prepend(day); }
   document.body.append(end);
   document.body.classList.add("studio-ended");
   end.focus();
-  // The desktop launcher opens the app in its own window, which the page may close itself.
-  setTimeout(() => { try { window.close(); } catch { /* a normal browser tab stays open: the end screen explains */ } }, 900);
+  setTimeout(() => { glass.frameGap = Infinity; }, 650);      // the sky behind it needs no more pictures
+  // The desktop launcher opens the app in its own window, which the page may close itself. A click or a key does it at once.
+  let left = false;
+  const leave = () => {
+    if (left) return;
+    left = true;
+    end.classList.add("is-leaving");
+    setTimeout(() => { try { window.close(); } catch { /* a normal browser tab stays open */ } }, 520);
+    setTimeout(() => {                                               // still here, a tab of a normal browser
+      end.classList.remove("is-leaving");
+      if (stopped) end.querySelector(".studio-end-note").textContent = "You can close this window now.";
+    }, 1500);
+  };
+  setTimeout(leave, stopped ? 4200 : 9000);
+  end.addEventListener("click", leave);
+  end.addEventListener("keydown", leave);
 }
 
 function offerRestore() {

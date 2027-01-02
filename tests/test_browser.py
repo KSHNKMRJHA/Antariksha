@@ -74,6 +74,21 @@ class Page(unittest.TestCase):
         p.keyboard.press("Enter")
         p.wait_for_timeout(700)
 
+    def test_end_screen(self):
+        """Save and close: the day fades into the night, the Moon of tonight is named, and the window closes itself."""
+        p = self.open()
+        self.context.route("**/api/studio/shutdown", lambda r: r.fulfill(json={"ok": True}))       # the other tests need the server
+        p.evaluate("() => { window.close = () => { window.closedItself = true; }; document.querySelector('#leave').click(); }")
+        p.wait_for_selector(".studio-exit-pop:not([hidden])")
+        p.evaluate("() => document.querySelector('[data-exit-go]').click()")
+        p.wait_for_selector(".studio-end", timeout=20_000)
+        self.assertEqual(p.evaluate("() => [...document.querySelectorAll('.studio-end img')].map((i) => i.naturalWidth > 0)"), [True] * 3)
+        self.assertRegex(p.inner_text(".studio-end-moon"), r"Moon")
+        box = p.evaluate("() => { const r = document.querySelector('.studio-end-card').getBoundingClientRect(); return [r.top >= 0, r.bottom <= innerHeight]; }")
+        self.assertEqual(box, [True, True])
+        p.wait_for_function("() => window.closedItself", timeout=15_000)
+        self.assertEqual(self.errors, [])
+
     def test_card_and_window_say_the_same_rising_times(self):
         p = self.open()
         p.evaluate(f"{SHELL}.win('rise')")

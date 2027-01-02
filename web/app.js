@@ -75,6 +75,7 @@ function setLoadStage(percent,label){
   const bar=$("#sceneLoadBar"),stage=$("#sceneLoadStage");
   if(bar)bar.style.inlineSize=`${Math.max(8,Math.min(100,percent))}%`;
   if(stage&&label)stage.textContent=label;
+  $("#sceneLoad")?.style.setProperty("--dawn",Math.min(1,percent/100));   // the Sun comes up as the Studio loads
 }
 
 function updateOrbButtonState(key,isOpen){

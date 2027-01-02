@@ -173,17 +173,19 @@ button {
   pointer-events: none;
 }
 
-/* Start: a pane of clear glass over the Milky Way and the Earth (tools/start_picture.py made the picture from the Studio's own maps). The drawn edge below shows until it is there. */
+/* Start: a pane of clear glass over the Milky Way and the Earth. It is night with India's cities lit, and dawn comes up as the Studio loads (--dawn, 0 to 1).
+   tools/start_picture.py made both pictures from the Studio's own maps. The drawn edge below shows until they are there. */
 .scene-load {
   position: fixed;
   inset: 0;
   z-index: 9000;
   display: grid;
   place-items: center;
+  padding-block-end: min(20vh, 220px);
   color: #f5f1e6;
   font-family: Anek, "Segoe UI", system-ui, sans-serif;
   background:
-    url(/ui/glass/start.webp) 50% 100% / cover no-repeat,
+    url(/ui/glass/night.webp) 50% 100% / cover no-repeat,
     radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 27% 64%, #dfe8ff, transparent), radial-gradient(2px 2px at 41% 14%, #ffe9c4, transparent),
     radial-gradient(1px 1px at 47% 82%, #fff, transparent), radial-gradient(1.5px 1.5px at 58% 33%, #cfdcff, transparent), radial-gradient(1px 1px at 66% 71%, #fff, transparent),
     radial-gradient(2px 2px at 78% 19%, #fff, transparent), radial-gradient(1px 1px at 86% 52%, #ffe9c4, transparent), radial-gradient(1.5px 1.5px at 93% 80%, #dfe8ff, transparent), radial-gradient(1px 1px at 7% 78%, #fff, transparent),
@@ -191,6 +193,9 @@ button {
     linear-gradient(#04060e, #0a1124);
   transition: opacity 0.7s ease, visibility 0.7s ease;
 }
+.scene-load::before { content: ""; position: absolute; inset: 0; background: url(/ui/glass/start.webp) 50% 100% / cover no-repeat; opacity: var(--dawn, 0); transition: opacity 1.4s ease-out; }
+.loader-stage, .loader-credit { z-index: 1; }
+.loader-stage { position: relative; }
 .scene-load.loaded { opacity: 0; visibility: hidden; pointer-events: none; }
 .loader-stage {
   display: grid;
