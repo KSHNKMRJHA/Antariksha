@@ -106,6 +106,24 @@ def in_front(profile: Path):
     return asked
 
 
+def pointer_now(profile: Path) -> str:
+    """Test version only: what Windows says about the pointer at this moment."""
+    if sys.platform != "win32":
+        return ""
+    try:
+        bar = _Taskbar(profile, profile, profile)
+        u, c, at, clip = bar.user, bar.c, bar.POINT(), bar.RECT()
+        u.GetCursorPos(c.byref(at)); u.GetClipCursor(c.byref(clip))
+        front, browser = u.GetForegroundWindow(), bar._browser()
+        over = u.WindowFromPoint(at)
+        place = bar._box(front), bar._page(front), bar.covers(front)
+        keys = [int(bool(u.GetAsyncKeyState(k) & 0x8000)) for k in (1, 2, 4)]
+        return (f"windows: pointer {at.x},{at.y} buttons {keys} clip {(clip.left, clip.top, clip.right, clip.bottom)} ours in front {bar._process(front) == browser} "
+                f"window {place} under the pointer: {'ours' if bar._process(over) == browser else 'OTHER ' + str(bar._process(over))} {bar._text(u.GetClassNameW, over)}")
+    except Exception as error:  # noqa: BLE001
+        return f"windows: {error!r}"
+
+
 def nobody_looks(profile: Path) -> bool:
     """True when it is sure that no window of the Studio is open. Only Windows can tell."""
     if sys.platform != "win32":
@@ -179,6 +197,7 @@ class _Taskbar:
         u.ShowWindow.argtypes = [w.HWND, c.c_int]
         u.IsZoomed.argtypes = u.IsIconic.argtypes = [w.HWND]
         u.GetForegroundWindow.restype = w.HWND
+        u.WindowFromPoint.argtypes, u.WindowFromPoint.restype = [w.POINT], w.HWND
         u.GetWindowRect.argtypes = [w.HWND, c.POINTER(w.RECT)]
         u.MonitorFromWindow.argtypes, u.MonitorFromWindow.restype = [w.HWND, w.DWORD], w.HANDLE
         u.GetMonitorInfoW.argtypes = [w.HANDLE, c.POINTER(MONITOR)]
