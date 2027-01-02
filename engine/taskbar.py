@@ -27,10 +27,10 @@ from pathlib import Path
 APP_ID = "Antariksha.Studio"
 NAME = "Antariksha Studio"
 # What the browser would show by itself in the Studio's window: offers, translation, "restore pages", pinch and swipe.
-# The last one: a page that covers the screen would go to it past Windows' own picture of the desktop. On some PCs (seen with a
+# SkiaGraphite and the last one: a page that covers the screen would go to it past Windows' own picture of the desktop. On some PCs (seen with a
 # Radeon 780M) the drawn pointer then stands still somewhere, while the real one moves on unseen. Like this, full screen is
 # drawn as any other window. The same list stands in helper/studio/window_windows.go.
-QUIET = ["--hide-crash-restore-bubble", "--disable-pinch", "--overscroll-history-navigation=0", "--disable-features=Translate", "--disable-direct-composition"]
+QUIET = ["--hide-crash-restore-bubble", "--disable-pinch", "--overscroll-history-navigation=0", "--disable-features=Translate,SkiaGraphite", "--disable-direct-composition"]
 _filled: dict[int, dict] = {}       # windows that cover the screen: where they were, and where they were put
 _early: dict[int, tuple] = {}        # the same before their page was there
 OVER = 2                            # dots that the page reaches past the screen on each side: where Windows shows everything larger
