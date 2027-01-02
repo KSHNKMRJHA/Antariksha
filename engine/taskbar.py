@@ -94,6 +94,7 @@ def carry(profile: Path, root: Path) -> bool:
 
 
 def _carrying(profile: Path, root: Path) -> None:
+    began, jumps = time.monotonic(), 0
     try:
         taskbar = _Taskbar(profile, root / "web" / "antariksha.ico", root / "Antariksha.exe")       # in this thread: it counts in real dots
         user, at = taskbar.user, taskbar.POINT()
@@ -108,7 +109,9 @@ def _carrying(profile: Path, root: Path) -> None:
                 x, y = (_across(v, a, b) for v, a, b in ((at.x, left, right), (at.y, top, bottom)))
                 if (x, y) != (at.x, at.y):
                     user.SetCursorPos(x, y)
+                    jumps += 1
             time.sleep(0.004)
+        print(f"The button was held on the view for {time.monotonic() - began:.1f} s, over the edge {jumps} times.", flush=True)
     except (OSError, AttributeError, ValueError):
         return
     finally:

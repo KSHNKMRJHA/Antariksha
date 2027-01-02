@@ -70,7 +70,7 @@ export function goOnAtEdge(canvas, signal) {
   });
   on("pointermove", (e) => {
     if (!drag || !e.isTrusted || e.pointerId !== drag.id) return;
-    if (!e.buttons) return letGo();
+    if (!e.buttons) { fetch("/api/studio/drag", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"lost":true}' }).catch(() => {}); return letGo(); }
     if (drag.carried) for (let a = drag, all = e.getCoalescedEvents?.() ?? [], i = 0; i <= all.length; i++) {
       const b = all[i] ?? e, x = b.clientX - (a.clientX ?? a.x), y = b.clientY - (a.clientY ?? a.y); a = b;
       if (Math.abs(x) > innerWidth * 0.6) drag.ox -= x;

@@ -897,7 +897,10 @@ class StudioHandler(core.AtlasHandler):
                 return self.send_json({"error": "Send {\"on\": true} or false."}, 400)
             return self.send_json({"ok": _is_loopback(self.client_address[0]) and taskbar.full_screen(APP_PROFILE, STUDIO_ROOT, body["on"])})
         if path == "/api/studio/drag":
-            self._read_body_json()
+            body = self._read_body_json()
+            if isinstance(body, dict) and body.get("lost") is True:
+                print("The view was let go: the button was up, but the page had not been told.", flush=True)
+                return self.send_json({"ok": False})
             return self.send_json({"ok": _is_loopback(self.client_address[0]) and taskbar.carry(APP_PROFILE, STUDIO_ROOT)})
         if path == "/api/studio/mic-settings":
             if sys.platform != "win32" or not _is_loopback(self.client_address[0]):
