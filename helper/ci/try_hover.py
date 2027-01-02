@@ -31,7 +31,7 @@ with sync_playwright() as pw:
         c = CI(ctypes.sizeof(CI)); user.GetCursorInfo(ctypes.byref(c)); return shapes.get(c.h, "other (hand)")
     def key():
         for up in (0, 2): user.keybd_event(0x7A, 0, up, 0)
-        time.sleep(2)
+        time.sleep(2); front=user.GetForegroundWindow(); print("   F11: in front", front==window, p.evaluate("()=>[innerWidth,innerHeight,document.hasFocus(),document.activeElement?.className,__l.slice(-6).join(' ')]"), flush=True)
     def to(x, y):
         page = bar._page(window); px, py = round(page[0] + x * S), round(page[1] + y * S)
         for k in range(6): user.SetCursorPos(px + 30 - 6 * k, py + 2); time.sleep(0.015)
@@ -64,6 +64,6 @@ with sync_playwright() as pw:
     finger("start, full")
     P=taskbar._Taskbar.POINT if hasattr(taskbar._Taskbar,"POINT") else bar.POINT; at=P()
     to(*p.evaluate(SKY)); press(); time.sleep(.3); sweep(-30,90); user.GetCursorPos(ctypes.byref(at)); free(); print("== dragged past the left edge, the pointer is at", at.x, at.y, flush=True)
-    key(); finger("small"); key(); finger("full by F11")
+    key(); key(); key(); finger("small"); key(); key(); key(); finger("full by F11"); print(Path("srv.txt").read_text()[-1500:].replace("\n","\n   "))
     print(p.evaluate("()=>__l.slice(-40).join(' ')"))
 server.terminate(); user.PostMessageW(window, 0x10, 0, 0)
