@@ -108,6 +108,7 @@ CACHE_DIR = USER_ROOT / "cache"
 STARTED_AT = time.time()
 live.configure(CACHE_DIR)
 core.gaia.configure(CACHE_DIR)
+core.satcat.configure(CACHE_DIR)
 worlds.configure(core.DATA_ROOT, CACHE_DIR)
 pictures.configure(core.DATA_ROOT)
 landings.configure(core.DATA_ROOT)

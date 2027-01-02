@@ -16,6 +16,7 @@ bytes) into ``claude/missions/``:
 from __future__ import annotations
 
 import gzip
+import heapq
 import math
 import re
 import threading
@@ -325,6 +326,7 @@ def _thin(rows: list, limit: int, tol: float = 15 / KM_PER_AU) -> list:
 
     Keeps the tight turns near a planet that evenly spaced picking would cut off. The data on disk
     stays complete; the error starts at "tol" (15 km) and grows only until the path fits the limit.
+    One pass finds the rows in the order of their error, so a wider tolerance needs no new start.
     """
     if len(rows) <= limit:
         return rows
@@ -332,21 +334,28 @@ def _thin(rows: list, limit: int, tol: float = 15 / KM_PER_AU) -> list:
         return rows[::len(rows) // limit + 1] + [rows[-1]]
     a = np.array(rows)
     t, xyz = a[:, 0], a[:, 1:4]
+    waiting: list = []                  # (-error, from, worst row, to), the largest error first
+
+    def look(i: int, j: int, most: float) -> None:
+        if j - i < 2:
+            return
+        f = ((t[i + 1:j] - t[i]) / (t[j] - t[i]))[:, None]
+        off = ((xyz[i + 1:j] - xyz[i] - f * (xyz[j] - xyz[i])) ** 2).sum(axis=1)
+        k = int(off.argmax())
+        # a row counts only if the rows it was split from count too: its error is at most theirs
+        heapq.heappush(waiting, (-min(float(off[k]), most), i, i + 1 + k, j))
+
+    look(0, len(rows) - 1, math.inf)
+    found = []                          # (error, row)
+    while waiting and len(found) <= limit and -waiting[0][0] > tol * tol:
+        error, i, k, j = heapq.heappop(waiting)
+        found.append((-error, k))
+        look(i, k, -error)
+        look(k, j, -error)
     while True:
-        keep, stack = {0, len(rows) - 1}, [(0, len(rows) - 1)]
-        while stack and len(keep) <= limit:
-            i, j = stack.pop()
-            if j - i < 2:
-                continue
-            f = ((t[i + 1:j] - t[i]) / (t[j] - t[i]))[:, None]
-            off = ((xyz[i + 1:j] - xyz[i] - f * (xyz[j] - xyz[i])) ** 2).sum(axis=1)
-            k = int(off.argmax())
-            if off[k] > tol * tol:
-                k += i + 1
-                keep.add(k)
-                stack += [(i, k), (k, j)]
-        if len(keep) <= limit:
-            return [rows[i] for i in sorted(keep)]
+        keep = [k for error, k in found if error > tol * tol]
+        if len(keep) + 2 <= limit:
+            return [rows[i] for i in sorted({0, len(rows) - 1, *keep})]
         tol *= 1.5
 
 

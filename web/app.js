@@ -1,5 +1,6 @@
 import { createSolarScene } from "./scene.js";
 import { toggleFull } from "/ui/glass/edge.js";
+import { readStars } from "/ui/starpack.js";
 import { exoLayout, exoSystem, greenZone } from "/ui/real.js";
 
 const $ = selector => document.querySelector(selector);
@@ -848,9 +849,9 @@ async function loadUniverse(catalog=currentUniverseCatalog,query="",append=false
   const controller=new AbortController();
   universeAbortController=controller;
   const status=$("#dataStatus");status.className="top-live loading";status.innerHTML="<i></i> LOADING LOCAL CATALOG";
-  const offset=append?universeOffset:0;const params=new URLSearchParams({catalog,limit:"50000",offset:String(offset)});if(query.trim())params.set("q",query.trim());
+  const offset=append?universeOffset:0;const params=new URLSearchParams({catalog,limit:"50000",offset:String(offset)});if(query.trim())params.set("q",query.trim());if(catalog==="stars")params.set("form","columns");
   try{
-    const response=await fetch(`/api/openspace/universe?${params}`,{signal:controller.signal});const payload=await response.json();if(!response.ok)throw new Error(payload.error||"Catalog could not be loaded.");
+    const response=await fetch(`/api/openspace/universe?${params}`,{signal:controller.signal});const payload=response.headers.get("Content-Type")==="application/octet-stream"?readStars(await response.arrayBuffer()):await response.json();if(!response.ok)throw new Error(payload.error||"Catalog could not be loaded.");
     if(controller!==universeAbortController)return;
     sceneView?.setUniverse(payload.points,append,catalog,payload.maxRadius,append,payload.units);currentUniverseUnits=payload.units;exploreRecords=append?[...exploreRecords,...payload.points]:payload.points;renderExploreCards(exploreRecords,"universe");populateUniverseObjectSelector(exploreRecords);if(!append)loadUniverseNames(catalog,query);universeOffset=offset+payload.points.length;$("#loadMoreCatalog").hidden=payload.nextOffset===null;$("#objectCount").textContent=`${payload.total.toLocaleString()} RECORDS`;
     const label=$("#universeDataset").selectedOptions[0]?.textContent||catalog;

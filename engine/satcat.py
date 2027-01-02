@@ -16,10 +16,12 @@ import csv
 import gzip
 import io
 import json
+import os
 import threading
 from pathlib import Path
 
 NOT_GIVEN = "none"
+_KEPT_FORM = 1         # raise it when a kept table below changes its form or its meaning
 NOT_GIVEN_NAME = "Country not given"
 STATUS = {
     "+": "Operational",
@@ -32,6 +34,63 @@ STATUS = {
 }
 _LOCK = threading.Lock()
 _CACHE: dict[str, tuple] = {}
+_kept: Path | None = None
+
+
+def configure(cache_dir: Path) -> None:
+    """Where ready-made copies of the tables are kept. The raw files themselves are only ever read."""
+    global _kept
+    _kept = Path(cache_dir) / "satellites"
+
+
+def _ready(name: str, mark: tuple, pack, unpack, build):
+    """The table from its ready-made copy; built from the raw files, and kept, if they have changed since."""
+    path = _kept / f"{name}.json" if _kept else None
+    seal = json.loads(json.dumps([_KEPT_FORM, mark]))
+    if path:
+        try:
+            kept = json.loads(path.read_bytes())
+            if kept["seal"] == seal:
+                return unpack(kept["table"])
+        except (OSError, ValueError, KeyError, TypeError, IndexError):
+            pass
+    value = build()
+    if path and value:
+        part = None
+        try:
+            table = pack(value)
+            if table is not None and unpack(table) == value:     # kept only if it gives back exactly the same
+                path.parent.mkdir(parents=True, exist_ok=True)
+                part = path.with_name(f"{name}.{os.getpid()}.{threading.get_ident()}.part")
+                part.write_text(json.dumps({"seal": seal, "table": table}, ensure_ascii=False), encoding="utf-8")
+                part.replace(path)
+        except (OSError, TypeError, ValueError, KeyError, AttributeError):
+            if part:
+                part.unlink(missing_ok=True)
+    return value
+
+
+def _pack_rows(rows: list[dict]) -> dict | None:
+    fields = list(rows[0])
+    if any(list(row) != fields for row in rows):
+        return None
+    return {"fields": fields, "columns": [[row[f] for row in rows] for f in fields]}
+
+
+def _unpack_rows(table: dict) -> list[dict]:
+    return [dict(zip(table["fields"], row)) for row in zip(*table["columns"], strict=True)]
+
+
+def _pack_catalogue(found: dict[str, dict]) -> dict:
+    owners = {key: i for i, key in enumerate(dict.fromkeys((v["places"], v["owner"]) for v in found.values()))}
+    return {"owners": list(owners), "number": list(found), "owner": [owners[v["places"], v["owner"]] for v in found.values()],
+            "launched": [v["launched"] for v in found.values()], "status": [v["status"] for v in found.values()]}
+
+
+def _unpack_catalogue(table: dict) -> dict[str, dict]:
+    owners = [(tuple(places), owner) for places, owner in table["owners"]]
+    return {number: {"places": owners[i][0], "owner": owners[i][1], "launched": launched, "status": status}
+            for number, i, launched, status in zip(table["number"], table["owner"], table["launched"], table["status"], strict=True)}
 
 
 def _files(folder: Path, name: str) -> list[Path]:
@@ -72,6 +131,10 @@ def stamp(folder: Path, name: str) -> tuple:
     return tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in _files(folder, name))
 
 
+def stamp_of(path: Path) -> tuple:
+    return (str(path), path.stat().st_mtime_ns, path.stat().st_size) if path.is_file() else ()
+
+
 def _cached(key: str, mark: tuple, build):
     with _LOCK:
         hit = _CACHE.get(key)
@@ -84,7 +147,8 @@ def _cached(key: str, mark: tuple, build):
 
 def active_rows(folder: Path) -> list[dict]:
     # Compared by the middle epoch: some elements are predictions dated a day or two ahead.
-    return _newest(folder, "active", lambda rows: sorted(r["EPOCH"] for r in rows)[len(rows) // 2])
+    return _ready("active", stamp(folder, "active"), _pack_rows, _unpack_rows, lambda: _newest(
+        folder, "active", lambda rows: sorted(r["EPOCH"] for r in rows)[len(rows) // 2]))
 
 
 def owner_table(folder: Path) -> dict:
@@ -122,7 +186,9 @@ def catalogue(folder: Path) -> dict[str, dict]:
             }
         return found
 
-    return _cached("satcat", (stamp(folder, "satcat"), id(table)), build)
+    mark = (stamp(folder, "satcat"), stamp_of(folder / "owners.json"))
+    return _cached("satcat", (stamp(folder, "satcat"), id(table)),
+                   lambda: _ready("catalogue", mark, _pack_catalogue, _unpack_catalogue, build))
 
 
 # What a satellite is for: the first word of its category in the payload table.
@@ -160,7 +226,9 @@ def purposes(folder: Path) -> dict[str, tuple[str, str]]:
             )
         return found
 
-    return _cached("psatcat", mark, build)
+    return _cached("psatcat", mark, lambda: _ready(
+        "purposes", stamp_of(path), lambda t: [list(t), *map(list, zip(*t.values()))],
+        lambda t: dict(zip(t[0], zip(t[1], t[2], strict=True), strict=True)), build))
 
 
 def purpose_of(table: dict, number: str, name: str) -> tuple[str, str]:
