@@ -373,33 +373,55 @@ def _galilean_cached(day_key: str, days: int) -> tuple:
         step = 120.0
         n = int(days * 86400 / step)
 
+        planet: dict = {}               # Jupiter is the same for all four moons
+
+        def jupiter(t: float) -> tuple:
+            if t not in planet:
+                jup_e, lt = _pos("JUPITER", t, "EARTH", "LT")
+                tj = t - lt  # emission time at Jupiter
+                jup_s, _ = _pos("JUPITER", tj, "SUN", "NONE")
+                far_e, far_s = _norm(jup_e), _norm(jup_s)
+                planet[t] = jup_e, jup_s, tj, far_e, far_s, math.asin(R_JUP / far_e), math.asin(R_JUP / far_s)
+            return planet[t]
+
         def state(name: str, t: float) -> dict:
-            jup_e, lt = _pos("JUPITER", t, "EARTH", "LT")
+            jup_e, jup_s, tj, far_e, far_s, r_e, r_s = jupiter(t)
             moon_e, _ = _pos(name, t, "EARTH", "LT")
-            tj = t - lt  # emission time at Jupiter
-            jup_s, _ = _pos("JUPITER", tj, "SUN", "NONE")
             moon_s, _ = _pos(name, tj, "SUN", "NONE")
-            r_e = math.asin(R_JUP / _norm(jup_e))
-            r_s = math.asin(R_JUP / _norm(jup_s))
             return {
-                "front": _norm(moon_e) < _norm(jup_e), "sepE": _angle(jup_e, moon_e) - r_e,
-                "sunside": _norm(moon_s) < _norm(jup_s), "sepS": _angle(jup_s, moon_s) - r_s,
+                "front": _norm(moon_e) < far_e, "sepE": _angle(jup_e, moon_e) - r_e,
+                "sunside": _norm(moon_s) < far_s, "sepS": _angle(jup_s, moon_s) - r_s,
             }
 
         for name, _naif in GALILEANS:
-            prev = state(name, et0)
-            for i in range(1, n + 1):
-                t = et0 + i * step
-                cur = state(name, t)
-                for key, side, when_true, when_false in (("sepE", "front", "transit", "occultation"),
-                                                         ("sepS", "sunside", "shadow transit", "eclipse")):
-                    if (prev[key] < 0) != (cur[key] < 0):
-                        k = key
-                        tc = _root(lambda x, k=k, nm=name: state(nm, x)[k], t - step, t, 5.0) or t
-                        kind = when_true if cur[side] else when_false
-                        events.append({"moon": name.title(), "event": kind,
-                                       "phase": "start" if cur[key] < 0 else "end", "et": tc, "utc": _utc(tc)})
-                prev = cur
+            known: dict = {}
+
+            def at(i: int) -> dict:
+                if i not in known:
+                    known[i] = state(name, et0 + i * step)
+                return known[i]
+
+            # Every tenth minute first. The two-minute steps are taken only where an edge can be crossed:
+            # the sign changes, or the distance turns round (it does so once in many hours, never twice here).
+            marks = [*range(0, n, 5), n]
+            for q in range(len(marks) - 1):
+                i, j = marks[q], marks[q + 1]
+                close = q == 0 or q >= len(marks) - 3
+                if not close:
+                    before, a, b, after = at(marks[q - 1]), at(i), at(j), at(marks[q + 2])
+                    close = any((a[k] < 0) != (b[k] < 0) or (before[k] - a[k]) * (a[k] - b[k]) <= 0
+                                or (a[k] - b[k]) * (b[k] - after[k]) <= 0 for k in ("sepE", "sepS"))
+                if not close:
+                    continue
+                for m in range(i + 1, j + 1):
+                    prev, cur, t = at(m - 1), at(m), et0 + m * step
+                    for key, side, when_true, when_false in (("sepE", "front", "transit", "occultation"),
+                                                             ("sepS", "sunside", "shadow transit", "eclipse")):
+                        if (prev[key] < 0) != (cur[key] < 0):
+                            tc = _root(lambda x, k=key, nm=name: state(nm, x)[k], t - step, t, 5.0) or t
+                            kind = when_true if cur[side] else when_false
+                            events.append({"moon": name.title(), "event": kind,
+                                           "phase": "start" if cur[key] < 0 else "end", "et": tc, "utc": _utc(tc)})
         # observability: Jupiter's solar elongation from Earth
         for ev in events:
             jup, _ = _pos("JUPITER", ev["et"], "EARTH", "LT")
