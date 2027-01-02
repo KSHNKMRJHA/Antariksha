@@ -107,6 +107,7 @@ def _carrying(profile: Path, root: Path, began: tuple) -> None:
         began = (min(max(round(page[0] + began[0] * (page[2] - page[0])), left + 2), right - 3),
                  min(max(round(page[1] + began[1] * (page[3] - page[1])), top + 2), bottom - 3))
         held = lambda: any(user.GetAsyncKeyState(key) & 0x8000 for key in (1, 2, 4))
+        time.sleep(0.12)                # a tap at the edge stays a tap: the button is up again by now
         end = time.monotonic() + 600
         while held() and user.GetForegroundWindow() == window and time.monotonic() < end:
             if user.GetCursorPos(taskbar.c.byref(at)):

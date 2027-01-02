@@ -98,10 +98,17 @@ for name, start, step, times in (("middle, left", middle, (-9, 0), 400), ("middl
                                  ("begun at the left edge", (left, middle[1]), (-6, 0), 100), ("begun in the corner", (right - 1, bottom - 1), (6, 6), 200), ("short, inside", middle, (3, 2), 30), ("again at once", middle, (-9, 0), 300)):
     x, y, most, count, at = drag(start, step, times)
     want = step[0] * times, step[1] * times
-    bad = abs(x - want[0]) > 40 + abs(want[0]) * 0.03 or abs(y - want[1]) > 40 + abs(want[1]) * 0.03 or most > 250 or count[0] != count[1] or count[2] or abs(at[0] - start[0]) > 3 + (abs(want[0]) if name == "short, inside" else 0)
+    slack = 150 if name.startswith("begun") else 40      # a tenth of a second passes at the edge before it goes on: that was no tap
+    bad = abs(x - want[0]) > slack + abs(want[0]) * 0.03 or abs(y - want[1]) > slack + abs(want[1]) * 0.03 or most > 250 or count[0] != count[1] or count[2] or abs(at[0] - start[0]) > 3 + (abs(want[0]) if name == "short, inside" else 0)
     print("WRONG" if bad else "right", name, "told", want, "turned", (x, y), "largest step", most, count, "pointer at", at, flush=True)
     if bad:
         wrong.append(name)
+user.SetCursorPos(right - 1, middle[1]); time.sleep(0.3); said.clear()
+user.mouse_event(2, 0, 0, 0, 0); time.sleep(0.05); user.mouse_event(4, 0, 0, 0, 0); time.sleep(0.6)
+at = bar.POINT(); user.GetCursorPos(ctypes.byref(at))
+print("tap at the right edge: pointer", at.x, at.y, "moved", said, flush=True)
+if at.x != right - 1 or not said or said[0][:2] != [0, 0]:
+    wrong.append("tap at the edge")
 user.PostMessageW(window, 0x10, 0, 0)
 if wrong:
     raise SystemExit("WRONG: " + ", ".join(wrong))
