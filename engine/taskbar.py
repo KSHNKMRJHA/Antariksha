@@ -94,6 +94,18 @@ def full_screen(profile: Path, root: Path, on: bool) -> bool:
         return False
 
 
+def in_front(profile: Path):
+    """A question to ask again and again: is the program in front the Studio's browser?"""
+    made = []
+
+    def asked() -> bool:
+        if not made:                    # in the thread that asks
+            made.append(_Taskbar(profile, profile, profile))
+        window = made[0].user.GetForegroundWindow()
+        return bool(window) and made[0]._process(window) == made[0]._browser()
+    return asked
+
+
 def nobody_looks(profile: Path) -> bool:
     """True when it is sure that no window of the Studio is open. Only Windows can tell."""
     if sys.platform != "win32":

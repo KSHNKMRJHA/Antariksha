@@ -93,6 +93,7 @@ import store
 import tara
 import worlds
 import taskbar
+import touchpad
 
 STUDIO_VERSION = version.VERSION   # from the file VERSION, see engine/version.py
 STUDIO_EDITION = "Antariksha Studio"
@@ -1274,6 +1275,7 @@ def main(argv: list[str] | None = None) -> None:
     store.watch()
     taskbar.quiet(APP_PROFILE, url, _pref("mic") != "no")
     taskbar.keep_icon(APP_PROFILE, STUDIO_ROOT, _starts_full)
+    touchpad.watch(USER_ROOT / "touchpad-note.txt", taskbar.in_front(APP_PROFILE))
     if not args.no_window:
         threading.Timer(0.6, _open_window, args=(url, not args.browser)).start()
     with contextlib.suppress(ValueError, OSError):  # ended by the system: close Tara's program too

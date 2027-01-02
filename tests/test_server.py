@@ -38,6 +38,30 @@ class Api(unittest.TestCase):
         self.assertEqual(self.s.json("POST", "/api/studio/full", {"on": "yes"})[0], 400)
         self.assertFalse(self.s.json("POST", "/api/studio/full", {"on": True})[1]["ok"])      # no window: said, not pretended
 
+    def test_tap_and_drag_is_off_only_while_the_studio_is_in_front(self):
+        import tempfile
+        from pathlib import Path
+        from touchpad import GET, SET, TAP_AND_DRAG, Touchpad
+        pc = [1, 5, 0, 0b11001, 0b110111101, 2, 10, 50, 50, 0, 0]
+        def ask(action, numbers):
+            if action == GET:
+                numbers[:] = pc
+            elif action == SET:
+                pc[:] = numbers
+            return True
+        note, before = Path(tempfile.mkdtemp()) / "user" / "note.txt", list(pc)
+        pad = Touchpad(note, ask)
+        pad.quiet(); pad.quiet()
+        self.assertEqual([a ^ b for a, b in zip(pc, before)], [0, 0, 0, 0, TAP_AND_DRAG, 0, 0, 0, 0, 0, 0])
+        self.assertTrue(note.is_file())
+        Touchpad(note, ask).back()                                   # the Studio was ended hard: the next start puts it back
+        self.assertEqual((pc, note.exists()), (before, False))
+        pad.off = False; pc[4] &= ~TAP_AND_DRAG; own = list(pc)       # switched off by the person: it stays off
+        pad.quiet(); pad.back()
+        self.assertEqual((pc, note.exists()), (own, False))
+        no = Touchpad(note, lambda *_: False); no.quiet(); no.back()   # an older Windows
+        self.assertFalse(note.exists())
+
     def test_edges_bar_over_text_is_off_and_the_rest_of_its_settings_stay(self):
         import tempfile
         from pathlib import Path
