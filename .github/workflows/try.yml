@@ -16,3 +16,5 @@ jobs:
         shell: powershell
         continue-on-error: true
       - run: python helper/ci/try_hover.py ${{ matrix.a }}
+      - run: python helper/ci/edge_drag.py
+        if: always()

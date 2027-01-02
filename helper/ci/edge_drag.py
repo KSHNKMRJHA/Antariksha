@@ -1,6 +1,7 @@
 """The view dragged with one finger in real Edge, with everything in Windows 25 % larger: in full screen it must turn as far as the
 finger goes, also when the drag begins at the edge of the screen, and as evenly as in a normal window. Run by helper.yml."""
 import ctypes
+import json
 import subprocess
 import sys
 import tempfile
@@ -43,8 +44,8 @@ class Page(BaseHTTPRequestHandler):
         self.answer((ROOT / "web/ui/glass/edge.js").read_bytes(), "text/javascript") if self.path.endswith("edge.js") else self.answer(HTML)
 
     def do_POST(self):
-        self.rfile.read(int(self.headers["Content-Length"]))
-        ok = carries[0] and taskbar.carry(profile, ROOT)
+        at = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        ok = carries[0] and taskbar.carry(profile, ROOT, (at["x"], at["y"]))
         self.answer(b'{"ok":true}' if ok else b'{"ok":false}', "application/json")
 
     def log_message(self, *_):
@@ -63,6 +64,7 @@ def drag(start, step, times):
     end = time.time() + 5
     while not said and time.time() < end:
         time.sleep(0.02)
+    time.sleep(0.2)
     at = taskbar._Taskbar(profile, ROOT, ROOT).POINT(); user.GetCursorPos(ctypes.byref(at))
     x, y, most, *count = said[0]
     return round(x * SCALE), round(y * SCALE), round(most * SCALE), count, (at.x, at.y)
@@ -96,7 +98,7 @@ for name, start, step, times in (("middle, left", middle, (-9, 0), 400), ("middl
                                  ("begun at the left edge", (left, middle[1]), (-6, 0), 100), ("begun in the corner", (right - 1, bottom - 1), (6, 6), 200), ("short, inside", middle, (3, 2), 30), ("again at once", middle, (-9, 0), 300)):
     x, y, most, count, at = drag(start, step, times)
     want = step[0] * times, step[1] * times
-    bad = abs(x - want[0]) > 40 + abs(want[0]) * 0.03 or abs(y - want[1]) > 40 + abs(want[1]) * 0.03 or most > 250 or count[0] != count[1] or count[2] or not (left < at[0] < right - 1 or step[0] == 0)
+    bad = abs(x - want[0]) > 40 + abs(want[0]) * 0.03 or abs(y - want[1]) > 40 + abs(want[1]) * 0.03 or most > 250 or count[0] != count[1] or count[2] or abs(at[0] - start[0]) > 3 + (abs(want[0]) if name == "short, inside" else 0)
     print("WRONG" if bad else "right", name, "told", want, "turned", (x, y), "largest step", most, count, "pointer at", at, flush=True)
     if bad:
         wrong.append(name)

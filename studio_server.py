@@ -897,8 +897,10 @@ class StudioHandler(core.AtlasHandler):
                 return self.send_json({"error": "Send {\"on\": true} or false."}, 400)
             return self.send_json({"ok": _is_loopback(self.client_address[0]) and taskbar.full_screen(APP_PROFILE, STUDIO_ROOT, body["on"])})
         if path == "/api/studio/drag":
-            self._read_body_json()
-            return self.send_json({"ok": _is_loopback(self.client_address[0]) and taskbar.carry(APP_PROFILE, STUDIO_ROOT)})
+            body = self._read_body_json()
+            at = [body.get(k) if isinstance(body, dict) else None for k in ("x", "y")]
+            at = [min(1.0, max(0.0, n)) if isinstance(n, (int, float)) and n == n else 0.5 for n in at]
+            return self.send_json({"ok": _is_loopback(self.client_address[0]) and taskbar.carry(APP_PROFILE, STUDIO_ROOT, tuple(at))})
         if path == "/api/studio/mic-settings":
             if sys.platform != "win32" or not _is_loopback(self.client_address[0]):
                 return self.send_json({"ok": False})
