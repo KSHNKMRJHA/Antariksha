@@ -2,7 +2,7 @@ name: Antariksha Helper
 
 on:
   push:
-    paths: ["helper/**", "engine/taskbar.py", "web/ui/program.js", "tools/update.py", "tools/updaters/**", ".github/workflows/helper.yml"]
+    paths: ["helper/**", "engine/taskbar.py", "web/ui/program.js", "web/ui/glass/edge.js", "tools/update.py", "tools/updaters/**", ".github/workflows/helper.yml"]
 
 permissions:
   contents: read
@@ -50,6 +50,9 @@ jobs:
       - name: Nothing of Edge is left at the rim, where everything in Windows is larger
         shell: pwsh
         run: python ci/edge_rim.py
+      - name: The view can be dragged in full screen without an end
+        shell: pwsh
+        run: python ci/edge_drag.py
       - name: Nothing of Edge shows in the Studio's window
         shell: pwsh
         run: python ci/edge_quiet.py
