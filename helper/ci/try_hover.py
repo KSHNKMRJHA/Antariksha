@@ -64,6 +64,7 @@ with sync_playwright() as pw:
     finger("start, full")
     P=taskbar._Taskbar.POINT if hasattr(taskbar._Taskbar,"POINT") else bar.POINT; at=P()
     to(*p.evaluate(SKY)); press(); time.sleep(.3); sweep(-30,90); user.GetCursorPos(ctypes.byref(at)); free(); print("== dragged past the left edge, the pointer is at", at.x, at.y, flush=True)
-    key(); finger("small"); key(); finger("full by F11"); [key() for _ in range(8)]; print(Path("srv.txt").read_text()[-1500:].replace("\n","\n   "))
+    key(); finger("small"); key(); finger("full by F11"); print(Path("srv.txt").read_text()[-1500:].replace("\n","\n   "))
     print(p.evaluate("()=>__l.slice(-40).join(' ')"))
+t=(ROOT/"user"/"pointer-notes.txt").read_text("utf-8").splitlines(); print("== notes",len(t)); [print("   "+x[:400]) for x in t[:3]+t[len(t)//2:len(t)//2+25]+[y for y in t if y.startswith("== page")][:4]]
 server.terminate(); user.PostMessageW(window, 0x10, 0, 0)
