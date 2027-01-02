@@ -3,11 +3,13 @@ on: {push: {branches: [try-pointer]}}
 permissions: {contents: read}
 jobs:
   w:
+    strategy:
+      matrix: {a: ["1.25", "1.25 film"]}
     runs-on: windows-latest
-    timeout-minutes: 8
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.14"}
-      - run: python helper/ci/try_offset.py 1.25
-      - run: python helper/ci/try_offset.py 1
+      - run: pip install playwright numpy pillow
+      - run: python helper/ci/try_hover.py ${{ matrix.a }}
