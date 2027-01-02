@@ -32,6 +32,9 @@ jobs:
       - name: Build the Studio's own window
         shell: pwsh
         run: go build -trimpath -ldflags "-s -w -H windowsgui" -o Antariksha.exe ./studio
+      - name: Sums, to compare with a build made elsewhere from the same code
+        shell: pwsh
+        run: Get-FileHash AntarikshaHelper.exe, Antariksha.exe | Format-List Hash, Path
       - name: Try the program against the published release
         shell: pwsh
         run: ./ci/smoke.ps1
