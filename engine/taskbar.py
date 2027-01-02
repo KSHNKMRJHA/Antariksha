@@ -79,21 +79,22 @@ def quiet(profile: Path, page: str = "", mic: bool = False) -> None:
         pass        # then Edge shows its bar and asks itself, as before
 
 
-def carry(profile: Path, root: Path) -> bool:
+def carry(profile: Path, root: Path, at=(0.5, 0.5)) -> bool:
     """The view is being dragged in full screen: until the button is let go, a pointer that reaches the edge of the screen goes on
     from the other side. Otherwise the drag ends there, and the next one, begun at the edge, does nothing at all. The page takes
-    the jump out again and hides the pointer (web/ui/glass/edge.js); at the end it stands where the drag began."""
+    the jump out again and hides the pointer (web/ui/glass/edge.js); at the end it stands where the
+    drag began (``at``, as shares of the page)."""
     if sys.platform != "win32" or not _filled or not _carry.acquire(timeout=0.05):
         return False
     try:
-        threading.Thread(target=_carrying, args=(profile, root), daemon=True).start()
+        threading.Thread(target=_carrying, args=(profile, root, at), daemon=True).start()
         return True
     except RuntimeError:
         _carry.release()
         return False
 
 
-def _carrying(profile: Path, root: Path) -> None:
+def _carrying(profile: Path, root: Path, began: tuple) -> None:
     jumped = False
     try:
         taskbar = _Taskbar(profile, root / "web" / "antariksha.ico", root / "Antariksha.exe")       # in this thread: it counts in real dots
@@ -102,8 +103,9 @@ def _carrying(profile: Path, root: Path) -> None:
         if window not in _filled:
             return
         left, top, right, bottom = taskbar._screen(window)
-        user.GetCursorPos(taskbar.c.byref(at))
-        began = min(max(at.x, left + 2), right - 3), min(max(at.y, top + 2), bottom - 3)
+        page = taskbar._aim(window)
+        began = (min(max(round(page[0] + began[0] * (page[2] - page[0])), left + 2), right - 3),
+                 min(max(round(page[1] + began[1] * (page[3] - page[1])), top + 2), bottom - 3))
         held = lambda: any(user.GetAsyncKeyState(key) & 0x8000 for key in (1, 2, 4))
         end = time.monotonic() + 600
         while held() and user.GetForegroundWindow() == window and time.monotonic() < end:

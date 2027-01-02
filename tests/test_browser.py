@@ -227,7 +227,7 @@ class Page(unittest.TestCase):
         free = p.evaluate("""() => { for (let y = innerHeight - 150; y > 60; y -= 15) for (let x = 340; x > 120; x -= 20) if ([0, 1, 2, 3].every((k) => document.elementFromPoint(x - k * 8, y)?.matches('.three-canvas'))) return [x, y] }""")
         for edge, goes_on in ((0, True), (2, True), (40, False)):      # 2: the page reaches two dots past the screen
             p.evaluate("() => { __x.length = 0 }")
-            p.mouse.move(*free); p.mouse.down(); p.mouse.move(edge, free[1], steps=5); p.wait_for_timeout(1200)
+            p.mouse.move(*free); p.mouse.down(); p.wait_for_timeout(300); p.mouse.move(edge, free[1], steps=5); p.wait_for_timeout(1200)
             held = p.evaluate("() => Math.min(...__x)")
             p.mouse.move(edge + 30, free[1]); step = p.evaluate("() => __x.at(-1) - __x.at(-2)")
             p.mouse.up(); n = p.evaluate("() => __x.length"); p.wait_for_timeout(300)

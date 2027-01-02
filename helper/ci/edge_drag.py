@@ -1,6 +1,7 @@
 """The view dragged with one finger in real Edge, with everything in Windows 25 % larger: in full screen it must turn as far as the
 finger goes, also when the drag begins at the edge of the screen, and as evenly as in a normal window. Run by helper.yml."""
 import ctypes
+import json
 import subprocess
 import sys
 import tempfile
@@ -43,8 +44,8 @@ class Page(BaseHTTPRequestHandler):
         self.answer((ROOT / "web/ui/glass/edge.js").read_bytes(), "text/javascript") if self.path.endswith("edge.js") else self.answer(HTML)
 
     def do_POST(self):
-        self.rfile.read(int(self.headers["Content-Length"]))
-        ok = carries[0] and taskbar.carry(profile, ROOT)
+        at = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        ok = carries[0] and taskbar.carry(profile, ROOT, (at["x"], at["y"]))
         self.answer(b'{"ok":true}' if ok else b'{"ok":false}', "application/json")
 
     def log_message(self, *_):

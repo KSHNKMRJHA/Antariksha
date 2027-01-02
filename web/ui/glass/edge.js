@@ -65,7 +65,7 @@ export function goOnAtEdge(canvas, signal) {
     const mine = drag;
     if (wholeScreen()) {
       mine.carried = true;
-      fetch("/api/studio/drag", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then((r) => r.json()).then((r) => { mine.carried = r.ok === true; }).catch(() => { mine.carried = false; });
+      fetch("/api/studio/drag", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ x: e.clientX / innerWidth, y: e.clientY / innerHeight }) }).then((r) => r.json()).then((r) => { mine.carried = r.ok === true; }).catch(() => { mine.carried = false; });
     }
   });
   on("pointermove", (e) => {
