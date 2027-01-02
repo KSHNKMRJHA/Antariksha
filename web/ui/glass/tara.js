@@ -151,9 +151,18 @@ function windowPage() {
 }
 /** Chat or call. */
 function side(m) { const n = box && $(".desk", box); if (!n) return; n.dataset.side = m; $("[data-m=call]", n.closest(".win"))?.setAttribute("aria-pressed", m === "call"); }
-function dots(e) {
-  const r = e.currentTarget.getBoundingClientRect();
-  menu([["plus", "New chat", newChat], ["history", "Chat history", () => pop({ kind: "history" })], ["star", "My plans", () => pop({ kind: "start" })], ["gear", "Tara's settings", () => { inRoom = ""; settings("t-learn"); }]], r.right, r.bottom + 6, { title: "Tara" });
+function dots(e) { const r = e.currentTarget.getBoundingClientRect(); more(r.right, r.bottom + 6); }
+/** What stands under the three dots. Chats and plans need her window, so it opens first where it is away
+ * and stands still before a card is put beside it. */
+function more(x, y) {
+  const inChat = (f) => async () => { if (!$(".chatwin:not(.gs-min,.out) .chat")) { await tara(); await later(360); } if (box && $(".chat", box)) f(); };
+  return menu([["plus", "New chat", inChat(newChat)], ["history", "Chat history", inChat(() => pop({ kind: "history" }))], ["star", "My plans", inChat(() => pop({ kind: "start" }))], ["gear", "Tara's settings", () => { inRoom = ""; settings("t-learn"); }]], x, y, { title: "Tara" });
+}
+/** Her button at the bottom left: chat, call and more. A second press closes what it opened. */
+export function taraMenu(b) {
+  let m = null, shut = false; const at = () => { const r = b.getBoundingClientRect(); return [r.right + 8, r.bottom]; };
+  b.onpointerdown = () => { shut = Boolean(m?.isConnected); };       // the press itself has just closed it
+  b.onclick = () => { if (shut) { shut = false; return; } m = menu([["chat", "Chat", () => tara(), "Q"], call ? ["x", "End call", endCall] : ["phone", "Call", () => tara("call")], ["more", "More", () => { m = more(...at()); }]], ...at()); };
 }
 
 // ── chats that were kept ──────────────────────────────────

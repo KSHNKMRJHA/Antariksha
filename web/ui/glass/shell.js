@@ -16,7 +16,7 @@ import { maps } from "/ui/glass/maps.js";
 import { live as liveWin, web } from "/ui/glass/live.js";
 import { downloads } from "/ui/glass/store.js";
 import { setupPlace, askPlace, rise, direction, placeName } from "/ui/glass/place.js";
-import { tara, startTara, taraPages, taraBusy, fold, otherNames, byMeaning, wantsTara } from "/ui/glass/tara.js";
+import { tara, taraMenu, startTara, taraPages, taraBusy, fold, otherNames, byMeaning, wantsTara } from "/ui/glass/tara.js";
 
 const $ = (s, n = document) => n.querySelector(s), $$ = (s, n = document) => [...n.querySelectorAll(s)], byId = (id) => document.getElementById(id);
 const root = document.documentElement, A = () => window.__antariksha, S = () => window.__antarikshaStudio;
@@ -45,6 +45,7 @@ const ic = {
   save: '<path d="M7 4h10v16l-5-4-5 4z"/>', full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', hide: '<path d="M4 12c3-5 13-5 16 0-3 5-13 5-16 0zM5 19 19 5"/>', get: '<path d="M12 5v10M8 11.500l4 4 4-4M5 19h14"/>', help: '<path d="M9 9.500a3 3 0 1 1 4 2.800c-.8.300-1 .8-1 1.700M12 17.500h.01"/><circle cx="12" cy="12" r="8.500"/>', exit: '<path d="M12 4v8M7.500 7a7 7 0 1 0 9 0"/>',
   list: '<path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/>', check: '<path d="m6 12.500 4 4 8-9"/>', file: '<path d="M7 4h7l4 4v12H7zM14 4v4h4"/>', ruler: '<path d="M4 9h16v6H4zM8 9v2.500M12 9v3.500M16 9v2.500"/>', key: '<rect x="3" y="7" width="18" height="11" rx="3"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 14.500h8"/>',
   tara: '<path class="a-spin" d="M12 3.500c.900 5.200 3.300 7.600 8.500 8.500-5.200.900-7.600 3.300-8.500 8.500-.900-5.200-3.300-7.600-8.500-8.500 5.200-.900 7.600-3.300 8.500-8.500z"/>',
+  chat: '<path d="M7 5h10a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-5l-4 3.500V16H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z"/>', phone: '<path d="M6 4h3l1.500 4-2 1.500a11 11 0 0 0 5 5l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A16 16 0 0 1 4 6.200 2 2 0 0 1 6 4z"/>',
   mic: '<rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',
   bin: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>', find: '<circle cx="11" cy="11" r="6"/><path d="m15.6 15.6 4.4 4.400"/>', craft: '<path d="M10 8h4v8h-4zM10 12H4M20 12h-6M4 9v6M7 9v6M17 9v6M20 9v6M12 8V5"/>', rec: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.500" fill="currentColor"/>',
 };
@@ -58,7 +59,6 @@ const gs = el(`<div id="gs">
   <header id="top">
     <div id="crumb" data-glass="0" role="navigation" aria-label="Where you are"></div>
     <button id="find" class="press" data-glass="0" data-key="Ctrl K">${I("find")}<span>Search planets, stars, options</span><kbd>Ctrl K</kbd></button>
-    <button id="tara" class="pill press" data-glass="0" data-tip="Tara: ask, suggestions, learning" data-key="Q">${I("tara")}<span>Tara</span></button>
     <button id="view" class="pill press" data-glass="0" data-tip="What you see in space">${I("view")}<span>View</span></button>
     <button id="sats" class="pill press" data-glass="0" data-tip="Choose satellites by country, purpose, orbit or name">${I("list")}<span>Filter</span></button>
     <button id="shot" class="round press" data-glass="0" data-tip="Save a picture" data-key="C" aria-label="Save a picture">${I("cam")}</button>
@@ -86,6 +86,7 @@ const gs = el(`<div id="gs">
     <button class="press" id="out" data-tip="Further away" data-key="&minus;" aria-label="Further away">${I("minus")}</button>
     <button class="press" id="home" data-tip="Whole view" data-key="Home" aria-label="Whole view">${I("home")}</button>
   </div>
+  <button id="tara" class="press" data-glass="0" data-tip="Tara: chat, call and more" aria-label="Tara" aria-haspopup="menu">${I("tara")}</button>
   <aside id="card" data-glass="1" aria-label="Details"></aside>
   <div id="wins"></div>
   <div id="chips"></div>
@@ -211,7 +212,8 @@ let menus = [];
 export function menu(items, x, y, { title, touch, checked } = {}) {
   dispatchEvent(new Event("antariksha:stir")); closeMenu(); hideTip(); keepFrom("menu"); const m = el(`<div class="menu ${touch ? "touch" : ""}" data-glass="2" role="menu">${title ? `<h3>${esc(title)}</h3>` : ""}</div>`, over);
   for (const [i, t, f, key, val] of items) { if (i === "-") { el('<div class="gap"></div>', m); continue; } if (i === "=") { el(`<h3>${esc(t)}</h3>`, m); continue; } const on = checked !== undefined && String(val) === String(checked); el(`<button role="${checked !== undefined ? "menuitemradio" : "menuitem"}" ${on ? 'aria-checked="true"' : ""}>${i ? I(i) : ""}<span>${esc(t)}</span>${key ? `<kbd class="end">${key}</kbd>` : on ? `<span class="end">${I("check")}</span>` : ""}</button>`, m).onclick = () => { closeMenu(); tick(); f(); }; }
-  const w = m.offsetWidth, h = m.offsetHeight, l = clamp(x + w > innerWidth - 10 ? x - w : x, 10, innerWidth - w - 10), t = clamp(y + h > innerHeight - 10 ? y - h : y, 10, Math.max(10, innerHeight - h - 10));
+  const k = parseFloat(getComputedStyle(m).zoom) || 1, W = innerWidth / k, H = innerHeight / k; x /= k; y /= k;      // larger text enlarges the menu and its place
+  const w = m.offsetWidth, h = m.offsetHeight, l = clamp(x + w > W - 10 ? x - w : x, 10, W - w - 10), t = clamp(y + h > H - 10 ? y - h : y, 10, Math.max(10, H - h - 10));
   m.style.cssText = `left:${l}px;top:${t}px;transform-origin:${x - l}px ${y - t}px`; menus.push(m); (m.querySelector("[aria-checked=true]") || m.querySelector("button"))?.focus({ preventScroll: true }); m.querySelector("[aria-checked=true]")?.scrollIntoView({ block: "center" });
   m.onkeydown = (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const b = $$("button", m); b[(b.indexOf(document.activeElement) + d + b.length) % b.length].focus(); };
   return m;
@@ -230,7 +232,7 @@ addEventListener("mousedown", (e) => { const s = isList(e); if (s && !e.button) 
 addEventListener("keydown", (e) => { const s = isList(e); if (s && (e.key === " " || e.key === "Enter" || (e.altKey && e.key === "ArrowDown"))) { e.preventDefault(); e.stopPropagation(); askList(s); } }, true);
 export const pickOne = (n, items, now, f) => { const r = n.getBoundingClientRect(); menu(items.map(([v, t]) => ["", t, () => f(v), "", v]), r.right, r.bottom + 6, { checked: now }); };
 
-$("#view").onclick = () => cardOf === "view" ? closeCard() : viewCard(); $("#shot").onclick = () => S().runAction("capture"); $("#find").onclick = () => search(true); $("#tara").onclick = () => tara();
+$("#view").onclick = () => cardOf === "view" ? closeCard() : viewCard(); $("#shot").onclick = () => S().runAction("capture"); $("#find").onclick = () => search(true); taraMenu($("#tara"));
 $("#more").onclick = () => below($("#more"), [["save", "Save this view", keepView], ["get", "Save positions as a table", () => run("act:export-positions-csv")], ["rec", film.recording() ? "Stop the film" : "Record a film", record, "F9"], ...(small() ? [["full", "Full screen", full, "F"]] : []), ["hide", "Hide the controls", () => hideUi(true), "H"], ["-"],
   ...(small() ? [["gear", "Settings", () => settings()], ["cam", "Save a picture", () => S().runAction("capture")]] : []), ["help", "Show me around", tour, "F2"], ["key", "Keys", () => win("keys"), "?"], ["get", "Check for updates", () => run("act:update")], ["help", "About Antariksha", () => win("about")], ...(small() ? [["exit", "Save and close", () => setTimeout(() => S().exit(), 0), "Ctrl Q"]] : [])]);
 // the camera buttons work for whatever picture is in front: space, the Moon explorer, a globe, a mission
@@ -430,7 +432,7 @@ function movable(o, bar) {
 function fit(o) {
   const n = o.n; if (o.chip || !n.offsetWidth || !o.want) return;
   if (small()) { Object.assign(n.style, { maxWidth: "", top: "70px", maxHeight: `${innerHeight - 230}px` }); return; }      // as frameWin does it
-  const k = zoom(n), W = innerWidth / k, H = innerHeight / k, foot = o.moved ? 12 : 84, low = n.style.bottom && n.style.bottom !== "auto";
+  const k = zoom(n), W = innerWidth / k, H = innerHeight / k, foot = o.moved ? 12 : 84, low = n.style.bottom && n.style.bottom !== "auto"; if (low) wants(o);      // it was put there, not by frameWin
   n.style.maxWidth = W - 24 + "px"; n.style.left = Math.max(12, Math.min(o.want.x, W - n.offsetWidth - 12)) + "px"; if (low) return;
   n.style.maxHeight = "none"; const tall = Math.min(n.offsetHeight, 420), T = Math.max(12, Math.min(o.want.y, H - foot - tall));
   n.style.top = T + "px"; n.style.maxHeight = `${Math.max(160, H - T - (H < 560 ? 12 : foot))}px`;
@@ -439,8 +441,8 @@ const wants = (o) => { o.want = { x: parseFloat(o.n.style.left) || 12, y: parseF
 let fitT, sized; const fitAll = () => { cancelAnimationFrame(fitT); fitT = requestAnimationFrame(() => open.forEach(fit)); };
 const zoom = (n) => n.offsetWidth ? n.getBoundingClientRect().width / n.offsetWidth : 1;
 function minimise(o) {
-  o.chip?.remove(); o.chip = el(`<button class="press" data-glass="0" data-tip="${esc(o.title)}" aria-label="Open ${esc(o.title)} again">${I(o.icon || "full")}</button>`, $("#chips")); o.chip.onclick = () => restore(o);
-  const a = o.n.getBoundingClientRect(), b = o.chip.getBoundingClientRect(), k = zoom(o.n);
+  o.chip?.remove(); o.chip = el(`<button class="press" data-glass="0" data-tip="${esc(o.title)}" aria-label="Open ${esc(o.title)} again">${I(o.icon || "full")}</button>`, $("#chips")); o.chip.onclick = () => restore(o); o.chip.hidden = o.id === "tara";      // her chat goes into her own button
+  const a = o.n.getBoundingClientRect(), b = (o.chip.hidden ? $("#tara") : o.chip).getBoundingClientRect(), k = zoom(o.n);
   o.n.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${(b.left - a.left) / k}px,${(b.top - a.top) / k}px) scale(${b.width / a.width})`, transformOrigin: "0 0", opacity: 0 }], { duration: calmed() ? 1 : 280, easing: "cubic-bezier(.16,1,.3,1)" }).onfinish = () => o.n.classList.add("gs-min");
 }
 function restore(o) { o.chip?.remove(); o.chip = null; o.n.classList.remove("gs-min"); fit(o); o.n.style.zIndex = ++z; o.n.animate([{ transform: "scale(.86)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: calmed() ? 1 : 260, easing: "cubic-bezier(.16,1,.3,1)" }); }

@@ -211,6 +211,36 @@ class Page(unittest.TestCase):
             self.assertAlmostEqual(step, 30, delta=1, msg="it jumped on the way back")
             self.assertEqual(n, p.evaluate("() => __x.length"), "it goes on after the button was let go")
 
+    def test_taras_button_offers_chat_call_and_more(self):
+        """Bottom left, an icon alone. What it opens stays on the screen, also with larger text; her small chat goes back into it."""
+        p = self.open()
+        p.set_viewport_size({"width": 1366, "height": 768})
+        words = lambda: [t.split("\n")[0] for t in p.locator(".menu:not(.out) button").all_inner_texts()]
+        p.locator("#tara").click()
+        self.assertEqual(words(), ["Chat", "Call", "More"])
+        p.locator("#tara").click()
+        self.assertEqual(words(), [], "the second press closes it")
+        p.locator("#tara").click()
+        p.locator(".menu:not(.out) button", has_text="More").click()
+        self.assertEqual(words(), ["New chat", "Chat history", "My plans", "Tara's settings"])
+        p.locator(".menu:not(.out) button", has_text="Chat history").click()
+        p.locator(".taracard").wait_for()
+        p.wait_for_timeout(600)
+        chat, card = p.locator(".chatwin").bounding_box(), p.locator(".taracard").bounding_box()
+        self.assertGreaterEqual(card["x"], chat["x"] + chat["width"])
+        p.locator(".chatwin [aria-label='Make small']").click()
+        p.locator(".chatwin.gs-min").wait_for(state="attached")
+        self.assertEqual(p.locator("#chips > :visible").count(), 0)
+        p.evaluate("() => document.documentElement.style.setProperty('--ui', '1.3')")
+        p.locator("#tara").click()
+        p.wait_for_timeout(500)
+        box = p.locator(".menu:not(.out)").bounding_box()
+        self.assertLessEqual(box["y"] + box["height"], 768)
+        p.locator(".menu:not(.out) button", has_text="Chat").click()
+        p.wait_for_timeout(500)
+        self.assertLess(p.locator(".chatwin:not(.gs-min)").bounding_box()["x"], 200, "it comes back where it was")
+        self.assertEqual(self.errors, [])
+
     def test_windows_stay_on_the_screen_when_it_gets_smaller(self):
         p = self.open()
         p.set_viewport_size({"width": 1500, "height": 900})
