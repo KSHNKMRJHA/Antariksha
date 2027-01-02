@@ -5,6 +5,7 @@
   tara_ask      requests and questions in words, with a language model (2.7 GB, fetched on request)
   tara_chats    the chats, kept in one file on this PC until the person deletes them
   tara_plan     flights between the planets, worked out without the model
+  tara_sats     one satellite by its name, or any one of a country
   tara_voice    hears speech, with a speech model (1 GB, fetched on request)
   tara_run      runs the language model and the speech model as programs of their own
   tara_files    the downloads of the models, checked against known sums
@@ -26,6 +27,7 @@ import tara_hands
 import tara_memory
 import tara_mind
 import tara_plan
+import tara_sats
 import tara_voice
 
 
@@ -34,6 +36,7 @@ def configure(root: Path, data_root: Path, user_root: Path) -> None:
     tara_files.configure(home)
     tara_memory.configure(home, data_root)
     tara_plan.configure(data_root)
+    tara_sats.configure(data_root)
     tara_chats.configure(home)
     tara_find.configure(home, root)
     tara_facts.configure(root, data_root, home)

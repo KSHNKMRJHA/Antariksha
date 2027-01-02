@@ -3,12 +3,13 @@ import io
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import unittest
 import urllib.error
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -214,6 +215,131 @@ class Tara(unittest.TestCase):
     def test_a_number_that_is_no_fact_is_refused(self):
         self.assertIsNotNone(tara_sums.calculate("384400 / 100", "none", {384400.0, 100.0}))
         self.assertIsNone(tara_sums.calculate("384400 / 777", "none", {384400.0, 100.0}))
+
+
+class TaraHands(unittest.TestCase):
+    """What she understands before or after the model: names of satellites, closing the program, noise, room talk."""
+
+    @classmethod
+    def setUpClass(cls):
+        import tara_ask
+        import tara_files
+        import tara_find
+        import tara_sats
+        tara_files.configure(USER / "tara-hands")
+        cls.ask, cls.sats = tara_ask, tara_sats
+        tara_memory.configure(USER / "tara-hands", ROOT / "data")
+        tara_ask.configure(USER / "tara-hands", ROOT / "data")
+        tara_sats.configure(ROOT / "data")
+        tara_find.configure(USER / "tara-hands", ROOT)
+
+    def test_one_satellite_by_its_name(self):
+        for said in ("GSAT-8", "gsat 8", "g sat eight"):
+            self.assertEqual(self.sats.named(said)["key"], "sat:37605", said)
+        self.assertEqual(self.sats.spoken_of("please take me to the satellite Cartosat-3")["name"], "CARTOSAT-3")
+        for said in ("go to Mars", "show me a poem", "the landing site of Apollo 11", "run time at 60x", "the moons of Saturn"):
+            self.assertIsNone(self.sats.spoken_of(said), said)
+        self.assertRegex(self.sats.orbit("how high is INSAT-3DS"), "35,[78].*geostationary")
+
+    def test_any_one_of_a_country(self):
+        self.assertIn("India", self.sats.any_of("India")["about"])
+        self.assertIn("navigation", self.sats.any_of("India", "nav")["about"])
+        self.assertIsNone(self.sats.any_of("Atlantis"))
+        self.assertTrue(self.sats.wants_one("any one Indian satellite"))
+        self.assertFalse(self.sats.wants_one("show Indian satellites"))
+        step = lambda text: self.ask._step({"action": "satellites", "target": "Japan", "value": "any"}, text, {}, None)
+        self.assertEqual(step("take me to any one satellite of Japan")["do"], "go")
+        self.assertEqual(step("all satellites of Japan")["do"], "satellites")
+
+    def test_closing_the_program_is_asked_first(self):
+        for said in ("Quit the software", "exit Antariksha", "please shut down the whole app", "software band kar do", "ऐप बंद करो"):
+            self.assertEqual({k: v for k, v in self.ask.ask({"q": said}).items() if k in ("key", "ask")}, {"key": "btn:exit", "ask": True}, said)
+        for said in ("close the window", "how can I quit the software", "stop the music", "close the list of apps"):
+            self.assertIsNone(self.ask.CLOSE_ALL.fullmatch(said), said)
+
+    def test_noise_is_no_question(self):
+        import tara_voice
+        for heard in ("The.", "Hmm", "You", "a", "And."):
+            self.assertTrue(tara_voice.NOISE.match(heard.strip(".")), heard)
+        for heard in ("yes", "no", "stop", "Mars", "the Moon", "haan"):
+            self.assertFalse(tara_voice.NOISE.match(re.sub(r"\W", "", heard)), heard)
+
+    def test_talk_in_the_room_is_left_alone(self):
+        said = []
+        def model(system, user, schema, tokens, slot=0):
+            said.append(slot)
+            return {"meant_for_tara": "no"}
+        with mock.patch.object(self.ask, "_say", model), mock.patch.object(self.ask, "_choose", side_effect=AssertionError("it must not act")):
+            self.assertEqual(self.ask._mind("bring me some water", date(2027, 1, 2), {"call": True}), {"do": "quiet"})
+            self.assertTrue(self.ask._for_her("Tara, how far is Mars?", {}))
+        self.assertEqual(said, [2])
+
+    def test_all_moons_in_the_table(self):
+        import moons
+        sky = {"systems": {"jupiter": {"moons": [{"name": n, "radiusKm": r, "distanceKm": d} for n, r, d in (("Carpo", None, 17e6), ("Io", 1821.6, 421800), ("Ganymede", 2631.2, 1070400))]}}}
+        with mock.patch.object(moons, "available_systems", lambda: ["jupiter"]), mock.patch.object(moons, "moon_states", lambda *a, **k: sky):
+            rows = self.ask.table("moons", "Jupiter")["rows"]
+        self.assertEqual([r["name"] for r in rows], ["Ganymede", "Io", "Carpo"])
+        self.assertEqual(rows[2]["key"], "moon:jupiter/Carpo")
+        self.assertEqual(self.ask._step({"action": "moon_notes", "value": "off"}, "show all moons of Saturn", {}, None)["do"], "table")
+
+    def test_danger_is_asked_about_on_a_call_and_answered_at_once_in_writing(self):
+        import tara_mind
+        call = lambda body: {"tool_calls": [{"id": "1", "function": {"name": "help_now", "arguments": json.dumps({"trouble": "does not want to live", "language": "english"})}}]}
+        think = lambda before, heard: tara_mind.think(call, "words", "English", before, "Saturday", [], lambda k: ("", ""), lambda s: None, heard=heard)["answer"]
+        self.assertEqual(think([], False), tara_mind.KIND_WORDS["english"])
+        asked = think([], True)
+        self.assertEqual(asked, tara_mind.SURE_WORDS["english"])
+        self.assertIn("14416", asked)
+        self.assertEqual(think([{"me": False, "text": asked}], True), tara_mind.KIND_WORDS["english"])
+
+
+class Library(unittest.TestCase):
+    """The file with the articles and records, made small here by the same program that makes the real one."""
+
+    @classmethod
+    def setUpClass(cls):
+        import tara_files
+        import tara_library
+        sys.path.insert(0, str(ROOT / "tools" / "tara_library"))
+        import build
+        cls.lib, home = tara_library, USER / "tara-lib"
+        tara_files.configure(home)
+        tara_files.folder().mkdir(parents=True)
+        db = sqlite3.connect(tara_files.path(tara_library.NAME))
+        texts = home / "texts"
+        texts.mkdir()
+        page = lambda title, text: json.dumps([title, "https://en.wikipedia.org/wiki/" + title.replace(" ", "_"), "2026-01-02", text]) + "\n"
+        (texts / "0.jsonl").write_text(page("Ofeq-1", "Ofeq-1 was the first satellite of Israel.\n## Launch\nIt was launched by a Shavit rocket in 1988.") + page("Bread", "Bread is baked from flour and water in an oven."), "utf-8")
+        db.executescript("""create table launch(tag, day, year int, rocket, mission, country, agency, site, kind, result, km int); create table landing(day, year, world, craft, country, owner, how, result, place, lat, lon, note);
+            create table craft(name, also, day, year int, country, owner, maker, kg int, use, program, tag, goal, ended, fate, orbit, note); create table about(what, value);
+            insert into about values('form', '1'), ('records', '2026-12-28');
+            insert into launch values('1988-087', '1988-09-19', 1988, 'Shavit', 'Ofeq-1', 'Israel', 'IAI', 'Palmachim', 'orbit', 'success', null), ('1994-F', '1994-09-15', 1994, 'Shavit', 'Ofeq', 'Israel', 'IAI', 'Palmachim', 'orbit', 'failure', null), ('x', '1990-01-01', 1990, 'Nike', '', 'Israel', '', '', 'suborbital', 'success', 90);
+            insert into landing values('2019-04-11', 2019, 'Moon', 'Test lander', 'Israel', 'IAI', 'lander', 'landed', '', null, null, ''), ('2019-04-12', 2019, 'Moon', 'Other', 'Israel', 'IAI', 'rover', 'landed', '', null, null, '');""")
+        build.articles(db, texts)
+        db.commit()
+        db.close()
+        cls.build = build
+
+    def test_finds_the_page_and_names_it(self):
+        found = self.lib.look("which was the first Israeli satellite", "Ofeq first satellite Israel")
+        self.assertEqual((found[0]["name"], found[0]["url"]), ("Ofeq-1", "https://en.wikipedia.org/wiki/Ofeq-1"))
+        self.assertIn("Shavit", found[0]["text"])
+        self.assertEqual(self.lib.look("tell me of Bread and the rocket of the satellite Ofeq")[0]["name"], "Bread", "a title that is said comes first")
+        self.assertEqual(self.lib.look('"; drop table page; --', "* NEAR( ^"), [])
+
+    def test_counts_are_exact(self):
+        told = self.lib.records({"what": "launches", "country": "Israel"})
+        self.assertIn("2 launches of Israel", told)
+        self.assertIn("1 success", told)
+        self.assertIn("1 launches", self.lib.records({"what": "launches", "country": "israel", "result": "failure", "year_from": 1994}))
+        self.assertIn("Over all years: 2 launches", self.lib.records({"what": "launches", "country": "Israel", "year_from": 2027, "year_to": 2027}))
+        self.assertIn("SAFE LANDINGS of landers: 1: 1. Test lander", self.lib.records({"what": "landings", "name": "Moon"}))
+        self.assertIn("No launches", self.lib.records({"what": "launches", "country": "' or 1=1 --"}))
+
+    def test_dates_and_results_of_the_catalogue(self):
+        self.assertEqual([self.build.day(x) for x in ("1957 Oct  4 1928:34", "1975 Apr", "2010?", "-")], ["1957-10-04", "1975-04", "2010", ""])
+        self.assertEqual([self.build.result(x) for x in ("OS", "OF", "OF40", "OS75", "SU")], ["success", "failure", "partly", "partly", "unknown"])
 
 
 class Pictures(unittest.TestCase):

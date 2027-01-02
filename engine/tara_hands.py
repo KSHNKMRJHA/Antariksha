@@ -16,7 +16,10 @@ NEAREST, BUTTONS = 14, 26
 # asked for so often, and in so many ways, that they are always offered
 ALWAYS = ("opt:names", "opt:orbits", "opt:figures", "opt:voice", "opt:exposure")
 # only a person's own press does these
+LEAVING = re.compile(r"\b(?:close|shut|exit|quit|leave|end|turn off|switch off|band|bandh)\b|बंद|बन्द", re.I)
 CAREFUL = re.compile(r"\b(?:delete|remove|forget|clear|clean|erase|uninstall|reset|put (?:all |them )?back|roll back|save and close|close the program|exit|quit|sign out)\b", re.I)
+
+EVERY = re.compile(r"\b(?:all|both|every(?:thing)?|two|three|sab|sabhi|saare|sare|dono|windows)\b|दोनों|सब|सभी|सारी|सारे", re.I)
 
 _known: dict[str, dict] = {}
 
@@ -57,7 +60,7 @@ class Reach:
         said = f" {fold(text)} "
         spoken = [k for k, e in _known.items() if len(n := fold(e["n"])) > 4 and f" {n} " in said][:6]       # called by its very name
         spoken += [k for k, e in _known.items() if e.get("t") in ("seg", "sel") and any(len(n := fold(str(w).split(",")[0])) > 4 and f" {n} " in said for _, w in e.get("o") or [])][:3]      # "geminids" is a value of the meteor showers
-        keys = list(dict.fromkeys(spoken + found[:NEAREST] + [k for k in ("btn:exit",) if k in found] + [k for k in ALWAYS if k in _known]))
+        keys = list(dict.fromkeys(spoken + found[:NEAREST] + [k for k in ("btn:exit",) if k in found or k in _known and LEAVING.search(text)] + [k for k in ALWAYS if k in _known]))
         self.catalogue = {f"c{n}": k for n, k in enumerate(keys, 1)}
         self.now = {k: now.get(k[4:]) for k in keys if k.startswith("opt:")}
         front = screen.get("front") if isinstance(screen.get("front"), dict) else {}
@@ -123,12 +126,12 @@ class Reach:
             b = self.buttons[target]
             return {"do": "press", "ref": b["r"], "name": b["n"], "value": value} | ({"ask": True} if CAREFUL.search(b["n"]) else {})
         if action == "close" and not target:
-            return {"do": "close", "run": ""}
+            return {"do": "close", "run": ""} | ({"many": True} if EVERY.search(text) else {})
         if (key := self.catalogue.get(target if isinstance(target, str) else "")) is None:
             return None
         e = _known[key]
         if action == "close" and CAREFUL.search(e["n"]):
-            action = "open"                     # "close the program" is the button "Save and close"
+            action = "open"                     # to leave the program is the button "Save and close"
         if action == "close":
             return {"do": "close", "run": key[6:] if key.startswith("place:") else "", "name": e["n"]}
         if action == "open":

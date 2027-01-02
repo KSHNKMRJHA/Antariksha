@@ -5,6 +5,7 @@
 import { $, I, el, esc, clamp, frameWin, closeWin, closeRun, closer, shrink, toast, run, options, known, settings, menu, ask as askLine } from "/ui/glass/shell.js";
 import { controls, screen, press, sheets, start } from "/ui/glass/tarasees.js";
 import { clock } from "/ui/glass/clock.js";
+import { panchang } from "/instruments.js";
 import { direction, heightOf } from "/ui/glass/place.js";
 import { size } from "/ui/glass/store.js";
 import { askMic, micDone } from "/ui/glass/mic.js";
@@ -56,7 +57,7 @@ export const wantsTara = (t) => /\s/.test(t) && t.length > 6;
 const away = () => { if (innerWidth <= 760) shrink("tara"); shrink("settings"); };
 function goKey(key) {
   away();                                                     // on a small screen she makes room for what is shown
-  if (key.startsWith("sat:")) return satellite(key.slice(4));
+  if (key.startsWith("sat:")) return satellite(key.slice(4)); if (key.startsWith("moon:")) { const [planet, name] = key.slice(5).split("/"); run("act:home"); return S().explorer.open(planet, name); }   // a small moon without a card
   const x = known.find(key); if (x) return x.run();
   if (key.startsWith("mission:")) return S().missions.follow(key.slice(8));
   if (key.startsWith("card:")) return A().selectCard(key.slice(5));
@@ -168,7 +169,7 @@ export function taraMenu(b) {
 
 // ── chats that were kept ──────────────────────────────────
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6); let chatId = newId();
-const keepChat = () => post("chats", { do: "save", id: chatId, lines: talk.filter((m) => !m.wait).map(({ me, text, sum, own, from, pages }) => ({ me, text, sum, own, from, pages })) }).catch(() => {});
+const keepChat = () => post("chats", { do: "save", id: chatId, lines: talk.filter((m) => !m.wait).map(({ me, text, sum, own, from, pages, books }) => ({ me, text, sum, own, from, pages, books })) }).catch(() => {});
 function fill() {
   const t = box && $(".talk", box); if (!t) return; t.replaceChildren(...talk.map((m) => (m.n = bubble(m)))); t.scrollTop = t.scrollHeight;
   if (!talk.length) { const c = el('<div class="tries"></div>', t); for (const q of TRY) el(`<button class="btn press">${esc(q)}</button>`, c).onclick = () => send(q); el(`<p class="soft">She thinks with an AI model on this PC${mind.web ? " and looks things up on the web" : ""}. She can be wrong.</p>`, c); }
@@ -224,7 +225,7 @@ async function startCall() {
         if (!sound) { if (++nothing > 6) { toast("The call ended, because I heard nothing for a while"); break; } if (sound === null) await later(250); continue; }
         show?.set("think"); callSays("Writing down what you said…"); ({ text } = await post("hear", { wav: sound, lang: options.now("vlang") })); if (call !== me) break;
       }
-      if (!text) { show?.set("idle"); continue; } nothing = 0; if (echo(text)) { spoke = ""; continue; } if (BYE.test(text.trim())) break; if (HUSH.test(text.trim())) continue; callSays("Thinking…"); const m = await send(text, true); if (call !== me) break; if (m?.text) words = await aloud(me, m.text, m.lang || "en"); if (ending) break; if (!words) await later(350);
+      if (!text) { show?.set("idle"); continue; } nothing = 0; if (echo(text)) { spoke = ""; continue; } if (BYE.test(text.trim())) break; if (HUSH.test(text.trim())) continue; callSays("Thinking…"); const m = await send(text, true); if (call !== me) break; if (m?.quiet) { callSays("I took that as talk in the room. Say “Tara” first if it was for me."); await later(900); continue; } if (m?.text) words = await aloud(me, m.text, m.lang || "en"); if (ending) break; if (!words) await later(350);
     } catch (e) { toast(e.message); break; }
   }
   if (call === me) endCall();
@@ -248,6 +249,7 @@ function bubble(m) {
   if (m.sum) el(`<p class="soft">Sum: ${esc(m.sum)}</p>`, n);
   if (m.own) el('<p class="soft">From the language model itself, not from the Studio\'s cards. It may be wrong.</p>', n);
   if (m.from?.length) el(`<p class="soft">From ${m.from.map((s) => s.key ? `<button data-go="${esc(s.key)}">${esc(s.name)}</button>` : esc(s.name)).join(", ")}${m.note ? `. ${esc(m.note)}` : ""}</p>`, n), bindGo(n);
+  if (m.books?.length) el(`<p class="soft">From the library on this PC: ${m.books.map((p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.name)}</a>${p.url.includes("wikipedia.org") ? " (Wikipedia, CC BY-SA)" : ""}`).join(", ")}</p>`, n);
   if (m.pages?.length) el(`<p class="soft">Looked up on the web: ${m.pages.map((p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.name)}</a>`).join(", ")}</p>`, n);
   if (m.ask) el(`<button class="btn press">${esc(m.ask.name)}</button>`, n).onclick = () => m.ask.go();
   if (m.look) el(`<button class="btn press">${{ route: "Show the flight", table: "Show the table" }[m.look.kind] || "Show the plan"}</button>`, n).onclick = () => pop(m.look);
@@ -256,11 +258,13 @@ function bubble(m) {
 }
 function put(m) { talk.push(m); if (talk.length > 200) talk.shift(); const t = box && $(".talk", box); if (!t) return m; $(".tries", t)?.remove(); m.n = bubble(m); t.append(m.n); m.n.scrollIntoView({ block: "nearest" }); return m; }
 async function send(q, spoken) {
-  if (busy) return toast("One moment, she is still thinking"); busy = true; hush(); sweep(); const before = talk.filter((x) => x.text && !x.wait).slice(-8).map((x) => ({ me: Boolean(x.me), text: x.text })); put({ me: 1, text: q }); show?.set("think");
+  if (busy) return toast("One moment, she is still thinking"); busy = true; hush(); sweep(); const last = talk.at(-1)?.ask;
+  if (last?.yes && SURE.test(q.trim())) { put({ me: 1, text: q }); busy = false; const m = put({ text: "Goodbye, and clear skies!" }); last.go(); return m; }
+  const before = talk.filter((x) => x.text && !x.wait).slice(-8).map((x) => ({ me: Boolean(x.me), text: x.text })); const mine = put({ me: 1, text: q }); show?.set("think");
   const m = put({ wait: 1 }), began = performance.now(); let slow = 0, frames = 0, on = true;
   (function count() { frames++; if (on) requestAnimationFrame(count); })();
   const clockT = setInterval(() => { slow = Math.round((performance.now() - began) / 1000); const p = m.n && $("p", m.n); if (p && m.wait && slow > 5) p.textContent = `Thinking, ${slow} s`; }, 1000);
-  try { await teach(); const d = await post("ask", { q, screen: screen(), sheets: sheets(), place: (({ lat, lon }) => ({ lat, lon }))(A().getObserver()), today: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), picked: pickedKey, last: lastKey, before }); Object.assign(m, await carry(d, q)); present(d, m); } catch (e) { m.text = e.message; }
+  try { await teach(); const d = await post("ask", { q, screen: screen(), sheets: sheets(), place: (({ lat, lon }) => ({ lat, lon }))(A().getObserver()), today: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), picked: pickedKey, last: lastKey, before, call: Boolean(call) }); if (d.do === "quiet") { on = false; clearInterval(clockT); busy = false; show?.set("idle"); for (const x of [m, mine]) { talk.splice(talk.indexOf(x), 1); x.n?.remove(); } return { quiet: true }; } Object.assign(m, await carry(d, q)); present(d, m); } catch (e) { m.text = e.message; }
   on = false; clearInterval(clockT); busy = false; m.wait = 0; keepChat();
   show?.set("idle"); if (m.text && (spoken || loud)) { if (call) callSays("Tara is speaking"); spoke = m.text; if (!call) speak(m.text, m.lang || "en", show); } if (m.did) toast(m.text, m.undo ? "Undo" : "", () => { m.undo?.(); m.undo = null; });
   const old = m.n; m.n = bubble(m); if (old?.isConnected) { old.replaceWith(m.n); m.n.scrollIntoView({ block: "nearest" }); }
@@ -269,6 +273,7 @@ async function send(q, spoken) {
   return m;
 }
 /** Several things one after another, with the pauses the person asked for. A new word from the person ends it. */
+const SURE = /^(?:yes|yes please|yeah|yep|sure|ok|okay|do it|go ahead|haan?|haan ji|ji|ji haan|kar do|haan kar do|हाँ|हां|जी|जी हाँ|कर दो)[.!। ]*$/i;
 let walk = 0; const FLIES = /^(go|moon|place|open|date)$/;
 async function steps(list) {
   const mine = ++walk, said = [], back = []; let first = true;
@@ -283,9 +288,9 @@ async function steps(list) {
 async function carry(d) { const did = ["go", "moon", "place", "zoom", "time", "notes", "date", "set", "open", "close", "press", "steps", "satellites"].includes(d.do); if (did && !["press", "close"].includes(d.do)) away(); return { ...await act(d), did, lang: d.lang }; }
 async function act(d) {
   if (d.key) lastKey = d.key;
-  if (d.do === "go") { goKey(d.key); return { text: `Here is ${d.name}.` }; }
+  if (d.do === "go") { goKey(d.key); return { text: `Here is ${d.name}${d.about ? `, ${d.about}` : ""}.` }; }
   if (d.do === "moon") { run("act:home"); return { text: await S().explorer.open(d.system, d.name) ? `Here is ${d.name}, on its orbit in the moon explorer.` : `The moon explorer is open, but I can't see ${d.name} there.` }; }
-  if (d.do === "date") { if (["universe", "models"].includes(A().getMode())) run("act:home"); clock.set(Date.parse(`${d.date}T12:00:00Z`)); return { text: `The clock is at ${new Date(`${d.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.` }; }
+  if (d.do === "date") { if (["universe", "models"].includes(A().getMode())) run("act:home"); const t = Date.parse(`${d.date}T12:00:00Z`); clock.set(t); await later(700); return { text: `The sky is now that of ${new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.${moonOf(t)}` }; }
   if (d.do === "place") { const w = S().worlds; run("act:worlds"); await w.open(d.world, d.index, d.site); return { text: `Here is ${d.name}, ${d.world === "moon" ? "on the Moon" : `on ${d.world[0].toUpperCase()}${d.world.slice(1)}`}.` }; }
   if (d.do === "zoom") { if (d.way === "whole") $("#home").click(); for (let i = 0; i < 4 && d.way !== "whole"; i++) { closer(d.way === "in" ? 0.82 : 1.22); await later(70); } return { text: d.way === "in" ? "Closer." : d.way === "out" ? "Farther away." : "Here is all of it." }; }
   if (d.do === "time") { if (!d.rate) { if (clock.playing) clock.toggle(); return { text: "The time stands still." }; } if (d.rate === 1) clock.now(); else clock.play(d.rate); return { text: d.rate === 1 ? "The clock shows the real time." : `Time runs at ${d.said}.` }; }
@@ -293,19 +298,25 @@ async function act(d) {
   if (d.do === "set") { const { said, before } = change(d.options || { [d.option]: d.to }); return said.length ? { text: `${said.join(", ")}.`, undo: () => { for (const [id, v] of Object.entries(before)) options.set(id, v); } } : { text: "It is set like that already." }; }
   if (d.do === "undo") { const m = talk.findLast((x) => x.did); if (!m?.undo) return { text: m ? "That can't be taken back by me. Tell me where to go or what to change." : "There is no change of mine to take back." }; m.undo(); m.undo = null; if (m.n) $$("button", m.n).filter((b) => b.textContent === "Undo").forEach((b) => b.remove()); return { text: "It is as it was before." }; }
   if (d.do === "steps") return steps(d.steps);
+  if (d.ask && d.key === "btn:exit") return { text: "Shall I save everything and close Antariksha?", ask: { name: "Save and close", go: () => { S().exit(); setTimeout(() => $("[data-exit-go]")?.click(), 300); }, yes: true } };
   if (d.ask) { const go = () => { d.key ? start(d.key) : press(d.ref, d.value); }; return { text: `That is for you to press: "${d.name}".`, ask: { name: d.name, go } }; }
   if (d.do === "open") { const n = start(d.key); if (options.get(String(d.key).slice(4))?.asks) return { text: "The question is open. Press “Put back” if you want it." }; return { text: n ? `${n} is open.` : "I could not open that." }; }
   if (d.do === "press") return { text: press(d.ref, d.value) || "That button is gone. Ask me once more." };
+  if (d.do === "close" && d.many) { let n = 0; while (n < 20 && closeRun("")) { n++; await later(120); } return { text: n ? n === 1 ? "The window is closed. It was the only one." : `${n} windows are closed.` : "There is no window open that I could close." }; }
   if (d.do === "close") return { text: closeRun(d.run) ? `${d.name || "The window"} is closed.` : "There is no window open that I could close." };
   if (d.do === "bye") { if (!call) return { text: "There is no call at the moment." }; ending = true; return { text: "Goodbye, and clear skies!" }; }
   if (d.do === "satellites") return satellites(d);
   if (d.do === "plan" || d.do === "tonight") { const p = d.do === "plan" ? { kind: "plan", name: d.name, stops: d.stops, own: d.own } : tonightPlan(); pop(p); return { text: p.stops.length ? `Here is a plan with ${p.stops.length} stops: ${p.stops.map((s) => s.name).join(", ")}. You can change it, keep it or start it.` : "No bright planet is high enough tonight.", look: p }; }
   if (d.do === "route") { const p = { ...d, kind: "route" }, l = d.legs, on = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); pop(p); return { text: `${d.name}: leave on ${on(l[0].leave)} and arrive on ${on(l.at(-1).arrive)}. ${l.length === 1 ? `The flight takes ${l[0].days < 700 ? `${l[0].days} days` : `${(l[0].days / 365.25).toFixed(1)} years`}.` : ""}${d.notes.length ? ` ${d.notes.join(" ")}` : ""}`, look: p }; }
-  if (d.do === "answer") return { text: d.answer || "I found no words for that. Please ask once more.", from: d.sources, sum: d.sum, pages: d.pages };
-  if (d.do === "table") { const p = { ...d, kind: "table" }; pop(p); return { text: `${d.name}: ${d.rows.map((r) => r.name).join(", ")}. Their data is in the table beside the chat.`, look: p }; }
+  if (d.do === "answer") return { text: d.answer || "I found no words for that. Please ask once more.", from: d.sources, sum: d.sum, pages: d.pages, books: d.books };
+  if (d.do === "table") { const p = { ...d, kind: "table" }; pop(p); const few = d.rows.length < 13, names = d.rows.slice(0, few ? 12 : 4).map((r) => r.name).join(", "); return { text: few ? `${d.name}: ${names}. Their data is in the table beside the chat.` : `${d.name}: ${names} and ${d.rows.length - 4} more. All ${d.rows.length} are in the table beside the chat.`, look: p }; }
   if (d.do === "note") return { text: d.text };
   if (d.do === "find") { const keys = (await byMeaning(d.q)).filter((k) => known.find(k)).slice(0, 5); return keys.length ? { text: "This comes closest:", keys } : { text: d.model === false ? "I know names and windows only until my files are here. For whole sentences press Download above." : "I found nothing like that. Try other words." }; }
   return { text: "I could not work that out. Please say it in other words." };
+}
+/** The Moon and the Hindu calendar of a day, for a birthday or another date. */
+function moonOf(t) {
+  try { if (Math.abs(t - Date.now()) < DAY) return ""; const p = panchang(), of = (k) => p.rows.find(([n]) => n.startsWith(k))?.[1] || "", lit = of("Moon illuminated"); return ` ${Math.round(parseFloat(lit))}% of the Moon is lit. In the Hindu calendar it is ${of("Paksha").split(" ")[0]} ${of("Tithi").split(" · ")[0]}, with the Moon in ${of("Nakshatra").split(" · ")[0]}.`; } catch { return ""; }
 }
 async function satellites({ country, use }) {
   if (A().getMode() !== "satellites") run("act:satellites");

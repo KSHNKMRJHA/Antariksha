@@ -43,7 +43,8 @@ def told(text: str) -> tuple[str, str]:
     return re.sub(r"<[^<>]*>", "", words).strip()[:300], named[1] if named else ""
 
 
-NOISE = re.compile(r"^(?:h+m+|u+h+m*|u+m+|m+|a+h+|o+h+|e+r+|हम्म|[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]{1,2})$", re.I)
+# what a speech model writes for silence, a click or a breath: a small word with nothing behind it
+NOISE = re.compile(r"^(?:the|a|an|and|so|but|uh|i|it|of|to|you|thankyouforwatching|h+m+|u+h+m*|u+m+|m+|a+h+|o+h+|e+r+|हम्म|[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]{1,2})$", re.I)
 
 
 SPOKEN = {"es": "Spanish", "fr": "French", "de": "German", "pt": "Portuguese", "ru": "Russian", "ar": "Arabic", "zh": "Chinese", "ja": "Japanese", "ko": "Korean", "id": "Indonesian",

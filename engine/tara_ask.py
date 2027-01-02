@@ -28,6 +28,7 @@ import tara_hands
 import tara_memory
 import tara_mind
 import tara_plan
+import tara_sats
 from tara_find import fold
 from tara_run import Runner
 
@@ -231,16 +232,32 @@ def _moved(text: str, today: date) -> date | None:
 
 
 # ── the model ─────────────────────────────────────────────────────────────
-model = Runner(lambda: [*(tara_files.trained() or ["--model", str(tara_files.path("tara-base-q4.gguf"))]), "--ctx-size", "14336", "--parallel", "2"], quiet=300)
+model = Runner(lambda: [*(tara_files.trained() or ["--model", str(tara_files.path("tara-base-q4.gguf"))]), "--ctx-size", "21504", "--parallel", "3"], quiet=300)
 stop = model.stop
 
 
 def _say(system: str, user: str, schema: dict, tokens: int, slot: int = 0) -> dict:
-    """Slot 0 keeps the orders for actions, slot 1 the facts, so that neither has to be read again for each question."""
+    """Slot 0 keeps the orders for actions, slot 1 the facts and slot 2 the ears, so that none has to be read again for each question."""
     body = {"messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "max_tokens": tokens, "temperature": 0,
             "cache_prompt": True, "id_slot": slot, "chat_template_kwargs": {"enable_thinking": False},
             "response_format": {"type": "json_schema", "json_schema": {"name": "a", "schema": schema, "strict": True}}}
     return json.loads(model.say(body))
+
+
+# ── is it meant for her? ──────────────────────────────────────────────────
+EARS = """Tara is the AI guide of a 3D space program on a PC. A person talks with her in a voice call, in English, Hindi or Hinglish. The microphone also hears other people in the room, a phone, and the TV. Say for the new sentence whether it is meant for Tara.
+yes: every question about space, science, countries, history or what is on the screen; every wish for the program (show, hide, names hatao, music, sound, time, open, close, stop, back, bigger); a greeting or thanks; an answer to what Tara said, also a short one such as "yes", "the other one", "that"; a person who feels bad or is in danger.
+no: talk about home, food, family, school, work, shopping, or to somebody in the room or on the phone; a story about other people; a sentence from TV.
+Only if it clearly is for somebody else, say no."""
+MEANT = {"type": "object", "properties": {"meant_for_tara": {"enum": ["yes", "no"]}}, "required": ["meant_for_tara"], "additionalProperties": False}
+
+
+def _for_her(text: str, body: dict) -> bool:
+    """On a call the microphone hears the whole room. The model says whether a sentence was for her."""
+    if re.search(r"\btara\b|तारा", text, re.I):
+        return True
+    said = next((str(m["text"])[:200] for m in reversed(body.get("before") or []) if isinstance(m, dict) and m.get("text") and not m.get("me")), "Hello, this is Tara.") if isinstance(body.get("before"), list) else ""
+    return _say(EARS, f"Tara said last: {json.dumps(said, ensure_ascii=False)}\nNew sentence: {json.dumps(text, ensure_ascii=False)}", MEANT, 20, slot=2)["meant_for_tara"] != "no"
 
 
 # ── choosing the action ───────────────────────────────────────────────────
@@ -503,6 +520,9 @@ def table(kind: str, world: str) -> dict:
     """All planets, or the moons of one, with the numbers of the cards."""
     cards = tara_memory.cards()
     if kind == "moons":
+        planet = next((k for k in mentioned(world or "Jupiter") if k.startswith("card:solar/")), "")
+        if every := _every_moon(planet[11:]):
+            return {"do": "table", "name": f"The moons of {card_text(planet)[0]}", "rows": every}
         found = _moons_of(f"moons of {world or 'Jupiter'}")
         if not found:
             return {"do": "find", "q": f"moons of {world}"}
@@ -515,6 +535,22 @@ def table(kind: str, world: str) -> dict:
         c = cards[k[5:]]
         rows.append({"key": k, "name": c["name"], "facts": facts.get(c["name"], "").split("; ") if c["name"] in facts else [v for v in c.get("metrics", {}).values()][:3]})
     return {"do": "table", "name": name, "rows": rows}
+
+
+def _every_moon(planet: str) -> list[dict]:
+    """All moons of a planet that JPL's orbits hold, the large ones first, then from the nearest to the farthest. Empty
+    where these orbits are not on the disk."""
+    import moons
+    try:
+        got = moons.moon_states(None, [planet], everything=True)["systems"][planet]["moons"] if planet in moons.available_systems() else []
+    except (OSError, ValueError, KeyError, RuntimeError):
+        return []
+    cards = {c["name"]: f"card:{k}" for k, c in tara_memory.cards().items() if k.startswith("moon/")}
+    rows = []
+    for m in sorted(got, key=lambda m: (m["name"] not in cards, -(m["radiusKm"] or 0), m["distanceKm"])):
+        size = f"{2 * m['radiusKm']:,.0f} km across" if m["radiusKm"] else "a few km across"
+        rows.append({"key": cards.get(m["name"]) or f"moon:{planet}/{m['name']}", "name": m["name"], "facts": [size, f"{m['distanceKm']:,.0f} km from the planet now"]})
+    return rows
 
 
 def _carry_out(said: dict, text: str, body: dict, reach: tara_hands.Reach) -> dict:
@@ -549,12 +585,19 @@ def _step(said: dict, text: str, body: dict, reach: tara_hands.Reach | None) -> 
         return {"do": "zoom", "way": value}
     if action == "time" and value in PACE:
         return {"do": "time", "rate": PACE[value], "said": value}
+    if action == "moon_notes" and not NOTE_WORD.search(text) and (family := _moons_of(text)):       # "show all moons of Saturn" has no sound in it
+        return table("moons", card_text(family[0])[0])
     if action == "moon_notes":
         return {"do": "notes", "on": value != "off" or bool(HEAR.search(text) and not OFF_WORD.search(text))}
     if action == "go_to":
         if moon := small_moon(target):
             return moon
-        key = resolve(target)
+        known = names().get(fold(target))
+        if not known and (one := tara_sats.named(target)):      # by its exact name, before a guess is made among the cards
+            return one
+        if tara_sats.KIND.search(text) and not known and (one := tara_sats.spoken_of(text)):
+            return one
+        key = known or resolve(target)
         return {"do": "go", "key": key, "name": card_text(key)[0]} if key else (reach and reach.named(target)) or tara_hands.named(target) or {"do": "find", "q": target or text}
     if action == "set_date":
         try:
@@ -565,7 +608,12 @@ def _step(said: dict, text: str, body: dict, reach: tara_hands.Reach | None) -> 
     if action == "end_call":
         return {"do": "bye" if ENDS.search(text) else "unclear"}
     if action == "satellites" and value in a["satellites"]:
-        return {"do": "satellites", "country": target[:48], "use": a["satellites"][value] if USES.search(text) else ""}      # "all satellites of India" has no use
+        use = a["satellites"][value] if USES.search(text) else ""      # "all satellites of India" has no use
+        if one := tara_sats.spoken_of(text):
+            return one
+        if tara_sats.wants_one(text) and (one := tara_sats.any_of(target, use)):
+            return one
+        return {"do": "satellites", "country": target[:48], "use": use}
     if action == "table":
         return table(target, value)
     if action == "explore" and not TOURS.search(text):
@@ -586,6 +634,8 @@ def _hints(text: str) -> str:
     hits = [h for h in tara_find.find(text, 12)["hits"] if h["key"].startswith("card:")][:4]
     cards = tara_memory.cards()
     rows = [f"{cards[h['key'][5:]]['name']} ({cards[h['key'][5:]]['subtitle']})" for h in hits if h["key"][5:] in cards]
+    if one := tara_sats.spoken_of(text):
+        rows.insert(0, f"{one['name']} ({one['about']}; go_to follows it)")
     return "\n(search found: " + "; ".join(rows) + ")" if rows else ""
 
 
@@ -621,12 +671,21 @@ CLAIM = re.compile(r"^(?:[^.!?]{0,30}[,.!] (?:and |so |but )?)?(?:I(?:'ve|’ve|
 NOT_DONE = {"E": "I have not changed anything yet. Tell me what to switch, open or close, for example \"names off\" or \"time at normal speed\".",
             "Hinglish": "Maine abhi kuch nahi badla. Bataiye kya karna hai, jaise \"naam hatao\" ya \"samay normal karo\".",
             "Hindi": "मैंने अभी कुछ नहीं बदला। बताइए क्या करना है, जैसे \"नाम हटाओ\" या \"समय सामान्य करो\"।"}
+NOT_SURE = {"E": "I am not sure what you mean. Please say it once more in other words.", "Hinglish": "Main theek se samajh nahi paayi. Ek baar doosre shabdon mein kahiye.", "Hindi": "मैं ठीक से समझ नहीं पाई। एक बार दूसरे शब्दों में कहिए।"}
+NOTE_WORD = re.compile(r"note|music|sound|tune|song|play|hear|listen|quiet|mute|\bsur\b|sangeet|dhun|awaa?z|baja|suna|स्वर|सुर|संगीत|धुन|आवाज़|आवाज|बजा|सुना", re.I)
+# only the whole message counts, so that no sentence about a program closes this one; the page asks before it does it
+CLOSE_ALL = re.compile(r"(?:(?:tara|please|ok(?:ay)?|now|can you|could you|abhi|ab|zara|mujhe)[\s,]+)*(?:(?:save and )?(?:close|shut(?: down)?|exit|quit|leave|end|turn off|switch off|stop)(?: down)?\s+(?:the |this |my )?(?:whole |entire |full |complete |poora |pura )?(?:app|application|program(?:me)?|software|studio|antariksha(?: studio)?)|"
+                       r"(?:is |iss |poora |pura |poore |pure )?(?:app|application|program|software|studio|antariksha(?: studio)?)(?: ko)? (?:band|bandh|close|exit|quit) ?(?:kar(?:o| ?do| ?dijiye| ?dena)?|kijiye|kr ?do)?|"
+                       r"(?:इस |पूरा |पूरे )?(?:ऐप|एप|एप्लिकेशन|प्रोग्राम|सॉफ्टवेयर|स्टूडियो|अंतरिक्ष(?: स्टूडियो)?)(?: को)? (?:बंद|बन्द) (?:करो|कर दो|कर दीजिए|कीजिए))(?:[\s,]+(?:down|please|now|for me|na|tara|abhi))*[\s.!।]*", re.I)
+AGAIN = re.compile(r"\b(?:again|repeat|once more|what did you say|phir se|dobara|fir se)\b|फिर से|दोबारा", re.I)
 ECLIPSE = re.compile(r"\beclipses?\b|\bgra?ha?n\b|ग्रहण", re.I)
 HOW_TO = re.compile(r"\bhow (?:do|can|could|to|would)\b.*\b(?:i|we|you|to)\b|\bwhere (?:is|are|do i|can i)\b.*\b(?:button|setting|option|menu|window)|\bkaise (?:kar|hata|dikha|band|khol|badl|chala)|\bcan (?:this|it|the program|the studio|antariksha)\b|कैसे (?:कर|हटा|दिखा|बंद|खोल|बदल)", re.I)
 
 
 def _mind(text: str, today: date, body: dict) -> dict:
     """First the hands: is it an order for the Studio? If not, or if there is a question in it as well, the mind answers."""
+    if body.get("call") and not _for_her(text, body):
+        return {"do": "quiet"}
     order = _choose(text, today, body)
     if order["do"] == "route" and HOW_LONG.search(text):         # "by bicycle to the Moon, how long?" is a question, not a flight to plan
         order = {"do": "question"}
@@ -641,16 +700,22 @@ def _mind(text: str, today: date, body: dict) -> dict:
     if not keys and before:                     # "how far is it?" may be about what was picked or spoken of before
         keys = [k for k in (body.get("picked"), body.get("last")) if isinstance(k, str) and k in seen][:1]
     sees = f"{tara_hands.reading(body.get('screen'))}\nWindows that may fit: {tara_hands.near(text)}".strip()
+    if line := tara_sats.orbit(text):
+        sees += f"\nThe satellite in the question: {line}"
     if day := moved_date(text, today, whole=False):
         sees += f"\nThe date meant in the question: {day.isoformat()}"
     if HOW_TO.search(text):
         sees += "\n" + tara_hands.has(text)
     if (ASKED.search(text) or ECLIPSE.search(text)) and (readings := tara_data.of_window("place:tool:events" if ECLIPSE.search(text) else order.get("key") if order["do"] == "open" else tara_hands.nearest(text), body.get("sheets"), body.get("place"))):
         sees += f"\nREADINGS that the Studio has just taken, {readings}"
-    out = tara_mind.think(model.message, text, language(text), before, f"{today:%A, %d %B %Y}", keys, lambda k: card_text(k)[:2], resolve, sees, body.get("sheets"), body.get("place"))
+    out = tara_mind.think(model.message, text, language(text), before, f"{today:%A, %d %B %Y}", keys, lambda k: card_text(k)[:2], resolve, sees, body.get("sheets"), body.get("place"), bool(body.get("call")))
     if CLAIM.search(out["answer"]):
         told = language(text)
         out |= {"answer": NOT_DONE[told.split(",")[0]] if told.startswith("Hin") else NOT_DONE["E"], "sources": [], "sum": ""}
+    if before and not before[-1]["me"] and len(out["answer"]) > 40 and not AGAIN.search(text) and difflib.SequenceMatcher(None, out["answer"], before[-1]["text"]).ratio() > 0.9 \
+            and difflib.SequenceMatcher(None, fold(text), fold(before[-2]["text"])).ratio() < 0.7:
+        told = language(text)               # the same words once more help nobody who asked something else
+        out |= {"answer": NOT_SURE[told.split(",")[0]] if told.startswith("Hin") else NOT_SURE["E"], "sources": [], "sum": "", "pages": []}
     about = [s for s in out["sources"] if s["main"]]         # its card opens beside the answer; what was only near does not
     answer = {"do": "answer", "key": about[0]["key"] if about else "", "name": about[0]["name"] if about else "", "how": "web" if out["pages"] else "mind"} | out
     return {"do": "steps", "steps": [*(order["steps"] if order["do"] == "steps" else [order]), answer]} if asks else answer
@@ -695,6 +760,8 @@ def ask(body: dict) -> dict:
     today = _day(body)
     if UNDO.fullmatch(text) and not any(str(b.get("n")).lower() == "undo" for b in ((body.get("screen") or {}).get("front") or {}).get("items") or []):                    # the page knows what was changed last and puts it back
         return {"do": "undo", "ms": 0}
+    if CLOSE_ALL.fullmatch(text):
+        return {"do": "open", "key": "btn:exit", "name": "Save and close", "ask": True, "ms": 0}
     if day := moved_date(text, today):
         return _step({"action": "set_date", "value": day.isoformat()}, text, body, None) | {"ms": 0}
     if not tara_files.ready("ask"):

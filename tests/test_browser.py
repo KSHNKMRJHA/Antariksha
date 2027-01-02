@@ -294,6 +294,42 @@ class Page(unittest.TestCase):
         self.assertLess(p.locator(".chatwin:not(.gs-min)").bounding_box()["x"], 200, "it comes back where it was")
         self.assertEqual(self.errors, [])
 
+    def test_tara_shows_her_books_and_asks_before_she_closes_the_studio(self):
+        p, sent = self.open(), []
+        p.set_viewport_size({"width": 1100, "height": 700})          # on a small page her chat makes room for what she shows
+        book = {"name": "Ofeq-1", "url": "https://en.wikipedia.org/wiki/Ofeq-1", "text": "x"}
+        rows = [{"name": f"Moon {n}", "key": f"moon:jupiter/Moon {n}", "facts": ["1 km"]} for n in range(20)]
+        says = {"one": {"do": "answer", "answer": "In 1988.", "books": [book]}, "many": {"do": "table", "name": "Moons of Jupiter", "heads": [], "rows": rows},
+                "sky": {"do": "date", "date": "1999-08-11"}, "windows": {"do": "close", "many": True}, "end": {"do": "open", "key": "btn:exit", "name": "Save and close", "ask": True}}
+        def answer(route):
+            sent.append(route.request.post_data_json)
+            route.fulfill(json=says[sent[-1]["q"]])
+        self.context.route("**/api/tara/ask", answer)
+        self.context.route("**/api/studio/shutdown", lambda r: r.fulfill(json={"ok": True}))
+        p.evaluate("() => { window.close = () => { window.closedItself = true; }; }")
+        p.locator("#tara").click()
+        p.locator(".menu:not(.out) button", has_text="Chat").click()
+        said = p.locator(".chatwin .talk")
+        def ask(q, answer):
+            p.locator(".chatwin form input").fill(q)
+            p.keyboard.press("Enter")
+            said.get_by_text(answer).wait_for(timeout=15_000)
+        ask("one", "In 1988.")
+        self.assertEqual(said.locator("a").get_attribute("href"), book["url"])
+        self.assertIn("From the library on this PC: Ofeq-1 (Wikipedia, CC BY-SA)", said.inner_text())
+        ask("many", "and 16 more")
+        ask("sky", "11 August 1999")
+        self.assertRegex(said.inner_text(), r"0% of the Moon is lit. In the Hindu calendar it is Shukla Pratipada")     # new Moon at 11:08 UTC, an eclipse
+        p.evaluate(f"{SHELL}.win('about')")
+        ask("windows", "closed")
+        self.assertFalse(sent[-1]["call"])
+        ask("end", "Shall I save everything and close Antariksha?")
+        p.locator(".chatwin form input").fill("yes")
+        p.keyboard.press("Enter")
+        p.wait_for_function("() => window.closedItself", timeout=25_000)
+        self.assertEqual(len(sent), 5, "the yes is not a new question")
+        self.assertEqual(self.errors, [])
+
     def test_the_map_of_the_sky_is_only_there_near_the_sun(self):
         # the lines come from the big data, so the page gets one constellation here
         line = {"id": "ORI", "abbr": "ORI", "name": "Orion", "label": True, "centroid": [90, 0, 0], "points": [[90, 0, 0], [88, 9, 9]]}

@@ -37,6 +37,15 @@ Central Asia 45 68;Siberia 62 100;Mongolia 46 104;China 34 108;Japan 37 139;Sout
 Brazil -10 -52;Peru -10 -75;Argentina -36 -65;Chile -33 -71;Antarctica -80 0;the North Pole 88 0;the North Atlantic 35 -40;the South Atlantic -25 -12;the Indian Ocean -15 78;the North Pacific 30 -165;the central Pacific 0 -150;the South Pacific -30 -120;the western Pacific 10 160"""
 
 
+def _aurora(place: dict) -> dict:
+    """The reading of NOAA, and in plain words whether it can be seen from the user's place: the percent are for the poles."""
+    told = _live("aurora")(place)
+    if "lat" in place:
+        far = abs(float(place["lat"]))
+        told["from the user's own place"] = ("not visible: aurora stays near the poles, and this place is too far from them" if far < 45 else "only in a strong storm, Kp 7 or more" if far < 55 else "possible on a dark, clear night")
+    return told
+
+
 def _near(lat: float, lon: float) -> str:
     """The part of the world that is nearest, in words."""
     from math import cos, radians, sin
@@ -60,7 +69,7 @@ def _eclipse_line(e: dict) -> str:
 SOURCES: dict[str, tuple[str, Callable]] = {
     "eclipses": ("the next eclipses of the Sun and Moon, and if they can be seen from here", _eclipses),
     "solar_wind": ("solar wind (speed km/s) and magnetic storms (Kp 5 or more is a storm) now", _live("wind")),
-    "aurora": ("chance of aurora now, in percent, north and south", _live("aurora")),
+    "aurora": ("chance of aurora now near the poles, in percent, and if it can be seen from the user's place", _aurora),
     "sunspots": ("sunspot groups on the Sun today", _live("sun")),
     "asteroids": ("asteroids passing Earth in these days (km = distance, moons = the same in distances of the Moon, kms = speed in km/s, guessM = size in metres)", _live("asteroids")),
     "asteroid_risk": ("asteroids that might hit Earth some day", _live("risk")),

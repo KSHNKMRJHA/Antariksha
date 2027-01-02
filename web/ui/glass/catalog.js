@@ -46,7 +46,7 @@ export const PLACES = {
     { n: "Find a satellite", was: "filter, orbit group, country, satellite name, ISS, Starlink", run: "act:satfilter", tell: "only the window for choosing by hand", h: "By country, purpose, orbit or name" },
     { n: "Satellite dashboard", find: "CelesTrak groups, Starlink, GPS, weather, debris, in sunlight, shadow, map, list, table, TLE", run: "win:dashboard", h: "46 groups, a map and a list beside the 3D view" },
     { n: "Maps of the Earth", find: "rain, sea temperature, ice, snow, dust, vegetation, soil, carbon monoxide, fires, lightning, GIBS", run: "win:maps", h: "Rain, sea, ice, dust, fires and lightning on the globe" },
-    { n: "Pictures from satellites", was: "feed, camera, live view, weather, GOES, EPIC, SDO", run: "win:feeds", h: "The newest views of Earth and the Sun" },
+    { n: "Pictures from satellites", was: "feed, camera, live view, weather, GOES, EPIC, SDO", run: "win:feeds", h: "Live feed: the newest views of Earth and the Sun" },
     { n: "Live from space", find: "Sun film, SDO, solar flare, X-ray, protons, whistlers, SatNOGS, radio, SAR, sharp picture, 30 cm", run: "live:films", h: "Sun films, sounds, radio, radar and very sharp pictures" },
     { n: "Station video and ISRO weather", find: "browser, Sen 4K, ISS live, camera, MOSDAC, INSAT, monsoon, rain radar", run: "web:sen", h: "Sen's 4K cameras and the pages of ISRO" },
     { n: "Constellations", was: "Constellation overlay, encyclopedia", run: "win:constellations", h: "All 88, with their stars" },
