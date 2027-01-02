@@ -982,6 +982,7 @@ class StudioHandler(core.AtlasHandler):
     def _read_body(self, limit: int) -> bytes:
         length = int(self.headers.get("Content-Length") or 0)
         if length <= 0 or length > limit:
+            self._drain()
             raise ValueError("Request body is empty or too large.")
         return self.rfile.read(length)
 
