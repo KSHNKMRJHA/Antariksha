@@ -1,151 +1,151 @@
 {
  "schema": "antariksha.voiceover-index/1",
- "updated": "2026-12-26",
- "total": 401,
+ "updated": "2027-01-02",
+ "total": 408,
  "languages": [
   {
    "code": "en",
    "name": "English",
-   "entries": 401,
-   "total": 401
+   "entries": 408,
+   "total": 408
   },
   {
    "code": "hi",
    "name": "हिन्दी",
-   "entries": 401,
-   "total": 401
+   "entries": 408,
+   "total": 408
   },
   {
    "code": "bn",
    "name": "বাংলা",
    "entries": 354,
-   "total": 401
+   "total": 408
   },
   {
    "code": "mr",
    "name": "मराठी",
    "entries": 354,
-   "total": 401
+   "total": 408
   },
   {
    "code": "te",
    "name": "తెలుగు",
    "entries": 354,
-   "total": 401
+   "total": 408
   },
   {
    "code": "ta",
    "name": "தமிழ்",
    "entries": 354,
-   "total": 401
+   "total": 408
   },
   {
    "code": "gu",
    "name": "ગુજરાતી",
    "entries": 354,
-   "total": 401
+   "total": 408
   },
   {
    "code": "kn",
    "name": "ಕನ್ನಡ",
    "entries": 354,
-   "total": 401
+   "total": 408
   },
   {
    "code": "ml",
    "name": "മലയാളം",
    "entries": 354,
-   "total": 401
+   "total": 408
   },
   {
    "code": "pa",
    "name": "ਪੰਜਾਬੀ",
    "entries": 354,
-   "total": 401
+   "total": 408
   },
   {
    "code": "ur",
    "name": "اردو",
    "entries": 0,
-   "total": 401
+   "total": 408
   },
   {
    "code": "zh",
    "name": "中文（简体）",
    "entries": 0,
-   "total": 401
+   "total": 408
   },
   {
    "code": "es",
    "name": "Español",
    "entries": 0,
-   "total": 401
+   "total": 408
   },
   {
    "code": "ar",
    "name": "العربية",
    "entries": 0,
-   "total": 401
+   "total": 408
   },
   {
    "code": "fr",
    "name": "Français",
    "entries": 0,
-   "total": 401
+   "total": 408
   },
   {
    "code": "pt",
    "name": "Português",
    "entries": 0,
-   "total": 401
+   "total": 408
   },
   {
    "code": "ru",
    "name": "Русский",
    "entries": 0,
-   "total": 401
+   "total": 408
   },
   {
    "code": "id",
    "name": "Bahasa Indonesia",
    "entries": 0,
-   "total": 401
+   "total": 408
   },
   {
    "code": "de",
    "name": "Deutsch",
    "entries": 0,
-   "total": 401
+   "total": 408
   },
   {
    "code": "ja",
    "name": "日本語",
    "entries": 0,
-   "total": 401
+   "total": 408
   },
   {
    "code": "ko",
    "name": "한국어",
    "entries": 0,
-   "total": 401
+   "total": 408
   },
   {
    "code": "tr",
    "name": "Türkçe",
    "entries": 0,
-   "total": 401
+   "total": 408
   },
   {
    "code": "vi",
    "name": "Tiếng Việt",
    "entries": 0,
-   "total": 401
+   "total": 408
   },
   {
    "code": "sw",
    "name": "Kiswahili",
    "entries": 0,
-   "total": 401
+   "total": 408
   }
  ]
 }

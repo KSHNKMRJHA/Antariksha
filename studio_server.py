@@ -98,6 +98,7 @@ STUDIO_VERSION = version.VERSION   # from the file VERSION, see engine/version.p
 STUDIO_EDITION = "Antariksha Studio"
 WEB_ROOT = STUDIO_ROOT / "web"
 USER_ROOT = Path(os.getenv("ANTARIKSHA_USER_DIR") or STUDIO_ROOT / "user").resolve()
+APP_PROFILE = USER_ROOT / "app-window-profile"     # of the browser that draws the window; nothing of the person's own browser is in it
 CAPTURE_DIR = USER_ROOT / "captures"
 MAX_JSON_BODY = 256 * 1024
 MAX_SPEECH_BODY = 2 * 1024 * 1024            # half a minute of speech for Tara
@@ -107,6 +108,7 @@ CACHE_DIR = USER_ROOT / "cache"
 STARTED_AT = time.time()
 live.configure(CACHE_DIR)
 core.gaia.configure(CACHE_DIR)
+core.satcat.configure(CACHE_DIR)
 worlds.configure(core.DATA_ROOT, CACHE_DIR)
 pictures.configure(core.DATA_ROOT)
 landings.configure(core.DATA_ROOT)
@@ -155,7 +157,7 @@ STUDIO_STATIC_FILES = {
 core.ALLOWED_STATIC_FILES = set(core.ALLOWED_STATIC_FILES) | STUDIO_STATIC_FILES
 # /ui/ holds the shared interface kit (web/ui: interaction kit, languages). New files there are
 # served without another allowlist change, so later UI modules need only a reload, not a restart.
-STUDIO_STATIC_PREFIXES = ("/missions/models/", "/packs/", "/ui/", "/data/constellation_art/", "/data/models/", "/data/isro/", "/data/pictures/", "/data/ground/")
+STUDIO_STATIC_PREFIXES = ("/missions/models/", "/packs/", "/ui/", "/data/constellation_art/", "/data/models/", "/data/isro/", "/data/pictures/", "/data/ground/", "/data/worldmaps/")
 core.ALLOWED_STATIC_PREFIXES = tuple(core.ALLOWED_STATIC_PREFIXES) + STUDIO_STATIC_PREFIXES
 
 # 3D Models gallery: OpenSpace sync models + downloaded mission spacecraft models.
@@ -207,10 +209,22 @@ def _events_catalog():
     return None
 
 
+LAST_ASKED = [0.0]      # when the page asked for something last
+
+
+def _wait_for_calm(calm: float, most: float) -> None:
+    """Work that nobody waits for begins when the page has what it asked for. Python does one thing at a time: calculating
+    while the window opens kept the page without its files, and the window stayed black."""
+    began = time.monotonic()
+    while (now := time.monotonic()) - began < most and not (LAST_ASKED[0] and now - LAST_ASKED[0] > calm):
+        time.sleep(0.1)
+
+
 def _join_stars() -> None:
     """The first start after an update joins the star tables once, so that the star layer opens at once later."""
     try:
         if core.gaia.available() and not core.gaia.kept():
+            _wait_for_calm(5, 90)
             core.gaia.join()
     except Exception as exc:  # noqa: BLE001 - the layer tries again when it is opened
         print(f"Stars: {exc}")
@@ -433,6 +447,7 @@ class StudioHandler(core.AtlasHandler):
     def _answer(self, route) -> None:
         """Every request passes here: first who asks and for what, then the route, and an answer in any case."""
         self._begun = False
+        LAST_ASKED[0] = time.monotonic()
         try:
             refused = self._refusal()
             if refused:
@@ -841,7 +856,7 @@ class StudioHandler(core.AtlasHandler):
             return self._tara(path, None)
         if path == "/api/pictures":
             body = self._read_body_json()
-            answer = pictures.act(str(body.get("id")), str(body.get("do"))) if isinstance(body, dict) else None
+            answer = pictures.act(str(body.get("id")), str(body.get("do")), str(body.get("size") or "original")) if isinstance(body, dict) else None
             return self.send_json(answer or {"error": "Unknown picture."}, 200 if answer else 404)
         if path == "/api/studio/filecheck":
             body = self._read_body_json()
@@ -875,9 +890,25 @@ class StudioHandler(core.AtlasHandler):
             print("\nSafe exit requested from the app: settings saved, stopping.", flush=True)
             threading.Thread(target=self.server.shutdown, name="safe-exit", daemon=True).start()
             return None
-        if path == "/api/studio/leave-full":
-            # a window that was opened in full screen (or by F11) can only be told by the same key; a page can't press it
-            return self.send_json({"ok": taskbar.press_f11(USER_ROOT / "app-window-profile", STUDIO_ROOT)})
+        if path == "/api/studio/full":
+            # only the system can let a window cover the screen without the browser's full screen and its note about Esc
+            body = self._read_body_json()
+            if not isinstance(body, dict) or not isinstance(body.get("on"), bool):
+                return self.send_json({"error": "Send {\"on\": true} or false."}, 400)
+            return self.send_json({"ok": _is_loopback(self.client_address[0]) and taskbar.full_screen(APP_PROFILE, STUDIO_ROOT, body["on"])})
+        if path == "/api/studio/mic-settings":
+            if sys.platform != "win32" or not _is_loopback(self.client_address[0]):
+                return self.send_json({"ok": False})
+            os.startfile("ms-settings:privacy-microphone")
+            return self.send_json({"ok": True})
+        if path == "/api/studio/open-link":
+            body = self._read_body_json()
+            url = body.get("url") if isinstance(body, dict) else None
+            if not isinstance(url, str) or len(url) > 4000 or not re.fullmatch(r"https?://[^\s\"<>\\^`{|}\x00-\x1f]+", url):
+                return self.send_json({"error": "Only web addresses can be opened."}, 400)
+            if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json" or not _is_loopback(self.client_address[0]):
+                return self.send_json({"error": "Links are only opened for the app itself."}, 403)
+            return self.send_json({"ok": sys.platform == "win32" and webbrowser.open(url)})
         if path == "/api/studio/open-captures":
             CAPTURE_DIR.mkdir(parents=True, exist_ok=True)
             _reveal_folder(CAPTURE_DIR)
@@ -1089,6 +1120,21 @@ def _running_studio(host: str, port: int) -> dict | None:
     return info if isinstance(info, dict) and info.get("edition") == STUDIO_EDITION else None
 
 
+def _retire(host: str, port: int) -> bool:
+    """Ends an engine of this folder that was left over from before an update, without a window. True when it is gone."""
+    try:
+        ask = urllib.request.Request(f"http://{host}:{port}/api/studio/shutdown", b'{"confirm": true}', {"Content-Type": "application/json"})
+        urllib.request.urlopen(ask, timeout=3).close()
+    except (OSError, ValueError):
+        return False
+    for _ in range(50):
+        if not _port_listening(host, port):
+            print("An engine from before the update was still running without a window. It has ended.")
+            return True
+        time.sleep(0.1)
+    return False
+
+
 def _find_app_browser() -> str | None:
     """Chromium-family browser that supports --app (frameless desktop window)."""
     candidates = []
@@ -1117,18 +1163,22 @@ def _find_app_browser() -> str | None:
     return None
 
 
+def _pref(name: str):
+    try:
+        return json.loads((USER_ROOT / "prefs.json").read_text("utf-8")).get(name)
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
 def _starts_full() -> bool:
     """Settings, "Open in full screen": on unless it was switched off."""
-    try:
-        return json.loads((USER_ROOT / "prefs.json").read_text("utf-8")).get("startFull") is not False
-    except (OSError, ValueError, AttributeError):
-        return True
+    return _pref("startFull") is not False
 
 
 def _open_window(url: str, prefer_app: bool) -> None:
     exe = _find_app_browser() if prefer_app else None
     if exe:
-        profile = USER_ROOT / "app-window-profile"
+        profile = APP_PROFILE
         profile.mkdir(parents=True, exist_ok=True)
         subprocess.Popen(
             [
@@ -1136,7 +1186,8 @@ def _open_window(url: str, prefer_app: bool) -> None:
                 f"--app={url}",
                 f"--user-data-dir={profile}",
                 "--window-size=1600,960",
-                *(["--start-fullscreen"] if _starts_full() else []),
+                *(["--start-fullscreen"] if _starts_full() and sys.platform != "win32" else []),     # on Windows taskbar.py fills the screen
+                *taskbar.QUIET,
                 "--no-first-run",
                 "--no-default-browser-check",
             ],
@@ -1155,6 +1206,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--browser", action="store_true", help="open a normal browser tab instead of an app window")
     args = parser.parse_args(argv)
 
+    sys.setswitchinterval(0.0005)      # an answer to the page waits ten times less for its turn while something calculates
     url_host = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
     port = args.port
     if _port_listening(url_host, port):
@@ -1166,6 +1218,8 @@ def main(argv: list[str] | None = None) -> None:
             if not args.no_window:
                 _open_window(url, not args.browser)
             return
+        if running and running.get("root") == str(STUDIO_ROOT) and taskbar.nobody_looks(APP_PROFILE) and _retire(url_host, port):
+            running = None
         if running:
             print(f"Note: an older or different {STUDIO_EDITION} is still running on port {port}.")
             print("      Close its console window to stop it; this one starts on the next free port.")
@@ -1201,6 +1255,7 @@ def main(argv: list[str] | None = None) -> None:
     # Warm the SPICE kernels (DE430 + moon kernels) off the request path so the
     # first view after launch is instant even on a cold disk.
     def _prewarm() -> None:
+        _wait_for_calm(1.5, 20)
         try:
             now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
             core.spice_positions_for(now[:16])
@@ -1216,7 +1271,8 @@ def main(argv: list[str] | None = None) -> None:
     threading.Thread(target=_prewarm, name="spice-prewarm", daemon=True).start()
     threading.Thread(target=_updates_auto_loop, name="update-auto", daemon=True).start()
     store.watch()
-    taskbar.keep_icon(USER_ROOT / "app-window-profile", STUDIO_ROOT, _starts_full)
+    taskbar.quiet(APP_PROFILE, url, _pref("mic") != "no")
+    taskbar.keep_icon(APP_PROFILE, STUDIO_ROOT, _starts_full)
     if not args.no_window:
         threading.Timer(0.6, _open_window, args=(url, not args.browser)).start()
     with contextlib.suppress(ValueError, OSError):  # ended by the system: close Tara's program too

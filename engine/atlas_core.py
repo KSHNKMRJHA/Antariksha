@@ -10,6 +10,7 @@ import csv
 import threading
 from collections import OrderedDict
 from functools import lru_cache
+from itertools import islice
 from datetime import datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -22,6 +23,7 @@ import own_packages
 own_packages.on_path()          # before the first import that needs numpy
 
 import feeds
+import exoplanets
 import gaia
 import satcat
 import smallbodies
@@ -66,6 +68,7 @@ try:
     import numpy as np
     from sgp4.api import Satrec, SatrecArray, jday
     from sgp4 import omm
+    from sgp4.api import WGS72
 
     def greenwich_sidereal(julian_day_value: float) -> float:
         centuries = (julian_day_value - 2451545.0) / 36525.0
@@ -79,6 +82,7 @@ try:
 except ImportError:
     Satrec = jday = omm = greenwich_sidereal = None
 
+SGP4_DAY_ZERO = datetime(1949, 12, 31)
 SPICE_LOCK = threading.Lock()
 SPICE_LOADED = False
 SPICE_KERNELS = [
@@ -725,7 +729,7 @@ BODY_DETAILS = {
         "distanceAu": 17.8,
         "funFact": "Halley's Comet returns roughly every 76 years; the next perihelion is expected around 2061.",
     },
-    "vesta": {"image": "rhea.jpg", "radiusKm": 262.7, "massKg": 2.59e20, "gravity": 0.25, "dayHours": 5.34, "yearDays": 1326.8, "tempC": -188, "moons": 0, "magnitude": 5.2, "distanceAu": 2.36, "funFact": "Rheasilvia, a giant impact crater on Vesta's south pole, rises higher than Mauna Kea from its floor."},
+    "vesta": {"image": "vesta.jpg", "radiusKm": 262.7, "massKg": 2.59e20, "gravity": 0.25, "dayHours": 5.34, "yearDays": 1326.8, "tempC": -188, "moons": 0, "magnitude": 5.2, "distanceAu": 2.36, "funFact": "Rheasilvia, a giant impact crater on Vesta's south pole, rises higher than Mauna Kea from its floor."},
     "orcus": {"image": "charon.jpg", "radiusKm": 455.0, "massKg": 6.3e20, "gravity": 0.20, "dayHours": 13.19, "yearDays": 89359.0, "tempC": -229, "moons": 1, "magnitude": 19.1, "distanceAu": 39.12, "funFact": "Orcus orbits nearly opposite Pluto in the same 2:3 resonance with Neptune, earning it the nickname 'anti-Pluto'."},
     "haumea": {"image": "enceladus.jpg", "radiusKm": 780.0, "massKg": 4.01e21, "gravity": 0.40, "dayHours": 3.92, "yearDays": 102662.0, "tempC": -241, "moons": 2, "magnitude": 17.3, "distanceAu": 42.91, "funFact": "Haumea spins so fast that centrifugal force stretches it into a triaxial ellipsoid nearly twice as long as it is tall."},
     "quaoar": {"image": "pluto.jpg", "radiusKm": 555.0, "massKg": 1.2e21, "gravity": 0.26, "dayHours": 17.68, "yearDays": 104692.0, "tempC": -229, "moons": 1, "magnitude": 18.6, "distanceAu": 43.47, "funFact": "Quaoar hosts an outer ring over seven planetary radii away, defying the classical Roche limit."},
@@ -746,6 +750,8 @@ for _body in BODIES:
         _body["imageUrl"] = (
             "/data/openspace-0.22.1/sync/http/userinterface_maps/1/" + _image
         )
+    if (DATA_ROOT / "worldmaps" / f"{_body['id']}.png").is_file():
+        _body["imageUrl"] = f"/data/worldmaps/{_body['id']}.png"
     if not _body.get("imageUrl") and _body["id"] == "sun":
         _body["imageUrl"] = "/data/openspace-0.22.1/sync/http/sun_textures/4/sun.jpg"
 
@@ -1856,6 +1862,25 @@ def attach_star_names(rows: list[dict]) -> None:
             row["properName"] = best
 
 
+def _milkyway_sample(path: Path):
+    """The number of points, and every tenth one as (its number, its line)."""
+    lines = spaces = 0
+    with path.open("rb") as source:
+        next(source, None)  # COFF
+        next(source, None)  # source vertex count
+        start = source.tell()
+        while block := source.read(1 << 20):
+            lines += block.count(b"\n")
+            spaces += block.count(b" ")
+            last = block
+        if lines and spaces == 6 * lines and last.endswith(b"\n"):      # seven values in each line: no need to read them all
+            source.seek(start)
+            return lines, list(zip(range(10, lines + 1, 10), islice(source, 9, None, 10)))
+        source.seek(start)
+        full = [line for line in source if len(line.split()) >= 6]
+        return len(full), list(zip(range(10, len(full) + 1, 10), full[9::10]))
+
+
 @lru_cache(maxsize=1)
 def parse_milkyway_points() -> tuple[list[dict], int, float]:
     """Read a 10% sample of OpenSpace's local Milky Way OFF point model."""
@@ -1863,35 +1888,26 @@ def parse_milkyway_points() -> tuple[list[dict], int, float]:
     if not path.is_file():
         return [], 0, 0.0
     points = []
-    total = 0
     max_radius = 0.0
-    with path.open("r", encoding="utf-8", errors="replace") as source:
-        next(source, None)  # COFF
-        next(source, None)  # source vertex count
-        for line in source:
-            fields = line.split()
-            if len(fields) < 6:
-                continue
-            total += 1
-            if total % 10:
-                continue
-            try:
-                x, y, z, red, green, blue = map(float, fields[:6])
-            except ValueError:
-                continue
-            radius = math.sqrt(x * x + y * y + z * z)
-            max_radius = max(max_radius, radius)
-            points.append(
-                {
-                    "x": x,
-                    "y": y,
-                    "z": z,
-                    "name": f"Milky Way point {total:,}",
-                    "red": min(1.0, math.sqrt(max(0.0, red) / 255.0)),
-                    "green": min(1.0, math.sqrt(max(0.0, green) / 255.0)),
-                    "blue": min(1.0, math.sqrt(max(0.0, blue) / 255.0)),
-                }
-            )
+    total, sample = _milkyway_sample(path)
+    for number, line in sample:
+        try:
+            x, y, z, red, green, blue = map(float, line.split()[:6])
+        except ValueError:
+            continue
+        radius = math.sqrt(x * x + y * y + z * z)
+        max_radius = max(max_radius, radius)
+        points.append(
+            {
+                "x": x,
+                "y": y,
+                "z": z,
+                "name": f"Milky Way point {number:,}",
+                "red": min(1.0, math.sqrt(max(0.0, red) / 255.0)),
+                "green": min(1.0, math.sqrt(max(0.0, green) / 255.0)),
+                "blue": min(1.0, math.sqrt(max(0.0, blue) / 255.0)),
+            }
+        )
     return points, total, max_radius
 
 
@@ -1993,6 +2009,45 @@ def universe_points(catalog_id: str, offset: int, limit: int, query: str = "") -
     }
 
 
+def universe_columns(offset: int, limit: int, query: str = "") -> bytes | None:
+    """The answer of universe_points("stars", ...) as whole columns, for the page (web/ui/starpack.js).
+
+    The same numbers bit for bit, in about a fifth of the size: 4 bytes with the length of the header, the
+    header (JSON, filled up with spaces to a multiple of 8), then each column. None if there are no such stars.
+    """
+    path = POINT_CATALOGS.get("stars")
+    if path is None or not path.is_file():
+        return None
+    rows, radius = _parse_catalog_cached("stars")
+    if not isinstance(rows, gaia.Stars):
+        return None
+    if query:
+        found = rows.search(query.casefold())
+        total, page = len(found), found[offset : offset + limit]
+        radius = max((float(rows.c["pc"][i]) for i in found), default=0.0)
+    else:
+        total = len(rows)
+        page = range(total)[offset : offset + limit]
+    label, unit, frame = _catalog_frame_and_unit("stars")
+    columns, words = rows.columns(page, galactic_to_equatorial)
+    index, place = [], 0
+    for name, column in columns.items():
+        index.append([name, column.dtype.str[1:], place])
+        place += column.nbytes + -column.nbytes % 8
+    header = json.dumps({
+        "catalog": "stars", "total": total, "offset": offset,
+        "nextOffset": offset + len(page) if offset + len(page) < total else None,
+        "maxRadius": radius, "units": "parsecs", "frame": frame, "source": gaia.SOURCE,
+        "count": len(page), "columns": index, **words,
+        "same": {"catalogLabel": label, "catalogId": "stars", "unit": unit, "frame": frame},
+    }, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    header += b" " * (-(len(header) + 4) % 8)
+    parts = [len(header).to_bytes(4, "little"), header]
+    for column in columns.values():
+        parts += [column.tobytes(), bytes(-column.nbytes % 8)]
+    return b"".join(parts)
+
+
 def universe_object_names(catalog_id: str, query: str = "", limit: int = 2500) -> dict:
     """Return deduplicated named records for easy object-name selection in Universe mode."""
     path = POINT_CATALOGS.get(catalog_id)
@@ -2047,6 +2102,30 @@ def _active_group(name: str, mean_motion: float) -> str:
     return "Active satellites"
 
 
+def _start_satellite(satrec, row: dict) -> None:
+    """omm.initialize() of the sgp4 package, sum for sum; only the date is read by a faster function."""
+    text = row["EPOCH"]
+    if len(text) != 26 or text[10] != "T" or text[19] != ".":
+        return omm.initialize(satrec, row)
+    satrec.classification = row["CLASSIFICATION_TYPE"]
+    satrec.intldesg = row["OBJECT_ID"][2:].replace("-", "")
+    satrec.ephtype = int(row["EPHEMERIS_TYPE"])
+    satrec.elnum = int(row["ELEMENT_SET_NO"])
+    satrec.revnum = int(row["REV_AT_EPOCH"])
+    epoch = (datetime.fromisoformat(text) - SGP4_DAY_ZERO).total_seconds() / 86400.0
+    argpo = float(row["ARG_OF_PERICENTER"]) * (math.pi / 180.0)
+    bstar = float(row["BSTAR"])
+    ecco = float(row["ECCENTRICITY"])
+    inclo = float(row["INCLINATION"]) * (math.pi / 180.0)
+    mo = float(row["MEAN_ANOMALY"]) * (math.pi / 180.0)
+    nddot = float(row["MEAN_MOTION_DDOT"]) / (2985984000.0 / 2.0 / math.pi)
+    ndot = float(row["MEAN_MOTION_DOT"]) / (1036800.0 / math.pi)
+    no_kozai = float(row["MEAN_MOTION"]) / 720.0 * math.pi
+    nodeo = float(row["RA_OF_ASC_NODE"]) * (math.pi / 180.0)
+    satrec.sgp4init(WGS72, "i", int(row["NORAD_CAT_ID"]), epoch, bstar, ndot, nddot, ecco,
+                    argpo, inclo, mo, no_kozai, nodeo)
+
+
 def _load_satellite_feed(feed_id: str) -> list[dict]:
     label, relative_path = SATELLITE_FEEDS.get(feed_id, ("Other objects", ""))
     if feed_id.startswith("group:"):
@@ -2080,7 +2159,7 @@ def _load_satellite_feed(feed_id: str) -> list[dict]:
     for row in rows:
         try:
             satrec = Satrec()
-            omm.initialize(satrec, row)
+            _start_satellite(satrec, row)
             identity = (
                 row.get("NORAD_CAT_ID")
                 or row.get("OBJECT_ID")
@@ -2266,6 +2345,21 @@ def _satellites_at(candidates: list[dict], choice: tuple, when: datetime, jd: fl
     ]
 
 
+ORBITS_GOOD_FOR = 60  # days: from there on a satellite would be drawn somewhere on its orbit, not where it was
+
+
+def _known_then(satellites: list[dict], when: datetime, now: datetime | None = None) -> tuple[list[dict], dict | None]:
+    """Without the satellites that were not in space yet at this date, and those whose orbit data is for another time.
+    Today they all stay, however old the data on this PC is: "stale" says so then."""
+    day = when.date().isoformat()
+    kept = [s for s in satellites if (s.get("launched") or "") <= day]
+    future, old = len(satellites) - len(kept), 0
+    if abs((when - (now or datetime.now(timezone.utc))).days) > ORBITS_GOOD_FOR:
+        near = [s for s in kept if abs(s["ageHours"]) <= ORBITS_GOOD_FOR * 24]
+        old, kept = len(kept) - len(near), near
+    return kept, {"old": old, "future": future} if old or future else None
+
+
 def satellite_positions(
     epoch: str, selected_feed: str = "all", query: str = "", country: str = ""
 ) -> dict:
@@ -2286,6 +2380,7 @@ def satellite_positions(
     with TLE_LOCK:
         satellites = _satellites_at(candidates, (selected_feed, query, country), when, jd, fr) if candidates else []
     errors = len(candidates) - len(satellites)
+    satellites, hidden = _known_then(satellites, when)
     # The middle one: some elements are predictions dated a day or two ahead, a few are weeks old.
     element_epochs = sorted(item["epoch"] for item in candidates)
     typical_epoch = element_epochs[len(element_epochs) // 2] if element_epochs else None
@@ -2298,6 +2393,7 @@ def satellite_positions(
         "propagationErrors": errors,
         # A few satellites always wait days for new elements, so the typical age decides.
         "stale": bool(ages) and ages[len(ages) // 2] > 72,
+        "hidden": hidden,
         "countries": satcat.place_list(SATELLITE_DATA, counts),
         "satellites": satellites,
     }
@@ -2939,6 +3035,10 @@ class AtlasHandler(SimpleHTTPRequestHandler):
             )
         if parsed.path == "/api/v2/sky-stars":
             return self.send_json(v2_sky_catalog())
+        if parsed.path == "/api/v2/faint-stars":
+            return self.send_json({"stars": gaia.faint() if gaia.available() else [], "source": "ESA, Hipparcos"})
+        if parsed.path == "/api/exoplanets/system":
+            return self.send_json(exoplanets.system(parse_qs(parsed.query).get("name", [""])[0][:120]))
         if parsed.path == "/api/openspace/catalog":
             return self.send_json(openspace_inventory())
         if parsed.path == "/api/openspace/models":
@@ -2951,6 +3051,10 @@ class AtlasHandler(SimpleHTTPRequestHandler):
             try:
                 offset = max(0, int(query.get("offset", ["0"])[0]))
                 limit = min(50000, max(1, int(query.get("limit", ["20000"])[0])))
+                if catalog_id == "stars" and query.get("form", [""])[0] == "columns":
+                    packed = universe_columns(offset, limit, query.get("q", [""])[0])
+                    if packed is not None:
+                        return self.send_bytes(packed, "application/octet-stream")
                 return self.send_json(
                     universe_points(catalog_id, offset, limit, query.get("q", [""])[0])
                 )
@@ -3122,8 +3226,11 @@ class AtlasHandler(SimpleHTTPRequestHandler):
 
     def send_json(self, payload: dict, status: int = 200):
         data = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")   # no browser can read NaN
+        self.send_bytes(data, "application/json; charset=utf-8", status)
+
+    def send_bytes(self, data: bytes, kind: str, status: int = 200):
         self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Type", kind)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()

@@ -18,6 +18,7 @@ import { WORLD_MAPS } from "./worlds.js";
 import { pluck, audioReady, pentatonic, silence } from "./sonify.js";
 import { createLens, glass } from "/ui/glass/lens.js";
 import { clock } from "/ui/glass/clock.js";
+import { cityLights } from "/ui/real.js";
 import { stand, steady, sunward, turns } from "/ui/glass/turn.js";
 import { exportCsv } from "./instruments.js";
 import { DeepShaderMaterial } from "/ui/glass/depth.js";
@@ -202,12 +203,12 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
   }
 
   /** The Earth by day, and on its night side the lights of the cities. */
-  const sunSeen = { value: new THREE.Vector3() };          // where the Sun is, as the camera sees it
+  const lamps = { value: 1.5 }, sunSeen = { value: new THREE.Vector3() };          // where the Sun is, as the camera sees it
   function earthMaterial(sys) {
     const m = new THREE.MeshStandardMaterial({ map: tex(sys.tex), roughness: 0.85, emissive: 0xffffff, emissiveMap: tex(EARTH_NIGHT) });
     m.onBeforeCompile = (shader) => {
-      shader.uniforms.sunSeen = sunSeen;
-      shader.fragmentShader = "uniform vec3 sunSeen;\n" + shader.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  totalEmissiveRadiance *= 1.5 * (1.0 - smoothstep(-0.16, 0.06, dot(normalize(vNormal), sunSeen)));");
+      shader.uniforms.sunSeen = sunSeen; shader.uniforms.lamps = lamps;
+      shader.fragmentShader = "uniform vec3 sunSeen; uniform float lamps;\n" + shader.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  totalEmissiveRadiance *= lamps * (1.0 - smoothstep(-0.16, 0.06, dot(normalize(vNormal), sunSeen)));");
     };
     return m;
   }
@@ -472,6 +473,7 @@ export function createExplorer({ openOverlay, closeOverlay, announce }) {
       if (turns(id)) stand(id, spin(id), b.quaternion); else b.rotation.y = Math.atan2(at.z, -at.x);     // the same side to the planet
     });
     sunLight.position.copy(sunDir).multiplyScalar(1000);
+    lamps.value = 1.5 * cityLights(state.simTime);
     sunSeen.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);
     sunArrow?.setDirection(sunDir);
     if (state.selected?._scene) {

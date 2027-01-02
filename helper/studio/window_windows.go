@@ -149,6 +149,7 @@ func show(s *studio, how string, voices bool) {
 	w.web = edge.NewChromium()
 	w.web.DataPath = filepath.Join(s.user, "own-window")
 	w.web.MessageCallback = w.message
+	w.web.SetPermission(edge.CoreWebView2PermissionKindMicrophone, edge.CoreWebView2PermissionStateAllow) // the Studio asks in its own card (web/ui/glass/mic.js)
 	w.web.AcceleratorKeyCallback = func(key uint) bool {
 		const f11 = 0x7A
 		if key == f11 {
@@ -439,6 +440,10 @@ func engineEnded(s *studio, err error) {
 		return
 	}
 	if err == nil {
+		time.Sleep(8 * time.Second) // the page shows its end screen and closes the window itself before that
+		if w.closing.Load() {
+			return
+		}
 		w.do(func() { call("PostMessageW", w.hwnd, wmClose, 0, 0) })
 		return
 	}
@@ -463,10 +468,9 @@ func showEdge(s *studio) {
 			if _, err := os.Stat(exe); os.Getenv(env) == "" || err != nil {
 				continue
 			}
-			cmd := exec.Command(exe, "--app="+at, "--user-data-dir="+profile, "--window-size=1600,960", "--no-first-run", "--no-default-browser-check")
-			if s.startsFull() {
-				cmd.Args = append(cmd.Args, "--start-fullscreen")
-			}
+			cmd := exec.Command(exe, "--app="+at, "--user-data-dir="+profile, "--window-size=1600,960", "--no-first-run", "--no-default-browser-check",
+				// what the browser would show by itself; full screen is made by engine/taskbar.py, because the browser's own brings a note about Esc
+				"--hide-crash-restore-bubble", "--disable-pinch", "--overscroll-history-navigation=0", "--disable-features=Translate")
 			if cmd.Start() == nil {
 				began := time.Now()
 				_ = cmd.Wait() // with a profile of its own it runs as long as the window is open

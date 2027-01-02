@@ -112,6 +112,7 @@ class Stars:
         self.c = columns
         self.names = names  # row -> (proper name or designation, every name)
         self.kinds = kinds  # hip -> spectral type
+        self._runs: dict[tuple[int, int], tuple] = {}  # see columns()
         self.radius = float(np.percentile(columns["pc"], 50)) if len(columns["pc"]) else 0.0
 
     def __len__(self) -> int:
@@ -153,6 +154,46 @@ class Stars:
         if i in self.names:
             out["properName"] = self.names[i][0]
         return out
+
+    def columns(self, rows, direction) -> tuple[dict[str, np.ndarray], dict]:
+        """What record() gives, for many stars at once: number columns, and the few words that go with them.
+
+        The sums are those of record(), by the same functions, so that not one bit differs; a run of stars is
+        remembered because the page asks for it each time the layer opens. "direction" gives RA and Dec.
+        """
+        run = (rows.start, rows.stop) if isinstance(rows, range) else None
+        hit = self._runs.get(run) if run else None
+        if hit:
+            return hit
+        seats = np.arange(rows.start, rows.stop) if run else np.array(rows, "i8")
+        c = {k: a[seats] for k, a in self.c.items()}
+        x, y, z = (c[k].tolist() for k in "xyz")
+        absolute = [v - 5 * math.log10(pc) + 5 for v, pc in zip(c["v"].tolist(), c["pc"].tolist())]
+        sky = [direction(*p) for p in zip(x, y, z)]
+        kinds = [self.kinds.get(h, "") for h in c["hip"].tolist()]
+        listed = sorted(set(kinds) - {""})
+        number = {kind: i + 1 for i, kind in enumerate(listed)}
+        number[""] = 0
+        nan = math.nan
+        out = {
+            "x": c["x"], "y": c["y"], "z": c["z"],
+            "source_id": c["source_id"], "hip": c["hip"].astype("i4"), "hd": c["hd"].astype("i4"),
+            "colorIndex": np.array([round(v, 3) for v in c["bv"].tolist()], "f8"),
+            "luminosity": np.array([10 ** (0.4 * (4.83 - a)) for a in absolute], "f8"),
+            "absoluteMagnitude": np.array(absolute, "f8"), "apparentMagnitude": c["v"],
+            "parallax": c["plx"], "parallaxError": c["err"],
+            "temperature": np.array([round(v) if math.isfinite(v) else nan for v in c["teff"].tolist()], "f4"),
+            "radialVelocity": np.array([round(v, 2) if math.isfinite(v) else nan for v in c["rv"].tolist()], "f8"),
+            "distancePc": np.array([math.hypot(*p) for p in zip(x, y, z)], "f8"),
+            "ra": np.array([round(p[0], 4) for p in sky], "f8"), "dec": np.array([round(p[1], 4) for p in sky], "f8"),
+            "kind": np.array([number[k] for k in kinds], "u2"), "from_gaia": c["from_gaia"].astype("u1"),
+        }
+        words = {"kinds": listed, "named": {str(k): self.names[i][0] for k, i in enumerate(seats.tolist()) if i in self.names}}
+        if run:
+            if len(self._runs) >= 8:
+                self._runs.pop(next(iter(self._runs)), None)
+            self._runs[run] = out, words
+        return out, words
 
     def search(self, needle: str) -> list[int]:
         """Rows whose name holds the text, or whose HIP, HD or Gaia number is the number in it."""
@@ -371,3 +412,14 @@ def points(catalog_id: str) -> tuple[object, float]:
             ly = star["distanceLy"] * scale
             rows.append((x * scale, y * scale, z * scale, f"{star['properName']}: {side} {ly:,.1f} ly", star["properName"] if side == "nearest" else ""))
     return rows, max((math.hypot(*r[:3]) for r in rows), default=0.0)
+
+
+@lru_cache(maxsize=1)
+def faint(brighter: float = 5.59, limit: float = 7.0) -> list[float]:
+    """The real stars behind the bright ones of the sky (data/v2_cards/sky_catalog.json ends at 5.59): right ascension,
+    declination, V and B-V of each in one flat list, brightest first."""
+    c = _table("hipparcos", ("ra", "de", "vmag", "b_v"))
+    good = np.flatnonzero((c["vmag"] > brighter) & (c["vmag"] <= limit) & np.isfinite(c["ra"]) & np.isfinite(c["de"]))
+    good = good[np.argsort(c["vmag"][good], kind="stable")]
+    rows = np.stack([c["ra"][good].round(4), c["de"][good].round(4), c["vmag"][good].round(2), np.nan_to_num(c["b_v"][good], nan=0.6).round(2)], axis=1)
+    return rows.ravel().tolist()

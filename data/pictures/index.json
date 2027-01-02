@@ -2,6 +2,312 @@
  "licence": "CC BY 4.0",
  "pictures": [
   {
+   "id": "roman-carina",
+   "title": "Carina Nebula and Gum 31",
+   "text": "A wide view of more than a billion pixels, taken in about nine hours. In the middle is Gum 31, a bubble that young, hot stars have blown into the gas around them. Webb's Cosmic Cliffs are only a small piece of its lower edge: find them and go in.",
+   "telescope": "Roman",
+   "official": "Carina Nebula Complex",
+   "credit": "NASA, STScI, Caltech/IPAC; image processing: Joseph DePasquale, Alyssa Pagan, Dario Fadda (STScI), Robert Hurt (Caltech/IPAC), Maxime Rizzo (NASA-GSFC)",
+   "from": "NASA",
+   "licence": "Free to use with credit to NASA and STScI",
+   "page": "https://science.nasa.gov/asset/roman/carina-nebula-complex/",
+   "good": {
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-carina.jpg",
+    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg",
+    "bytes": 32703391,
+    "sha256": "0536665060477a7e4bd5404770ab75958365ad944278b4661224fb9d5e5e8fa3",
+    "w": 6000,
+    "h": 3731
+   },
+   "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg/jcr:content/renditions/Full-Res-For-Print.tif",
+   "bytes": 2229179222,
+   "sha256": "df4d7287e6cc6c0e437d6281a81f3b635dd0cb3e80665b2d627feb762902044f",
+   "copies": [
+    [
+     "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-carina.tif.part1",
+     1992294400
+    ],
+    [
+     "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-carina.tif.part2",
+     236884822
+    ]
+   ],
+   "w": 45680,
+   "h": 28406,
+   "ra": 159.555122,
+   "dec": -58.576422,
+   "arcmin": [
+    83.747,
+    52.078
+   ],
+   "north": 79.72,
+   "wcs": {
+    "ra": 159.3724944,
+    "dec": -58.2054963,
+    "x": 0.7736975,
+    "y": 0.5328276,
+    "north": 79.87353
+   }
+  },
+  {
+   "id": "roman-milkyway",
+   "title": "Heart of the Milky Way",
+   "text": "About 300 million stars around the centre of our galaxy, 26,000 light-years away, put together from 28 views. The dark shapes are clouds of dust in front of the stars. The largest file NASA offers for download is half the size of the full picture, and that is the one you get here.",
+   "telescope": "Roman",
+   "official": "Galactic Center",
+   "credit": "NASA, STScI, Caltech/IPAC; image processing: Alyssa Pagan, Joseph DePasquale, Dario Fadda (STScI), Robert Hurt (Caltech/IPAC), Maxime Rizzo (NASA-GSFC)",
+   "from": "NASA",
+   "licence": "Free to use with credit to NASA and STScI",
+   "page": "https://science.nasa.gov/asset/roman/galactic-center/",
+   "good": {
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-milkyway.jpg",
+    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M91239P2E7R443PXVB8R7Y3H.jpg",
+    "bytes": 26407473,
+    "sha256": "847e7a2973340bcfd7a2f529f114197ba0bf5f347dceac28af16896e9b2a2dd0",
+    "w": 3617,
+    "h": 4000
+   },
+   "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M91239P2E7R443PXVB8R7Y3H.jpg/jcr:content/renditions/50-Full-Res-For-Print.tif",
+   "bytes": 6431889220,
+   "sha256": "56e6969ef7cc60754f94e0fa8b1f8126aec55a5e12f4de9ee3d50818b6a7428b",
+   "copies": [
+    [
+     "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-milkyway.tif.part1",
+     1992294400
+    ],
+    [
+     "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-milkyway.tif.part2",
+     1992294400
+    ],
+    [
+     "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-milkyway.tif.part3",
+     1992294400
+    ],
+    [
+     "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-milkyway.tif.part4",
+     455006020
+    ]
+   ],
+   "w": 48751,
+   "h": 53910,
+   "ra": 266.999099,
+   "dec": -28.947767,
+   "arcmin": [
+    178.752,
+    197.668
+   ],
+   "north": 120.54,
+   "wcs": {
+    "ra": 269.0127811,
+    "dec": -28.4497401,
+    "x": 0.941698,
+    "y": 0.1114599,
+    "north": 119.56351
+   }
+  },
+  {
+   "id": "roman-lmc",
+   "title": "Core of the Large Magellanic Cloud",
+   "text": "The crowded middle of a small galaxy that travels with ours, 163,000 light-years away. Roman could tell 10 to 15 million stars apart here in about 28 hours. The violet arcs are clouds of glowing gas.",
+   "telescope": "Roman",
+   "official": "Large Magellanic Cloud",
+   "credit": "NASA, STScI, Caltech/IPAC; image processing: Alyssa Pagan, Joseph DePasquale, Dario Fadda, Andrea Bellini (STScI), Robert Hurt, Rachel Akeson (Caltech/IPAC), Maxime Rizzo (NASA-GSFC)",
+   "from": "NASA",
+   "licence": "Free to use with credit to NASA and STScI",
+   "page": "https://science.nasa.gov/asset/roman/large-magellanic-cloud/",
+   "good": {
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-lmc.jpg",
+    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912A0QA0JKBN3A99GAVHWZQ.jpg",
+    "bytes": 33717421,
+    "sha256": "31d732ca58662cb8abbef3008147e979a6fee6553591c79c9691fcd490f82b9b",
+    "w": 6000,
+    "h": 3583
+   },
+   "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912A0QA0JKBN3A99GAVHWZQ.jpg/jcr:content/renditions/Full-Res-For-Print.tif",
+   "bytes": 2835509388,
+   "sha256": "dfeaa33b488b76ff396e97552fb6254b040b425e200082b336b3d587f6913532",
+   "copies": [
+    [
+     "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-lmc.tif.part1",
+     1992294400
+    ],
+    [
+     "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-lmc.tif.part2",
+     843214988
+    ]
+   ],
+   "w": 52205,
+   "h": 31171,
+   "ra": 80.337863,
+   "dec": -69.506651,
+   "arcmin": [
+    95.709,
+    57.147
+   ],
+   "north": 82.14,
+   "wcs": {
+    "ra": 80.1214985,
+    "dec": -69.4588501,
+    "x": 0.5361077,
+    "y": 0.5721183,
+    "north": 82.34523
+   }
+  },
+  {
+   "id": "roman-orion",
+   "title": "Orion Nebula, the wide view",
+   "text": "Orion's great star factory together with the clouds around it, from eight views taken in 11 hours. The picture is more than three full Moons wide. The blue patch near the top is the Running Man Nebula.",
+   "telescope": "Roman",
+   "official": "Orion Nebula",
+   "credit": "NASA, STScI, Caltech/IPAC; image processing: Joseph DePasquale, Alyssa Pagan, Dario Fadda (STScI), Robert Hurt (Caltech/IPAC), Maxime Rizzo (NASA-GSFC)",
+   "from": "NASA",
+   "licence": "Free to use with credit to NASA and STScI",
+   "page": "https://science.nasa.gov/asset/roman/orion-nebula/",
+   "good": {
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-orion.jpg",
+    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg",
+    "bytes": 34966723,
+    "sha256": "27eb40e3c71bbcd3cb7545e4c5b511878107b7df2957d293706c5ecc87d950cd",
+    "w": 6695,
+    "h": 7000
+   },
+   "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg/jcr:content/renditions/Full-Res-For-Print.tif",
+   "bytes": 5021126673,
+   "sha256": "3d3ca872e310bd2211ed93c1dcc70946b008c62f9c54732e0f2568a814d8a9f9",
+   "copies": [
+    [
+     "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-orion.tif.part1",
+     1992294400
+    ],
+    [
+     "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-orion.tif.part2",
+     1992294400
+    ],
+    [
+     "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-orion.tif.part3",
+     1036537873
+    ]
+   ],
+   "w": 55320,
+   "h": 57844,
+   "ra": 83.854767,
+   "dec": -5.41653,
+   "arcmin": [
+    101.42,
+    106.047
+   ],
+   "north": 29.89,
+   "wcs": {
+    "ra": 83.1479858,
+    "dec": -5.7588072,
+    "x": 0.75968,
+    "y": 0.8663906,
+    "north": 29.9573
+   }
+  },
+  {
+   "id": "roman-fornaxa",
+   "title": "Fornax A",
+   "text": "A large galaxy about 60 million light-years away, seen in one single view. The faint shells and loops around it are stars left over from smaller galaxies that it has swallowed. The little spiral beside it is NGC 1317.",
+   "telescope": "Roman",
+   "official": "Fornax A",
+   "credit": "NASA, STScI, Caltech/IPAC; image processing: Alyssa Pagan, Joseph DePasquale, Dario Fadda (STScI), Robert Hurt (Caltech/IPAC), Maxime Rizzo (NASA-GSFC)",
+   "from": "NASA",
+   "licence": "Free to use with credit to NASA and STScI",
+   "page": "https://science.nasa.gov/asset/roman/fornax-a/",
+   "good": {
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-fornaxa.jpg",
+    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M90ZZTSTZEH4SZN6SVCJZVN4.jpg",
+    "bytes": 37841875,
+    "sha256": "d553f5b4998f69224242c05937ad526152d7a6e81f521a445dab6f8cb57c7b5e",
+    "w": 7559,
+    "h": 4994
+   },
+   "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M90ZZTSTZEH4SZN6SVCJZVN4.jpg/jcr:content/renditions/Full-Res-For-Print.tif",
+   "bytes": 1134078538,
+   "sha256": "cfede162afffca6099d3f99d67bc70a457bcb8341c3597ebeecd8242762c8731",
+   "copies": [
+    [
+     "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-fornaxa.tif",
+     1134078538
+    ]
+   ],
+   "w": 30237,
+   "h": 19976,
+   "ra": 50.6817,
+   "dec": -37.247203,
+   "arcmin": [
+    55.435,
+    36.623
+   ],
+   "north": -57.03,
+   "wcs": {
+    "ra": 50.6476631,
+    "dec": -37.1624377,
+    "x": 0.4390151,
+    "y": 0.3871396,
+    "north": -57.00555
+   }
+  },
+  {
+   "id": "roman-abell3128",
+   "title": "Abell 3128",
+   "text": "A cluster of a few hundred galaxies, about 800 million light-years away. Behind it lie hundreds of thousands of galaxies that are much farther. The points with twelve rays are stars of our own galaxy.",
+   "telescope": "Roman",
+   "official": "Abell 3128",
+   "credit": "NASA, Caltech/IPAC, STScI; image processing: Robert Hurt, Vihang Mehta (Caltech/IPAC), Alyssa Pagan, Joseph DePasquale, Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)",
+   "from": "NASA",
+   "licence": "Free to use with credit to NASA and STScI",
+   "page": "https://science.nasa.gov/asset/roman/abell-3128/",
+   "good": {
+    "url": "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-abell3128.jpg",
+    "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M8YEM6DKGDVYNZAXYC0F3DBX.jpg",
+    "bytes": 39949857,
+    "sha256": "48c59fc2df44cae588873e12e98477aae1de2073df3ac6cc92029575b305c8ba",
+    "w": 7750,
+    "h": 5250
+   },
+   "original": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M8YEM6DKGDVYNZAXYC0F3DBX.jpg/jcr:content/renditions/Full-Res-For-Print.tif",
+   "bytes": 1953021750,
+   "sha256": "629ad23cf4c7e27fe9516ad2cedddd00f288b3cb48a14d41bd68c3230353123b",
+   "copies": [
+    [
+     "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-roman/roman-abell3128.tif",
+     1953021750
+    ]
+   ],
+   "w": 31000,
+   "h": 21000,
+   "ra": 52.649752,
+   "dec": -52.591638,
+   "arcmin": [
+    56.182,
+    38.059
+   ],
+   "north": 75.48,
+   "wcs": {
+    "ra": 52.6496791,
+    "dec": -52.5916047,
+    "x": 0.5000459,
+    "y": 0.5000542,
+    "north": 75.48145
+   }
+  },
+  {
+   "id": "roman-betacarinae",
+   "title": "Beta Carinae, its light blocked",
+   "text": "A test, not a view: this clip shows how Roman hides the glare of a bright star, 113 light-years away. More than 99.9999 percent of its light was blocked. One day planets beside other stars may show up in such a dark ring.",
+   "telescope": "Roman",
+   "official": "Roman Cancels Out Beta Carinae's Light",
+   "credit": "NASA, Caltech/IPAC, STScI; image processing: Garreth Ruane (JPL), Joon Seo (JPL)",
+   "from": "NASA",
+   "licence": "Free to use with credit to NASA and STScI",
+   "page": "https://science.nasa.gov/asset/roman/roman-cancels-out-beta-carinaes-light/",
+   "clip": "roman-betacarinae.mp4",
+   "ra": 138.3,
+   "dec": -69.717194
+  },
+  {
    "id": "weic2205a",
    "title": "Cosmic Cliffs, Carina Nebula",
    "text": "The edge of a giant hollow that young, very hot stars have blown into a cloud of gas and dust. The highest peaks are about 7 light-years tall. New stars are being born inside the wall.",

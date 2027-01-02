@@ -2658,6 +2658,55 @@
    "audio": null,
    "source": "card"
   },
+  "picture/roman-carina": {
+   "title": "Carina Nebula and Gum 31",
+   "category": "Nebula",
+   "text": "This is one of the first pictures of the Roman telescope, which was launched in August 2026. It has more than a billion pixels. The blue bubble in the middle is called Gum 31. Young, hot stars inside it have pushed the gas away on all sides. Now look at the lower edge of the bubble. That small piece is the famous Cosmic Cliffs, which Webb showed us in 2022. Roman sees the whole neighbourhood at once.",
+   "audio": null,
+   "source": "hand"
+  },
+  "picture/roman-milkyway": {
+   "title": "Heart of the Milky Way",
+   "category": "Galaxy",
+   "text": "You are looking towards the centre of our own galaxy, 26,000 light-years away. About three hundred million stars are in this picture. The dark shapes are not holes. They are clouds of dust, and they hide the stars behind them. Somewhere in the bright orange part sits a black hole as heavy as four million Suns. You can't see it, but the stars near it circle around it.",
+   "audio": null,
+   "source": "hand"
+  },
+  "picture/roman-lmc": {
+   "title": "Core of the Large Magellanic Cloud",
+   "category": "Galaxy",
+   "text": "A small galaxy travels along with ours. This is its crowded middle, 163,000 light-years away. From the southern half of the Earth you can see this galaxy without a telescope, as a pale cloud. Here Roman tells ten to fifteen million single stars apart. It needed about 28 hours for that. The violet arcs are clouds of glowing gas.",
+   "audio": null,
+   "source": "hand"
+  },
+  "picture/roman-orion": {
+   "title": "Orion Nebula, the wide view",
+   "category": "Nebula",
+   "text": "The Orion Nebula again, but this time with everything around it. Roman joined eight views, taken in eleven hours. The picture is more than three full Moons wide. The bright heart is the star factory in Orion's sword. The blue patch near the top is called the Running Man. Around young stars here there are discs of gas and dust, and some of them may become planets.",
+   "audio": null,
+   "source": "hand"
+  },
+  "picture/roman-fornaxa": {
+   "title": "Fornax A",
+   "category": "Galaxy",
+   "text": "A large galaxy, about sixty million light-years away. Look at the faint shells and loops around it. They are stars, left over from smaller galaxies that this one has swallowed. Beside it stands a little spiral galaxy, NGC 1317. Roman has such a wide view that all of this fitted into one single shot.",
+   "audio": null,
+   "source": "hand"
+  },
+  "picture/roman-abell3128": {
+   "title": "Abell 3128",
+   "category": "Galaxies",
+   "text": "Almost every smudge of light here is a whole galaxy. A few hundred of them belong together. They form a cluster, about eight hundred million light-years away. Behind it there are hundreds of thousands more, much farther out. And the points with twelve rays? Those are single stars in our own galaxy. The rays come from the telescope, not from the stars.",
+   "audio": null,
+   "source": "hand"
+  },
+  "picture/roman-betacarinae": {
+   "title": "Beta Carinae, its light blocked",
+   "category": "Star",
+   "text": "This is a test, and an important one. Beta Carinae is a bright star, 113 light-years away. In this clip Roman hides its glare step by step, until more than 99.9999 percent of the light is gone. It is like holding up your hand in front of a lamp, to see what is beside it. The star has no known planets. But around other stars, this trick may one day show us planets that nobody has seen.",
+   "audio": null,
+   "source": "hand"
+  },
   "picture/weic2205a": {
    "title": "Cosmic Cliffs",
    "category": "Nebula",

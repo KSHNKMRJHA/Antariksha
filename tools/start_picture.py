@@ -1,12 +1,16 @@
-"""Makes web/ui/glass/start.webp, the loading screen's picture: the Studio's own sky (Mellinger's Milky Way) over the real Earth, India below, dawn from the right.
+"""Makes the two pictures of the start and the end: the Studio's own sky (Mellinger's Milky Way) over the real Earth, India below.
+web/ui/glass/start.webp has dawn from the right, night.webp is the same view with the Sun behind the Earth and the cities lit. Both fit
+each other to the pixel: at the start one fades into the other as the Studio loads, at the end it goes the other way.
 
     python tools/start_picture.py <Studio folder> web/ui/glass/start.webp     (needs numpy and Pillow)
+    python tools/start_picture.py <Studio folder> web/ui/glass/night.webp
 """
 import sys
 import numpy as np
 from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 OS, out = sys.argv[1] + "/data/openspace-0.22.1/sync/http", sys.argv[2]
+NIGHT = "night" in out.rsplit("/", 1)[-1]
 W, H, S = 2560, 1600, int(sys.argv[3]) if len(sys.argv) > 3 else 1
 load = lambda f: np.asarray(Image.open(f"{OS}/{f}").convert("RGB"), np.float32) / 255
 def sample(t, lon, lat):                       # bilinear, lon -180..180, lat -90..90 in radians
@@ -28,7 +32,7 @@ sky = np.clip(sky - .035, 0, None) * .8
 R, top = 1.62, -.17                            # radius and the height of its upper edge, in half picture widths
 cx, cy = 0., top - R
 dx, dy = (px - cx) / R, (py - cy) / R; rr = np.hypot(dx, dy); n = np.stack([dx, dy, np.sqrt(np.clip(1 - rr * rr, 0, 1))], -1)
-sun = unit(np.array([.80, .26, -.34], np.float32))
+sun = unit(np.array([.42, .20, -.90] if NIGHT else [.80, .26, -.34], np.float32))
 n2 = rot(n, np.radians(56), 1, 2)              # tip the globe: India lies under the edge
 la, lo = np.arcsin(np.clip(n2[..., 1], -1, 1)), np.arctan2(n2[..., 0], n2[..., 2]) + np.radians(80)
 lo = (lo + np.pi) % (2 * np.pi) - np.pi

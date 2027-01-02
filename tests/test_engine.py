@@ -1,9 +1,15 @@
-import subprocess
-import sys
+import hashlib
+import io
 import json
 import os
+import re
+import subprocess
+import sys
+import tempfile
 import unittest
+import urllib.error
 from datetime import datetime, timezone
+from pathlib import Path
 from unittest import mock
 
 from tests.support import ROOT, USER
@@ -94,6 +100,30 @@ class Eclipses(unittest.TestCase):
 
 
 class FarDates(unittest.TestCase):
+    def test_satellites_only_at_dates_they_are_known_for(self):
+        from datetime import datetime, timezone
+        day = lambda *a: datetime(*a, tzinfo=timezone.utc)
+        row = lambda launched, hours: {"launched": launched, "ageHours": hours}
+        sky = [row("1998-11-20", 10), row("2026-12-30", 5), row("", 24 * 90)]
+        now = day(2027, 1, 2)
+        kept, hidden = core._known_then(sky, day(2027, 1, 2), now)
+        self.assertEqual((len(kept), hidden), (3, None))                                    # today nothing is left out, however old the data
+        kept, hidden = core._known_then(sky, day(2026, 12, 20), now)
+        self.assertEqual((len(kept), hidden), (2, {"old": 0, "future": 1}))
+        ages = [row(s["launched"], -24 * 365 * 127) for s in sky]
+        kept, hidden = core._known_then(ages, day(1900, 1, 1), now)
+        self.assertEqual((kept, hidden), ([], {"old": 1, "future": 2}))
+
+    def test_real_faint_stars_and_measured_orbits(self):
+        faint = core.gaia.faint()
+        self.assertEqual(len(faint) % 4, 0)
+        self.assertGreater(len(faint) // 4, 10_000)
+        self.assertTrue(all(5.59 < v <= 7 for v in faint[2::4]))
+        system = core.exoplanets.system("TRAPPIST 1")
+        self.assertEqual([p["name"][-1] for p in system["planets"]], list("bcdefgh"))
+        self.assertAlmostEqual(system["planets"][3]["au"], 0.029, places=3)
+        self.assertEqual(core.exoplanets.system("no such star")["planets"], [])
+
     def test_satellites_of_the_year_9999_are_refused(self):
         """SGP4 walks there in small steps: with the real 17,000 satellites one such request keeps a core busy for minutes and holds the lock."""
         if core.Satrec is None:
@@ -184,6 +214,99 @@ class Tara(unittest.TestCase):
     def test_a_number_that_is_no_fact_is_refused(self):
         self.assertIsNotNone(tara_sums.calculate("384400 / 100", "none", {384400.0, 100.0}))
         self.assertIsNone(tara_sums.calculate("384400 / 777", "none", {384400.0, 100.0}))
+
+
+class Pictures(unittest.TestCase):
+    """The big pictures of Roman, Webb and Hubble: the list, and how an original comes."""
+
+    def setUp(self):
+        import pictures
+        self.m = pictures
+        self.list = json.loads((ROOT / "data/pictures/index.json").read_text("utf-8"))["pictures"]
+
+    def test_the_list_is_whole(self):
+        names = re.findall(r'\["([a-z0-9-]+)", "([^"]+)"\]', (ROOT / "web/pictures.js").read_text("utf-8").split("DEEP_PICTURES =")[1].split(";\n")[0])
+        self.assertEqual(names, [(p["id"], p["title"]) for p in self.list])
+        for lang in ("en", "hi"):
+            said = (ROOT / f"web/packs/voiceover/{lang}.json").read_text("utf-8")
+            self.assertEqual([p["id"] for p in self.list if f'"picture/{p["id"]}"' not in said], [])
+        for p in self.list:
+            shipped = f"preview/{p['id']}.jpg" if "good" in p else f"{p['id']}.jpg"
+            for file in (shipped, f"small/{p['id']}.jpg", p.get("clip") or shipped):
+                self.assertTrue((ROOT / "data/pictures" / file).is_file(), file)
+            if "copies" in p:
+                self.assertEqual(sum(n for _, n in p["copies"]), p["bytes"])
+
+    def fetch(self, answers, have=b""):
+        """One picture of 250 bytes. answers: address -> bytes, or an error."""
+        whole = bytes(range(250))
+        facts = {"id": "x", "from": "NASA", "original": "http://nasa/x", "bytes": 250, "w": 1, "h": 1, "sha256": hashlib.sha256(whole).hexdigest(),
+                 "copies": [["http://own/1", 100], ["http://own/2", 100], ["http://own/3", 50]]}
+        asked = []
+
+        class Reply(io.BytesIO):
+            status = 200
+
+        def urlopen(ask, timeout):
+            asked.append((ask.full_url, ask.get_header("Range")))
+            got = answers[ask.full_url]
+            if isinstance(got, Exception):
+                raise got
+            r = Reply(got[int((ask.get_header("Range") or "=0-").split("=")[1][:-1]):])
+            r.status = 206 if ask.get_header("Range") else 200
+            return r
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(self.m, "_index", lambda: {"x": facts}), mock.patch.object(self.m, "_data", Path(d)), \
+                mock.patch.object(self.m.urllib.request, "urlopen", urlopen), mock.patch.object(self.m, "SPARE", 0):
+            file = self.m._file("x")
+            file.parent.mkdir(parents=True)
+            if have:
+                file.with_suffix(".part").write_bytes(have)
+            job = {"state": "coming", "done": 0, "stop": False, "error": ""}
+            self.m._fetch("x", job)
+            return job, file.read_bytes() == whole if file.is_file() else None, asked
+
+    def test_from_the_owner_and_going_on(self):
+        whole = bytes(range(250))
+        self.assertEqual(self.fetch({"http://nasa/x": whole})[:2][1], True)
+        job, right, asked = self.fetch({"http://nasa/x": whole}, whole[:120])
+        self.assertEqual((job["state"], right, asked), ("done", True, [("http://nasa/x", "bytes=120-")]))
+
+    def test_from_our_copy_when_the_owner_is_silent(self):
+        whole, gone = bytes(range(250)), urllib.error.URLError("gone")
+        own = {"http://nasa/x": gone, "http://own/1": whole[:100], "http://own/2": whole[100:200], "http://own/3": whole[200:]}
+        job, right, asked = self.fetch(own, whole[:120])
+        self.assertEqual((job["state"], right, asked[1:]), ("done", True, [("http://own/2", "bytes=20-"), ("http://own/3", None)]))
+        job, right, _ = self.fetch({**own, "http://own/3": gone})
+        self.assertEqual((job["state"], right), ("failed", None))
+
+    def test_the_good_size_is_fetched_apart_from_the_original(self):
+        data, gone = b"good" * 50, urllib.error.URLError("gone")
+        facts = {"id": "x", "from": "NASA", "original": "http://nasa/x.tif", "bytes": 999, "w": 9, "h": 9, "sha256": "",
+                 "good": {"url": "http://own/x.jpg", "original": "http://nasa/x.jpg", "bytes": 200, "w": 3, "h": 3, "sha256": hashlib.sha256(data).hexdigest()}}
+        for answers in ({"http://own/x.jpg": data}, {"http://own/x.jpg": gone, "http://nasa/x.jpg": data}):
+            asked = []
+
+            class Reply(io.BytesIO):
+                status = 200
+
+            def urlopen(ask, timeout):
+                asked.append(ask.full_url)
+                if isinstance(answers[ask.full_url], Exception):
+                    raise answers[ask.full_url]
+                return Reply(answers[ask.full_url])
+            with tempfile.TemporaryDirectory() as d, mock.patch.object(self.m, "_index", lambda: {"x": facts}), mock.patch.object(self.m, "_data", Path(d)), \
+                    mock.patch.object(self.m.urllib.request, "urlopen", urlopen), mock.patch.object(self.m, "SPARE", 0), mock.patch.object(self.m, "_jobs", {}):
+                self.assertEqual((self.m.state("x")["state"], self.m.state("x")["good"]["state"]), ("away", "away"))
+                self.m._fetch("x", {"state": "coming", "done": 0, "stop": False, "error": ""}, "good")
+                self.assertEqual(asked, list(answers))
+                self.assertEqual((Path(d) / "pictures/x.jpg").read_bytes(), data)
+                self.assertEqual((self.m.state("x")["state"], self.m.state("x")["good"]["state"]), ("away", "here"))
+                self.assertEqual(self.m.act("x", "remove", "good")["good"]["state"], "away")
+                self.assertIsNone(self.m.act("x", "get", "other"))
+
+    def test_a_clip_has_no_original(self):
+        with mock.patch.object(self.m, "_index", lambda: {"c": {"id": "c", "clip": "c.mp4"}}):
+            self.assertEqual(self.m.act("c", "get"), {"state": "none", "done": 0})
 
 
 class SmallThings(unittest.TestCase):

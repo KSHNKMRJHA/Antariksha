@@ -1,5 +1,7 @@
 import { createSolarScene } from "./scene.js";
 import { toggleFull } from "/ui/glass/edge.js";
+import { readStars } from "/ui/starpack.js";
+import { exoLayout, exoSystem, greenZone } from "/ui/real.js";
 
 const $ = selector => document.querySelector(selector);
 const holder = $("#sceneCanvas");
@@ -75,6 +77,7 @@ function setLoadStage(percent,label){
   const bar=$("#sceneLoadBar"),stage=$("#sceneLoadStage");
   if(bar)bar.style.inlineSize=`${Math.max(8,Math.min(100,percent))}%`;
   if(stage&&label)stage.textContent=label;
+  $("#sceneLoad")?.style.setProperty("--dawn",Math.min(1,percent/100));   // the Sun comes up as the Studio loads
 }
 
 function updateOrbButtonState(key,isOpen){
@@ -401,6 +404,16 @@ function updateDistanceMeter(){
 
 function factStatus(status){return status==="estimated"?"estimated":status==="modelled"?"calculated":status==="catalogued"?"from a catalogue":"measured";}
 
+// Nobody has come close enough to see these worlds: they wear the map of another one (PLANET_MAPS in scene.js).
+const GUESSED_SURFACE=new Set(["orcus","haumea","quaoar","makemake","gonggong","eris","sedna"]);
+/** The planets are far too small to see at their true size between the orbits. The card says how much larger each one is drawn. */
+function drawnLarger(body){
+  const shown=currentMode==="solar"&&sceneView?.realSize(body.id);
+  if(!shown||!body.radiusKm)return "";
+  const times=shown*149597870.7/body.radiusKm,round=10**Math.max(0,Math.floor(Math.log10(times))-1);
+  return `Drawn about ${(Math.round(times/round)*round).toLocaleString("en-US")} times larger than it is, so that you can see it.${body.id==="sun"||body.id==="moon"?"":" Its distance from the Sun is true."}`;
+}
+
 function renderDetails(body){
   if(!body)return;
   const position=positions.get(body.id);
@@ -435,7 +448,8 @@ function renderDetails(body){
   const heroIsSvg=Boolean(heroUrl&&heroUrl.endsWith(".svg"));
   const heroTag=v2Card?.imageUrl
     ?(v2Card.mediaMetadata?.title||v2Card.name)
-    :(body.imageUrl?`Map: ${body.imageUrl.split("/").pop()}`:"No surface map");
+    :(body.imageUrl?(GUESSED_SURFACE.has(body.id)?"No photo yet":"Map of its surface"):"No surface map");
+  const honest=[GUESSED_SURFACE.has(body.id)?"No photo of its surface yet. What you see here is a guess: the map of another world.":"",drawnLarger(body)].filter(Boolean).join(" ");
   const hero=heroUrl
     ?`<div class="detail-hero${heroIsSvg?" is-svg":""}"><img src="${esc(heroUrl)}" alt="${esc(body.name)} imagery" loading="lazy"><span class="detail-hero-shade"></span><span class="detail-hero-tag">${esc(heroTag)}</span></div>`
     :`<div class="detail-hero" aria-hidden="true"><span class="detail-hero-shade"></span><span class="detail-hero-tag">No surface map</span></div>`;
@@ -458,6 +472,7 @@ function renderDetails(body){
     <p class="detail-description">${esc(v2Card?.about||body.about)}</p>
     ${hero}
     ${mediaCredit}
+    ${honest?`<p class="detail-note" data-honest>${esc(honest)}</p>`:""}
     <div class="detail-funfact"><b>Did you know</b>${esc(v2Card?.funFact||body.funFact||"Open the local data library to trace this object's source record.")}</div>
     <div class="detail-section"><h3>Size and weight</h3><div class="detail-stats">${statsMarkup}</div></div>
     <div class="detail-section"><h3>Rises and sets <span>${esc(observerLabel())}</span></h3>${riseSet}</div>
@@ -773,9 +788,11 @@ function selectPoint(point){
     <div class="detail-hero"><img src="${heroImage}" alt="Local sky survey context" loading="lazy"><span class="detail-hero-shade"></span><span class="detail-hero-tag">${isSatellite?"Earth, NASA":"Sky picture: Axel Mellinger"}</span></div>
     <div class="detail-funfact"><b>Good to know</b>${esc(funFact)}</div>
     <div class="detail-section"><h3>Numbers</h3><div class="detail-stats">${statsMarkup}</div></div>
+    ${point.catalogId==="exoplanets"?`<div class="detail-section" id="exoPlanets"><h3>Its planets</h3><p class="detail-note">Reading the measured orbits…</p></div>`:""}
     <div class="detail-section"><h3>${isSatellite?"Orbit":"Rises and sets"} <span>${esc(isSatellite?point.group||"":observerLabel())}</span></h3><div id="pointRiseSet"><p class="detail-note">${riseSetNote}</p></div></div>
     <div class="detail-section"><h3>Source</h3><div class="vector-box">${point.distanceFrom?"ESA/Gaia/DPAC, Gaia DR4, and ESA, Hipparcos (CC BY-NC 3.0 IGO). Files: data/gaia.":"OpenSpace 0.22.1 local data snapshot. See the Data Library for catalog files and attribution."}</div></div>`;
   window.dispatchEvent(new CustomEvent("antariksha:select",{detail:{kind:"point",name:title,typeLabel,satellite:isSatellite,point}}));
+  if(point.catalogId==="exoplanets")fillExoPlanets(point,document.getElementById("exoPlanets"));
   detailPanel.classList.add("open");detailPanel.setAttribute("aria-hidden","false");
   openOrbWindow("inspector");
   if(isSatellite)sceneView?.setSelectedSatelliteOrbit(point);
@@ -783,6 +800,27 @@ function selectPoint(point){
     sceneView?.setSelectedSatelliteOrbit(null);
     if(!galactocentric&&Number.isFinite(ra)&&Number.isFinite(dec))loadPointRiseSet(ra,dec);
   }
+}
+
+/** The planets of another star in words: what is measured, and what the picture only draws. */
+async function fillExoPlanets(point,box){
+  const system=await exoSystem(point.name);
+  if(!box)return;
+  const head="<h3>Its planets</h3>",note=text=>`<p class="detail-note">${esc(text)}</p>`;
+  if(!system){box.innerHTML=`${head}${note("The orbits of these planets are not in the data on this PC. The picture is only a drawing.")}`;return;}
+  const au=value=>`${formatNumber(value,value<.1?3:value<10?2:0)} AU`,year=days=>days<600?`${formatNumber(days,days<10?2:0)} days`:`${formatNumber(days/365.25,1)} years`;
+  const rows=system.planets.map(p=>{
+    const size=p.earthRadii?`${formatNumber(p.earthRadii,1)} times as wide as Earth${p.sizeMeasured?"":", estimated"}`:"size not known";
+    return `<div class="fact-row"><span>${esc(p.name)}</span><span class="fact-value">${esc(p.au?au(p.au):"orbit not known")}<small>${esc([p.periodDays?`year of ${year(p.periodDays)}`:"",size].filter(Boolean).join(", "))}</small></span></div>`;
+  }).join("");
+  const scale=exoLayout(system,1).scale,zone=greenZone(system.star),unknown=system.planets.some(p=>!p.au);
+  const words=[
+    scale==="true"?"The orbits are drawn to scale.":scale==="squeezed"?"The orbits are in the right order; the far ones are drawn closer, so that all fit in.":"",
+    unknown?"A broken line stands for an orbit that nobody has measured.":"",
+    zone?`The green ring, ${au(zone[0])} to ${au(zone[1])}, is where water could be liquid. It is worked out from the star's heat.`:"The green ring is left out, because the star's heat is not known well enough.",
+    "Sizes, colours and the tilt of the orbits are only drawn: nobody has seen these planets up close.",
+  ].filter(Boolean).join(" ");
+  box.innerHTML=`${head}${rows}${note(words)}<p class="detail-note">${esc(system.source)}</p>`;
 }
 
 async function loadPointRiseSet(ra,dec){
@@ -811,11 +849,11 @@ async function loadUniverse(catalog=currentUniverseCatalog,query="",append=false
   const controller=new AbortController();
   universeAbortController=controller;
   const status=$("#dataStatus");status.className="top-live loading";status.innerHTML="<i></i> LOADING LOCAL CATALOG";
-  const offset=append?universeOffset:0;const params=new URLSearchParams({catalog,limit:"50000",offset:String(offset)});if(query.trim())params.set("q",query.trim());
+  const offset=append?universeOffset:0;const params=new URLSearchParams({catalog,limit:"50000",offset:String(offset)});if(query.trim())params.set("q",query.trim());if(catalog==="stars")params.set("form","columns");
   try{
-    const response=await fetch(`/api/openspace/universe?${params}`,{signal:controller.signal});const payload=await response.json();if(!response.ok)throw new Error(payload.error||"Catalog could not be loaded.");
+    const response=await fetch(`/api/openspace/universe?${params}`,{signal:controller.signal});const payload=response.headers.get("Content-Type")==="application/octet-stream"?readStars(await response.arrayBuffer()):await response.json();if(!response.ok)throw new Error(payload.error||"Catalog could not be loaded.");
     if(controller!==universeAbortController)return;
-    sceneView?.setUniverse(payload.points,append,catalog,payload.maxRadius,append);currentUniverseUnits=payload.units;exploreRecords=append?[...exploreRecords,...payload.points]:payload.points;renderExploreCards(exploreRecords,"universe");populateUniverseObjectSelector(exploreRecords);if(!append)loadUniverseNames(catalog,query);universeOffset=offset+payload.points.length;$("#loadMoreCatalog").hidden=payload.nextOffset===null;$("#objectCount").textContent=`${payload.total.toLocaleString()} RECORDS`;
+    sceneView?.setUniverse(payload.points,append,catalog,payload.maxRadius,append,payload.units);currentUniverseUnits=payload.units;exploreRecords=append?[...exploreRecords,...payload.points]:payload.points;renderExploreCards(exploreRecords,"universe");populateUniverseObjectSelector(exploreRecords);if(!append)loadUniverseNames(catalog,query);universeOffset=offset+payload.points.length;$("#loadMoreCatalog").hidden=payload.nextOffset===null;$("#objectCount").textContent=`${payload.total.toLocaleString()} RECORDS`;
     const label=$("#universeDataset").selectedOptions[0]?.textContent||catalog;
     status.className="top-live ready";status.innerHTML=`<i></i> ${label.toUpperCase()} · ${payload.total.toLocaleString()}`;
     $("#retrievedCaption").textContent=`LOCAL CATALOG · ${universeOffset.toLocaleString()} / ${payload.total.toLocaleString()}`;
@@ -1167,7 +1205,6 @@ function applyEpoch(stopPlayback=true){
   const epochLabel=readEpochDate().toISOString().slice(0,16).replace("T"," ");
   $("#epochCaption").textContent=`${epochLabel} UTC`;
   $("#retrievedCaption").textContent=`${currentUniverseCatalog.toUpperCase()} CATALOG · STATIC POSITIONS`;
-  sceneView?.advanceSky(0);
   if(selectedId)renderDetails(atlasObjects.find(body=>body.id===selectedId));
 }
 function stopTimeLapse(){
@@ -1185,7 +1222,6 @@ function startTimeLapse(){
     if(!timeLapseActive)return;
     const current=readEpochDate(),seconds=Number($("#timeLapseSpeed").value)||86400;
     const next=new Date(Math.min(current.getTime()+seconds*1000,end.getTime()));setDate(next);
-    sceneView?.advanceSky(seconds);
     await applyEpoch(false);
     if(!timeLapseActive||next>=end){stopTimeLapse();return;}
     timeLapseTimer=setTimeout(step,950);
@@ -1328,6 +1364,8 @@ async function loadV2Encyclopedia(){
       v2SkyCatalog=await starsRes.json();
       sceneView?.setSkyStars(v2SkyCatalog);
     }
+    const faint=await fetch("/api/v2/faint-stars");
+    if(faint.ok)sceneView?.setFaintStars((await faint.json()).stars);
   }catch(error){console.warn("V2 encyclopedia unavailable:",error?.message||error);}
 }
 

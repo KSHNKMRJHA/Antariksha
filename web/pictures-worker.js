@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// Antariksha Studio — reads Webb's and Hubble's original pictures (Web Worker of pictures.js)
+// Antariksha Studio — reads the original pictures of Roman, Webb and Hubble (Web Worker of pictures.js)
 //
-// The files are ESA's TIFFs exactly as they are published, up to 665 million pixels.
+// The files are the TIFFs of NASA and ESA exactly as they are published, up to 3.2 billion pixels.
 // Full size comes straight from the file, only the rows that are on screen. The smaller
 // sizes (a half, a quarter, …) are worked out once, on the first opening, and kept in
 // the browser's own storage. Nothing is compressed on the way.
@@ -16,23 +16,26 @@ async function bytes(id, from, length) {
   return new Uint8Array(await r.arrayBuffer());
 }
 
-/** Size, strips and colours of a TIFF: 8 bits, red green blue together, uncompressed or LZW, either byte order. */
+/** Size, strips and colours of a TIFF: 8 bits, red green blue together, uncompressed, LZW
+ *  or Deflate, either byte order; also BigTIFF, which files over 4 GB need. */
 async function directory(id) {
-  const head = await bytes(id, 0, 8), little = head[0] === 0x49;
+  const head = await bytes(id, 0, 16), little = head[0] === 0x49;
   const view = (b) => new DataView(b.buffer, b.byteOffset, b.byteLength);
-  const at = view(head).getUint32(4, little), count = view(await bytes(id, at, 2)).getUint16(0, little);
-  const block = await bytes(id, at + 2, count * 12), v = view(block), tags = {};
+  const big = view(head).getUint16(2, little) === 43, far = (w, o) => big ? Number(w.getBigUint64(o, little)) : w.getUint32(o, little);
+  const at = far(view(head), big ? 8 : 4), first = big ? 8 : 2, one = big ? 20 : 12, room = big ? 8 : 4;
+  const number = view(await bytes(id, at, first)), count = big ? far(number, 0) : number.getUint16(0, little);
+  const block = await bytes(id, at + first, count * one), v = view(block), tags = {};
   for (let i = 0; i < count; i++) {
-    const o = 12 * i, tag = v.getUint16(o, little), type = v.getUint16(o + 2, little), n = v.getUint32(o + 4, little);
+    const o = one * i, tag = v.getUint16(o, little), type = v.getUint16(o + 2, little), n = far(v, o + 4), value = o + one - room;
     if (![256, 257, 258, 259, 262, 273, 277, 278, 279, 284, 317, 34675].includes(tag)) continue;
-    const size = n * ({ 3: 2, 4: 4 }[type] || 1), b = size <= 4 ? block.subarray(o + 8, o + 12) : await bytes(id, v.getUint32(o + 8, little), size), w = view(b);
-    tags[tag] = type === 3 ? Array.from({ length: n }, (_, k) => w.getUint16(k * 2, little)) : type === 4 ? Array.from({ length: n }, (_, k) => w.getUint32(k * 4, little)) : b;
+    const size = n * ({ 3: 2, 4: 4, 16: 8 }[type] || 1), b = size <= room ? block.subarray(value, value + room) : await bytes(id, far(v, value), size), w = view(b);
+    tags[tag] = type === 3 ? Array.from({ length: n }, (_, k) => w.getUint16(k * 2, little)) : type === 4 ? Array.from({ length: n }, (_, k) => w.getUint32(k * 4, little)) : type === 16 ? Array.from({ length: n }, (_, k) => Number(w.getBigUint64(k * 8, little))) : b;
   }
-  const d = { width: tags[256][0], height: tags[257][0], lzw: tags[259][0] === 5, predictor: tags[317]?.[0] === 2, offsets: tags[273], lengths: tags[279], colours: colours(tags[34675]) };
-  if ((tags[259][0] !== 1 && !d.lzw) || tags[277][0] !== 3 || tags[258].some((b) => b !== 8) || (tags[284]?.[0] || 1) !== 1) throw new Error("This kind of picture file can't be read yet.");
+  const d = { width: tags[256][0], height: tags[257][0], lzw: tags[259][0] === 5, deflate: tags[259][0] === 8, predictor: tags[317]?.[0] === 2, offsets: tags[273], lengths: tags[279], colours: colours(tags[34675]) };
+  if ((tags[259][0] !== 1 && !d.lzw && !d.deflate) || tags[277][0] !== 3 || tags[258].some((b) => b !== 8) || (tags[284]?.[0] || 1) !== 1) throw new Error("This kind of picture file can't be read yet.");
   d.rows = Math.min(tags[278]?.[0] || d.height, d.height);
   // one long strip without compression is the same as many short ones
-  if (!d.lzw && d.rows > 64) {
+  if (!d.lzw && !d.deflate && d.rows > 64) {
     const line = d.width * 3, first = d.offsets, long = d.rows;
     d.rows = 16; d.offsets = []; d.lengths = [];
     for (let y = 0; y < d.height; y += 16) { d.offsets.push(first[Math.floor(y / long)] + (y % long) * line); d.lengths.push(Math.min(16, d.height - y) * line); }
@@ -76,18 +79,24 @@ function lzw(src, out, o, end) {
   if (o < end) throw new Error("A piece of the picture is damaged.");
 }
 
+async function inflate(src, out, o, end) {
+  const from = new Blob([src]).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
+  for (let r; !(r = await from.read()).done;) { out.set(o + r.value.length > end ? r.value.subarray(0, end - o) : r.value, o); o = Math.min(end, o + r.value.length); }
+  if (o < end) throw new Error("A piece of the picture is damaged.");
+}
+
 /** Strips a..b (not b) as plain red green blue rows. */
 async function strips(id, d, a, b) {
   const line = d.width * 3, rows = Math.min(d.height, b * d.rows) - a * d.rows, first = d.offsets[a], last = d.offsets[b - 1] + d.lengths[b - 1];
   let raw;
   const together = last - first < 1.2 * d.lengths.slice(a, b).reduce((s, x) => s + x, 0) + 65536 && last > first;
   if (together) raw = await bytes(id, first, last - first);
-  if (!d.lzw && together && last - first === rows * line) return raw;
+  if (!d.lzw && !d.deflate && together && last - first === rows * line) return raw;
   const out = new Uint8Array(rows * line + 4096);        // LZW may end a little late
   for (let i = a; i < b; i++) {
     const src = raw ? raw.subarray(d.offsets[i] - first, d.offsets[i] - first + d.lengths[i]) : await bytes(id, d.offsets[i], d.lengths[i]);
     const o = (i - a) * d.rows * line, end = o + Math.min(d.rows, d.height - i * d.rows) * line;
-    if (d.lzw) lzw(src, out, o, end); else out.set(src.subarray(0, end - o), o);
+    if (d.lzw) lzw(src, out, o, end); else if (d.deflate) await inflate(src, out, o, end); else out.set(src.subarray(0, end - o), o);
     if (d.predictor) for (let y = o; y < end; y += line) for (let x = y + 3; x < y + line; x++) out[x] += out[x - 3];
   }
   return out.subarray(0, rows * line);

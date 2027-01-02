@@ -50,7 +50,7 @@
   "cosmic_history": {"run": "act:cosmos", "say": "film from the Big Bang to the far future"},
   "picture_of_the_day": {"run": "act:gallery", "say": "NASA picture of the day"},
   "isro_photos": {"run": "act:isro", "say": "photos from ISRO"},
-  "webb_hubble": {"run": "act:deepzoom", "say": "large Webb and Hubble pictures"},
+  "webb_hubble": {"run": "act:deepzoom", "say": "large Roman, Webb and Hubble pictures"},
   "record_film": {"run": "act:record", "say": "record a video of the screen"},
   "saved_views": {"run": "win:saved", "say": "saved views"},
   "keys": {"run": "win:keys", "say": "keyboard shortcuts"}

@@ -74,6 +74,21 @@ class Page(unittest.TestCase):
         p.keyboard.press("Enter")
         p.wait_for_timeout(700)
 
+    def test_end_screen(self):
+        """Save and close: the day fades into the night, the Moon of tonight is named, and the window closes itself."""
+        p = self.open()
+        self.context.route("**/api/studio/shutdown", lambda r: r.fulfill(json={"ok": True}))       # the other tests need the server
+        p.evaluate("() => { window.close = () => { window.closedItself = true; }; document.querySelector('#leave').click(); }")
+        p.wait_for_selector(".studio-exit-pop:not([hidden])")
+        p.evaluate("() => document.querySelector('[data-exit-go]').click()")
+        p.wait_for_selector(".studio-end", timeout=20_000)
+        self.assertEqual(p.evaluate("() => [...document.querySelectorAll('.studio-end img')].map((i) => i.naturalWidth > 0)"), [True] * 3)
+        self.assertRegex(p.inner_text(".studio-end-moon"), r"Moon")
+        box = p.evaluate("() => { const r = document.querySelector('.studio-end-card').getBoundingClientRect(); return [r.top >= 0, r.bottom <= innerHeight]; }")
+        self.assertEqual(box, [True, True])
+        p.wait_for_function("() => window.closedItself", timeout=15_000)
+        self.assertEqual(self.errors, [])
+
     def test_card_and_window_say_the_same_rising_times(self):
         p = self.open()
         p.evaluate(f"{SHELL}.win('rise')")
@@ -195,6 +210,200 @@ class Page(unittest.TestCase):
             self.assertEqual(held < -20, goes_on, held)
             self.assertAlmostEqual(step, 30, delta=1, msg="it jumped on the way back")
             self.assertEqual(n, p.evaluate("() => __x.length"), "it goes on after the button was let go")
+
+    def test_nothing_of_the_browser_shows_in_the_program(self):
+        p = self.context.new_page()
+        p.add_init_script("window.__program = true; window.__said = []; for (const t of ['keydown', 'contextmenu', 'wheel']) addEventListener(t, (e) => setTimeout(() => __said.push([t, e.key || '', e.defaultPrevented])), { passive: true })")
+        p.on("pageerror", lambda e: self.errors.append(str(e)))
+        asked = []
+        p.route("**/api/studio/full", lambda r: (asked.append(r.request.post_data_json), r.fulfill(json={"ok": True})))
+        p.route("**/api/studio/open-link", lambda r: (asked.append(r.request.post_data_json), r.fulfill(json={"ok": True})))
+        p.goto(f"http://127.0.0.1:{self.s.port}/", wait_until="commit")
+        self.ready(p)
+        for key, off in (("F5", True), ("Control+r", True), ("Control+p", True), ("Control+f", True), ("F12", True), ("Control+=", True), ("Alt+ArrowLeft", True), ("F3", True), ("Control+c", False), ("Control+v", False)):
+            p.evaluate("() => { __said.length = 0 }")
+            p.keyboard.press(key); p.wait_for_timeout(60)
+            self.assertEqual(p.evaluate("() => __said.filter((s) => s[0] === 'keydown').at(-1)?.[2]"), off, key)
+        p.keyboard.press("F11"); p.wait_for_timeout(300)
+        self.assertEqual(asked.pop(), {"on": False})            # here the page is as big as the screen
+        self.assertFalse(p.evaluate("() => Boolean(document.fullscreenElement)"))
+        # a link keeps its address to itself and opens outside
+        p.evaluate("""() => { const a = document.createElement('a'); a.id = 'awayLink'; a.href = 'https://example.com/x'; a.target = '_blank'; a.title = 'Somewhere'; a.textContent = 'out';
+          a.style.cssText = 'position:fixed;left:300px;top:200px;z-index:99999;background:#fff'; document.body.append(a) }""")
+        p.hover("#awayLink"); p.wait_for_timeout(100)
+        self.assertEqual(p.evaluate("() => [awayLink.hasAttribute('href'), awayLink.hasAttribute('title'), awayLink.dataset.tip]"), [False, False, "Somewhere"])
+        p.click("#awayLink"); p.wait_for_timeout(300)
+        self.assertEqual(asked.pop(), {"url": "https://example.com/x"})
+        p.click("#awayLink", button="right"); p.wait_for_timeout(60)
+        self.assertEqual(p.evaluate("() => __said.at(-1)"), ["contextmenu", "", True])
+        p.mouse.move(5, 5); p.wait_for_timeout(60); p.evaluate("() => awayLink.blur()")
+        self.assertEqual(p.evaluate("() => awayLink.getAttribute('href')"), "https://example.com/x")
+        # a box over the whole window, and Esc brings only that back
+        p.evaluate(f"""async () => {{ {SHELL}.win('about'); await new Promise((r) => setTimeout(r, 600)); const {{ whole }} = await import('/ui/glass/shell.js'); const d = document.createElement('div'); d.id = 'bx'; document.querySelector('.win').append(d); whole(d); }}""")
+        self.assertEqual(p.evaluate("() => { const r = bx.getBoundingClientRect(); return [r.left, r.top, r.width === innerWidth, r.height === innerHeight, Boolean(document.fullscreenElement)] }"), [0, 0, True, True, False])
+        p.keyboard.press("Escape"); p.wait_for_timeout(100)
+        self.assertEqual(p.evaluate("() => [bx.hasAttribute('popover'), Boolean(document.querySelector('.win'))]"), [False, True])
+        self.assertEqual(self.errors, [])
+
+    def test_the_studio_asks_for_the_microphone_itself(self):
+        p = self.open()
+        opened = """async () => { const v = await import('/ui/glass/taravoice.js'); window.__mics = 0;
+          navigator.mediaDevices.getUserMedia = async () => { __mics++; throw new DOMException('x', 'NotFoundError') }; return v.listen(null).then(() => '', (e) => e.message) }"""
+        self.assertIn("not allowed", p.evaluate(opened)); self.assertEqual(p.evaluate("() => __mics"), 0)      # no answer, no microphone
+        ask = lambda: p.evaluate("() => { import('/ui/glass/mic.js').then((m) => m.askMic()).then((a) => { window.__a = a }); window.__a = null }")
+        for press, answer, kept in (("Not now", False, None), ("Only this time", True, None), (None, False, None), ("Allow", True, "yes")):
+            p.evaluate("() => import('/ui/glass/mic.js').then((m) => m.micDone())")
+            ask(); p.wait_for_selector(".miccard"); p.wait_for_timeout(250)
+            p.keyboard.press("Escape") if press is None else p.click(f".miccard .btn:text-is('{press}')")
+            p.wait_for_function("() => window.__a !== null"); p.wait_for_timeout(300)
+            self.assertEqual((p.evaluate("() => __a"), p.evaluate(f"() => {STUDIO}.prefs.mic")), (answer, kept), press)
+        self.assertIn("No microphone was found", p.evaluate(opened)); self.assertEqual(p.evaluate("() => __mics"), 1)
+        ask(); p.wait_for_function("() => window.__a === true")         # the answer is remembered
+        p.evaluate(f"() => {STUDIO}.setPref('mic', 'no')")
+        self.assertIn("not allowed", p.evaluate(opened))
+        ask(); p.wait_for_selector(".miccard h3:text('switched off')")
+        self.assertEqual(self.errors, [])
+
+    def test_taras_button_offers_chat_call_and_more(self):
+        """Bottom left, an icon alone. What it opens stays on the screen, also with larger text; her small chat goes back into it."""
+        p = self.open()
+        p.set_viewport_size({"width": 1366, "height": 768})
+        words = lambda: [t.split("\n")[0] for t in p.locator(".menu:not(.out) button").all_inner_texts()]
+        p.locator("#tara").click()
+        self.assertEqual(words(), ["Chat", "Call", "More"])
+        p.locator("#tara").click()
+        self.assertEqual(words(), [], "the second press closes it")
+        p.locator("#tara").click()
+        p.locator(".menu:not(.out) button", has_text="More").click()
+        self.assertEqual(words(), ["New chat", "Chat history", "My plans", "Tara's settings"])
+        p.locator(".menu:not(.out) button", has_text="Chat history").click()
+        p.locator(".taracard").wait_for()
+        p.wait_for_timeout(600)
+        chat, card = p.locator(".chatwin").bounding_box(), p.locator(".taracard").bounding_box()
+        self.assertGreaterEqual(card["x"], chat["x"] + chat["width"])
+        p.locator(".chatwin [aria-label='Make small']").click()
+        p.locator(".chatwin.gs-min").wait_for(state="attached")
+        self.assertEqual(p.locator("#chips > :visible").count(), 0)
+        p.evaluate("() => document.documentElement.style.setProperty('--ui', '1.3')")
+        p.locator("#tara").click()
+        p.wait_for_timeout(500)
+        box = p.locator(".menu:not(.out)").bounding_box()
+        self.assertLessEqual(box["y"] + box["height"], 768)
+        p.locator(".menu:not(.out) button", has_text="Chat").click()
+        p.wait_for_timeout(500)
+        self.assertLess(p.locator(".chatwin:not(.gs-min)").bounding_box()["x"], 200, "it comes back where it was")
+        self.assertEqual(self.errors, [])
+
+    def test_the_map_of_the_sky_is_only_there_near_the_sun(self):
+        # the lines come from the big data, so the page gets one constellation here
+        line = {"id": "ORI", "abbr": "ORI", "name": "Orion", "label": True, "centroid": [90, 0, 0], "points": [[90, 0, 0], [88, 9, 9]]}
+        art = {"id": "ORI", "name": "Orion", "position": [90, 0, 0], "axisU": [0, 1, 0], "axisV": [0, 0, 1], "imageUrl": "/brand-icon-192.png"}
+        self.context.route("**/api/openspace/constellations", lambda r: r.fulfill(json={"lines": [line], "boundaries": [], "figures": [line], "artwork": [art]}))
+        p = self.open()
+        state = """() => { const s = window.__antariksha.scene, sky = s.studio().skyAnchor.children, of = (n) => sky.find((c) => c.userData.layer === n);
+            const c = of('constellations'), z = of('eclipticBand'), line = c.children.filter((x) => x.isLine).at(-1), art = c.children.find((x) => x.isGroup);
+            return { on: window.__antariksha.getLayer('constellations'), map: c.visible, band: z.visible, line: +line.material.opacity.toFixed(2), art: +art.children[0].material.opacity.toFixed(2), hidden: s.skyMapHidden,
+                name: Boolean(document.querySelector('.extra-label.constellation:not(.is-hidden)')) }; }"""
+        def at(parsecs):
+            p.evaluate("""(d) => { const s = window.__antariksha.scene, S = s.studio(); S.camera.position.setLength(d); S.controls.target.set(0, 0, 0); S.controls.update();
+                S.controls.target.copy(S.camera.position).add(new S.THREE.Vector3(1, 0, 0).applyQuaternion(S.skyAnchor.quaternion).multiplyScalar(d)); }""", parsecs)
+            p.wait_for_timeout(2500)
+            p.evaluate("() => document.querySelector('.win [data-yes], .win [aria-label=Close]')?.click()")      # Tara's hello lies over the middle
+            p.wait_for_timeout(700)
+            return p.evaluate(state)
+        p.evaluate("() => { window.__antariksha.setLayer('eclipticBand', true); window.__antariksha.scene.setConstellationOptions({ artwork: true, artOpacity: .5 }); }")
+        p.wait_for_timeout(2500)
+        home = p.evaluate(state)
+        self.assertEqual((home["map"], home["band"], home["line"], home["art"], home["hidden"]), (True, True, 0.52, 0.5, False))
+        p.evaluate("() => window.__antariksha.setAtlasMode('universe', true)")
+        # the camera is put in its place again when the catalogue has come, and flies for a moment
+        p.wait_for_function("() => window.__antariksha.getRecords().length > 1000 && document.querySelector('#dataStatus.ready')", timeout=60_000)
+        p.wait_for_timeout(3000)
+        near = at(1)
+        self.assertEqual((near["map"], near["band"], near["line"], near["art"], near["hidden"], near["name"]), (True, True, 0.52, 0.5, False, True))
+        far = at(300)
+        self.assertEqual((far["on"], far["map"], far["band"], far["art"], far["hidden"], far["name"]), (True, False, False, 0, True, False))
+        p.evaluate(f"() => {SHELL}.viewCard('figures')")
+        p.wait_for_timeout(1200)
+        self.assertIn("near the Sun", p.inner_text("[data-live=figures]"))
+        self.assertTrue(0 < at(5)["line"] < 0.52)
+        at(1)
+        self.assertEqual(p.inner_text("[data-live=figures]"), "")
+        # one unit is a megaparsec in the map of galaxies: one unit away the map is gone
+        p.evaluate("() => window.__antariksha.scene.setUniverse([{ x: 3, y: 0, z: 0, name: 'A galaxy' }], false, 'galaxies', 3, true, 'megaparsecs')")
+        self.assertFalse(at(1)["map"])
+        # a constellation from the search is shown where it is true
+        p.evaluate(f"() => {SHELL}.search(true)")
+        p.fill("#q", "Orion")
+        p.wait_for_timeout(500)
+        p.keyboard.press("Enter")
+        p.wait_for_timeout(3500)
+        self.assertEqual(p.evaluate("() => window.__antariksha.getMode()"), "solar")
+        self.assertTrue(p.evaluate(state)["map"])
+        self.assertEqual(self.errors, [])
+
+    def test_other_pictures_have_the_sky_of_the_solar_system(self):
+        """The Moon explorer and the place names stand on the plane of the Earth's orbit, whatever view is behind them."""
+        p = self.open()
+        turns = p.evaluate("""() => { const s = window.__antariksha.scene, S = s.studio(), eye = new S.THREE.PerspectiveCamera(), sky = S.skyAnchor, out = {};
+            for (const mode of ['solar', 'satellites', 'universe']) { window.__antariksha.setAtlasMode(mode, true);
+                const before = sky.quaternion.toArray(); let seen;
+                S.drawSky({ render: () => { seen = sky.quaternion.toArray().map((x) => +x.toFixed(3)); } }, eye);
+                out[mode] = [seen, sky.quaternion.toArray().join() === before.join()]; }
+            return out; }""")
+        for mode in ("solar", "satellites", "universe"):
+            self.assertEqual(turns[mode], [[-0.203, 0, 0, 0.979], True], mode)
+        self.assertEqual(self.errors, [])
+
+    def test_the_sky_of_the_sun_stays_near_the_sun(self):
+        p = self.open()
+        p.wait_for_function("() => window.__antariksha.scene.studio().skyAnchor.children.some((c) => c.userData.skyStars && c.geometry.attributes.position.count > 10000)", timeout=30_000)
+        p.evaluate("() => { window.__antariksha.setAtlasMode('universe', true); }")
+        p.wait_for_function("() => window.__antariksha.getRecords().length > 1000 && document.querySelector('#dataStatus.ready')", timeout=60_000)
+        p.wait_for_timeout(2500)
+        seen = {}
+        for parsecs in (1, 100, 20_000):
+            seen[parsecs] = p.evaluate("""async (d) => { const S = window.__antariksha.scene.studio(); S.controls.target.set(0, 0, 0); S.camera.position.set(d, 0, 0); S.controls.update();
+                await new Promise((r) => setTimeout(r, 900)); const k = S.skyAnchor.children;
+                return [k.find((c) => c.userData.skyStars).visible, k.find((c) => c.userData.layer === 'starfield').visible]; }""", parsecs)
+        self.assertEqual(seen, {1: [True, True], 100: [False, False], 20_000: [False, False]})
+        self.assertEqual(self.errors, [])
+
+    def test_meteors_fall_only_at_earth_and_say_when(self):
+        p = self.open()
+        state = """() => { const s = window.__antariksha.scene, m = s.studio().skyAnchor.children.find((c) => c.userData.layer === 'meteor'); return [m.visible, s.meteorsHidden, m.userData.night]; }"""
+        p.evaluate("() => { const n = document.querySelector('#meteorShower'); n.value = 'perseids'; n.dispatchEvent(new Event('change', { bubbles: true })); }")
+        p.wait_for_timeout(800)
+        self.assertEqual(p.evaluate(state)[:2], [False, True])
+        p.evaluate("() => window.__antariksha.setAtlasMode('satellites')")
+        p.evaluate("() => window.__antarikshaClock.set(Date.UTC(2026, 7, 12, 20))")
+        p.wait_for_timeout(1500)
+        self.assertEqual(p.evaluate(state), [True, False, "Falling now, most around 12 August"])
+        p.evaluate("() => window.__antarikshaClock.set(Date.UTC(2026, 2, 1))")
+        p.wait_for_timeout(1500)
+        self.assertEqual(p.evaluate(state), [True, False, "Not on this date. It falls 17 July to 24 August"])
+        self.assertEqual(self.errors, [])
+
+    def test_planets_of_another_star_keep_their_measured_orbits(self):
+        p = self.open()
+        out = p.evaluate("""async () => { const m = await import('/ui/real.js'), s = await m.exoSystem('TRAPPIST-1'), cnc = await m.exoSystem('55 Cnc'), L = m.exoLayout(s, 1), C = m.exoLayout(cnc, 1);
+            const gap = s.planets.map((q) => +(L.reach(q.au) / q.au).toFixed(3)), far = cnc.planets.map((q) => C.reach(q.au));
+            return { n: s.planets.length, scale: L.scale, same: new Set(gap).size, squeezed: C.scale, order: far.every((x, i) => !i || x > far[i - 1]) && far[0] > .2 && far.at(-1) < 1,
+                sun: m.greenZone({ temperature: 5772, radius: 1 }).map((x) => +x.toFixed(2)), none: await m.exoSystem('No such star'),
+                lamps: [1850, 1950, 2027].map((y) => +m.cityLights(Date.UTC(y, 0, 1)).toFixed(2)) }; }""")
+        self.assertEqual((out["n"], out["squeezed"], out["order"], out["none"]), (7, "squeezed", True, None))
+        self.assertEqual(out["scale"] == "true", out["same"] == 1)
+        self.assertEqual(out["sun"], [0.95, 1.68])
+        self.assertEqual(out["lamps"][0], 0)
+        self.assertTrue(0.2 < out["lamps"][1] < 0.5)
+        self.assertEqual(out["lamps"][2], 1)
+        p.evaluate("() => window.__antariksha.setAtlasMode('universe', true)")
+        p.wait_for_function("() => window.__antariksha.getRecords().length > 1000 && document.querySelector('#dataStatus.ready')", timeout=60_000)
+        balls = p.evaluate("""async () => { const s = window.__antariksha.scene, rec = { x: 10, y: 5, z: 1, name: 'KOI-351', planetCount: 8, catalogId: 'exoplanets' };
+            s.setUniverse([rec, { x: 0, y: 30, z: 0, name: 'b' }], false, 'exoplanets', 40, true, 'pc'); s.focusUniverseRecord(rec); await new Promise((r) => setTimeout(r, 2500));
+            let n = 0; s.studio().scene.traverse((o) => { if (o.isLine && o.geometry.attributes.position?.count === 145) n++; }); return n; }""")
+        self.assertEqual(balls, 8)
+        self.assertEqual(self.errors, [])
 
     def test_windows_stay_on_the_screen_when_it_gets_smaller(self):
         p = self.open()

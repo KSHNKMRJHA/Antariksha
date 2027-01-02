@@ -1,5 +1,6 @@
 import base64
 import json
+import sys
 import time
 import unittest
 
@@ -32,9 +33,34 @@ class Api(unittest.TestCase):
             (USER / "prefs.json").write_text(json.dumps(prefs), "utf-8")
             with patch.object(studio_server, "_find_app_browser", lambda: "edge"), patch.object(studio_server.subprocess, "Popen") as start:
                 studio_server._open_window("http://127.0.0.1/", True)
-            self.assertEqual("--start-fullscreen" in start.call_args.args[0], full)
+            self.assertEqual("--start-fullscreen" in start.call_args.args[0], full and sys.platform != "win32")     # Windows: engine/taskbar.py
         (USER / "prefs.json").unlink()
-        self.assertFalse(self.s.json("POST", "/api/studio/leave-full", {})[1]["ok"])      # no Windows, no window: said, not pretended
+        self.assertEqual(self.s.json("POST", "/api/studio/full", {"on": "yes"})[0], 400)
+        self.assertFalse(self.s.json("POST", "/api/studio/full", {"on": True})[1]["ok"])      # no window: said, not pretended
+
+    def test_edges_bar_over_text_is_off_and_the_rest_of_its_settings_stay(self):
+        import tempfile
+        from pathlib import Path
+        import taskbar
+        with tempfile.TemporaryDirectory() as d:
+            file = Path(d) / "Default" / "Preferences"
+            taskbar.quiet(Path(d))
+            self.assertEqual(json.loads(file.read_text("utf-8")), {"edge_quick_search": {"show_mini_menu": False}})
+            file.write_text('{"a": {"b": "हि"}, "edge_quick_search": {"c": 1}}', "utf-8")
+            taskbar.quiet(Path(d))
+            self.assertEqual(json.loads(file.read_text("utf-8")), {"a": {"b": "हि"}, "edge_quick_search": {"c": 1, "show_mini_menu": False}})
+            mics = lambda: json.loads(file.read_text("utf-8"))["profile"]["content_settings"]["exceptions"]["media_stream_mic"]
+            taskbar.quiet(Path(d), "http://127.0.0.1:8020/", True)
+            self.assertEqual([(k, v["setting"]) for k, v in mics().items()], [("http://127.0.0.1:8020,*", 1)])
+            taskbar.quiet(Path(d), "http://127.0.0.1:8020/", False)
+            self.assertEqual(mics(), {})
+            file.write_text("broken", "utf-8")
+            taskbar.quiet(Path(d))
+            self.assertEqual(file.read_text("utf-8"), "broken")
+
+    def test_only_web_addresses_are_opened(self):
+        for url in ("file:///C:/Windows/win.ini", "calc.exe", "https://a.b/\"&calc", "javascript:alert(1)", "https://a b", None, 5):
+            self.assertEqual(self.s.json("POST", "/api/studio/open-link", {"url": url})[0], 400, url)
 
     def test_wrong_kinds_are_refused_and_change_nothing(self):
         self.s.json("POST", "/api/studio/prefs", {"theme": "deep"})

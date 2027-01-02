@@ -2,7 +2,7 @@ name: Antariksha Helper
 
 on:
   push:
-    paths: ["helper/**", "tools/update.py", "tools/updaters/**", ".github/workflows/helper.yml"]
+    paths: ["helper/**", "engine/taskbar.py", "web/ui/program.js", "tools/update.py", "tools/updaters/**", ".github/workflows/helper.yml"]
 
 permissions:
   contents: read
@@ -44,6 +44,15 @@ jobs:
       - name: Try the Studio's own window
         shell: pwsh
         run: ./ci/studio.ps1
+      - name: Many starts while the engine calculates, and the taskbar
+        shell: pwsh
+        run: python ci/edge_starts.py
+      - name: Nothing of Edge shows in the Studio's window
+        shell: pwsh
+        run: python ci/edge_quiet.py
+      - name: Try the Studio in Edge, full screen without the browser's note
+        shell: pwsh
+        run: python ci/edge.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

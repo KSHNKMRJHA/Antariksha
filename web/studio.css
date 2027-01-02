@@ -1597,16 +1597,25 @@ body.studio-has-scrubber .hud-bottom { padding-block-end: calc((12px + var(--stu
 .studio-exit-actions .ux-icon { inline-size: 15px; block-size: 15px; }
 @keyframes studio-exit-in { from { opacity: 0; transform: scale(0.94) translateY(-4px); } }
 
+/* The end goes the other way round than the start: the day fades and the cities light up. */
 .studio-end {
-  position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 24px;
-  background: radial-gradient(ellipse at 50% 40%, rgb(16 20 44 / 0.88), rgb(3 4 10 / 0.97));
-  backdrop-filter: blur(10px); animation: studio-end-in 420ms var(--ux-ease-out, ease-out);
+  position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center; padding: 24px 24px min(20vh, 220px); overflow: hidden;   /* the card leaves India free */
+  background: #04060e; color: #f5f1e6; outline: none; animation: studio-end-in 600ms ease;
 }
-.studio-end-card { display: grid; justify-items: center; gap: 10px; max-inline-size: 440px; padding: 28px 30px; text-align: center; border-radius: 22px; }
-.studio-end-card img { inline-size: 64px; block-size: 64px; border-radius: 16px; }
-.studio-end-card h2 { margin: 4px 0 0; font: 600 19px/1.25 var(--sans); }
-.studio-end-card p { margin: 0; color: var(--ink); font: 13.5px/1.5 var(--sans); }
-.studio-end-card .studio-end-note { color: var(--soft); }
+.studio-end-sky { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 50% 100%; }
+.studio-end-sky.is-night { animation: studio-end-in 2.4s 0.5s ease-in-out backwards; }
+.studio-end-card {
+  position: relative; display: grid; justify-items: center; gap: 10px; inline-size: min(420px, 100%); padding: 32px 32px 28px; text-align: center; border-radius: 38px;
+  background: linear-gradient(#ffffff1f, #ffffff0a 45%) rgb(20 26 42 / 0.42);
+  -webkit-backdrop-filter: blur(4px) saturate(1.5); backdrop-filter: blur(4px) saturate(1.5);
+  box-shadow: inset 0 0 0 1px #ffffff2e, inset 0 1.5px 0 #ffe0a88c, inset 0 -10px 24px -14px #7fa3e08c, 0 30px 70px -30px #000;
+}
+.studio-end-card img { inline-size: 84px; block-size: 84px; border-radius: 24px; }
+.studio-end-card h2 { margin: 6px 0 0; font: 600 28px/1.15 Anek, "Segoe UI", system-ui, sans-serif; }
+.studio-end-card p { margin: 0; font: 400 16px/1.45 Anek, "Segoe UI", system-ui, sans-serif; text-wrap: balance; }
+.studio-end-card .studio-end-moon { color: #ffd08a; font-size: 18px; }
+.studio-end-card .studio-end-note { color: #dbe3f2; }
+.studio-end.is-leaving > * { opacity: 0; transition: opacity 0.5s ease; }
 body.studio-ended > :not(.studio-end) { pointer-events: none; }
 @keyframes studio-end-in { from { opacity: 0; } }
 
@@ -1627,7 +1636,7 @@ body.studio-ended > :not(.studio-end) { pointer-events: none; }
 #tell > div { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; border-radius: 18px; background: rgb(18 20 32 / 0.94); color: #fff; font: 500 13px/1.4 var(--sans); overflow-wrap: anywhere; }
 .studio-session-chip.is-leaving { opacity: 0; translate: -50% -8px; }
 @media (prefers-reduced-motion: reduce) {
-  .studio-exit-pop, .studio-end, .studio-session-chip { animation: none; }
+  .studio-exit-pop, .studio-end, .studio-end-sky.is-night, .studio-session-chip { animation: none; }
 }
 
 /* Orbit display controls (Layers window) */

@@ -7,6 +7,7 @@ import { controls, screen, press, sheets, start } from "/ui/glass/tarasees.js";
 import { clock } from "/ui/glass/clock.js";
 import { direction, heightOf } from "/ui/glass/place.js";
 import { size } from "/ui/glass/store.js";
+import { askMic, micDone } from "/ui/glass/mic.js";
 import { hush, listen, listening, speak, speakOpen, spectrum, stopListening } from "/ui/glass/taravoice.js";
 import { fly, look, pop, sweep, viewer } from "/ui/glass/taraview.js";
 
@@ -151,9 +152,18 @@ function windowPage() {
 }
 /** Chat or call. */
 function side(m) { const n = box && $(".desk", box); if (!n) return; n.dataset.side = m; $("[data-m=call]", n.closest(".win"))?.setAttribute("aria-pressed", m === "call"); }
-function dots(e) {
-  const r = e.currentTarget.getBoundingClientRect();
-  menu([["plus", "New chat", newChat], ["history", "Chat history", () => pop({ kind: "history" })], ["star", "My plans", () => pop({ kind: "start" })], ["gear", "Tara's settings", () => { inRoom = ""; settings("t-learn"); }]], r.right, r.bottom + 6, { title: "Tara" });
+function dots(e) { const r = e.currentTarget.getBoundingClientRect(); more(r.right, r.bottom + 6); }
+/** What stands under the three dots. Chats and plans need her window, so it opens first where it is away
+ * and stands still before a card is put beside it. */
+function more(x, y) {
+  const inChat = (f) => async () => { if (!$(".chatwin:not(.gs-min,.out) .chat")) { await tara(); await later(360); } if (box && $(".chat", box)) f(); };
+  return menu([["plus", "New chat", inChat(newChat)], ["history", "Chat history", inChat(() => pop({ kind: "history" }))], ["star", "My plans", inChat(() => pop({ kind: "start" }))], ["gear", "Tara's settings", () => { inRoom = ""; settings("t-learn"); }]], x, y, { title: "Tara" });
+}
+/** Her button at the bottom left: chat, call and more. A second press closes what it opened. */
+export function taraMenu(b) {
+  let m = null, shut = false; const at = () => { const r = b.getBoundingClientRect(); return [r.right + 8, r.bottom]; };
+  b.onpointerdown = () => { shut = Boolean(m?.isConnected); };       // the press itself has just closed it
+  b.onclick = () => { if (shut) { shut = false; return; } m = menu([["chat", "Chat", () => tara(), "Q"], call ? ["x", "End call", endCall] : ["phone", "Call", () => tara("call")], ["more", "More", () => { m = more(...at()); }]], ...at()); };
 }
 
 // ── chats that were kept ──────────────────────────────────
@@ -201,7 +211,7 @@ async function aloud(me, text, lang) {
 async function startCall() {
   if (call) return side("call"); const n = box && $(".desk", box); if (!n) return;
   for (const what of ["ask", "hear"]) if (!filesNow[what].ready) { side("chat"); if (!$(`.need.${what}`, n)) { const d = download(what); d.classList.add(what); $(".mouth", n).before(d); } return toast("A call needs her language model and her speech model"); }
-  if (listening()) stopListening(); hush(); const me = call = { mute: false, from: performance.now(), pill: el('<div id="callpill" role="status"><i></i><span>Tara</span><button class="press">End call</button></div>', document.body) }; $("button", me.pill).onclick = () => endCall(); side("call"); ending = false; spoke = "";
+  if (!(await askMic()) || call) return; if (listening()) stopListening(); hush(); const me = call = { mute: false, from: performance.now(), pill: el('<div id="callpill" role="status"><i></i><span>Tara</span><button class="press">End call</button></div>', document.body) }; $("button", me.pill).onclick = () => endCall(); side("call"); ending = false; spoke = "";
   const watch = setInterval(() => { if (call !== me) return clearInterval(watch); const w = box?.closest(".win"); if (!w?.isConnected || w.classList.contains("out")) return endCall(); me.pill.classList.toggle("on", w.classList.contains("gs-min")); }, 300);
   post("warm", {}).catch(() => {}); post("warm", { what: "hear" }).catch(() => {});
   let nothing = 0, words = await aloud(me, "Hello, this is Tara. What would you like to know?", "en");
@@ -219,18 +229,18 @@ async function startCall() {
   }
   if (call === me) endCall();
 }
-function endCall() { const c = call; if (!c) return; call = null; c.pill.remove(); stopListening(); hush(); show?.set("idle"); callSays(""); const m = box && $("[data-mute]", box); if (m) { m.setAttribute("aria-pressed", "false"); $("span", m).textContent = "Mute"; } side("chat"); }
+function endCall() { const c = call; if (!c) return; call = null; micDone(); c.pill.remove(); stopListening(); hush(); show?.set("idle"); callSays(""); const m = box && $("[data-mute]", box); if (m) { m.setAttribute("aria-pressed", "false"); $("span", m).textContent = "Mute"; } side("chat"); }
 /** One press: she listens until the person stops speaking. A second press ends it at once. */
 async function hearMe(n) {
   if (listening()) return stopListening(); hush();
   const state = $("[role=status]", n), mic = $("[data-mic]", n), say = (t) => { state.textContent = t; };
   if (!filesNow.hear.ready) { if (!$(".need.hear", n)) { const d = download("hear"); d.classList.add("hear"); $(".mouth", n).before(d); } return toast("The speech model has to be downloaded first"); }
-  mic.setAttribute("aria-pressed", "true"); say("Listening…"); post("warm", { what: "hear" }).catch(() => {});
+  if (!(await askMic())) return; mic.setAttribute("aria-pressed", "true"); say("Listening…"); post("warm", { what: "hear" }).catch(() => {});
   try {
     const sound = await listen(show); if (!sound) return say("I heard nothing. Press the microphone and speak.");
     show.set("think"); say("Writing down what you said…"); const { text } = await post("hear", { wav: sound, lang: options.now("vlang") }); say(""); show.set("idle");
     if (text) await send(text, true); else say("I could not make out any words. Try again.");
-  } catch (e) { say(e.message); show.set("idle"); } finally { mic.setAttribute("aria-pressed", "false"); }
+  } catch (e) { say(e.message); show.set("idle"); } finally { mic.setAttribute("aria-pressed", "false"); micDone(); }
 }
 function bubble(m) {
   const n = el(`<div class="say ${m.me ? "me" : ""}">${m.wait ? '<p class="soft">Thinking…</p>' : `<p${/\n {2,}\S/.test(m.text || "") ? ' class="code"' : ""}>${esc(m.text)}</p>`}</div>`);

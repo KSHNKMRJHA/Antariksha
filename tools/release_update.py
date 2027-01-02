@@ -136,9 +136,10 @@ def choices(ref: str, packed: dict[str, dict[str, int]], coming: str | None = No
 
 def _originals(index: dict) -> list[dict]:
     # ESA's own files; the copies in the data repository have the same SHA-256 and a steadier server.
+    # Roman's come from NASA, a server that helpers up to 1.3.0 refuse; the Studio fetches them by itself.
     at = "https://github.com/KSHNKMRJHA/antariksha-data/releases/download/studio-webb-hubble"
     return [{"path": f"data/pictures/originals/{p['id']}.tif", "url": f"{at}/{p['id']}.tif", "bytes": p["bytes"], "sha256": p["sha256"]}
-            for p in index["pictures"]]
+            for p in index["pictures"] if p["telescope"] != "Roman"]
 
 
 def _tara(data: dict, part: str) -> list[dict]:

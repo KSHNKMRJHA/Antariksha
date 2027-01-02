@@ -68,8 +68,8 @@ const WORLDS = {
     nix: { name: "Nix", km: 19, odd: true },
   },
   "Dwarf planet and asteroids": {
-    ceres: { name: "Ceres", km: 469.7 },
-    vesta: { name: "Vesta", km: 261.4, odd: true },
+    ceres: { name: "Ceres", km: 469.7, map: "/data/worldmaps/ceres.png", left: -180 },
+    vesta: { name: "Vesta", km: 261.4, map: "/data/worldmaps/vesta.png", left: -180, odd: true, note: "Part of the north was in the dark when Dawn took these photos." },
     lutetia: { name: "Lutetia", km: 49, odd: true },
     mathilde: { name: "Mathilde", km: 26.4, odd: true },
     ida: { name: "Ida", km: 15.7, odd: true },

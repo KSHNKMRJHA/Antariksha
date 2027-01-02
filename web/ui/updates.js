@@ -95,8 +95,10 @@ function build() {
     else if (b.hasAttribute("data-all")) applyAll();
     else if (b.dataset.apply) post({ action: "apply", sources: [b.dataset.apply] });
     else if (b.dataset.rollback) {
-      if (confirm(`Roll back ${b.dataset.rollback}? The files it replaced are put back; its new files are set aside in user/updates/backup.`))
-        post({ action: "rollback", run: b.dataset.rollback });
+      if (b.dataset.sure) return post({ action: "rollback", run: b.dataset.rollback });
+      const said = b.textContent; b.dataset.sure = "1"; b.textContent = "Press again to go back";
+      b.dataset.tip = "The files it replaced come back. Its new files are set aside in user/updates/backup.";
+      setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; delete b.dataset.tip; b.textContent = said; } }, 6000);
     } else if (b.hasAttribute("data-min") || b.hasAttribute("data-close")) close();
   });
   panel.addEventListener("change", (e) => {

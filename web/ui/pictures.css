@@ -13,9 +13,16 @@
 .pics-tile b { font-size: 13.5px; font-weight: 600; line-height: 1.3; }
 .pics-tile small { color: var(--muted); font-size: 12.5px; }
 .pics .gal-stage canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.pics .gal-stage.is-clip { cursor: default; }
+.pics .gal-stage.is-clip :is(canvas, .gal-stagebar, .gal-zoom, .pics-north, .pics-scale) { display: none; }
 .pics .gal-exp { flex: none; }
 .pics-full { display: grid; justify-items: start; gap: 8px; }
 .pics-full p { margin: 0; font-size: 13.5px; line-height: 1.5; }
+.pics-size { inline-size: 100%; display: grid; justify-items: start; gap: 6px; padding-top: 10px; border-top: 1px solid var(--sg-hairline); }
+.pics-size h4 { margin: 0; font-size: 14.5px; font-weight: 600; }
+.pics-size p:empty { display: none; }
+.pics-do { display: flex; flex-wrap: wrap; gap: 6px; }
+.pics-do a { text-decoration: none; }
 .pics-bar { inline-size: 100%; block-size: 6px; overflow: hidden; border-radius: 3px; background: var(--w2, var(--sg-control-hover)); }
 .pics-bar i { display: block; block-size: 100%; border-radius: 3px; background: var(--gold, var(--sg-accent)); }
 .pics-scale, .pics-north { position: absolute; color: #fff; pointer-events: none; text-shadow: 0 1px 3px #000; }
