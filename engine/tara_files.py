@@ -4,7 +4,8 @@ Every file is pinned in data/tara/downloads.json: a fixed https address and its 
 thrown away and never opened.
 
 Search by meaning also needs onnxruntime and tokenizers. pip brings them from PyPI over https, wheels only, into
-Tara's own folder; pip checks them against the sums that PyPI states, they are not pinned here.
+Tara's own folder; pip checks them against the sums that PyPI states. downloads.json names the version to get, and
+the range that works: a newer one may have changed (tokenizers 1.0 dropped the calls used here).
 
 Models are GGUF and ONNX files, which hold numbers and no program code.
 """
@@ -12,10 +13,10 @@ from __future__ import annotations
 
 import hashlib
 import importlib
-import importlib.util
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -23,12 +24,13 @@ import threading
 import time
 import urllib.request
 import zipfile
+from importlib import metadata
 from pathlib import Path
 from urllib.parse import urlparse
 
 LIST = json.loads((Path(__file__).resolve().parents[1] / "data" / "tara" / "downloads.json").read_text("utf-8"))   # also read by AntarikshaHelper
 FILES = {what: part["files"] for what, part in LIST["parts"].items()}
-PACKAGES = tuple(LIST["packages"])
+PACKAGES = LIST["packages"]
 LLAMA = LIST["llama"]["build"]                  # the build of llama.cpp that Tara was tested with
 HOSTS = ("huggingface.co", ".hf.co", "github.com", ".githubusercontent.com")
 UA = {"User-Agent": "Antariksha-Studio"}
@@ -75,13 +77,39 @@ def _more(what: str) -> int:
     return sum(f["bytes"] for f in FILES[what] if f.get("extra") and not _here(f))
 
 
+def _pins() -> list[str]:
+    """What pip is asked for, for this version of Python."""
+    return [f"{p['name']}=={p['old_python']['get'] if sys.version_info[:2] < _number(p.get('old_python', {}).get('below', '0')) else p['get']}" for p in PACKAGES]
+
+
+def _own() -> Path:
+    """One folder for each set of pins and each Python: files that are in use are never replaced, which Windows refuses."""
+    return _home / "python" / hashlib.sha256(f"{_pins()} {sys.implementation.cache_tag}".encode()).hexdigest()[:12]
+
+
+def _number(version: str) -> tuple[int, ...]:
+    return tuple(int(n) for n in re.findall(r"\d+", version)[:3])
+
+
+def _fits(p: dict) -> bool:
+    try:
+        return _number(p["from"]) <= _number(metadata.version(p["name"])) < _number(p["before"])
+    except metadata.PackageNotFoundError:
+        return False
+
+
 def packages() -> bool:
-    """Are the two packages for search there, in the program's Python or in Tara's own folder?"""
-    own = str(_home / "python")
+    """Are the two packages for search there, in a version that works: in Tara's own folder or in the program's Python?"""
+    own, before = str(_own()), str(_home / "python")
     if own not in sys.path and Path(own).is_dir():
-        sys.path.append(own)
+        sys.path.insert(0, own)                 # first, or a version that does not work wins
+    if before not in sys.path and Path(before).is_dir():
+        sys.path.append(before)                 # where they were put up to v3.3.1
     importlib.invalidate_caches()
-    return all(importlib.util.find_spec(p.split(">")[0]) for p in PACKAGES)
+    return all(map(_fits, PACKAGES)) and not broken
+
+
+broken = ""                                     # why the packages did not load, although they are there; set by tara_find
 
 
 def server() -> Path | None:
@@ -98,7 +126,7 @@ def ready(what: str) -> bool:
 
 
 def status() -> dict:
-    return {what: {"ready": ready(what), "bytes": sum(f["bytes"] for f in FILES[what]), "more": _more(what), "job": _jobs.get(what)} for what in FILES}
+    return {what: {"ready": ready(what), "bytes": sum(f["bytes"] for f in FILES[what]), "more": _more(what), "left": sum(f["bytes"] for f in FILES[what] if not _here(f) and not f.get("extra")), "job": _jobs.get(what)} for what in FILES}
 
 
 # ── fetching ──────────────────────────────────────────────────────────────
@@ -193,7 +221,9 @@ def _unpack(archive: Path, target: Path) -> None:
 def _packages(job: dict) -> None:
     job["note"] = "Installing two Python packages"
     done = subprocess.run([sys.executable, "-m", "pip", "install", "--only-binary=:all:", "--disable-pip-version-check", "--no-input",
-                           "--target", str(_home / "python"), *PACKAGES], capture_output=True, text=True, errors="replace", timeout=1200)
+                           "--target", str(_own()), *_pins()], capture_output=True, text=True, errors="replace", timeout=1200)
+    if not done.returncode and broken:
+        raise OSError("The packages are here. Start the Studio again to use them.")
     if done.returncode or not packages():
         raise OSError("The packages for search could not be installed: " + (done.stderr.strip().splitlines() or ["no reason given"])[-1][:200])
 

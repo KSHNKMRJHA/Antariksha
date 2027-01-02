@@ -70,6 +70,10 @@ from urllib.parse import parse_qs, unquote, urlparse
 STUDIO_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(STUDIO_ROOT / "engine"))
 
+import own_packages
+if _lost := own_packages.missing(own_packages.REQUIRED):
+    sys.exit(own_packages.explain(_lost))
+
 import atlas_core as core
 import events
 import galaxy
@@ -171,7 +175,8 @@ def _all_models() -> dict:
 
 core.openspace_model_inventory = _all_models
 
-# ── 1850–2150 event catalogue (built once in the background, cached on disk) ──
+# ── 1850–2150 event catalogue: comes with the Studio (tools/event_list.py); without it, built once in the background ──
+EVENTS_READY = core.DATA_ROOT / "events" / "1850-2150.json"
 EVENTS_CACHE = CACHE_DIR / f"events_1850_2150_v{events.CATALOG_VERSION}.json"
 _events_state = {"catalog": None, "building": False, "year": None, "error": None}
 _events_lock = threading.Lock()
@@ -181,10 +186,11 @@ def _events_catalog():
     with _events_lock:
         if _events_state["catalog"] is not None or _events_state["building"]:
             return _events_state["catalog"]
-        cached = _read_json(EVENTS_CACHE, None)
-        if cached and cached.get("version") == events.CATALOG_VERSION:
-            _events_state["catalog"] = cached
-            return cached
+        for place in (EVENTS_READY, EVENTS_CACHE):
+            cached = _read_json(place, None)
+            if cached and cached.get("version") == events.CATALOG_VERSION:
+                _events_state["catalog"] = cached
+                return cached
         _events_state["building"] = True
 
     def work():

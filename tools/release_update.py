@@ -44,7 +44,7 @@ from pathlib import Path
 REPO = "KSHNKMRJHA/Antariksha"
 ROOT = "Antariksha/"
 STUDIO = Path(__file__).resolve().parents[1]
-REPO_ONLY = (".github/", "helper/", "tools/tara_train/", ".gitignore", ".gitattributes", "MANIFEST.json", "DOWNLOAD_V2.md", "restore_data.py")
+REPO_ONLY = (".github/", "helper/", "tests/", "tools/tara_train/", ".gitignore", ".gitattributes", "MANIFEST.json", "DOWNLOAD_V2.md", "restore_data.py")
 # Files of the v2.0.0 zips that nothing in the Studio uses. The zips stay as they are; every update lists these files as
 # removed, so the helper neither fetches them nor calls them missing, and takes away copies that are still as shipped.
 RETIRED = (

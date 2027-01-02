@@ -1,5 +1,6 @@
 import subprocess
 import sys
+import json
 import unittest
 from datetime import datetime, timezone
 from unittest import mock
@@ -200,6 +201,62 @@ class SmallThings(unittest.TestCase):
     def test_translations(self):
         p = subprocess.run([sys.executable, "-B", str(ROOT / "tools" / "i18n_check.py")], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(p.returncode, 0, p.stdout[-800:])
+
+
+class EventList(unittest.TestCase):
+    """The list that comes with the Studio (tools/event_list.py) belongs to this version of engine/events.py."""
+
+    def test_ready_made_list(self):
+        import events
+        kept = json.loads((ROOT / "data/events/1850-2150.json").read_text("utf-8"))
+        self.assertEqual(kept["version"], events.CATALOG_VERSION, "run: python tools/event_list.py")
+        self.assertEqual(kept["count"], len(kept["events"]))
+        self.assertTrue(any(e["maximum"].startswith("2027-08-02") and e["type"] == "solar" for e in kept["events"]))
+
+
+class SatellitesTogether(unittest.TestCase):
+    """All satellites are computed in one go; one alone, in plain Python, must give the same place."""
+
+    def test_same_as_one_by_one(self):
+        import math
+        from datetime import datetime, timezone
+        from sgp4 import omm
+        from sgp4.api import Satrec
+        import atlas_core as core
+        orbit = {"OBJECT_NAME": "T", "OBJECT_ID": "1998-067A", "EPOCH": "2026-12-28T00:00:00.000000", "MEAN_MOTION": "15.5", "ECCENTRICITY": ".0005",
+                 "INCLINATION": "51.64", "RA_OF_ASC_NODE": "120", "ARG_OF_PERICENTER": "30", "MEAN_ANOMALY": "10", "EPHEMERIS_TYPE": "0",
+                 "CLASSIFICATION_TYPE": "U", "NORAD_CAT_ID": "25544", "ELEMENT_SET_NO": "999", "REV_AT_EPOCH": "1", "BSTAR": ".0001",
+                 "MEAN_MOTION_DOT": "0", "MEAN_MOTION_DDOT": "0"}
+        good, lost = Satrec(), Satrec()
+        omm.initialize(good, orbit)
+        omm.initialize(lost, orbit | {"ECCENTRICITY": ".99"})        # inside the Earth: SGP4 refuses it
+        when = datetime(2026, 12, 29, 6, tzinfo=timezone.utc)
+        rest = dict.fromkeys(("inclinationDeg", "eccentricity", "periodMinutes", "perigeeKm", "apogeeKm", "raanDeg", "argPerigeeDeg"), 1.0)
+        rows = [{"id": n, "objectId": "x", "name": n, "feed": "f", "epoch": when, "satrec": s} | rest for n, s in (("lost", lost), ("good", good))]
+        jd, fr = core.jday(2026, 12, 29, 6, 0, 0)
+        out = core._satellites_at(rows, ("test", "", ""), when, jd, fr)
+        self.assertEqual([s["id"] for s in out], ["good"])
+        _, (x, y, z), _ = good.sgp4(jd, fr)
+        self.assertAlmostEqual(out[0]["altitudeKm"], math.hypot(x, y, z) - 6371, delta=25)
+        turned = math.degrees(math.atan2(y, x) - core.greenwich_sidereal(jd + fr))
+        self.assertAlmostEqual((out[0]["longitude"] - turned + 180) % 360 - 180, 0, places=6)
+
+
+class Packages(unittest.TestCase):
+    """Tara's search takes only versions that were tried, and pip is asked for one exact version."""
+
+    def test_versions(self):
+        from unittest import mock
+        import tara_files as files
+        self.assertTrue(all("==" in p for p in files._pins()))
+        tokenizers = next(p for p in files.PACKAGES if p["name"] == "tokenizers")
+        for version, fits in (("0.19.1", False), ("0.20.0", True), ("0.23.3", True), ("1.0.0", False), ("1.0.1rc1", False)):
+            with mock.patch.object(files.metadata, "version", return_value=version):
+                self.assertEqual(files._fits(tokenizers), fits, version)
+        for p in files.PACKAGES:                # what is fetched must also be accepted
+            for version in (p["get"], p.get("old_python", p)["get"]):
+                with mock.patch.object(files.metadata, "version", return_value=version):
+                    self.assertTrue(files._fits(p), version)
 
 
 if __name__ == "__main__":

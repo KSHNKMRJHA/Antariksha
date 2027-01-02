@@ -118,9 +118,9 @@ function download(what) {
   const n = el('<div class="need"></div>'); let timer = 0;
   const show = () => {
     const f = filesNow[what], j = f.job, coming = j?.state === "coming";
-    const more = f.ready && f.more, [title, text] = more ? MORE : NEED[what], part = more || f.bytes, done = Math.max(0, j ? j.done - (f.bytes - part) : 0);
+    const more = f.ready && f.more, [title, text] = more ? MORE : NEED[what], few = !more && !coming && !f.ready && f.left === 0, part = more || (coming ? f.bytes : f.left || f.bytes), done = Math.max(0, j ? j.done - (f.bytes - part) : 0);
     n.innerHTML = f.ready && !more ? `<div class="row"><span>${NEED[what][0]}<small>Ready, ${size(f.bytes)} on this PC</small></span><button class="btn press" data-do="remove">${I("bin")}Remove</button></div>`
-      : `<h3>${title}</h3><p>${text}</p>${coming ? `<div class="prog"><i style="width:${(100 * done / part).toFixed(1)}%"></i></div><p class="soft">${esc(j.note || `${size(done)} of ${size(part)}`)}</p>` : j?.state === "failed" ? `<p class="soft">${esc(j.error)}</p>` : ""}<div class="btns"><button class="btn ${coming ? "" : "main"} press" data-do="${coming ? "cancel" : "get"}">${coming ? "Stop" : `${I("get")}Download, ${size(part)}`}</button></div>`;
+      : `<h3>${title}</h3><p>${text}</p>${coming ? `<div class="prog"><i style="width:${(100 * done / part).toFixed(1)}%"></i></div><p class="soft">${esc(j.note || `${size(done)} of ${size(part)}`)}</p>` : j?.state === "failed" ? `<p class="soft">${esc(j.error)}</p>` : ""}<div class="btns"><button class="btn ${coming ? "" : "main"} press" data-do="${coming ? "cancel" : "get"}">${coming ? "Stop" : few ? `${I("get")}${what === "find" ? "Finish: two small packages" : "Finish: the program that runs it"}` : `${I("get")}Download, ${size(part)}`}</button></div>`;
     $("[data-do]", n).onclick = async (e) => {
       const act = e.currentTarget.dataset.do;
       try { await post("files", { what, do: act }); await load(); show(); if (act === "get") watch(); if (act === "remove") { sent = ""; toast("Removed from this PC"); } } catch (x) { tell(x); }

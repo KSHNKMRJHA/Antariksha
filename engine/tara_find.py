@@ -103,9 +103,14 @@ def status() -> dict:
 def _load():
     global _model
     if _model is None:
-        tara_files.packages()
-        import onnxruntime as ort
-        from tokenizers import Tokenizer
+        if not tara_files.packages():
+            raise OSError("The packages for search are missing, or not in a version that works.")
+        try:
+            import onnxruntime as ort
+            from tokenizers import Tokenizer
+        except (ImportError, OSError) as exc:   # OSError: a part of Windows that it needs is missing
+            tara_files.broken = str(exc)
+            raise
         tokens = Tokenizer.from_file(str(tara_files.path("granite-97m-tokens.json")))
         tokens.enable_truncation(160)
         if not tokens.padding:

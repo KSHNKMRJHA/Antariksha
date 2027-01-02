@@ -9,9 +9,6 @@ if [ -z "$PY" ]; then
   echo "[Antariksha Studio] Python 3.10+ not found. Install it (python.org, apt/dnf, or brew install python) and retry."
   exit 1
 fi
-if ! "$PY" tools/check_runtime.py; then
-  echo "Installing numpy, sgp4, spiceypy once..."
-  "$PY" -m pip install --user -r requirements.txt || echo "Continuing in Kepler fallback mode."
-fi
+"$PY" tools/check_runtime.py --install || exit 1
 [ -f user/updates/release/pending.json ] && "$PY" tools/update.py recover
 exec "$PY" studio_server.py "$@"

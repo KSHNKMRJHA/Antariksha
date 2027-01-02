@@ -16,11 +16,15 @@ if not defined PY (
   pause
   exit /b 1
 )
-%PY% tools\check_runtime.py || (
-  echo.
-  echo Installing the three scientific packages once ^(numpy, sgp4, spiceypy^)...
-  %PY% -m pip install --user -r requirements.txt || echo Continuing without them: Kepler fallback mode.
+%PY% tools\check_runtime.py --install || (
+  pause
+  exit /b 1
 )
 if exist user\updates\release\pending.json %PY% tools\update.py recover
 %PY% studio_server.py %*
+if errorlevel 1 (
+  echo.
+  echo The Studio stopped because of an error. The lines above say which one.
+  pause
+)
 endlocal

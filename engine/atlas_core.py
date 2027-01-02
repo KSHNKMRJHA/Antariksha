@@ -17,6 +17,10 @@ from urllib.parse import urlparse, parse_qs, unquote
 
 import sys
 
+import own_packages
+
+own_packages.on_path()          # before the first import that needs numpy
+
 import feeds
 import gaia
 import satcat
@@ -54,21 +58,13 @@ OPENSPACE_HTTP = OPENSPACE_ROOT / "sync" / "http"
 OPENSPACE_URL = OPENSPACE_ROOT / "sync" / "url"
 SATELLITE_DATA = DATA_ROOT / "satellites"
 OPENSPACE_ASSETS = OPENSPACE_ROOT / "assets"
-_VENDOR_PY = VENDOR_ROOT / "python"
-# Prepend bundled Windows cp314 wheels only on matching offline Windows hosts;
-# Linux/macOS/Docker environments resolve native packages via requirements.txt.
-if (
-    _VENDOR_PY.is_dir()
-    and sys.platform == "win32"
-    and sys.version_info[:2] == (3, 14)
-):
-    sys.path.insert(0, str(_VENDOR_PY))
 try:
     import spiceypy as spice
 except ImportError:
     spice = None
 try:
-    from sgp4.api import Satrec, jday
+    import numpy as np
+    from sgp4.api import Satrec, SatrecArray, jday
     from sgp4 import omm
 
     def greenwich_sidereal(julian_day_value: float) -> float:
@@ -2178,57 +2174,21 @@ def _select_satellites(
     return latest_by_id, chosen, counts
 
 
-def satellite_positions(
-    epoch: str, selected_feed: str = "all", query: str = "", country: str = ""
-) -> dict:
-    if Satrec is None:
-        raise ValueError("The bundled SGP4 runtime is unavailable.")
-    when = datetime.fromisoformat(epoch).replace(tzinfo=timezone.utc)
-    if not 1800 <= when.year <= 2200:       # SGP4 walks to a far date in small steps, for minutes
-        raise ValueError("Choose a date between 1800 and 2200.")
-    _, candidates, counts = _select_satellites(selected_feed, query, country)
+_SWARMS: dict[tuple, dict] = {}        # the last few selections, ready to be moved to another moment
+
+
+def _swarm(candidates: list[dict], choice: tuple) -> dict:
+    """Everything about these satellites that does not change with the time, worked out once."""
     owners = satcat.catalogue(SATELLITE_DATA)
     uses = satcat.purposes(SATELLITE_DATA)
-    jd, fr = jday(
-        when.year,
-        when.month,
-        when.day,
-        when.hour,
-        when.minute,
-        when.second + when.microsecond / 1e6,
-    )
-    theta = greenwich_sidereal(jd + fr)
-    satellites = []
-    errors = 0
-    with TLE_LOCK:
+    satrecs = [item["satrec"] for item in candidates]
+    kept = _SWARMS.pop(choice, None)
+    if kept is None or kept["satrecs"] != satrecs or kept["owners"] is not owners or kept["uses"] is not uses:
+        before, after = [], []
         for item in candidates:
-            error, position, velocity = item["satrec"].sgp4(jd, fr)
-            if error:
-                errors += 1
-                continue
-            x_teme, y_teme, z_teme = position
-            vx_teme, vy_teme, vz_teme = velocity
-            cos_t = math.cos(theta)
-            sin_t = math.sin(theta)
-            x = cos_t * x_teme + sin_t * y_teme
-            y = -sin_t * x_teme + cos_t * y_teme
-            z = z_teme
-            vx = cos_t * vx_teme + sin_t * vy_teme
-            vy = -sin_t * vx_teme + cos_t * vy_teme
-            vz = vz_teme
-            speed_kms = math.sqrt(vx * vx + vy * vy + vz * vz)
-            p = math.hypot(x, y)
-            lat = math.atan2(z, p * (1.0 - 6.69437999014e-3))
-            for _ in range(5):
-                n = 6378.137 / math.sqrt(1.0 - 6.69437999014e-3 * math.sin(lat) ** 2)
-                alt = p / max(1e-12, math.cos(lat)) - n
-                lat = math.atan2(z, p * (1.0 - 6.69437999014e-3 * n / (n + alt)))
-            n = 6378.137 / math.sqrt(1.0 - 6.69437999014e-3 * math.sin(lat) ** 2)
-            alt = p / max(1e-12, math.cos(lat)) - n
-            age_hours = (when - item["epoch"]).total_seconds() / 3600.0
             record = owners.get(item["id"], {})
             use, user = satcat.purpose_of(uses, item["id"], item["name"])
-            satellites.append(
+            before.append(
                 {
                     "id": item["id"],
                     "objectId": item["objectId"],
@@ -2240,15 +2200,10 @@ def satellite_positions(
                     "places": record.get("places") or (satcat.NOT_GIVEN,),
                     "use": use,
                     "user": user,
-                    "latitude": math.degrees(lat),
-                    "longitude": math.degrees(math.atan2(y, x)),
-                    "altitudeKm": alt,
-                    "epoch": item["epoch"].isoformat(),
-                    "ageHours": age_hours,
-                    "speedKmS": round(speed_kms, 2),
-                    "vx": round(vx, 3),
-                    "vy": round(vy, 3),
-                    "vz": round(vz, 3),
+                }
+            )
+            after.append(
+                {
                     "inclinationDeg": round(item["inclinationDeg"], 2),
                     "eccentricity": round(item["eccentricity"], 5),
                     "periodMinutes": round(item["periodMinutes"], 1),
@@ -2258,6 +2213,79 @@ def satellite_positions(
                     "argPerigeeDeg": round(item["argPerigeeDeg"], 2),
                 }
             )
+        kept = {
+            "satrecs": satrecs,
+            "owners": owners,
+            "uses": uses,
+            "array": SatrecArray(satrecs),
+            "before": before,
+            "after": after,
+            "epochs": [item["epoch"].isoformat() for item in candidates],
+            "seconds": np.array([item["epoch"].timestamp() for item in candidates]),
+        }
+    _SWARMS[choice] = kept                   # the newest goes to the end
+    while len(_SWARMS) > 4:
+        del _SWARMS[next(iter(_SWARMS))]
+    return kept
+
+
+def _satellites_at(candidates: list[dict], choice: tuple, when: datetime, jd: float, fr: float) -> list[dict]:
+    """All satellites at one moment, computed together. Those that SGP4 cannot place are left out."""
+    swarm = _swarm(candidates, choice)
+    theta = greenwich_sidereal(jd + fr)
+    error, position, velocity = swarm["array"].sgp4(np.array([jd]), np.array([fr]))
+    good = np.flatnonzero(error[:, 0] == 0)
+    r, v = position[good, 0], velocity[good, 0]
+    cos_t, sin_t = math.cos(theta), math.sin(theta)
+    x, y, z = cos_t * r[:, 0] + sin_t * r[:, 1], -sin_t * r[:, 0] + cos_t * r[:, 1], r[:, 2]
+    vx, vy, vz = cos_t * v[:, 0] + sin_t * v[:, 1], -sin_t * v[:, 0] + cos_t * v[:, 1], v[:, 2]
+    e2 = 6.69437999014e-3                    # WGS 84
+    p = np.hypot(x, y)
+    lat = np.arctan2(z, p * (1.0 - e2))
+    for _ in range(5):
+        n = 6378.137 / np.sqrt(1.0 - e2 * np.sin(lat) ** 2)
+        alt = p / np.maximum(1e-12, np.cos(lat)) - n
+        lat = np.arctan2(z, p * (1.0 - e2 * n / (n + alt)))
+    n = 6378.137 / np.sqrt(1.0 - e2 * np.sin(lat) ** 2)
+    alt = p / np.maximum(1e-12, np.cos(lat)) - n
+    columns = (
+        np.degrees(lat),
+        np.degrees(np.arctan2(y, x)),
+        alt,
+        (when.timestamp() - swarm["seconds"][good]) / 3600.0,
+        np.sqrt(vx * vx + vy * vy + vz * vz).round(2),
+        vx.round(3),
+        vy.round(3),
+        vz.round(3),
+    )
+    before, after, epochs = swarm["before"], swarm["after"], swarm["epochs"]
+    return [
+        {**before[i], "latitude": la, "longitude": lo, "altitudeKm": al, "epoch": epochs[i], "ageHours": age,
+         "speedKmS": speed, "vx": a, "vy": b, "vz": c, **after[i]}
+        for i, la, lo, al, age, speed, a, b, c in zip(good.tolist(), *(column.tolist() for column in columns))
+    ]
+
+
+def satellite_positions(
+    epoch: str, selected_feed: str = "all", query: str = "", country: str = ""
+) -> dict:
+    if Satrec is None:
+        raise ValueError("The bundled SGP4 runtime is unavailable.")
+    when = datetime.fromisoformat(epoch).replace(tzinfo=timezone.utc)
+    if not 1800 <= when.year <= 2200:       # SGP4 walks to a far date in small steps, for minutes
+        raise ValueError("Choose a date between 1800 and 2200.")
+    _, candidates, counts = _select_satellites(selected_feed, query, country)
+    jd, fr = jday(
+        when.year,
+        when.month,
+        when.day,
+        when.hour,
+        when.minute,
+        when.second + when.microsecond / 1e6,
+    )
+    with TLE_LOCK:
+        satellites = _satellites_at(candidates, (selected_feed, query, country), when, jd, fr) if candidates else []
+    errors = len(candidates) - len(satellites)
     # The middle one: some elements are predictions dated a day or two ahead, a few are weeks old.
     element_epochs = sorted(item["epoch"] for item in candidates)
     typical_epoch = element_epochs[len(element_epochs) // 2] if element_epochs else None

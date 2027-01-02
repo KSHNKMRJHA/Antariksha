@@ -116,7 +116,7 @@ engine is Python, and nothing has to be compiled.
 - Tara, the smart engine, is `engine/tara*.py` with `data/tara/`. What she remembers and her optional downloads live in `user/tara/`. `tools/tara_train/measure.py` scores her on fixed lists of requests.
 - Settings, saved views and snapshots live in `user/` inside the app folder. Copy the folder and everything moves with it.
 - Windows with Python 3.14 uses the bundled packages. Other systems install `numpy`, `sgp4` and `spiceypy` once
-  (`pip install --user -r requirements.txt`). Without them the app still runs, with a simpler formula for the planets.
+  into `user/packages/`, which needs the internet that one time. numpy is required; without the other two there are no satellites or moons.
 - `MANIFEST.json` lists every file with its SHA-256. How releases are made is in [DOWNLOAD_V2.md](DOWNLOAD_V2.md).
 
 ---

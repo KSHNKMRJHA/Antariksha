@@ -1,5 +1,5 @@
 {
- "about": "What Tara can fetch. The Studio (engine/tara_files.py) and AntarikshaHelper read this one list. Files go to user/tara/models; the zip of llama is unpacked to user/tara/llama/<build> and then deleted. find also needs the packages, installed by pip into user/tara/python. ask and hear need llama. A file marked extra makes her better, but she also works without it.",
+ "about": "What Tara can fetch. The Studio (engine/tara_files.py) and AntarikshaHelper read this one list. Files go to user/tara/models; the zip of llama is unpacked to user/tara/llama/<build> and then deleted. find also needs the packages, installed by pip into a folder of their own in user/tara/python: get is the version that is fetched, from and before the range that works when one is already there. ask and hear need llama. A file marked extra makes her better, but she also works without it.",
  "parts": {
   "find": {
    "name": "Search by meaning",
@@ -67,8 +67,8 @@
   }
  },
  "packages": [
-  "onnxruntime>=1.20",
-  "tokenizers>=0.20"
+  {"name": "onnxruntime", "get": "1.32.0", "from": "1.20", "before": "2", "old_python": {"below": "3.11", "get": "1.23.2"}},
+  {"name": "tokenizers", "get": "0.23.3", "from": "0.20", "before": "1"}
  ],
  "llama": {
   "build": "b13723",
