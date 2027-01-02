@@ -1,6 +1,8 @@
 // Tara's ears and mouth: the microphone, the spectrum, and the spoken answer. The speech goes as plain sound to
 // engine/tara_voice.py on this PC and is kept nowhere. Answers are read with the voice chosen in Settings, Voice.
 
+import { micOpen, micTrouble } from "/ui/glass/mic.js";
+
 const RATE = 16000, LONGEST = 30, SILENCE = 1300, CHUNK = `registerProcessor("tara-ear", class extends AudioWorkletProcessor { process(i) { if (i[0][0]) this.port.postMessage(i[0][0].slice()); return true; } });`;
 const synth = window.speechSynthesis, calm = () => document.documentElement.dataset.reduceMotion === "on" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -43,6 +45,7 @@ let ear = null;
 /** The microphone, piece by piece: hears(piece, loudness, milliseconds). */
 async function open(hears, show) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error("This window can't use a microphone.");
+  if (!micOpen()) throw new Error("The microphone is not allowed for the Studio.");
   let stream, ctx; const shut = () => { stream?.getTracks().forEach((t) => t.stop()); ctx?.close().catch(() => {}); };
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -52,7 +55,7 @@ async function open(hears, show) {
     node.port.onmessage = ({ data }) => hears(data, Math.sqrt(data.reduce((a, x) => a + x * x, 0) / data.length), (1000 * data.length) / RATE);
     return { look, shut: () => { node.port.onmessage = null; shut(); } };
   } catch (e) {
-    shut(); throw new Error(e.name === "NotAllowedError" ? "The microphone is blocked. Allow it for the Studio, also in Windows under Settings, Privacy, Microphone." : e.name === "NotFoundError" ? "No microphone was found." : e.message);
+    shut(); throw new Error(await micTrouble(e));
   }
 }
 /** Listens until the person stops speaking, presses again, or half a minute is over. Gives the sound, or "" when nothing was said. */

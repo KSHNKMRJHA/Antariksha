@@ -245,6 +245,25 @@ class Page(unittest.TestCase):
         self.assertEqual(p.evaluate("() => [bx.hasAttribute('popover'), Boolean(document.querySelector('.win'))]"), [False, True])
         self.assertEqual(self.errors, [])
 
+    def test_the_studio_asks_for_the_microphone_itself(self):
+        p = self.open()
+        opened = """async () => { const v = await import('/ui/glass/taravoice.js'); window.__mics = 0;
+          navigator.mediaDevices.getUserMedia = async () => { __mics++; throw new DOMException('x', 'NotFoundError') }; return v.listen(null).then(() => '', (e) => e.message) }"""
+        self.assertIn("not allowed", p.evaluate(opened)); self.assertEqual(p.evaluate("() => __mics"), 0)      # no answer, no microphone
+        ask = lambda: p.evaluate("() => { import('/ui/glass/mic.js').then((m) => m.askMic()).then((a) => { window.__a = a }); window.__a = null }")
+        for press, answer, kept in (("Not now", False, None), ("Only this time", True, None), (None, False, None), ("Allow", True, "yes")):
+            p.evaluate("() => import('/ui/glass/mic.js').then((m) => m.micDone())")
+            ask(); p.wait_for_selector(".miccard"); p.wait_for_timeout(250)
+            p.keyboard.press("Escape") if press is None else p.click(f".miccard .btn:text-is('{press}')")
+            p.wait_for_function("() => window.__a !== null"); p.wait_for_timeout(300)
+            self.assertEqual((p.evaluate("() => __a"), p.evaluate(f"() => {STUDIO}.prefs.mic")), (answer, kept), press)
+        self.assertIn("No microphone was found", p.evaluate(opened)); self.assertEqual(p.evaluate("() => __mics"), 1)
+        ask(); p.wait_for_function("() => window.__a === true")         # the answer is remembered
+        p.evaluate(f"() => {STUDIO}.setPref('mic', 'no')")
+        self.assertIn("not allowed", p.evaluate(opened))
+        ask(); p.wait_for_selector(".miccard h3:text('switched off')")
+        self.assertEqual(self.errors, [])
+
     def test_taras_button_offers_chat_call_and_more(self):
         """Bottom left, an icon alone. What it opens stays on the screen, also with larger text; her small chat goes back into it."""
         p = self.open()

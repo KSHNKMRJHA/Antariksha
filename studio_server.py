@@ -882,6 +882,11 @@ class StudioHandler(core.AtlasHandler):
             if not isinstance(body, dict) or not isinstance(body.get("on"), bool):
                 return self.send_json({"error": "Send {\"on\": true} or false."}, 400)
             return self.send_json({"ok": _is_loopback(self.client_address[0]) and taskbar.full_screen(APP_PROFILE, STUDIO_ROOT, body["on"])})
+        if path == "/api/studio/mic-settings":
+            if sys.platform != "win32" or not _is_loopback(self.client_address[0]):
+                return self.send_json({"ok": False})
+            os.startfile("ms-settings:privacy-microphone")
+            return self.send_json({"ok": True})
         if path == "/api/studio/open-link":
             body = self._read_body_json()
             url = body.get("url") if isinstance(body, dict) else None
@@ -1129,12 +1134,16 @@ def _find_app_browser() -> str | None:
     return None
 
 
+def _pref(name: str):
+    try:
+        return json.loads((USER_ROOT / "prefs.json").read_text("utf-8")).get(name)
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
 def _starts_full() -> bool:
     """Settings, "Open in full screen": on unless it was switched off."""
-    try:
-        return json.loads((USER_ROOT / "prefs.json").read_text("utf-8")).get("startFull") is not False
-    except (OSError, ValueError, AttributeError):
-        return True
+    return _pref("startFull") is not False
 
 
 def _open_window(url: str, prefer_app: bool) -> None:
@@ -1229,7 +1238,7 @@ def main(argv: list[str] | None = None) -> None:
     threading.Thread(target=_prewarm, name="spice-prewarm", daemon=True).start()
     threading.Thread(target=_updates_auto_loop, name="update-auto", daemon=True).start()
     store.watch()
-    taskbar.quiet(APP_PROFILE)
+    taskbar.quiet(APP_PROFILE, url, _pref("mic") != "no")
     taskbar.keep_icon(APP_PROFILE, STUDIO_ROOT, _starts_full)
     if not args.no_window:
         threading.Timer(0.6, _open_window, args=(url, not args.browser)).start()

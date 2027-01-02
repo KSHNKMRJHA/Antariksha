@@ -149,6 +149,7 @@ func show(s *studio, how string, voices bool) {
 	w.web = edge.NewChromium()
 	w.web.DataPath = filepath.Join(s.user, "own-window")
 	w.web.MessageCallback = w.message
+	w.web.SetPermission(edge.CoreWebView2PermissionKindMicrophone, edge.CoreWebView2PermissionStateAllow) // the Studio asks in its own card (web/ui/glass/mic.js)
 	w.web.AcceleratorKeyCallback = func(key uint) bool {
 		const f11 = 0x7A
 		if key == f11 {

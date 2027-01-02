@@ -195,6 +195,7 @@ export const SETTINGS = [
     { id: "t-daily", n: "New satellites every day", t: "sw", h: "Orbits and the picture of the day, fetched once a day", was: "auto update", ...mind("daily") },
     { id: "t-web", n: "Tara looks things up on the web", t: "sw", h: "Only her search words leave this PC, to Wikipedia and Spaceflight News", was: "internet, search, online", ...mind("web") },
     { id: "t-chip", n: "Tara thinks on", t: "seg", o: [["auto", "Graphics chip"], ["cpu", "Processor"]], h: "The processor is slower, but leaves the 3D picture alone", ...mind("chip") },
+    { id: "t-mic", n: "Microphone", tell: "may Tara hear you", t: "seg", o: [["ask", "Ask me"], ["yes", "Allowed"], ["no", "Off"]], h: "She listens only after you press the microphone or start a call", was: "permission, mic, allow, block", get: () => S().prefs.mic || "ask", set: (v) => S().setPref("mic", v === "ask" ? null : v) },
     { id: "t-open", n: "Talk to Tara", t: "btn", b: "Open", key: "Q", run: "tara:ask", h: "Chat, call, and plans for explorations and flights" },
   ]],
   ["Your place", [

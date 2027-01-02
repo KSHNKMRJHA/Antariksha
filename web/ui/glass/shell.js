@@ -455,6 +455,8 @@ export function frameWin(id, title, html, w = 620, icon) {
   }
   o.n.style.zIndex = ++z; o.at = z; if (key) focusOn(o.n); return $(".body", o.n);
 }
+/** Runs when the window is closed, by whatever way. */
+export function whenClosed(id, f) { const o = open.get(id); if (o) o.closed = f; }
 /** Puts a window away into its small button. */
 export function shrink(id) { const o = open.get(id); if (o && !o.chip) minimise(o); }
 export function closeWin(id) { const o = open.get(id); if (!o) return false; open.delete(id); giveBack(id, o.n); keepNodes(o.n); o.chip?.remove(); o.n.classList.add("out"); setTimeout(() => o.n.remove(), 190); o.closed?.(); return true; }

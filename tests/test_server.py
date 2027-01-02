@@ -49,6 +49,11 @@ class Api(unittest.TestCase):
             file.write_text('{"a": {"b": "हि"}, "edge_quick_search": {"c": 1}}', "utf-8")
             taskbar.quiet(Path(d))
             self.assertEqual(json.loads(file.read_text("utf-8")), {"a": {"b": "हि"}, "edge_quick_search": {"c": 1, "show_mini_menu": False}})
+            mics = lambda: json.loads(file.read_text("utf-8"))["profile"]["content_settings"]["exceptions"]["media_stream_mic"]
+            taskbar.quiet(Path(d), "http://127.0.0.1:8020/", True)
+            self.assertEqual([(k, v["setting"]) for k, v in mics().items()], [("http://127.0.0.1:8020,*", 1)])
+            taskbar.quiet(Path(d), "http://127.0.0.1:8020/", False)
+            self.assertEqual(mics(), {})
             file.write_text("broken", "utf-8")
             taskbar.quiet(Path(d))
             self.assertEqual(file.read_text("utf-8"), "broken")

@@ -17,8 +17,8 @@ user = ctypes.windll.user32
 PAGE = """<!doctype html><title>Antariksha</title><script src="/program.js"></script>
 <body style="margin:0;font:28px sans-serif;background:#123;color:#fff"><p style="position:absolute;left:100px;top:150px;margin:0">Jupiter is the biggest planet and has many moons.</p>
 <a id="a" href="https://example.com/long/address" target="_blank" title="A note" style="position:absolute;left:100px;top:280px;color:gold">A link to somewhere else</a>
-<input name="email" style="position:absolute;left:100px;top:380px;font-size:28px"><script>let n = 0, k = ''; addEventListener('keydown', (e) => { n++; k = e.key + (e.defaultPrevented ? ' off' : ' on') });
-setInterval(() => { document.title = ['Antariksha', matchMedia('(display-mode: browser)').matches ? 'TAB' : 'PROGRAM', 'chosen=' + getSelection(), 'href=' + a.hasAttribute('href'), 'loads=' + performance.timeOrigin, n, k, innerWidth + 'x' + innerHeight].join(' | ') }, 100)</script>"""
+<input name="email" style="position:absolute;left:100px;top:380px;font-size:28px"><script>let mic = '-'; addEventListener('dblclick', (e) => { if (e.target.name) navigator.mediaDevices.getUserMedia({ audio: true }).then((s) => { mic = 'open'; s.getTracks().forEach((t) => t.stop()) }, (x) => { mic = x.name }) }); let n = 0, k = ''; addEventListener('keydown', (e) => { n++; k = e.key + (e.defaultPrevented ? ' off' : ' on') });
+setInterval(() => { document.title = ['Antariksha', matchMedia('(display-mode: browser)').matches ? 'TAB' : 'PROGRAM', 'chosen=' + getSelection(), 'mic=' + mic, 'href=' + a.hasAttribute('href'), 'loads=' + performance.timeOrigin, n, k, innerWidth + 'x' + innerHeight].join(' | ') }, 100)</script>"""
 
 
 class Files(BaseHTTPRequestHandler):
@@ -66,11 +66,11 @@ def main():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     profile = Path(tempfile.mkdtemp()) / "app-window-profile"
     profile.mkdir()
-    taskbar.quiet(profile)
+    taskbar.quiet(profile, f"http://127.0.0.1:{server.server_port}/", True)
     taskbar.keep_icon(profile, ROOT, lambda: True)
     edge = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
     subprocess.Popen([edge, f"--app=http://127.0.0.1:{server.server_port}/", f"--user-data-dir={profile}", "--window-size=1600,960",
-                      "--no-first-run", "--no-default-browser-check", *taskbar.QUIET])
+                      "--no-first-run", "--no-default-browser-check", "--use-fake-device-for-media-stream", *taskbar.QUIET])
     bar, end = taskbar._Taskbar(profile, ROOT / "web" / "antariksha.ico", ROOT / "Antariksha.exe"), time.time() + 60
     while not (found := bar.windows()) and time.time() < end:
         time.sleep(0.1)
@@ -107,6 +107,9 @@ def main():
     look("pointer on a link")
     click(200, 400)
     look("in a field")
+    click(200, 400, 2)
+    if "mic=open" not in look("the microphone"):
+        wrong.append("the microphone did not open")
     for name, keys in {"Ctrl F": (0x11, 0x46), "Ctrl P": (0x11, 0x50), "F5": (0x74,), "Ctrl R": (0x11, 0x52), "Ctrl +": (0x11, 0xBB), "F12": (0x7B,), "Ctrl S": (0x11, 0x53), "Ctrl H": (0x11, 0x48),
                        "Ctrl J": (0x11, 0x4A), "Ctrl N": (0x11, 0x4E), "Ctrl T": (0x11, 0x54), "Ctrl W": (0x11, 0x57), "F7": (0x76,), "Ctrl Shift S": (0x11, 0x10, 0x53), "Alt": (0x12,), "Esc": (0x1B,)}.items():
         press(*keys)

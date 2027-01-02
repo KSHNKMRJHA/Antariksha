@@ -43,24 +43,36 @@ def keep_icon(profile: Path, root: Path, full=lambda: False) -> None:
         threading.Thread(target=_watch, args=(profile, icon, starter, full), name="taskbar-icon", daemon=True).start()
 
 
-def quiet(profile: Path) -> None:
-    """Edge's bar over chosen text has no switch for the command line, only a setting. It is set in the Studio's own profile,
-    which nobody browses with, before the window opens. The person's own Edge is not touched."""
+def quiet(profile: Path, page: str = "", mic: bool = False) -> None:
+    """Two settings of Edge that have no switch for the command line, in the Studio's own profile, which nobody browses with.
+    They are written before the window opens. The person's own Edge is not touched.
+
+    The bar over chosen text is off. The microphone: the Studio asks in a card of its own (web/ui/glass/mic.js), so Edge need
+    not ask once more. ``page`` is the only address that gets it, and not when it was switched off in the Studio's settings."""
     file = profile / "Default" / "Preferences"
     try:
         if sys.platform == "win32" and _Taskbar(profile, profile, profile)._browser():
             return      # it is open: Edge would write its own copy over this one
-        kept = json.loads(file.read_text("utf-8")) if file.is_file() else {}
-        menu = kept.setdefault("edge_quick_search", {})
-        if menu.get("show_mini_menu") is False:
+        before = file.read_text("utf-8") if file.is_file() else "{}"
+        kept = json.loads(before)
+        kept.setdefault("edge_quick_search", {})["show_mini_menu"] = False
+        if page:
+            given = kept
+            for name in ("profile", "content_settings", "exceptions", "media_stream_mic"):
+                given = given.setdefault(name, {})
+            name = page.rstrip("/") + ",*"
+            if not mic:
+                given.pop(name, None)
+            elif (given.get(name) or {}).get("setting") != 1:       # Edge counts microseconds since 1601
+                given[name] = {"last_modified": str(int((time.time() + 11644473600) * 1_000_000)), "setting": 1}
+        if kept == json.loads(before):
             return
-        menu["show_mini_menu"] = False
         file.parent.mkdir(parents=True, exist_ok=True)
         new = file.with_name("Preferences.studio")
         new.write_text(json.dumps(kept, ensure_ascii=False, separators=(",", ":")), "utf-8")
         os.replace(new, file)
     except (OSError, ValueError, AttributeError, TypeError):
-        pass        # then the bar shows, as before
+        pass        # then Edge shows its bar and asks itself, as before
 
 
 def full_screen(profile: Path, root: Path, on: bool) -> bool:
