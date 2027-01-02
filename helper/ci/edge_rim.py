@@ -17,6 +17,7 @@ import taskbar  # noqa: E402
 
 user, gdi = ctypes.windll.user32, ctypes.windll.gdi32
 user.GetDC.argtypes, user.GetDC.restype = [w.HWND], w.HDC
+user.ReleaseDC.argtypes = [w.HWND, w.HDC]
 gdi.GetPixel.argtypes, gdi.GetPixel.restype = [w.HDC, ctypes.c_int, ctypes.c_int], w.DWORD
 user.SendMessageW.argtypes, user.SendMessageW.restype = [w.HWND, w.UINT, w.WPARAM, w.LPARAM], ctypes.c_ssize_t
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
