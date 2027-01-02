@@ -41,7 +41,7 @@ window.__antarikshaLink = (() => {
     if (!Object.keys(server.settings).length) for (const [k, v] of Object.entries(parse(store.get(COPY)) || {})) waiting.set[k] ??= [v, 0];
     store.set(COPY, JSON.stringify(settings()));
     // what other parts keep in localStorage (place, voice, layers): the Studio's copy goes with the folder, not with the browser or the port
-    for (const [k, v] of Object.entries(server.keep)) if (!waiting.set[k]) store.set(k, v);
+    for (const [k, v] of Object.entries(server.keep)) if (!waiting.set[k] && !(store.get(k)?.length >= PIECE)) store.set(k, v);      // too large to send: only the browser has the newest
     for (const k of names()) if (own(k) && !(k in server.keep)) waiting.set[k] ??= [store.get(k), 0];     // 0: from before, no time known
   }
   const seen = new Map(names().filter(own).map((k) => [k, store.get(k)]));

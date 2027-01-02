@@ -421,12 +421,13 @@ function renderDetails(body){
     ["From the Sun",Number.isFinite(distanceAu)?`${distanceLabel(distanceAu)} · ${formatNumber(distanceAu*149597870.7)} km`:null],
   ].filter(([,value])=>value!==null);
   const statsMarkup=stats.map(([label,value])=>`<div class="detail-stat"><span>${esc(label)}</span><b>${esc(value)}</b></div>`).join("");
+  const moment=Date.parse(`${positionsEpoch}Z`),day=observing&&Number.isFinite(moment)?window.__antarikshaDayOf?.(body.id,moment):null;      // the same numbers as the window "When does it rise?"
   const riseSet=observing?`<div class="detail-riseset">
-      <div><span>Rises</span><b>${esc(observing.rise)}</b><em>${esc(observing.status)}</em></div>
-      <div><span>Highest</span><b>${esc(observing.transit)}</b><em>${esc(observing.transitAltitude)}° alt</em></div>
-      <div><span>Sets</span><b>${esc(observing.set)}</b><em>${esc(observing.altitude)}° now</em></div>
+      <div><span>Rises</span><b>${esc(day?.rise??observing.rise)}</b><em>${esc(observing.status)}</em></div>
+      <div><span>Highest</span><b>${esc(day?.top??observing.transit)}</b><em>${esc(day?.high??observing.transitAltitude)}° alt</em></div>
+      <div><span>Sets</span><b>${esc(day?.set??observing.set)}</b><em>${esc(observing.altitude)}° now</em></div>
       <div><span>Direction</span><b>${esc(observing.azimuth)}°</b><em>RA ${esc(observing.ra)}°</em></div>
-    </div><p class="detail-note">Topocentric rise, transit, and set for ${esc(observerLabel())} · ${esc(positionsEpoch||"—")} UTC.</p>`
+    </div><p class="detail-note">${day?`For ${esc(observerLabel())} on ${esc(day.day)}, by the clock of this PC.`:`For ${esc(observerLabel())} · ${esc(positionsEpoch||"—")} UTC.`}</p>`
     :`<p class="detail-note">Rise and set are not available for this record. Choose a planet or the Moon, then apply a UTC epoch to compute them for ${esc(observerLabel())}.</p>`;
   const v2Card=v2CardForSolarId(body.id);
   const heroUrl=v2Card?.imageUrl||body.imageUrl;

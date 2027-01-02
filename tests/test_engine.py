@@ -1,6 +1,7 @@
 import subprocess
 import sys
 import json
+import os
 import unittest
 from datetime import datetime, timezone
 from unittest import mock
@@ -240,6 +241,20 @@ class SatellitesTogether(unittest.TestCase):
         self.assertAlmostEqual(out[0]["altitudeKm"], math.hypot(x, y, z) - 6371, delta=25)
         turned = math.degrees(math.atan2(y, x) - core.greenwich_sidereal(jd + fr))
         self.assertAlmostEqual((out[0]["longitude"] - turned + 180) % 360 - 180, 0, places=6)
+
+
+class TwoStudios(unittest.TestCase):
+    """After an update the old Studio may still be open on the same folder: no change of either may be lost."""
+
+    def test_both_write(self):
+        import tempfile
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import time, ownfiles as o; o.configure(sys.argv[2])\n"
+                "for i in range(40):\n with o.views.change() as v: v.append({'id': f'{sys.argv[3]}{i:04}', 'name': 'x'})\n time.sleep(.002)")
+        with tempfile.TemporaryDirectory() as home:
+            both = [subprocess.Popen([sys.executable, "-c", code, str(ROOT / "engine"), home, n]) for n in ("aa", "bb")]
+            self.assertEqual([p.wait(60) for p in both], [0, 0])
+            with open(os.path.join(home, "bookmarks.json"), encoding="utf-8") as kept:
+                self.assertEqual(len(json.load(kept)), 80)
 
 
 class Packages(unittest.TestCase):

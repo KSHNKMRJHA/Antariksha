@@ -74,6 +74,19 @@ class Page(unittest.TestCase):
         p.keyboard.press("Enter")
         p.wait_for_timeout(700)
 
+    def test_card_and_window_say_the_same_rising_times(self):
+        p = self.open()
+        p.evaluate(f"{SHELL}.win('rise')")
+        row = p.locator('[data-w=moon] td')
+        row.first.wait_for()
+        window = [row.nth(i).inner_text() for i in range(3)]
+        day = p.evaluate("() => window.__antarikshaDayOf('moon', Date.now())")
+        self.assertEqual([t if t != "none" else "not this day" for t in window], [day["rise"], day["top"], day["set"]])
+        p.evaluate("() => window.__antariksha.selectObject('moon')")
+        card = p.locator('.detail-riseset b')
+        card.first.wait_for(state="attached", timeout=15_000)
+        self.assertEqual([card.nth(i).text_content() for i in range(3)], [day["rise"], day["top"], day["set"]])
+
     def test_starts_opens_windows_and_ignores_keys_while_typing(self):
         p = self.open()
         state = f"() => JSON.stringify([window.__antariksha.getMode(), window.__antariksha.getLayer('labels'), {STUDIO}.prefs.theme, {STUDIO}.prefs.zen, {STUDIO}.overlays.size, window.__antarikshaClock.playing])"

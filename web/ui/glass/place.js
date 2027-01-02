@@ -76,6 +76,13 @@ function dayOf(id, t, home) {
   return out;
 }
 const WAYS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"], hour = (t) => (t ? new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "none");
+/** The same for the card of a world, so that the card and this window never say two things. null: not one of these worlds. */
+window.__antarikshaDayOf = (id, t) => {
+  if (!WORLDS.some(([w]) => w === id)) return null;
+  const o = A().getObserver(), d = dayOf(id, t, { lat: o.lat, lon: o.lon });
+  const none = d.rise || d.set ? "not this day" : d.high > 0 ? "up all day" : "below all day";
+  return { rise: d.rise ? hour(d.rise) : none, top: hour(d.top), set: d.set ? hour(d.set) : none, high: Math.round(d.high), day: new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) };
+};
 /** The same as lines of words, for Tara. */
 export function riseLines(t) {
   const o = A().getObserver(), home = { lat: o.lat, lon: o.lon };

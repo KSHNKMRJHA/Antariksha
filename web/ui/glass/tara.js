@@ -439,7 +439,7 @@ addEventListener("antariksha:mode", (e) => { const l = (memory.auto || []).filte
 
 // ── first start, picture quality ──────────────────────────
 function welcome() {
-  const b = frameWin("hello", "Hello, I am Tara", `<p class="lead">I find things by their meaning, suggest what to see next and teach step by step. What may I do? All of it stays on this PC.</p>
+  const b = frameWin("hello", "Hello, I am Tara", `<p class="lead">I find things by their meaning, suggest what to see next and teach step by step. What may I do? What I remember stays on this PC. For some questions I look on the web; only the search words leave this PC. You can switch that off in Settings, Tara.</p>
     ${[["learn", "Remember what I look at", "For suggestions and habits", true], ["notes", "Tell me about events", "One note a day at most", true], ["daily", "Fetch new satellites every day", "A small download, once a day", mind.daily]].map(([k, a, h, on]) => `<button class="row tap" role="switch" data-k="${k}" aria-checked="${on}"><span>${a}<small>${h}</small></span><span class="switch"></span></button>`).join("")}
     <div class="btns" style="margin-top:12px"><button class="btn press" data-no>Nothing of this</button><button class="btn main press" data-yes>${I("check")}That's fine</button></div>`, 480, "tara");
   $$("[data-k]", b).forEach((x) => { x.onclick = () => x.setAttribute("aria-checked", x.getAttribute("aria-checked") !== "true"); });

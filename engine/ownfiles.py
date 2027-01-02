@@ -45,13 +45,53 @@ def patiently(step):
             time.sleep(wait)
 
 
+class _Turn:
+    """One at a time, also between two Studios that use the same folder: after an update the old one may still be open.
+    Another Studio is waited for, but not for ever. Where the folder takes no lock file, this PC's own lock has to do."""
+
+    def __init__(self, path: Path):
+        self.path, self.own, self.deep, self.file = path, threading.RLock(), 0, None
+
+    def __enter__(self):
+        self.own.acquire()
+        self.deep += 1
+        if self.deep == 1:
+            with contextlib.suppress(OSError):
+                self.file = open(self.path, "ab")
+                for _ in range(1000):
+                    with contextlib.suppress(OSError):
+                        _hold(self.file)
+                        break
+                    time.sleep(0.005)
+
+    def __exit__(self, *_):
+        self.deep -= 1
+        if not self.deep and self.file:
+            self.file.close()                   # this also ends the lock
+            self.file = None
+        self.own.release()
+
+
+if os.name == "nt":
+    import msvcrt
+
+    def _hold(file) -> None:
+        file.seek(0)
+        msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+else:
+    import fcntl
+
+    def _hold(file) -> None:
+        fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
 class Book:
     """clean(raw) gives (value, number of entries it had to leave out) and raises when the whole is something else."""
 
     def __init__(self, path: Path, name: str, clean):
         self.path, self.name, self.clean = Path(path), name, clean
         self.copy = self.path.with_name(self.path.name + ".copy")
-        self.lock = threading.RLock()
+        self.lock = _Turn(self.path.with_name(self.path.name + ".lock"))
         for old in self.path.parent.glob(self.path.name + ".*.part"):       # the Studio was ended in the middle of writing
             with contextlib.suppress(OSError):
                 if old.stat().st_mtime < time.time() - 3600:

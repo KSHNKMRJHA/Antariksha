@@ -1,0 +1,26 @@
+name: Studio tests
+
+on:
+  push:
+    paths: ["engine/**", "web/**", "tools/**", "tests/**", "data/**", "studio_server.py", "requirements.txt", ".github/workflows/studio.yml"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quick:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        python: ["3.10", "3.14"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python tools/check_runtime.py --install
+      - run: python -m unittest -v tests.test_engine tests.test_server tests.test_web
