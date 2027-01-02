@@ -33,6 +33,7 @@ _early: dict[int, tuple] = {}        # the same before their page was there
 OVER = 2                            # dots that the page reaches past the screen on each side: where Windows shows everything larger
                                     # (125 %), Edge draws it up to a dot beside the place it tells, and its title bar would look in
 _lock = threading.RLock()
+_carry = threading.Lock()           # one drag at a time
 
 
 def keep_icon(profile: Path, root: Path, full=lambda: False) -> None:
@@ -76,6 +77,48 @@ def quiet(profile: Path, page: str = "", mic: bool = False) -> None:
         os.replace(new, file)
     except (OSError, ValueError, AttributeError, TypeError):
         pass        # then Edge shows its bar and asks itself, as before
+
+
+def carry(profile: Path, root: Path) -> bool:
+    """The view is being dragged in full screen: until the button is let go, a pointer that reaches the edge of the screen goes on
+    from the other side. Otherwise the drag ends there, and the next one, begun at the edge, does nothing at all.
+    The page takes the jump out again (web/ui/glass/edge.js)."""
+    if sys.platform != "win32" or not _filled or not _carry.acquire(timeout=0.05):
+        return False
+    try:
+        threading.Thread(target=_carrying, args=(profile, root), daemon=True).start()
+        return True
+    except RuntimeError:
+        _carry.release()
+        return False
+
+
+def _carrying(profile: Path, root: Path) -> None:
+    try:
+        taskbar = _Taskbar(profile, root / "web" / "antariksha.ico", root / "Antariksha.exe")       # in this thread: it counts in real dots
+        user, at = taskbar.user, taskbar.POINT()
+        window = user.GetForegroundWindow()
+        if window not in _filled:
+            return
+        left, top, right, bottom = taskbar._screen(window)
+        held = lambda: any(user.GetAsyncKeyState(key) & 0x8000 for key in (1, 2, 4))
+        end = time.monotonic() + 600
+        while held() and user.GetForegroundWindow() == window and time.monotonic() < end:
+            if user.GetCursorPos(taskbar.c.byref(at)):
+                x, y = (_across(v, a, b) for v, a, b in ((at.x, left, right), (at.y, top, bottom)))
+                if (x, y) != (at.x, at.y):
+                    user.SetCursorPos(x, y)
+            time.sleep(0.004)
+    except (OSError, AttributeError, ValueError):
+        return
+    finally:
+        _carry.release()
+
+
+def _across(at: int, first: int, end: int) -> int:
+    """Where a pointer goes on: at an edge on the other side, a tenth inside, and anywhere else where it is."""
+    inside = (end - first) // 10
+    return end - 1 - inside if at <= first else first + inside if at >= end - 1 else at
 
 
 def full_screen(profile: Path, root: Path, on: bool) -> bool:
@@ -154,7 +197,7 @@ class _Taskbar:
         class MONITOR(c.Structure):
             _fields_ = [("size", w.DWORD), ("monitor", w.RECT), ("work", w.RECT), ("flags", w.DWORD)]
 
-        self.RECT, self.MONITOR = w.RECT, MONITOR
+        self.RECT, self.MONITOR, self.POINT = w.RECT, MONITOR, w.POINT
         self.user = u = c.WinDLL("user32", use_last_error=True)
         try:        # real pixels, whatever the size of text in Windows; only for this thread
             u.SetThreadDpiAwarenessContext.argtypes, u.SetThreadDpiAwarenessContext.restype = [c.c_void_p], c.c_void_p
@@ -162,6 +205,8 @@ class _Taskbar:
         except AttributeError:
             pass
         u.SetWindowPos.argtypes = [w.HWND, w.HWND, c.c_int, c.c_int, c.c_int, c.c_int, w.UINT]
+        u.GetCursorPos.argtypes, u.SetCursorPos.argtypes = [c.POINTER(w.POINT)], [c.c_int, c.c_int]
+        u.GetAsyncKeyState.argtypes, u.GetAsyncKeyState.restype = [c.c_int], c.c_short
         u.ShowWindow.argtypes = [w.HWND, c.c_int]
         u.IsZoomed.argtypes = u.IsIconic.argtypes = [w.HWND]
         u.GetForegroundWindow.restype = w.HWND
