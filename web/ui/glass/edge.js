@@ -2,9 +2,10 @@
  * A drag goes on at the edge of the screen.
  *
  * In full screen the pointer can't leave the picture: it stops at the edge, and the view stopped with it, as if the
- * mouse was stuck. While the button is held there, the drag now goes on in that direction at a steady speed, until the
- * pointer comes back from the edge or the button is let go. In a normal window nothing changes, because there the
- * pointer may leave the window.
+ * mouse was stuck. A drag that began at the edge did nothing at all. So the Studio's engine lets the pointer go on from the
+ * other side while the view is held (carry in engine/taskbar.py), and here that jump is taken out of the movement: the view
+ * turns on with the finger, as far as one likes. Where the engine can't do that, the drag goes on at the edge at a steady
+ * speed until the pointer comes back. In a normal window nothing changes, because there the pointer may leave the window.
  */
 const SPEED = 0.35;   // widths of the screen per second
 
@@ -47,7 +48,7 @@ export function goOnAtEdge(canvas, signal) {
   let last = 0;
   function push(now) {
     frame = 0;
-    if (!drag || !wholeScreen()) return;
+    if (!drag || drag.carried || !wholeScreen()) return;
     const x = way(drag.x, innerWidth), y = way(drag.y, innerHeight);
     if (!x && !y) return;
     const step = innerWidth * SPEED * Math.min(0.05, Math.max(0, now - last) / 1000); last = now;
@@ -58,13 +59,24 @@ export function goOnAtEdge(canvas, signal) {
   const on = (type, f) => addEventListener(type, f, { capture: true, signal });
   on("pointerdown", (e) => {
     if (e.target === canvas && e.pointerType === "mouse") drag = { id: e.pointerId, x: e.clientX, y: e.clientY, ox: 0, oy: 0, from: [e.clientX, e.clientY] };
+    else return;
+    const mine = drag;
+    if (wholeScreen()) {
+      mine.carried = true;
+      fetch("/api/studio/drag", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then((r) => r.json()).then((r) => { mine.carried = r.ok === true; }).catch(() => { mine.carried = false; });
+    }
   });
   on("pointermove", (e) => {
     if (!drag || !e.isTrusted || e.pointerId !== drag.id) return;
     if (!e.buttons) return end();
+    if (drag.carried) for (let a = drag, all = e.getCoalescedEvents?.() ?? [], i = 0; i <= all.length; i++) {
+      const b = all[i] ?? e, x = b.clientX - (a.clientX ?? a.x), y = b.clientY - (a.clientY ?? a.y); a = b;
+      if (Math.abs(x) > innerWidth * 0.6) drag.ox -= x;
+      if (Math.abs(y) > innerHeight * 0.6) drag.oy -= y;
+    }
     Object.assign(drag, { x: e.clientX, y: e.clientY, buttons: e.buttons, ctrl: e.ctrlKey, shift: e.shiftKey, meta: e.metaKey, alt: e.altKey });
     if (drag.ox || drag.oy) { e.stopImmediatePropagation(); send(e); }   // the drag goes on from where it is, without a jump back
-    if (!frame && Math.hypot(drag.x - drag.from[0], drag.y - drag.from[1]) > 6 && (way(drag.x, innerWidth) || way(drag.y, innerHeight)) && wholeScreen()) {
+    if (!frame && !drag.carried && Math.hypot(drag.x - drag.from[0], drag.y - drag.from[1]) > 6 && (way(drag.x, innerWidth) || way(drag.y, innerHeight)) && wholeScreen()) {
       last = performance.now(); frame = requestAnimationFrame(push);
     }
   });
