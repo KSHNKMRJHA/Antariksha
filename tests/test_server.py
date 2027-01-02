@@ -33,6 +33,7 @@ class Api(unittest.TestCase):
             (USER / "prefs.json").write_text(json.dumps(prefs), "utf-8")
             with patch.object(studio_server, "_find_app_browser", lambda: "edge"), patch.object(studio_server.subprocess, "Popen") as start:
                 studio_server._open_window("http://127.0.0.1/", True)
+            self.assertIn("--disable-direct-composition", start.call_args.args[0])
             self.assertEqual("--start-fullscreen" in start.call_args.args[0], full and sys.platform != "win32")     # Windows: engine/taskbar.py
         (USER / "prefs.json").unlink()
         self.assertEqual(self.s.json("POST", "/api/studio/full", {"on": "yes"})[0], 400)
