@@ -237,7 +237,7 @@ function applySceneQuality() {
 /** What is being drawn right now, for Settings. */
 function pictureNow() {
   const c = document.querySelector("#sceneCanvas canvas");
-  return c ? `${c.width} × ${c.height} pixels${fpsNow ? `, ${Math.round(fpsNow)} pictures a second` : ""}` : "";
+  return c ? `${c.width} × ${c.height} pixels${fpsNow ? `, ${Math.round(fpsNow)} pictures a second` : ""}. 30 a second while nothing moves` : "";
 }
 
 // Automatic: start at the full size of the screen, go down only while the picture is slow, and come back.
