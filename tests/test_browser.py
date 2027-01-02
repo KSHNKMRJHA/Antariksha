@@ -233,8 +233,7 @@ class Page(unittest.TestCase):
             self.assertFalse(p.evaluate(holds), lost)
         p.evaluate("() => window.__antariksha.scene.studio().controls.reset()"); p.wait_for_timeout(1000); p.wait_for_function(name)
         x, y, _ = p.evaluate(name)
-        p.mouse.click(x, y); p.wait_for_timeout(600)
-        self.assertEqual(p.evaluate(shown), True, "a name can't be selected any more")
+        p.mouse.click(x, y); p.wait_for_function(shown, timeout=8000)      # a name can still be selected
 
     def test_a_tap_that_moves_on_selects_and_the_view_stands_still_under_a_free_pointer(self):
         p = self.open()

@@ -187,7 +187,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   let manualMode = false;
   let lastSkyCoordinate = 0;
   let selectedUniverseIndex = -1;
-  let activePointerLabel = null, freeWay = 0, freeAt = 0;
+  let activePointerLabel = null, freeWay = 0, freeAt = -1e9, braking = false, freeStood = false;
   const GLIDE = .065;
   const TAP_ON_MS = 250;          // a button held for less before the pointer moves on was a tap
   const skyTextures = new Map();
@@ -448,10 +448,11 @@ const MAP_TRUE_PC = 3, MAP_GONE_PC = 8;
       if(!event.isTrusted||event.pointerType!=="mouse")return;
       if(!event.buttons){                         // a pointer that moves freely: the view stands still under it, so that names can be reached
         pressed=null;
-        freeWay=event.timeStamp-freeAt<300?freeWay+Math.abs(event.movementX)+Math.abs(event.movementY):0;freeAt=event.timeStamp;
+        freeWay+=Math.abs(event.movementX)+Math.abs(event.movementY);
+        if(freeWay>10){freeAt=performance.now();braking=braking||!freeStood;freeStood=true;}
         return;
       }
-      freeWay=0;
+      freeWay=0;braking=freeStood=false;
       if(!pressed?.id||Math.hypot(event.clientX-pressed.x,event.clientY-pressed.y)<=6)return;
       const {id,at}=pressed;pressed=null;
       if(event.timeStamp-at>=TAP_ON_MS)return;
@@ -3959,7 +3960,7 @@ const MAP_TRUE_PC = 3, MAP_GONE_PC = 8;
     lastDrawn=time;glass.pictures++;
     if(atlasMode==="models")turnModel(Math.min(.1,(time-(turnedAt||time))/1000));turnedAt=time;
     const labelHovered=Boolean(activePointerLabel||labels?.querySelector(".world-label:hover, .extra-label:hover"));
-    if(controls)controls.autoRotate=atlasMode!=="models"&&running&&document.documentElement.dataset.reduceMotion!=="on"&&!manualMode&&!labelHovered&&!(freeWay>10&&time-freeAt<1500)&&!(freeCamera&&roamed);
+    if(controls)controls.autoRotate=atlasMode!=="models"&&running&&document.documentElement.dataset.reduceMotion!=="on"&&!manualMode&&!labelHovered&&!(time-freeAt<1500)&&!(freeCamera&&roamed);
     if(skyAnchor){
       skyAnchor.position.copy(camera.position);
       const frameQuat=atlasMode==="universe"?Q_J2000_TO_GALACTIC:atlasMode==="solar"?Q_J2000_TO_ECLIPTIC:Q_IDENTITY;
@@ -4022,7 +4023,7 @@ const MAP_TRUE_PC = 3, MAP_GONE_PC = 8;
       if(raw>=1)cameraFlight=null;
     }
     controls.dampingFactor=1-Math.pow(1-GLIDE,turns);      // the glide after a drag lasts as long with few pictures a second as with many
-    if(freeWay>10&&time-freeAt<300)stopGlide(1-Math.pow(.7,turns));
+    if(braking){stopGlide(1-Math.pow(.7,turns));braking=!controls.autoRotate&&Math.abs(controls._sphericalDelta.theta)+Math.abs(controls._sphericalDelta.phi)+controls._panOffset.length()>1e-6;}
     controls.update(dt);
     if(atlasMode==="satellites"){                // the ground is where it ends: the camera never goes into the Earth
       tmpVecA.copy(camera.position).sub(earthGroup.position);
