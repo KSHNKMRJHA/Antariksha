@@ -64,7 +64,8 @@ with sync_playwright() as pw:
     finger("start, full")
     P=taskbar._Taskbar.POINT if hasattr(taskbar._Taskbar,"POINT") else bar.POINT; at=P()
     to(*p.evaluate(SKY)); press(); time.sleep(.3); sweep(-30,90); user.GetCursorPos(ctypes.byref(at)); free(); print("== dragged past the left edge, the pointer is at", at.x, at.y, flush=True)
+    
+    to(*p.evaluate(SKY)); user.GetCursorPos(ctypes.byref(at)); o=(at.x,at.y); a=p.evaluate(CAM); press(); free(); time.sleep(.08); press(); sweep(25,120); b=p.evaluate(CAM); sh=shape(); sweep(25,40); c=p.evaluate(CAM); free(); time.sleep(.3); user.GetCursorPos(ctypes.byref(at)); print("== tap and slide past the edge: turned", round(dist(a,b)), round(dist(b,c)), "pointer", sh, "from", o, "back at", (at.x,at.y), flush=True); check("full, after it")
     key(); finger("small"); key(); finger("full by F11"); print(Path("srv.txt").read_text()[-1500:].replace("\n","\n   "))
     print(p.evaluate("()=>__l.slice(-40).join(' ')"))
-t=(ROOT/"user"/"pointer-notes.txt").read_text("utf-8").splitlines(); print("== notes",len(t)); [print("   "+x[:400]) for x in t[:3]+t[len(t)//2:len(t)//2+25]+[y for y in t if y.startswith("== page")][:4]]
 server.terminate(); user.PostMessageW(window, 0x10, 0, 0)

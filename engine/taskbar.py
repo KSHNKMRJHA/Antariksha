@@ -33,6 +33,7 @@ _early: dict[int, tuple] = {}        # the same before their page was there
 OVER = 2                            # dots that the page reaches past the screen on each side: where Windows shows everything larger
                                     # (125 %), Edge draws it up to a dot beside the place it tells, and its title bar would look in
 _lock = threading.RLock()
+_carry = threading.Lock()           # one drag at a time
 
 
 def keep_icon(profile: Path, root: Path, full=lambda: False) -> None:
@@ -78,6 +79,55 @@ def quiet(profile: Path, page: str = "", mic: bool = False) -> None:
         pass        # then Edge shows its bar and asks itself, as before
 
 
+def carry(profile: Path, root: Path) -> bool:
+    """The view is being dragged in full screen: until the button is let go, a pointer that reaches the edge of the screen goes on
+    from the other side. Otherwise the drag ends there, and the next one, begun at the edge, does nothing at all. The page takes
+    the jump out again and hides the pointer (web/ui/glass/edge.js); at the end it stands where the drag began."""
+    if sys.platform != "win32" or not _filled or not _carry.acquire(timeout=0.05):
+        return False
+    try:
+        threading.Thread(target=_carrying, args=(profile, root), daemon=True).start()
+        return True
+    except RuntimeError:
+        _carry.release()
+        return False
+
+
+def _carrying(profile: Path, root: Path) -> None:
+    jumped = False
+    try:
+        taskbar = _Taskbar(profile, root / "web" / "antariksha.ico", root / "Antariksha.exe")       # in this thread: it counts in real dots
+        user, at = taskbar.user, taskbar.POINT()
+        window = user.GetForegroundWindow()
+        if window not in _filled:
+            return
+        left, top, right, bottom = taskbar._screen(window)
+        user.GetCursorPos(taskbar.c.byref(at))
+        began = min(max(at.x, left + 2), right - 3), min(max(at.y, top + 2), bottom - 3)
+        held = lambda: any(user.GetAsyncKeyState(key) & 0x8000 for key in (1, 2, 4))
+        end = time.monotonic() + 600
+        while held() and user.GetForegroundWindow() == window and time.monotonic() < end:
+            if user.GetCursorPos(taskbar.c.byref(at)):
+                x, y = (_across(v, a, b) for v, a, b in ((at.x, left, right), (at.y, top, bottom)))
+                if (x, y) != (at.x, at.y):
+                    user.SetCursorPos(x, y)
+                    jumped = True
+            time.sleep(0.004)
+        if jumped and user.GetForegroundWindow() == window:
+            time.sleep(0.03)                    # the page hears of the release first, at the place where it happened
+            user.SetCursorPos(*began)
+    except (OSError, AttributeError, ValueError):
+        return
+    finally:
+        _carry.release()
+
+
+def _across(at: int, first: int, end: int) -> int:
+    """Where a pointer goes on: at an edge on the other side, a tenth inside, and anywhere else where it is."""
+    inside = (end - first) // 10
+    return end - 1 - inside if at <= first else first + inside if at >= end - 1 else at
+
+
 def full_screen(profile: Path, root: Path, on: bool) -> bool:
     """The Studio's window over the whole screen or back, if it is the one in front. False where that is not possible."""
     if sys.platform != "win32":
@@ -92,36 +142,6 @@ def full_screen(profile: Path, root: Path, on: bool) -> bool:
         return taskbar.unfill(front) or taskbar.f11(front)      # the key: full screen of the browser itself, from an older start
     except (OSError, AttributeError, ValueError):
         return False
-
-
-def in_front(profile: Path):
-    """A question to ask again and again: is the program in front the Studio's browser?"""
-    made = []
-
-    def asked() -> bool:
-        if not made:                    # in the thread that asks
-            made.append(_Taskbar(profile, profile, profile))
-        window = made[0].user.GetForegroundWindow()
-        return bool(window) and made[0]._process(window) == made[0]._browser()
-    return asked
-
-
-def pointer_now(profile: Path) -> str:
-    """Test version only: what Windows says about the pointer at this moment."""
-    if sys.platform != "win32":
-        return ""
-    try:
-        bar = _Taskbar(profile, profile, profile)
-        u, c, at, clip = bar.user, bar.c, bar.POINT(), bar.RECT()
-        u.GetCursorPos(c.byref(at)); u.GetClipCursor(c.byref(clip))
-        front, browser = u.GetForegroundWindow(), bar._browser()
-        over = u.WindowFromPoint(at)
-        place = bar._box(front), bar._page(front), bar.covers(front)
-        keys = [int(bool(u.GetAsyncKeyState(k) & 0x8000)) for k in (1, 2, 4)]
-        return (f"windows: pointer {at.x},{at.y} buttons {keys} clip {(clip.left, clip.top, clip.right, clip.bottom)} ours in front {bar._process(front) == browser} "
-                f"window {place} under the pointer: {'ours' if bar._process(over) == browser else 'OTHER ' + str(bar._process(over))} {bar._text(u.GetClassNameW, over)}")
-    except Exception as error:  # noqa: BLE001
-        return f"windows: {error!r}"
 
 
 def nobody_looks(profile: Path) -> bool:
@@ -197,7 +217,6 @@ class _Taskbar:
         u.ShowWindow.argtypes = [w.HWND, c.c_int]
         u.IsZoomed.argtypes = u.IsIconic.argtypes = [w.HWND]
         u.GetForegroundWindow.restype = w.HWND
-        u.WindowFromPoint.argtypes, u.WindowFromPoint.restype = [w.POINT], w.HWND
         u.GetWindowRect.argtypes = [w.HWND, c.POINTER(w.RECT)]
         u.MonitorFromWindow.argtypes, u.MonitorFromWindow.restype = [w.HWND, w.DWORD], w.HANDLE
         u.GetMonitorInfoW.argtypes = [w.HANDLE, c.POINTER(MONITOR)]

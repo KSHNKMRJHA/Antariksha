@@ -93,7 +93,6 @@ import store
 import tara
 import worlds
 import taskbar
-import touchpad
 
 STUDIO_VERSION = version.VERSION   # from the file VERSION, see engine/version.py
 STUDIO_EDITION = "Antariksha Studio"
@@ -897,12 +896,9 @@ class StudioHandler(core.AtlasHandler):
             if not isinstance(body, dict) or not isinstance(body.get("on"), bool):
                 return self.send_json({"error": "Send {\"on\": true} or false."}, 400)
             return self.send_json({"ok": _is_loopback(self.client_address[0]) and taskbar.full_screen(APP_PROFILE, STUDIO_ROOT, body["on"])})
-        if path == "/api/studio/pointer-notes":                       # test version only
-            body, file = self._read_body_json(), USER_ROOT / "pointer-notes.txt"
-            if isinstance(body, dict) and isinstance(body.get("text"), str) and (not file.exists() or file.stat().st_size < 8_000_000):
-                with file.open("a", encoding="utf-8") as out:
-                    out.write(body["text"] + "\n" + f"== page {body.get('at')} {taskbar.pointer_now(APP_PROFILE)}\n")
-            return self.send_json({"ok": True})
+        if path == "/api/studio/drag":
+            self._read_body_json()
+            return self.send_json({"ok": _is_loopback(self.client_address[0]) and taskbar.carry(APP_PROFILE, STUDIO_ROOT)})
         if path == "/api/studio/mic-settings":
             if sys.platform != "win32" or not _is_loopback(self.client_address[0]):
                 return self.send_json({"ok": False})
@@ -1281,7 +1277,6 @@ def main(argv: list[str] | None = None) -> None:
     store.watch()
     taskbar.quiet(APP_PROFILE, url, _pref("mic") != "no")
     taskbar.keep_icon(APP_PROFILE, STUDIO_ROOT, _starts_full)
-    touchpad.watch(USER_ROOT / "touchpad-note.txt", taskbar.in_front(APP_PROFILE))
     if not args.no_window:
         threading.Timer(0.6, _open_window, args=(url, not args.browser)).start()
     with contextlib.suppress(ValueError, OSError):  # ended by the system: close Tara's program too
