@@ -98,6 +98,7 @@ func alreadyOpen(dir string) bool {
 const (
 	wmDestroy, wmMove, wmSize, wmActivate, wmClose = 0x2, 0x3, 0x5, 0x6, 0x10
 	wmMinMax, wmDpi, wmDo                          = 0x24, 0x2E0, 0x8001
+	wmSetFocus, wmKeyDown                          = 0x7, 0x100
 	overlapped                                     = 0xCF0000
 )
 
@@ -154,7 +155,10 @@ func show(s *studio, how string, voices bool) {
 		}
 		return key == f11
 	}
-	w.web.NavigationCompletedCallback = func(*edge.ICoreWebView2, *edge.ICoreWebView2NavigationCompletedEventArgs) { _ = os.Remove(trying) }
+	w.web.NavigationCompletedCallback = func(*edge.ICoreWebView2, *edge.ICoreWebView2NavigationCompletedEventArgs) {
+		_ = os.Remove(trying)
+		w.focus()
+	}
 	if !w.web.Embed(w.hwnd) {
 		call("DestroyWindow", w.hwnd)
 		showEdge(s)
@@ -279,6 +283,13 @@ func (w *window) place() placement {
 	return p
 }
 
+// focus gives the keyboard to the page. The frame has it after the start, and then F11 and the page's own keys do nothing.
+func (w *window) focus() {
+	if call("GetForegroundWindow") == w.hwnd {
+		w.web.Focus()
+	}
+}
+
 // fullscreen covers the whole screen, for F11 and for everything in the page that asks for it.
 func (w *window) fullscreen(on bool) {
 	if on == w.full {
@@ -351,6 +362,16 @@ func proc(hwnd, message, wparam, lparam uintptr) uintptr {
 	case wmActivate:
 		if wparam&0xFFFF != 0 && w.web != nil {
 			w.web.Focus()
+		}
+	case wmSetFocus:
+		if w.web != nil {
+			w.focus()
+			return 0
+		}
+	case wmKeyDown:
+		if wparam == 0x7A { // F11 before the page has the keyboard
+			w.fullscreen(!w.full)
+			return 0
 		}
 	case wmMinMax:
 		at := *(*unsafe.Pointer)(unsafe.Pointer(&lparam)) // MINMAXINFO, its fourth point is the smallest size
