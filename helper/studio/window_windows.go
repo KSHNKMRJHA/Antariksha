@@ -116,6 +116,7 @@ type window struct {
 	web     *edge.Chromium
 	todo    chan func()
 	full    bool
+	stay    bool // full screen stays when the page ends its own
 	before  placement
 	closing atomic.Bool
 	crashes []time.Time
@@ -239,6 +240,9 @@ func (w *window) create() {
 	} else {
 		call("ShowWindow", w.hwnd, normal)
 	}
+	if w.s.startsFull() && !w.voices {
+		w.fullscreen(true)
+	}
 	call("SetForegroundWindow", w.hwnd)
 }
 
@@ -326,7 +330,15 @@ func (w *window) message(m string) {
 			call("SetWindowTextW", w.hwnd, text(strings.ReplaceAll(rest, "\x00", "")))
 		}
 	case "full":
-		w.fullscreen(rest == "1")
+		switch {
+		case rest == "1" && w.full:
+			w.stay = true // a film fills a window that was full already
+		case rest == "0" && w.stay:
+			w.stay = false
+		default:
+			w.stay = false
+			w.fullscreen(rest == "1")
+		}
 	case "open":
 		if (strings.HasPrefix(rest, "https://") || strings.HasPrefix(rest, "http://")) && !strings.ContainsAny(rest, "\x00\"\n") {
 			openPath(rest)
@@ -452,11 +464,14 @@ func showEdge(s *studio) {
 				continue
 			}
 			cmd := exec.Command(exe, "--app="+at, "--user-data-dir="+profile, "--window-size=1600,960", "--no-first-run", "--no-default-browser-check")
+			if s.startsFull() {
+				cmd.Args = append(cmd.Args, "--start-fullscreen")
+			}
 			if cmd.Start() == nil {
 				began := time.Now()
 				_ = cmd.Wait() // with a profile of its own it runs as long as the window is open
 				if time.Since(began) < 5*time.Second {
-					waitForEngine(at) // the browser handed the page to one that was open already
+					waitForWindow(at) // the browser handed the page to one that was open already
 				}
 				s.stop()
 				return
@@ -465,6 +480,42 @@ func showEdge(s *studio) {
 	}
 	openPath(at)
 	waitForEngine(at)
+}
+
+// waitForWindow returns when the Studio's window is closed or the engine has stopped. Edge may have been running with this
+// profile already (it likes to stay in the background): then the page is in that process, and there is none to wait for.
+func waitForWindow(at string) {
+	began, seen, gone := time.Now(), false, 0
+	for misses := 0; misses < 3 && gone < 3; time.Sleep(2 * time.Second) {
+		if r, err := http.Get(at + "health"); err != nil {
+			misses++
+		} else {
+			r.Body.Close()
+			misses = 0
+		}
+		if studioWindowOpen() {
+			seen, gone = true, 0
+		} else if seen || time.Since(began) > 2*time.Minute {
+			gone++
+		}
+	}
+}
+
+var found bool
+var visit = windows.NewCallback(func(hwnd, _ uintptr) uintptr {
+	var class, title [256]uint16
+	call("GetClassNameW", hwnd, uintptr(unsafe.Pointer(&class)), 256)
+	call("GetWindowTextW", hwnd, uintptr(unsafe.Pointer(&title)), 256)
+	if call("IsWindowVisible", hwnd) != 0 && strings.HasPrefix(windows.UTF16ToString(class[:]), "Chrome_WidgetWin_") && strings.HasPrefix(windows.UTF16ToString(title[:]), "Antariksha") {
+		found = true
+	}
+	return 1
+})
+
+func studioWindowOpen() bool {
+	found = false
+	call("EnumWindows", visit, 0)
+	return found
 }
 
 func waitForEngine(at string) {

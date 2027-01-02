@@ -36,6 +36,7 @@ const DEFAULTS = Object.freeze({
   quality: "ultra",
   exposure: 1,
   reduceMotion: false,
+  startFull: true,          // the window opens in full screen (read by studio_server.py and Antariksha.exe)
   zen: false,
   zenDelay: 6,
   captureWatermark: true,

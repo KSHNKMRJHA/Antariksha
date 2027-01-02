@@ -25,6 +25,17 @@ class Api(unittest.TestCase):
         self.assertEqual(self.s.json("GET", "/api/studio/prefs")[1]["prefs"], {"theme": "aurora", "x": "हिन्दी"})
         self.s.json("POST", "/api/studio/state", {"reset": int(time.time() * 1000)})
 
+    def test_the_window_opens_in_full_screen_unless_switched_off(self):
+        import studio_server
+        from unittest.mock import patch
+        for prefs, full in (({"_v": 4}, True), ({"_v": 4, "startFull": False}, False)):
+            (USER / "prefs.json").write_text(json.dumps(prefs), "utf-8")
+            with patch.object(studio_server, "_find_app_browser", lambda: "edge"), patch.object(studio_server.subprocess, "Popen") as start:
+                studio_server._open_window("http://127.0.0.1/", True)
+            self.assertEqual("--start-fullscreen" in start.call_args.args[0], full)
+        (USER / "prefs.json").unlink()
+        self.assertFalse(self.s.json("POST", "/api/studio/leave-full", {})[1]["ok"])      # no Windows, no window: said, not pretended
+
     def test_wrong_kinds_are_refused_and_change_nothing(self):
         self.s.json("POST", "/api/studio/prefs", {"theme": "deep"})
         for body in ([], 5, None, "x"):

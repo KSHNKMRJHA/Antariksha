@@ -14,6 +14,7 @@
     if (!a || !/^https?:$/.test(a.protocol) || a.origin === location.origin || e.defaultPrevented) return;
     e.preventDefault(); tell(`open:${a.href}`);
   });
+  window.__leaveFull = () => tell("full:leave");
   window.close = () => tell("close:");
   if (location.protocol.startsWith("http")) {
     let asked = 0;

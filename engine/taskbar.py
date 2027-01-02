@@ -21,7 +21,7 @@ APP_ID = "Antariksha.Studio"
 NAME = "Antariksha Studio"
 
 
-def keep_icon(profile: Path, root: Path) -> None:
+def keep_icon(profile: Path, root: Path, full=lambda: False) -> None:
     """Start the background thread (does nothing except on Windows)."""
     if sys.platform != "win32":
         return
@@ -29,15 +29,30 @@ def keep_icon(profile: Path, root: Path) -> None:
     if not starter.is_file():
         starter = root / "Launch_Antariksha_Studio.bat"
     if icon.is_file():
-        threading.Thread(target=_watch, args=(profile, icon, starter), name="taskbar-icon", daemon=True).start()
+        threading.Thread(target=_watch, args=(profile, icon, starter, full), name="taskbar-icon", daemon=True).start()
 
 
-def _watch(profile: Path, icon: Path, starter: Path) -> None:
+def press_f11(profile: Path, root: Path) -> bool:
+    """Full screen on or off for the Studio's window, if it is the one in front. False where that is not possible."""
+    if sys.platform != "win32":
+        return False
     try:
-        taskbar = _Taskbar(profile, icon, starter)
+        taskbar = _Taskbar(profile, root / "web" / "antariksha.ico", root / "Antariksha.exe")
+        return any(taskbar.f11(window) for window in taskbar.windows())
+    except (OSError, AttributeError, ValueError):
+        return False
+
+
+def _watch(profile: Path, icon: Path, starter: Path, full) -> None:
+    try:
+        taskbar, met = _Taskbar(profile, icon, starter), {}
         while True:
             for window in taskbar.windows():
                 taskbar.dress(window)
+                # an Edge that was running already may not listen to --start-fullscreen: the second look makes up for it
+                met[window] = met.get(window, 0) + 1
+                if met[window] == 2 and full() and not taskbar.fills_screen(window):
+                    taskbar.f11(window)
             time.sleep(2)
     except (OSError, AttributeError, ValueError):
         return
@@ -71,7 +86,16 @@ class _Taskbar:
                      (("command", 2), ("icon", 3), ("name", 4), ("id", 5))}
         self.store_type = GUID(0x886D8EEB, 0x8CF2, 0x4446, (c.c_ubyte * 8)(0x8D, 0x02, 0xCD, 0xBA, 0x1D, 0xBD, 0xCF, 0x99))
 
+        class MONITOR(c.Structure):
+            _fields_ = [("size", w.DWORD), ("monitor", w.RECT), ("work", w.RECT), ("flags", w.DWORD)]
+
+        self.RECT, self.MONITOR = w.RECT, MONITOR
         self.user = u = c.WinDLL("user32", use_last_error=True)
+        u.GetForegroundWindow.restype = w.HWND
+        u.GetWindowRect.argtypes = [w.HWND, c.POINTER(w.RECT)]
+        u.MonitorFromWindow.argtypes, u.MonitorFromWindow.restype = [w.HWND, w.DWORD], w.HANDLE
+        u.GetMonitorInfoW.argtypes = [w.HANDLE, c.POINTER(MONITOR)]
+        u.keybd_event.argtypes = [w.BYTE, w.BYTE, w.DWORD, c.c_size_t]
         self.shell, self.ole = c.WinDLL("shell32"), c.WinDLL("ole32")
         self.VISIT = c.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
         u.FindWindowExW.argtypes, u.FindWindowExW.restype = [w.HWND, w.HWND, w.LPCWSTR, w.LPCWSTR], w.HWND
@@ -127,6 +151,21 @@ class _Taskbar:
 
         self.user.EnumWindows(self.VISIT(visit), 0)
         return found
+
+    def f11(self, window: int) -> bool:
+        """The key goes to the window in front, so it is only pressed when that is ours."""
+        if self.user.GetForegroundWindow() != window:
+            return False
+        for up in (0, 2):
+            self.user.keybd_event(0x7A, 0, up, 0)
+        return True
+
+    def fills_screen(self, window: int) -> bool:
+        have, screen = self.RECT(), self.MONITOR(size=self.c.sizeof(self.MONITOR))
+        self.user.GetWindowRect(window, self.c.byref(have))
+        self.user.GetMonitorInfoW(self.user.MonitorFromWindow(window, 2), self.c.byref(screen))
+        m = screen.monitor
+        return have.left <= m.left and have.top <= m.top and have.right >= m.right and have.bottom >= m.bottom
 
     # -- dressing one ----------------------------------------------------------------------------------
     def dress(self, window: int) -> None:

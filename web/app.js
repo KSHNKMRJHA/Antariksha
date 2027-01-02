@@ -1,4 +1,5 @@
 import { createSolarScene } from "./scene.js";
+import { toggleFull } from "/ui/glass/edge.js";
 
 const $ = selector => document.querySelector(selector);
 const holder = $("#sceneCanvas");
@@ -1497,7 +1498,7 @@ $("#motionToggle").addEventListener("click",event=>{
 $("#fullscreenButton").addEventListener("click",async()=>{
   // Studio: full-screen the whole page, not #experience. Studio panels are appended to <body>,
   // and the browser draws only the full-screen element's subtree, so they would be hidden.
-  try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch{announce("Full screen is not available in this browser.");}
+  try{await toggleFull();}catch(error){announce(error.message.startsWith("Press")?error.message:"Full screen is not available in this browser.");}
 });
 document.addEventListener("fullscreenchange",()=>{
   $("#fullscreenButton").setAttribute("aria-label",document.fullscreenElement?"Exit full screen":"Enter full screen");

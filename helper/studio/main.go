@@ -11,6 +11,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -38,6 +39,15 @@ type studio struct {
 	url  string
 	ours bool // the engine was started here, so it ends with the window
 	over bool // the window was closed: start nothing more
+}
+
+// startsFull is the switch "Open in full screen" in the Studio's settings, on unless it was switched off.
+func (s *studio) startsFull() bool {
+	var p struct {
+		StartFull *bool `json:"startFull"`
+	}
+	b, err := os.ReadFile(filepath.Join(s.user, "prefs.json"))
+	return err != nil || json.Unmarshal(b, &p) != nil || p.StartFull == nil || *p.StartFull
 }
 
 func main() {

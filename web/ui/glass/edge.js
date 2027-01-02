@@ -8,9 +8,20 @@
  */
 const SPEED = 0.35;   // widths of the screen per second
 
+/** Full screen by F11, by the way the Studio was started or by its own button: the page only sees that it is so. */
+export const wholeScreen = () => Boolean(document.fullscreenElement) || matchMedia("(display-mode: fullscreen)").matches || (innerWidth >= screen.width - 1 && innerHeight >= screen.height - 1);
+
+/** Full screen on or off. What was not asked for by the page can only be ended by its window, so that is told. */
+export async function toggleFull() {
+  if (document.fullscreenElement) return document.exitFullscreen();
+  if (!wholeScreen()) return document.documentElement.requestFullscreen();
+  if (window.__leaveFull) return window.__leaveFull();
+  const r = await fetch("/api/studio/leave-full", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+  if (!r.ok || !(await r.json()).ok) throw new Error("Press F11 to leave full screen");
+}
+
 export function goOnAtEdge(canvas, signal) {
   let drag = null, frame = 0;
-  const wholeScreen = () => Boolean(document.fullscreenElement) || (innerWidth >= screen.width - 1 && innerHeight >= screen.height - 1);
   const way = (at, size) => (at <= 1 ? -1 : at >= size - 2 ? 1 : 0);
   const send = (e) => canvas.dispatchEvent(new PointerEvent("pointermove", {
     pointerId: drag.id, pointerType: "mouse", isPrimary: true, bubbles: true, cancelable: true, button: -1, buttons: drag.buttons,

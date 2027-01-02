@@ -875,6 +875,9 @@ class StudioHandler(core.AtlasHandler):
             print("\nSafe exit requested from the app: settings saved, stopping.", flush=True)
             threading.Thread(target=self.server.shutdown, name="safe-exit", daemon=True).start()
             return None
+        if path == "/api/studio/leave-full":
+            # a window that was opened in full screen (or by F11) can only be told by the same key; a page can't press it
+            return self.send_json({"ok": taskbar.press_f11(USER_ROOT / "app-window-profile", STUDIO_ROOT)})
         if path == "/api/studio/open-captures":
             CAPTURE_DIR.mkdir(parents=True, exist_ok=True)
             _reveal_folder(CAPTURE_DIR)
@@ -1114,6 +1117,14 @@ def _find_app_browser() -> str | None:
     return None
 
 
+def _starts_full() -> bool:
+    """Settings, "Open in full screen": on unless it was switched off."""
+    try:
+        return json.loads((USER_ROOT / "prefs.json").read_text("utf-8")).get("startFull") is not False
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
 def _open_window(url: str, prefer_app: bool) -> None:
     exe = _find_app_browser() if prefer_app else None
     if exe:
@@ -1125,6 +1136,7 @@ def _open_window(url: str, prefer_app: bool) -> None:
                 f"--app={url}",
                 f"--user-data-dir={profile}",
                 "--window-size=1600,960",
+                *(["--start-fullscreen"] if _starts_full() else []),
                 "--no-first-run",
                 "--no-default-browser-check",
             ],
@@ -1204,7 +1216,7 @@ def main(argv: list[str] | None = None) -> None:
     threading.Thread(target=_prewarm, name="spice-prewarm", daemon=True).start()
     threading.Thread(target=_updates_auto_loop, name="update-auto", daemon=True).start()
     store.watch()
-    taskbar.keep_icon(USER_ROOT / "app-window-profile", STUDIO_ROOT)
+    taskbar.keep_icon(USER_ROOT / "app-window-profile", STUDIO_ROOT, _starts_full)
     if not args.no_window:
         threading.Timer(0.6, _open_window, args=(url, not args.browser)).start()
     with contextlib.suppress(ValueError, OSError):  # ended by the system: close Tara's program too

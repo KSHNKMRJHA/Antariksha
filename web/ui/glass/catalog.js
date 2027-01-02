@@ -143,6 +143,7 @@ export const SETTINGS = [
     { id: "clear", n: "How clear the glass is", t: "sl", min: 0, max: 1, step: 0.05, f: pc, was: "Panel opacity, transparency", ...pref("glassClear") },
     { id: "day", n: "Daylight", t: "sw", keep: true, h: "A light screen for a bright room", was: "Daylight atlas, daylight sky", get: () => document.body.dataset.theme === "day", set: (v) => { const n = $("sceneTheme"); n.value = v ? "day" : "night"; fire(n); } },
     { id: "ui", n: "Size of buttons and text", tell: "larger or smaller letters (akshar), when they are hard to read", t: "seg", o: [[0.88, "Small"], [1, "Normal"], [1.16, "Large"]], was: "Interface scale", ...pref("uiSize") },
+    { id: "startfull", n: "Open in full screen", tell: "the next start fills the whole screen", t: "sw", h: "From the next start on. F11 or the button at the top right leaves it", was: "Start full screen, maximized window", ...pref("startFull") },
     { id: "zen", n: "Hide the controls when I stop moving", t: "sw", key: "Z", was: "Zen mode, HUD", ...pref("zen") },
     { id: "zend", n: "Hide them after", t: "seg", o: [[3, "3 s"], [6, "6 s"], [15, "15 s"], [30, "30 s"]], was: "Zen idle delay", ...pref("zenDelay") },
     { id: "calm", n: "Less movement", tell: "for people who get dizzy; cards fade instead of sliding", t: "sw", h: "Cards fade instead of sliding", was: "Reduce motion", ...pref("reduceMotion") },

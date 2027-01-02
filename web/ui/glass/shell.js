@@ -4,6 +4,7 @@
 // more, and what was in them has moved into the cards and windows here.
 import { spring, step, roll, calm, rubber } from "/ui/glass/motion.js";
 import { glass } from "/ui/glass/lens.js";
+import { wholeScreen } from "/ui/glass/edge.js";
 import { clock, frame as clockFrame, RATES, LO, HI } from "/ui/glass/clock.js";
 import { TABS, PLACES, VIEW, SETTINGS, KEYS, CAME } from "/ui/glass/catalog.js";
 import { GROUND_PLACES } from "/ground.js";
@@ -241,7 +242,8 @@ $("#big").onclick = full; $("#leave").onclick = () => setTimeout(() => S().exit(
 /** The button says it when satellites are left out: one look at space is enough. */
 function filterSign() { const on = Object.values(A().getSatelliteFilter()).some(Boolean), n = (A().getRecords() || []).length, all = A().getSatelliteTotal(), b = $("#sats"); if (A().getMode() !== "satellites") return; b.classList.toggle("left", on); $("span", b).textContent = on && all ? `${n.toLocaleString("en-US")} of ${all.toLocaleString("en-US")}` : "Filter"; b.setAttribute("aria-label", "Filter"); b.setAttribute("aria-description", on && all ? `${n} of ${all} satellites shown` : ""); }
 addEventListener("antariksha:satellites", filterSign);
-addEventListener("fullscreenchange", () => { const on = Boolean(document.fullscreenElement), b = $("#big"); b.innerHTML = I(on ? "small" : "full"); b.dataset.tip = on ? "Leave full screen" : "Full screen"; b.setAttribute("aria-label", b.dataset.tip); });
+const fullSign = () => { const on = wholeScreen(), b = $("#big"); if (b.dataset.on === String(on)) return; b.dataset.on = on; b.innerHTML = I(on ? "small" : "full"); b.dataset.tip = on ? "Leave full screen" : "Full screen"; b.setAttribute("aria-label", b.dataset.tip); };
+addEventListener("fullscreenchange", fullSign); addEventListener("resize", fullSign); matchMedia("(display-mode: fullscreen)").addEventListener("change", fullSign); fullSign();
 let shy = false, shyAt = 0;
 const hideUi = (on) => { shy = on; root.classList.toggle("gs-hidden", on); if (on) { shyAt = performance.now(); closeMenu(); toast("Controls hidden. Press H or click to bring them back"); } };
 addEventListener("pointerup", () => { if (shy && performance.now() - shyAt > 500) hideUi(false); }, true);
