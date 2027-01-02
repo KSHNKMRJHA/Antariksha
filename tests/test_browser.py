@@ -241,6 +241,117 @@ class Page(unittest.TestCase):
         self.assertLess(p.locator(".chatwin:not(.gs-min)").bounding_box()["x"], 200, "it comes back where it was")
         self.assertEqual(self.errors, [])
 
+    def test_the_map_of_the_sky_is_only_there_near_the_sun(self):
+        # the lines come from the big data, so the page gets one constellation here
+        line = {"id": "ORI", "abbr": "ORI", "name": "Orion", "label": True, "centroid": [90, 0, 0], "points": [[90, 0, 0], [88, 9, 9]]}
+        art = {"id": "ORI", "name": "Orion", "position": [90, 0, 0], "axisU": [0, 1, 0], "axisV": [0, 0, 1], "imageUrl": "/brand-icon-192.png"}
+        self.context.route("**/api/openspace/constellations", lambda r: r.fulfill(json={"lines": [line], "boundaries": [], "figures": [line], "artwork": [art]}))
+        p = self.open()
+        state = """() => { const s = window.__antariksha.scene, sky = s.studio().skyAnchor.children, of = (n) => sky.find((c) => c.userData.layer === n);
+            const c = of('constellations'), z = of('eclipticBand'), line = c.children.filter((x) => x.isLine).at(-1), art = c.children.find((x) => x.isGroup);
+            return { on: window.__antariksha.getLayer('constellations'), map: c.visible, band: z.visible, line: +line.material.opacity.toFixed(2), art: +art.children[0].material.opacity.toFixed(2), hidden: s.skyMapHidden,
+                name: Boolean(document.querySelector('.extra-label.constellation:not(.is-hidden)')) }; }"""
+        def at(parsecs):
+            p.evaluate("""(d) => { const s = window.__antariksha.scene, S = s.studio(); S.camera.position.setLength(d); S.controls.target.set(0, 0, 0); S.controls.update();
+                S.controls.target.copy(S.camera.position).add(new S.THREE.Vector3(1, 0, 0).applyQuaternion(S.skyAnchor.quaternion).multiplyScalar(d)); }""", parsecs)
+            p.wait_for_timeout(2500)
+            p.evaluate("() => document.querySelector('.win [data-yes], .win [aria-label=Close]')?.click()")      # Tara's hello lies over the middle
+            p.wait_for_timeout(700)
+            return p.evaluate(state)
+        p.evaluate("() => { window.__antariksha.setLayer('eclipticBand', true); window.__antariksha.scene.setConstellationOptions({ artwork: true, artOpacity: .5 }); }")
+        p.wait_for_timeout(2500)
+        home = p.evaluate(state)
+        self.assertEqual((home["map"], home["band"], home["line"], home["art"], home["hidden"]), (True, True, 0.52, 0.5, False))
+        p.evaluate("() => window.__antariksha.setAtlasMode('universe', true)")
+        # the camera is put in its place again when the catalogue has come, and flies for a moment
+        p.wait_for_function("() => window.__antariksha.getRecords().length > 1000 && document.querySelector('#dataStatus.ready')", timeout=60_000)
+        p.wait_for_timeout(3000)
+        near = at(1)
+        self.assertEqual((near["map"], near["band"], near["line"], near["art"], near["hidden"], near["name"]), (True, True, 0.52, 0.5, False, True))
+        far = at(300)
+        self.assertEqual((far["on"], far["map"], far["band"], far["art"], far["hidden"], far["name"]), (True, False, False, 0, True, False))
+        p.evaluate(f"() => {SHELL}.viewCard('figures')")
+        p.wait_for_timeout(1200)
+        self.assertIn("near the Sun", p.inner_text("[data-live=figures]"))
+        self.assertTrue(0 < at(5)["line"] < 0.52)
+        at(1)
+        self.assertEqual(p.inner_text("[data-live=figures]"), "")
+        # one unit is a megaparsec in the map of galaxies: one unit away the map is gone
+        p.evaluate("() => window.__antariksha.scene.setUniverse([{ x: 3, y: 0, z: 0, name: 'A galaxy' }], false, 'galaxies', 3, true, 'megaparsecs')")
+        self.assertFalse(at(1)["map"])
+        # a constellation from the search is shown where it is true
+        p.evaluate(f"() => {SHELL}.search(true)")
+        p.fill("#q", "Orion")
+        p.wait_for_timeout(500)
+        p.keyboard.press("Enter")
+        p.wait_for_timeout(3500)
+        self.assertEqual(p.evaluate("() => window.__antariksha.getMode()"), "solar")
+        self.assertTrue(p.evaluate(state)["map"])
+        self.assertEqual(self.errors, [])
+
+    def test_other_pictures_have_the_sky_of_the_solar_system(self):
+        """The Moon explorer and the place names stand on the plane of the Earth's orbit, whatever view is behind them."""
+        p = self.open()
+        turns = p.evaluate("""() => { const s = window.__antariksha.scene, S = s.studio(), eye = new S.THREE.PerspectiveCamera(), sky = S.skyAnchor, out = {};
+            for (const mode of ['solar', 'satellites', 'universe']) { window.__antariksha.setAtlasMode(mode, true);
+                const before = sky.quaternion.toArray(); let seen;
+                S.drawSky({ render: () => { seen = sky.quaternion.toArray().map((x) => +x.toFixed(3)); } }, eye);
+                out[mode] = [seen, sky.quaternion.toArray().join() === before.join()]; }
+            return out; }""")
+        for mode in ("solar", "satellites", "universe"):
+            self.assertEqual(turns[mode], [[-0.203, 0, 0, 0.979], True], mode)
+        self.assertEqual(self.errors, [])
+
+    def test_the_sky_of_the_sun_stays_near_the_sun(self):
+        p = self.open()
+        p.wait_for_function("() => window.__antariksha.scene.studio().skyAnchor.children.some((c) => c.userData.skyStars && c.geometry.attributes.position.count > 10000)", timeout=30_000)
+        p.evaluate("() => { window.__antariksha.setAtlasMode('universe', true); }")
+        p.wait_for_function("() => window.__antariksha.getRecords().length > 1000 && document.querySelector('#dataStatus.ready')", timeout=60_000)
+        p.wait_for_timeout(2500)
+        seen = {}
+        for parsecs in (1, 100, 20_000):
+            seen[parsecs] = p.evaluate("""async (d) => { const S = window.__antariksha.scene.studio(); S.controls.target.set(0, 0, 0); S.camera.position.set(d, 0, 0); S.controls.update();
+                await new Promise((r) => setTimeout(r, 900)); const k = S.skyAnchor.children;
+                return [k.find((c) => c.userData.skyStars).visible, k.find((c) => c.userData.layer === 'starfield').visible]; }""", parsecs)
+        self.assertEqual(seen, {1: [True, True], 100: [False, False], 20_000: [False, False]})
+        self.assertEqual(self.errors, [])
+
+    def test_meteors_fall_only_at_earth_and_say_when(self):
+        p = self.open()
+        state = """() => { const s = window.__antariksha.scene, m = s.studio().skyAnchor.children.find((c) => c.userData.layer === 'meteor'); return [m.visible, s.meteorsHidden, m.userData.night]; }"""
+        p.evaluate("() => { const n = document.querySelector('#meteorShower'); n.value = 'perseids'; n.dispatchEvent(new Event('change', { bubbles: true })); }")
+        p.wait_for_timeout(800)
+        self.assertEqual(p.evaluate(state)[:2], [False, True])
+        p.evaluate("() => window.__antariksha.setAtlasMode('satellites')")
+        p.evaluate("() => window.__antarikshaClock.set(Date.UTC(2026, 7, 12, 20))")
+        p.wait_for_timeout(1500)
+        self.assertEqual(p.evaluate(state), [True, False, "Falling now, most around 12 August"])
+        p.evaluate("() => window.__antarikshaClock.set(Date.UTC(2026, 2, 1))")
+        p.wait_for_timeout(1500)
+        self.assertEqual(p.evaluate(state), [True, False, "Not on this date. It falls 17 July to 24 August"])
+        self.assertEqual(self.errors, [])
+
+    def test_planets_of_another_star_keep_their_measured_orbits(self):
+        p = self.open()
+        out = p.evaluate("""async () => { const m = await import('/ui/real.js'), s = await m.exoSystem('TRAPPIST-1'), cnc = await m.exoSystem('55 Cnc'), L = m.exoLayout(s, 1), C = m.exoLayout(cnc, 1);
+            const gap = s.planets.map((q) => +(L.reach(q.au) / q.au).toFixed(3)), far = cnc.planets.map((q) => C.reach(q.au));
+            return { n: s.planets.length, scale: L.scale, same: new Set(gap).size, squeezed: C.scale, order: far.every((x, i) => !i || x > far[i - 1]) && far[0] > .2 && far.at(-1) < 1,
+                sun: m.greenZone({ temperature: 5772, radius: 1 }).map((x) => +x.toFixed(2)), none: await m.exoSystem('No such star'),
+                lamps: [1850, 1950, 2027].map((y) => +m.cityLights(Date.UTC(y, 0, 1)).toFixed(2)) }; }""")
+        self.assertEqual((out["n"], out["squeezed"], out["order"], out["none"]), (7, "squeezed", True, None))
+        self.assertEqual(out["scale"] == "true", out["same"] == 1)
+        self.assertEqual(out["sun"], [0.95, 1.68])
+        self.assertEqual(out["lamps"][0], 0)
+        self.assertTrue(0.2 < out["lamps"][1] < 0.5)
+        self.assertEqual(out["lamps"][2], 1)
+        p.evaluate("() => window.__antariksha.setAtlasMode('universe', true)")
+        p.wait_for_function("() => window.__antariksha.getRecords().length > 1000 && document.querySelector('#dataStatus.ready')", timeout=60_000)
+        balls = p.evaluate("""async () => { const s = window.__antariksha.scene, rec = { x: 10, y: 5, z: 1, name: 'KOI-351', planetCount: 8, catalogId: 'exoplanets' };
+            s.setUniverse([rec, { x: 0, y: 30, z: 0, name: 'b' }], false, 'exoplanets', 40, true, 'pc'); s.focusUniverseRecord(rec); await new Promise((r) => setTimeout(r, 2500));
+            let n = 0; s.studio().scene.traverse((o) => { if (o.isLine && o.geometry.attributes.position?.count === 145) n++; }); return n; }""")
+        self.assertEqual(balls, 8)
+        self.assertEqual(self.errors, [])
+
     def test_windows_stay_on_the_screen_when_it_gets_smaller(self):
         p = self.open()
         p.set_viewport_size({"width": 1500, "height": 900})

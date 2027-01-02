@@ -16,6 +16,9 @@ const choice = (id) => ({ keep: true, get: () => $(id)?.value, set: (v) => { con
 const range = (id, type = "input") => ({ keep: true, get: () => Number($(id)?.value), set: (v) => { const n = $(id); if (n) { n.value = v; fire(n, type); } } });
 /** Values that Tara keeps on this PC (engine/tara_memory.py). */
 const mind = (key) => ({ get: () => window.__antarikshaTara?.mind[key], set: (v) => window.__antarikshaTara?.setMind(key, v) });
+/** Far from the Sun the map of the sky hides by itself (scene.js); the switch says so. */
+const mapHidden = () => A().scene?.skyMapHidden ? "Hidden here. These shapes are only true near the Sun." : "";
+const meteorsHidden = () => A().scene?.meteorsHidden ? "Hidden here. Meteors fall through the air of the Earth: go to Earth to see them." : "";
 const pc = (v) => `${Math.round(v * 100)}%`;
 
 export const TABS = [
@@ -87,16 +90,16 @@ const SOLAR = ["solar"], UNI = ["universe"], SAT = ["satellites"], SPACE = ["sol
 export const VIEW = [
   ["Show", [
     { id: "names", n: "Names", tell: "labels of planets, moons, stars, of everything", t: "sw", key: "L", was: "Names and labels", ...layer("labels") },
-    { id: "orbits", n: "Orbits", tell: "the lines (kaksha) on which worlds move", t: "sw", on: ["solar", "satellites"], was: "Show orbits (all)", ...orbit("all"), more: [
+    { id: "orbits", n: "Orbits", tell: "the lines (kaksha) on which worlds move", t: "sw", on: ["solar", "satellites"], live: () => A().getMode() === "solar" ? "The distances are true. The worlds themselves are drawn much larger, so that you can see them." : "", was: "Show orbits (all)", ...orbit("all"), more: [
       { id: "o-planets", n: "Planets", t: "sw", ...orbit("planets") }, { id: "o-dwarfs", n: "Dwarf planets", t: "sw", ...orbit("dwarfs") },
       { id: "o-small", n: "Asteroids and comets", t: "sw", ...orbit("smallBodies") }, { id: "o-moons", n: "Moons", t: "sw", ...orbit("moons") }, { id: "o-sat", n: "Satellites", t: "sw", ...orbit("satellites") }] },
     { id: "paths", n: "Spacecraft paths", t: "sw", on: SOLAR, was: "Show trajectories (all)", ...tickbox("trajectoryAll"), more: [
       { id: "p-sel", n: "Path of the world I picked", t: "sw", was: "Selected object's path", ...tickbox("trajectorySelected") },
       { id: "p-win", n: "Length of that path", t: "seg", o: [["30", "30 days"], ["365", "1 year"], ["3650", "10 years"]], was: "Trajectory history", ...choice("trajectoryWindow") }] },
-    { id: "belt", n: "Asteroid belt", t: "sw", on: SOLAR, was: "Main asteroid belt", ...layer("asteroidBelt") },
-    { id: "trojans", n: "Jupiter's Trojans", t: "sw", on: SOLAR, was: "Trojans L4 L5", ...layer("trojans") },
-    { id: "kuiper", n: "Kuiper belt", t: "sw", on: SOLAR, ...layer("kuiperBelt") },
-    { id: "oort", n: "Oort cloud", t: "sw", on: SOLAR, was: "Oort cloud envelope", ...layer("oortCloud") },
+    { id: "belt", n: "Asteroid belt", t: "sw", on: SOLAR, h: "Drawn: the dots are not single asteroids", was: "Main asteroid belt", ...layer("asteroidBelt") },
+    { id: "trojans", n: "Jupiter's Trojans", t: "sw", on: SOLAR, h: "Drawn: two groups, before and behind Jupiter", was: "Trojans L4 L5", ...layer("trojans") },
+    { id: "kuiper", n: "Kuiper belt", t: "sw", on: SOLAR, h: "Drawn: the dots are not single worlds", ...layer("kuiperBelt") },
+    { id: "oort", n: "Oort cloud", t: "sw", on: SOLAR, h: "Drawn much closer: the real one begins about 2,000 AU from the Sun", was: "Oort cloud envelope", ...layer("oortCloud") },
     { id: "points", n: "Stars and galaxies of the catalogue", t: "sw", on: UNI, was: "Catalog objects", ...layer("catalogPoints") },
     { id: "gridlines", n: "Distance grid", t: "sw", on: UNI, was: "Coordinate grid", ...layer("referenceGrid") },
     { id: "earth", n: "Earth", t: "sw", on: SAT, was: "Earth globe", ...layer("earth") },
@@ -110,13 +113,13 @@ export const VIEW = [
   ]],
   ["Sky", [
     { id: "stars", n: "Stars", t: "sw", on: SPACE, was: "3D starfield", ...layer("starfield") },
-    { id: "figures", n: "Constellations", tell: "star patterns of the sky, all parts of them", t: "sw", on: SPACE, was: "Constellation overlay", ...layer("constellations"), more: [
+    { id: "figures", n: "Constellations", tell: "star patterns of the sky, all parts of them", t: "sw", on: SPACE, live: mapHidden, was: "Constellation overlay", ...layer("constellations"), more: [
       { id: "c-lines", n: "Lines", tell: "only the lines between the stars", t: "sw", was: "3D stick figures", ...tickbox("constellationFigures") }, { id: "c-names", n: "Names", tell: "only the names of constellations", t: "sw", ...layer("constellationLabels") },
       { id: "c-stars", n: "Star names", tell: "only the names of single stars", t: "sw", ...layer("constellationStars") }, { id: "c-art", n: "Drawings", t: "sw", was: "Sky artwork plates", ...tickbox("constellationArtwork") },
       { id: "c-bound", n: "Borders", t: "sw", was: "IAU 88 boundaries", ...tickbox("constellationBoundaries") }, { id: "c-zod", n: "Only the zodiac", t: "sw", was: "Zodiac belt highlight", ...tickbox("constellationZodiacOnly") }] },
-    { id: "zodiac", n: "Zodiac band", t: "sw", on: SPACE, was: "Ecliptic zodiac band, 12 signs", ...layer("eclipticBand") },
+    { id: "zodiac", n: "Zodiac band", t: "sw", on: SPACE, h: "Signs are twelve equal parts, not the constellations of the same name. Months: where Earth stands, seen from the Sun. From Earth, the Sun is on the opposite side.", live: mapHidden, was: "Ecliptic zodiac band, 12 signs", ...layer("eclipticBand") },
     { id: "nak", n: "27 nakshatras", t: "sw", on: SOLAR, was: "Nakshatra ring, lunar mansions", ...pref("nakshatraRing") },
-    { id: "meteors", n: "Meteor shower", t: "sel", on: SPACE, was: "Meteor radiant", o: [["off", "Off"], ["quadrantids", "Quadrantids, January"], ["lyrids", "Lyrids, April"], ["eta-aquariids", "Eta Aquariids, May"], ["delta-aquariids", "Delta Aquariids, July"], ["perseids", "Perseids, August"], ["orionids", "Orionids, October"], ["leonids", "Leonids, November"], ["puppid-velids", "Puppid-Velids, December"], ["geminids", "Geminids, December"], ["ursids", "Ursids, December"]], ...choice("meteorShower") },
+    { id: "meteors", n: "Meteor shower", t: "sel", on: SPACE, live: meteorsHidden, was: "Meteor radiant", o: [["off", "Off"], ["quadrantids", "Quadrantids, January"], ["lyrids", "Lyrids, April"], ["eta-aquariids", "Eta Aquariids, May"], ["delta-aquariids", "Delta Aquariids, July"], ["perseids", "Perseids, August"], ["orionids", "Orionids, October"], ["leonids", "Leonids, November"], ["puppid-velids", "Puppid-Velids, December"], ["geminids", "Geminids, December"], ["ursids", "Ursids, December"]], ...choice("meteorShower") },
     { id: "skymap", n: "Sky picture", t: "sel", on: SPACE, was: "Local universe sky background, survey", o: [["visible", "Milky Way, as the eye sees it"], ["milkyway", "Milky Way in hydrogen light"], ["planck", "Afterglow of the Big Bang, Planck"], ["cobe", "Afterglow of the Big Bang, COBE"], ["stars", "Only stars"]], ...choice("skyBackground") },
     { id: "skybright", n: "Brightness of the sky", tell: "only the empty background, not the worlds", t: "sl", on: SPACE, min: 0.2, max: 1.6, step: 0.05, f: pc, was: "Sky brightness", ...range("skyBrightness") },
     { id: "skytone", n: "Colour of the sky", t: "sel", on: SPACE, was: "Sky tone, backdrop", o: [["night", "Deep night"], ["midnight", "Midnight blue"], ["violet", "Violet"], ["warm", "Warm"], ["daylight", "Daylight blue"]], ...choice("skyMood") },
