@@ -87,7 +87,7 @@ def carry(profile: Path, root: Path, at=(0.5, 0.5)) -> bool:
     from the other side. Otherwise the drag ends there, and the next one, begun at the edge, does nothing at all. The page takes
     the jump out again and hides the pointer (web/ui/glass/edge.js); at the end it stands where the
     drag began (``at``, as shares of the page)."""
-    if sys.platform != "win32" or not _filled or not _carry.acquire(timeout=0.05):
+    if sys.platform != "win32" or not _filled or not _carry.acquire(timeout=0.2):
         return False
     try:
         threading.Thread(target=_carrying, args=(profile, root, at), daemon=True).start()
@@ -110,7 +110,9 @@ def _carrying(profile: Path, root: Path, began: tuple) -> None:
         began = (min(max(round(page[0] + began[0] * (page[2] - page[0])), left + 2), right - 3),
                  min(max(round(page[1] + began[1] * (page[3] - page[1])), top + 2), bottom - 3))
         held = lambda: any(user.GetAsyncKeyState(key) & 0x8000 for key in (1, 2, 4))
-        time.sleep(0.12)                # a tap at the edge stays a tap: the button is up again by now
+        tap = time.monotonic() + 0.12   # a tap at the edge stays a tap: the button is up again by then
+        while held() and time.monotonic() < tap:
+            time.sleep(0.004)
         end = time.monotonic() + 600
         while held() and user.GetForegroundWindow() == window and time.monotonic() < end:
             if user.GetCursorPos(taskbar.c.byref(at)):
