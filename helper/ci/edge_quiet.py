@@ -51,6 +51,16 @@ def click(x, y, times=1, right=False):
         time.sleep(0.05)
 
 
+def names():
+    """What Edge calls its switches, to find the one for a new kind of pop-up."""
+    import glob
+    import re
+    found = set()
+    for f in glob.glob(r"C:\Program Files (x86)\Microsoft\Edge\Application\*\msedge.dll"):
+        found |= {m.decode() for m in re.findall(rb"[A-Za-z0-9_.\-]*(?:[Mm]ini_?-?[Mm]enu|quick_search|QuickSearch)[A-Za-z0-9_.\-]*", Path(f).read_bytes())}
+    print("\n".join(sorted(n for n in found if len(n) < 90)))
+
+
 def main():
     server = ThreadingHTTPServer(("127.0.0.1", 0), Files)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -109,4 +119,4 @@ def main():
     print("Nothing of the browser showed")
 
 
-main()
+names() if "--names" in sys.argv else main()
