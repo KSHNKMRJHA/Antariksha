@@ -1,9 +1,15 @@
-import subprocess
-import sys
+import hashlib
+import io
 import json
 import os
+import re
+import subprocess
+import sys
+import tempfile
 import unittest
+import urllib.error
 from datetime import datetime, timezone
+from pathlib import Path
 from unittest import mock
 
 from tests.support import ROOT, USER
@@ -208,6 +214,73 @@ class Tara(unittest.TestCase):
     def test_a_number_that_is_no_fact_is_refused(self):
         self.assertIsNotNone(tara_sums.calculate("384400 / 100", "none", {384400.0, 100.0}))
         self.assertIsNone(tara_sums.calculate("384400 / 777", "none", {384400.0, 100.0}))
+
+
+class Pictures(unittest.TestCase):
+    """The big pictures of Roman, Webb and Hubble: the list, and how an original comes."""
+
+    def setUp(self):
+        import pictures
+        self.m = pictures
+        self.list = json.loads((ROOT / "data/pictures/index.json").read_text("utf-8"))["pictures"]
+
+    def test_the_list_is_whole(self):
+        names = re.findall(r'\["([a-z0-9-]+)", "([^"]+)"\]', (ROOT / "web/pictures.js").read_text("utf-8").split("DEEP_PICTURES =")[1].split(";\n")[0])
+        self.assertEqual(names, [(p["id"], p["title"]) for p in self.list])
+        for lang in ("en", "hi"):
+            said = (ROOT / f"web/packs/voiceover/{lang}.json").read_text("utf-8")
+            self.assertEqual([p["id"] for p in self.list if f'"picture/{p["id"]}"' not in said], [])
+        for p in self.list:
+            for file in (f"{p['id']}.jpg", f"small/{p['id']}.jpg", p.get("clip") or f"{p['id']}.jpg"):
+                self.assertTrue((ROOT / "data/pictures" / file).is_file(), file)
+            if "copies" in p:
+                self.assertEqual(sum(n for _, n in p["copies"]), p["bytes"])
+
+    def fetch(self, answers, have=b""):
+        """One picture of 250 bytes. answers: address -> bytes, or an error."""
+        whole = bytes(range(250))
+        facts = {"id": "x", "from": "NASA", "original": "http://nasa/x", "bytes": 250, "w": 1, "h": 1, "sha256": hashlib.sha256(whole).hexdigest(),
+                 "copies": [["http://own/1", 100], ["http://own/2", 100], ["http://own/3", 50]]}
+        asked = []
+
+        class Reply(io.BytesIO):
+            status = 200
+
+        def urlopen(ask, timeout):
+            asked.append((ask.full_url, ask.get_header("Range")))
+            got = answers[ask.full_url]
+            if isinstance(got, Exception):
+                raise got
+            r = Reply(got[int((ask.get_header("Range") or "=0-").split("=")[1][:-1]):])
+            r.status = 206 if ask.get_header("Range") else 200
+            return r
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(self.m, "_index", lambda: {"x": facts}), mock.patch.object(self.m, "_data", Path(d)), \
+                mock.patch.object(self.m.urllib.request, "urlopen", urlopen), mock.patch.object(self.m, "SPARE", 0):
+            file = self.m._file("x")
+            file.parent.mkdir(parents=True)
+            if have:
+                file.with_suffix(".part").write_bytes(have)
+            job = {"state": "coming", "done": 0, "stop": False, "error": ""}
+            self.m._fetch("x", job)
+            return job, file.read_bytes() == whole if file.is_file() else None, asked
+
+    def test_from_the_owner_and_going_on(self):
+        whole = bytes(range(250))
+        self.assertEqual(self.fetch({"http://nasa/x": whole})[:2][1], True)
+        job, right, asked = self.fetch({"http://nasa/x": whole}, whole[:120])
+        self.assertEqual((job["state"], right, asked), ("done", True, [("http://nasa/x", "bytes=120-")]))
+
+    def test_from_our_copy_when_the_owner_is_silent(self):
+        whole, gone = bytes(range(250)), urllib.error.URLError("gone")
+        own = {"http://nasa/x": gone, "http://own/1": whole[:100], "http://own/2": whole[100:200], "http://own/3": whole[200:]}
+        job, right, asked = self.fetch(own, whole[:120])
+        self.assertEqual((job["state"], right, asked[1:]), ("done", True, [("http://own/2", "bytes=20-"), ("http://own/3", None)]))
+        job, right, _ = self.fetch({**own, "http://own/3": gone})
+        self.assertEqual((job["state"], right), ("failed", None))
+
+    def test_a_clip_has_no_original(self):
+        with mock.patch.object(self.m, "_index", lambda: {"c": {"id": "c", "clip": "c.mp4"}}):
+            self.assertEqual(self.m.act("c", "get"), {"state": "none", "done": 0})
 
 
 class SmallThings(unittest.TestCase):

@@ -76,7 +76,7 @@ export const PLACES = {
     { n: "Tonight for you", find: "planets in the sky tonight, recommendation, suggestion", run: "tara:you", h: "What is up, what is new, what to see next" },
     { n: "NASA picture of the day", key: "G", was: "APOD gallery", run: "act:gallery", h: "One for each day since 1995" },
     { n: "Photos from ISRO", find: "ISRO gallery, Chandrayaan-3, Vikram, Pragyan, Mangalyaan, Aditya-L1", run: "act:isro", h: "Chandrayaan-3, Mars and the Sun" },
-    { n: "Webb and Hubble, up close", find: "deep zoom, James Webb, nebula, galaxy, Pillars of Creation, Andromeda", run: "act:deepzoom", h: "Go into twelve large pictures" },
+    { n: "Space telescopes, up close", was: "Webb and Hubble", find: "deep zoom, Nancy Grace Roman, James Webb, Hubble, nebula, galaxy, Pillars of Creation, Andromeda", run: "act:deepzoom", h: "Go into large pictures of Roman, Webb and Hubble" },
     { n: "My pictures", was: "Snapshots folder", run: "act:open-captures" },
     { n: "Satellite downloads", find: "raw data, NetCDF, CSV, storage, delete by itself, clean up", run: "win:downloads", h: "What you saved, and raw data" },
     { n: "Saved views", was: "Settings: save view, bookmarks", run: "win:saved" },

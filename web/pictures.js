@@ -1,26 +1,29 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Antariksha Studio — the photo shelves
 //
-// Photos from ISRO, as they are on ISRO's website, and twelve large pictures of
-// Webb and Hubble. Those open at once in ESA's publication size. The original file
+// Photos from ISRO, as they are on ISRO's website, and large pictures of
+// Roman, Webb and Hubble. Those open at once in a good size. The original file
 // can be fetched for each one (engine/pictures.py); pictures-worker.js then reads
 // it piece by piece, so that every pixel can be looked at.
 // ═══════════════════════════════════════════════════════════════════════════
 const TILE = 512, KEEP = 160;
 // For the search, before the shelf is read (data/pictures/index.json).
-export const DEEP_PICTURES = [["weic2205a", "Cosmic Cliffs, Carina Nebula"], ["weic2216b", "Pillars of Creation"], ["weic2316a", "Rho Ophiuchi"], ["weic2208a", "Stephan's Quintet"], ["weic2305a", "Pandora's Cluster"], ["heic2501a", "Andromeda Galaxy"], ["heic1901a", "Triangulum Galaxy"], ["heic0506a", "Whirlpool Galaxy"], ["heic0710a", "Bode's Galaxy, M81"], ["heic0601a", "Orion Nebula"], ["heic1206a", "Tarantula Nebula"], ["heic0611b", "Hubble Ultra Deep Field"]];
+export const DEEP_PICTURES = [["roman-carina", "Carina Nebula and Gum 31"], ["roman-milkyway", "Heart of the Milky Way"], ["roman-lmc", "Core of the Large Magellanic Cloud"], ["roman-orion", "Orion Nebula, the wide view"], ["roman-fornaxa", "Fornax A"], ["roman-abell3128", "Abell 3128"], ["roman-betacarinae", "Beta Carinae, its light blocked"],
+  ["weic2205a", "Cosmic Cliffs, Carina Nebula"], ["weic2216b", "Pillars of Creation"], ["weic2316a", "Rho Ophiuchi"], ["weic2208a", "Stephan's Quintet"], ["weic2305a", "Pandora's Cluster"], ["heic2501a", "Andromeda Galaxy"], ["heic1901a", "Triangulum Galaxy"], ["heic0506a", "Whirlpool Galaxy"], ["heic0710a", "Bode's Galaxy, M81"], ["heic0601a", "Orion Nebula"], ["heic1206a", "Tarantula Nebula"], ["heic0611b", "Hubble Ultra Deep Field"]];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const mb = (b) => b >= 995e6 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.max(1, Math.round(b / 1e3))} kB`;
 const count = (n) => n >= 1e6 ? `${Math.round(n / 1e6)} million` : Math.round(n).toLocaleString("en");
 const rad = Math.PI / 180;
 
-/** Where a point of a picture is in the sky, in degrees. x and y run from 0 to 1, from the top left. */
+/** Where a point of a picture is in the sky, in degrees. x and y run from 0 to 1, from the top left.
+ *  wcs: a wide picture is flat against the sky at a point of its own, which needn't be its middle. */
 export function skyAt(p, x, y) {
-  const right = (x - 0.5) * p.arcmin[0] / 60 * rad, up = (0.5 - y) * p.arcmin[1] / 60 * rad, t = p.north * rad, d0 = p.dec * rad;
+  const c0 = p.wcs || { ra: p.ra, dec: p.dec, north: p.north, x: 0.5, y: 0.5 };
+  const right = (x - c0.x) * p.arcmin[0] / 60 * rad, up = (c0.y - y) * p.arcmin[1] / 60 * rad, t = c0.north * rad, d0 = c0.dec * rad;
   const n = right * Math.sin(t) + up * Math.cos(t), e = -right * Math.cos(t) + up * Math.sin(t), r = Math.hypot(n, e);
-  if (!r) return { ra: p.ra, dec: p.dec };
+  if (!r) return { ra: c0.ra, dec: c0.dec };
   const c = Math.atan(r), dec = Math.asin(Math.cos(c) * Math.sin(d0) + n * Math.sin(c) * Math.cos(d0) / r);
-  const ra = p.ra + Math.atan2(e * Math.sin(c), r * Math.cos(d0) * Math.cos(c) - n * Math.sin(d0) * Math.sin(c)) / rad;
+  const ra = c0.ra + Math.atan2(e * Math.sin(c), r * Math.cos(d0) * Math.cos(c) - n * Math.sin(d0) * Math.sin(c)) / rad;
   return { ra: (ra + 360) % 360, dec: dec / rad };
 }
 function skyText({ ra, dec }) {
@@ -39,13 +42,14 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
   panel.innerHTML = `
     <header class="gal-head">
       <div class="gal-titles"><h2>Pictures</h2></div>
-      <div class="gal-tools" role="tablist"><button type="button" class="gal-chip" role="tab" data-shelf="isro">Photos from ISRO</button><button type="button" class="gal-chip" role="tab" data-shelf="deep">Webb and Hubble, up close</button></div>
+      <div class="gal-tools" role="tablist"><button type="button" class="gal-chip" role="tab" data-shelf="isro">Photos from ISRO</button><button type="button" class="gal-chip" role="tab" data-shelf="deep">Space telescopes, up close</button></div>
       <button type="button" class="studio-close" data-close aria-label="Close">×</button>
     </header>
     <div class="pics-shelf" data-list tabindex="0"></div>
     <div class="gal-detail" data-detail hidden>
       <div class="gal-stage" data-stage tabindex="0" role="application" aria-label="Picture. Drag to move, wheel or plus and minus to zoom, arrows to move.">
         <canvas></canvas>
+        <video data-clip controls controlslist="nofullscreen nodownload noremoteplayback" disablepictureinpicture loop muted playsinline hidden></video>
         <div class="gal-spin" data-spin hidden></div>
         <span class="gal-zoom" data-zoom></span>
         <div class="pics-north" data-north hidden aria-label="North"><i></i><b>N</b></div>
@@ -70,6 +74,7 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
   const items = () => state.shelf === "deep" ? state.shelves.deep : state.shelves.isro.albums.flatMap((a) => a.pictures.map((p) => ({ ...p, album: a })));
   const small = (p) => p.album ? `/data/isro/${p.album.id}/small/${encodeURIComponent(p.file)}.jpg` : `/data/pictures/small/${p.id}.jpg`;
   const full = (p) => p.album ? `/data/isro/${p.album.id}/${encodeURIComponent(p.file)}` : `/data/pictures/${p.id}.jpg`;
+  const maker = (p) => p.from || "ESA";                  // whose file the original is
   const tile = (p, i, sub) => `<button type="button" class="pics-tile" data-open="${i}"><img src="${small(p)}" alt="" loading="lazy" decoding="async"><span><b>${esc(p.title)}</b><small>${sub}</small></span></button>`;
 
   function shelf(name, album) {
@@ -80,8 +85,8 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
     if (!items().length) { list.innerHTML = `<p class="studio-note">These pictures are not installed. Open Antariksha Helper and switch them on.</p>`; return; }
     let i = 0;
     list.innerHTML = name === "deep"
-      ? `<p class="pics-intro">Twelve pictures you can go into, down to single stars and far galaxies. Each one opens at once in a good size. With the original file from ESA you see every pixel.</p>
-         <div class="pics-grid is-big">${items().map((p) => tile(p, i++, `${esc(p.telescope)}, ${count(p.w * p.h)} pixels${p.state === "here" ? ". Full picture is here" : ""}`)).join("")}</div>`
+      ? `<p class="pics-intro">Pictures you can go into, down to single stars and far galaxies. Each one opens at once in a good size. With the original file from NASA or ESA you see every pixel.</p>`
+        + [["Roman's first pictures, December 2026", items().filter((p) => p.telescope === "Roman")], ["Webb and Hubble", items().filter((p) => p.telescope !== "Roman")]].filter(([, l]) => l.length).map(([title, l]) => `<section><h3>${title}</h3><div class="pics-grid is-big">${l.map((p) => tile(p, items().indexOf(p), p.clip ? `${esc(p.telescope)}, a short clip` : `${esc(p.telescope)}, ${count(p.w * p.h)} pixels${p.state === "here" ? ". Full picture is here" : ""}`)).join("")}</div></section>`).join("")
       : state.shelves.isro.albums.map((a) => `<section data-album="${a.id}"><h3>${esc(a.title)}</h3><p class="pics-intro">${esc(a.about)}</p><button type="button" class="gal-chip" data-read="photos/${a.id}">Read aloud</button><div class="pics-grid">${a.pictures.map((p) => tile({ ...p, album: a }, i++, `${p.w} × ${p.h}`)).join("")}</div></section>`).join("")
         + `<p class="studio-note">Photos: ISRO, shown as they are on <a href="https://www.isro.gov.in" target="_blank" rel="noopener">isro.gov.in</a>.</p>`;
     list.scrollTop = 0;
@@ -100,6 +105,7 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
     info();
     $("[data-spin]").hidden = false;
     state.view = null;
+    if (p.clip) return clip(p);
     fit();
     // The little one stands in until the real one is there.
     for (const src of [small(p), full(p)]) {
@@ -114,7 +120,19 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
     if (!p.album) { await follow(); if (state.item?.id === p.id && state.item.state === "here") prepare(state.item); }
     stage.focus({ preventScroll: true });
   }
+  /** A film instead of a picture: nothing to zoom, it just plays. */
+  function clip(p) {
+    const film = $("[data-clip]");
+    stage.classList.add("is-clip");
+    film.poster = full(p); film.src = `/data/pictures/${p.clip}`; film.hidden = false;
+    film.setAttribute("aria-label", p.title);
+    film.play().catch(() => {});
+    $("[data-spin]").hidden = true;
+    stage.focus({ preventScroll: true });
+  }
   function clear() {
+    const film = $("[data-clip]");
+    if (!film.hidden) { film.pause(); film.removeAttribute("src"); film.load(); film.hidden = true; stage.classList.remove("is-clip"); }
     tiles.forEach((t) => t.close());
     tiles.clear(); asked.clear();
     state.levels = state.base = null; state.note = "";
@@ -140,10 +158,10 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
       return;
     }
     box.innerHTML = `${head(p.telescope)}<p class="gal-credit">Picture: ${esc(p.credit)}</p><p class="gal-exp">${esc(p.text)}</p>
-      <p class="gal-meta" data-where>Centre: ${skyText(p)}</p>
-      <div class="pics-full" data-full></div>
-      <div class="gal-actions"><button type="button" class="studio-btn is-primary" data-sky>Show it in the sky</button><button type="button" class="studio-btn" data-read="picture/${p.id}">Read aloud</button><a class="studio-btn" href="${full(p)}" download="${p.id}.jpg">Save a copy</a><a class="studio-btn" href="${esc(p.page)}" target="_blank" rel="noopener">ESA's page</a></div>
-      <p class="gal-meta">${esc(p.official)}. CC BY 4.0. North and place in the sky come from ESA's own data for this picture.</p>`;
+      <p class="gal-meta" data-where>${p.clip ? "Place in the sky" : "Centre"}: ${skyText(p)}</p>
+      ${p.clip ? "" : `<div class="pics-full" data-full></div>`}
+      <div class="gal-actions"><button type="button" class="studio-btn is-primary" data-sky>Show it in the sky</button><button type="button" class="studio-btn" data-read="picture/${p.id}">Read aloud</button><a class="studio-btn" href="${p.clip ? `/data/pictures/${p.clip}` : full(p)}" download="${p.clip || `${p.id}.jpg`}">Save a copy</a><a class="studio-btn" href="${esc(p.page)}" target="_blank" rel="noopener">${maker(p)}'s page</a></div>
+      <p class="gal-meta">${esc(p.official)}. ${esc(p.licence || "CC BY 4.0")}. ${p.clip ? "" : `North and place in the sky come from ${maker(p)}'s own data for this picture.`}</p>`;
     fullBox();
   }
   function fullBox() {
@@ -154,7 +172,7 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
       : p.state === "coming" ? `${bar(p.done / p.bytes, `${mb(p.done)} of ${mb(p.bytes)}`)}<button type="button" class="studio-btn" data-do="stop">Stop</button>`
         : p.state === "here" ? (state.levels ? `<p>You see the original, all ${count(p.w * p.h)} pixels.</p><button type="button" class="studio-btn" data-do="remove">Remove it from this computer (${mb(p.bytes)})</button>`
           : bar(state.ready || 0, "Getting it ready. This happens only once."))
-          : `${p.error ? `<p class="sn-warn">${esc(p.error)}</p>` : `<p>This is the smaller copy. The original has ${count(p.w * p.h)} pixels, straight from ESA with nothing taken away.</p>`}<button type="button" class="studio-btn is-primary" data-do="get">${p.done ? "Go on with the download" : "Get the original"} (${mb(p.bytes - (p.done || 0))})</button>`;
+          : `${p.error ? `<p class="sn-warn">${esc(p.error)}</p>` : `<p>This is the smaller copy. The original has ${count(p.w * p.h)} pixels, straight from ${maker(p)} with nothing taken away.${p.bytes > 1e9 ? ` With the smaller sizes that the zoom needs it takes ${mb(p.bytes + p.w * p.h)} on this computer.` : ""}</p>`}<button type="button" class="studio-btn is-primary" data-do="get">${p.done ? "Go on with the download" : "Get the original"} (${mb(p.bytes - (p.done || 0))})</button>`;
     // the button under the pointer must not be made anew twice a second
     const old = box.querySelector(".pics-bar"), next = document.createElement("div");
     next.innerHTML = html;
@@ -213,7 +231,7 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
   const box = () => stage.getBoundingClientRect();
   const fitScale = () => { const b = box(); return Math.min(b.width / state.item.w, b.height / state.item.h); };
   const most = () => Math.max(8, fitScale() * 4);
-  function fit() { if (state.item) { state.view = { x: state.item.w / 2, y: state.item.h / 2, k: fitScale(), whole: true }; draw(); } }
+  function fit() { if (state.item && !state.item.clip) { state.view = { x: state.item.w / 2, y: state.item.h / 2, k: fitScale(), whole: true }; draw(); } }
   function move(view) {
     const p = state.item, b = box(), k = Math.min(most(), Math.max(fitScale(), view.k)), halfW = b.width / 2 / k, halfH = b.height / 2 / k;
     const hold = (v, size, half) => half * 2 >= size ? size / 2 : Math.min(size - half, Math.max(half, v));
@@ -305,11 +323,12 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
   });
   for (const k of ["pointerup", "pointercancel"]) stage.addEventListener(k, (e) => { fingers.delete(e.pointerId); pinch = 0; if (!fingers.size) stage.classList.remove("is-grabbing"); });
   stage.addEventListener("wheel", (e) => { e.preventDefault(); if (state.view) zoomAt(Math.exp(-Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode ? 33 : 1))) * 0.0018), e.clientX, e.clientY); }, { passive: false });
-  stage.addEventListener("dblclick", (e) => { if (!e.target.closest("button")) zoomAt(3, e.clientX, e.clientY); });
+  stage.addEventListener("dblclick", (e) => { if (state.view && !e.target.closest("button")) zoomAt(3, e.clientX, e.clientY); });
   panel.addEventListener("keydown", (e) => {
     if ($("[data-detail]").hidden || e.target.matches("a,input") || e.ctrlKey || e.metaKey || e.altKey) return;
     const v = state.view, b = box(), go = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (e.key === "Escape") shut();
+    else if (state.item.clip) { const by = { ArrowLeft: -1, PageUp: -1, ArrowRight: 1, PageDown: 1 }[e.key]; if (!by || e.target.matches("video")) return; show(state.at + by); }
     else if (e.key === "+" || e.key === "=") zoomAt(1.5);
     else if (e.key === "-") zoomAt(1 / 1.5);
     else if (e.key === "0") fit();
@@ -347,7 +366,7 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
 
   return {
     element: panel,
-    /** Opens a shelf. which: an album of ISRO, or the id of a Webb or Hubble picture. */
+    /** Opens a shelf. which: an album of ISRO, or the id of a picture of Roman, Webb or Hubble. */
     async open(name = state.shelf, which) {
       openOverlay(panel);
       if (state.item) hide();

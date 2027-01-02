@@ -1,8 +1,8 @@
-"""The photo shelves: ISRO's own photos, and the big pictures of Webb and Hubble.
+"""The photo shelves: ISRO's own photos, and the big pictures of Roman, Webb and Hubble.
 
-data/isro/ holds the files of ISRO's website as they are. data/pictures/ holds the publication copies of
-twelve Webb and Hubble pictures; the originals (TIFF, 0.1 to 1.7 GB each) stay at ESA until somebody asks
-for one. Then the untouched file is fetched into data/pictures/originals/, checked against its SHA-256,
+data/isro/ holds the files of ISRO's website as they are. data/pictures/ holds good-sized copies of
+pictures of Roman, Webb and Hubble; the originals (TIFF, 0.1 to 6.4 GB each) stay at NASA and ESA until somebody
+asks for one. Then the untouched file is fetched into data/pictures/originals/, checked against its SHA-256,
 and web/pictures-worker.js reads it in pieces.
 """
 from __future__ import annotations
@@ -42,7 +42,7 @@ def _file(pid: str) -> Path:
 
 def _ready(pid: str) -> bool:
     file = _file(pid)
-    return file.is_file() and file.stat().st_size == _index()[pid]["bytes"]
+    return "bytes" in _index()[pid] and file.is_file() and file.stat().st_size == _index()[pid]["bytes"]
 
 
 def shelves() -> dict:
@@ -52,7 +52,9 @@ def shelves() -> dict:
 
 
 def state(pid: str) -> dict:
-    """state: away (at ESA), coming (being fetched), here, or failed; done: bytes so far."""
+    """state: away (at NASA or ESA), coming (being fetched), here, or failed; done: bytes so far. none: a clip, it has no original."""
+    if "bytes" not in _index()[pid]:
+        return {"state": "none", "done": 0}
     job = _jobs.get(pid)
     if job and job["state"] == "coming":
         return {"state": "coming", "done": job["done"]}
@@ -68,6 +70,8 @@ def state(pid: str) -> dict:
 def act(pid: str, what: str) -> dict | None:
     if pid not in _index():
         return None
+    if "bytes" not in _index()[pid]:
+        return state(pid)
     if what == "get":
         with _guard:
             job = _jobs.get(pid)
@@ -85,6 +89,7 @@ def act(pid: str, what: str) -> dict | None:
 
 def _fetch(pid: str, job: dict) -> None:
     facts, file = _index()[pid], _file(pid)
+    maker = facts.get("from", "ESA")
     part = file.with_suffix(".part")
     try:
         file.parent.mkdir(parents=True, exist_ok=True)
@@ -92,41 +97,63 @@ def _fetch(pid: str, job: dict) -> None:
         if have > facts["bytes"]:
             part.unlink()
             have = 0
-        if shutil.disk_usage(file.parent).free < facts["bytes"] - have + SPARE:
+        if shutil.disk_usage(file.parent).free < facts["bytes"] - have + facts["w"] * facts["h"] + SPARE:      # w * h: the smaller sizes that the worker keeps
             raise ValueError("There is not enough room on this disk.")
-        digest = hashlib.sha256()
+        digest = job["sum"] = hashlib.sha256()
         if have:
             with part.open("rb") as f:
                 while block := f.read(1 << 22):
                     digest.update(block)
         job["done"] = have
-        if have < facts["bytes"]:
-            headers = {**UA, "Range": f"bytes={have}-"} if have else UA
-            with urllib.request.urlopen(urllib.request.Request(facts["original"], headers=headers), timeout=60) as reply:
-                if have and reply.status != 206:      # the server starts again from the beginning
-                    have, digest = 0, hashlib.sha256()
-                    job["done"] = 0
-                with part.open("ab" if have else "wb") as f:
-                    while block := reply.read(1 << 20):
-                        f.write(block)
-                        digest.update(block)
-                        job["done"] += len(block)
-                        if job["stop"]:
-                            job["state"] = "stopped"
-                            return
+        sources = [[[facts["original"], facts["bytes"]]], *([facts["copies"]] if facts.get("copies") else [])]
+        for pieces in sources:
+            try:
+                _pour(pieces, part, job)
+                break
+            except (urllib.error.URLError, ConnectionError, TimeoutError):      # our own copy, where there is one
+                if pieces is sources[-1]:
+                    raise
+        if job["stop"] and job["done"] < facts["bytes"]:
+            job["state"] = "stopped"
+            return
         if job["done"] < facts["bytes"]:
             raise OSError("The connection was cut. Try again, it goes on where it stopped.")
-        if digest.hexdigest() != facts["sha256"]:
+        if job["sum"].hexdigest() != facts["sha256"]:
             part.unlink(missing_ok=True)
-            raise ValueError("ESA's file is not the one this version knows. An update of the Studio is needed.")
+            raise ValueError(f"{maker}'s file is not the one this version knows. An update of the Studio is needed.")
         os.replace(part, file)
         job["state"] = "done"
     except urllib.error.HTTPError as exc:
-        job.update(state="failed", error=f"ESA's server answered with error {exc.code}.")
+        job.update(state="failed", error=f"{maker}'s server answered with error {exc.code}.")
     except urllib.error.URLError:
-        job.update(state="failed", error="ESA's server could not be reached. Check the internet connection.")
+        job.update(state="failed", error=f"{maker}'s server could not be reached. Check the internet connection.")
     except (OSError, ValueError) as exc:
         job.update(state="failed", error=str(exc))
+
+
+def _pour(pieces: list, part: Path, job: dict) -> None:
+    """Goes on with the download where it stands. pieces: address and size of each, one after the other they give the file."""
+    start = 0
+    for url, size in pieces:
+        skip = job["done"] - start
+        start += size
+        if skip >= size:
+            continue
+        headers = {**UA, "Range": f"bytes={skip}-"} if skip else UA
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as reply:
+            if skip and reply.status != 206:      # the server starts this piece again from its beginning
+                if len(pieces) > 1:
+                    raise OSError("The copy's server can't go on in the middle of a file.")
+                job["sum"], job["done"] = hashlib.sha256(), 0
+            with part.open("ab" if job["done"] else "wb") as f:
+                while job["done"] < start and (block := reply.read(min(1 << 20, start - job["done"]))):
+                    f.write(block)
+                    job["sum"].update(block)
+                    job["done"] += len(block)
+                    if job["stop"]:
+                        return
+        if job["done"] < start:
+            return
 
 
 def piece(pid: str, start: int, length: int) -> bytes | None:

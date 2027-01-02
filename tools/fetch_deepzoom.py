@@ -93,6 +93,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     index = OUT / "index.json"
     known = {r["id"]: r for r in json.loads(index.read_text("utf-8"))["pictures"]} if index.is_file() else {}
+    others = [r for i, r in known.items() if i not in PICTURES]      # tools/fetch_roman.py
     todo = [i for i in PICTURES if i in (a.ids or PICTURES)]
     feed = {}
     for site, first in (("esawebb.org", "w"), ("esahubble.org", "h")):
@@ -110,7 +111,7 @@ def main() -> None:
                        "official": feed[name]["Title"], "credit": re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", feed[name]["Credit"])).strip(),
                        "page": f"https://{site}/images/{name}/", "original": source["URL"], "bytes": size, "sha256": digest,
                        "w": source["Dimensions"][0], "h": source["Dimensions"][1], **place(site, name)}
-        rows = [known[i] for i in PICTURES if i in known]
+        rows = others + [known[i] for i in PICTURES if i in known]
         index.write_text(json.dumps({"licence": "CC BY 4.0", "pictures": rows}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
         print(name, title, f"{size / 1e6:.0f} MB", known[name]["ra"], known[name]["dec"], flush=True)
 

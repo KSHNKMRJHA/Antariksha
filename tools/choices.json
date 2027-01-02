@@ -2,7 +2,7 @@
  "about": "What the helper lets people leave out or add. paths: folders of the Studio itself, installed unless left out. from: extra files, only fetched on request; tools/release_update.py reads their list from the named file, and leaves the choice out when the Studio does not have that file yet.",
  "choices": [
   {"id": "isro-photos", "title": "ISRO gallery", "note": "Chandrayaan, Mangalyaan, Aditya", "paths": ["data/isro/"]},
-  {"id": "webb-hubble", "title": "Webb and Hubble pictures", "note": "Twelve large pictures to zoom into", "paths": ["data/pictures/"]},
+  {"id": "webb-hubble", "title": "Roman, Webb and Hubble pictures", "note": "Large pictures to zoom into", "paths": ["data/pictures/"]},
   {"id": "moon-ground", "title": "The Moon's ground", "note": "Landing sites and dark craters in 3D", "paths": ["data/ground/"]},
   {"id": "film-4k", "title": "Cosmos film in 4K", "note": "Off: it plays in 1440p", "paths": ["media/cosmos/video/4k/"]},
   {"id": "moons-jupiter", "title": "Moons of Jupiter", "note": "Off: Jupiter has no moons", "paths": ["data/openspace-0.22.1/sync/http/jupiter_kernels/"]},
