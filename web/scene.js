@@ -439,6 +439,16 @@ const MAP_TRUE_PC = 3, MAP_GONE_PC = 8;
       secondTap=true;
       tapped.fly();
     },{capture:true,signal:windowListeners.signal});
+    // names lie over the view: a drag that begins on one turns the view as well, and a name is let go when the button is
+    window.addEventListener("pointermove",event=>{
+      const name=activePointerLabel;
+      if(!name||!event.isTrusted||event.pointerType!=="mouse")return;
+      if(!event.buttons){activePointerLabel=null;return;}
+      const from={clientX:Number(name.dataset.px),clientY:Number(name.dataset.py)};
+      if(event.buttons!==1||Math.hypot(event.clientX-from.clientX,event.clientY-from.clientY)<=14)return;
+      activePointerLabel=null;
+      renderer.domElement.dispatchEvent(new PointerEvent("pointerdown",{...from,pointerId:event.pointerId,pointerType:"mouse",isPrimary:true,bubbles:true,cancelable:true,button:0,buttons:1,ctrlKey:event.ctrlKey,shiftKey:event.shiftKey,metaKey:event.metaKey}));
+    },{capture:true,signal:windowListeners.signal});
     // the second click belongs to the view, not to a button that opened under the pointer
     window.addEventListener("click",event=>{if(secondTap){secondTap=false;event.preventDefault();event.stopPropagation();}},{capture:true,signal:windowListeners.signal});
     // Free camera: before each drag or scroll, set the turning point at the depth of what is under the pointer
@@ -736,7 +746,8 @@ const MAP_TRUE_PC = 3, MAP_GONE_PC = 8;
     });
     el.addEventListener("pointerup", e => {
       e.stopPropagation();
-      if (activePointerLabel === el) activePointerLabel = null;
+      if (activePointerLabel !== el) return;      // pressed somewhere else: a drag that ends here
+      activePointerLabel = null;
       const dx = e.clientX - Number(el.dataset.px ?? e.clientX);
       const dy = e.clientY - Number(el.dataset.py ?? e.clientY);
       if (Math.hypot(dx, dy) <= 14) {

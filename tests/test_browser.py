@@ -211,6 +211,30 @@ class Page(unittest.TestCase):
             self.assertAlmostEqual(step, 30, delta=1, msg="it jumped on the way back")
             self.assertEqual(n, p.evaluate("() => __x.length"), "it goes on after the button was let go")
 
+    def test_a_drag_from_a_name_turns_the_view_and_a_lost_release_lets_go(self):
+        p = self.open()
+        name = "() => { for (const n of document.querySelectorAll('.world-label')) { const r = n.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; if (r.width && x > 150 && x < innerWidth - 150 && document.elementFromPoint(x, y)?.closest('.world-label') === n) return [x, y, n.dataset.id] } }"
+        eye = "() => window.__antariksha.scene.studio().camera.position.toArray()"
+        away = lambda a, b: sum((m - n) ** 2 for m, n in zip(a, b)) ** 0.5
+        holds = "() => document.querySelector('.three-canvas').hasPointerCapture(1)"
+        shown = "() => getComputedStyle(document.querySelector('#card')).opacity === '1' && document.querySelector('#card').getBoundingClientRect().top < innerHeight"
+        x, y, _ = p.evaluate(name)
+        before = p.evaluate(eye)
+        p.mouse.move(x, y); p.mouse.down(); p.mouse.move(x + 90, y + 30, steps=8)
+        self.assertGreater(away(before, p.evaluate(eye)), 8, "a drag from a name does nothing")
+        p.mouse.up(); p.wait_for_timeout(200)
+        self.assertFalse(p.evaluate(holds)); self.assertFalse(p.evaluate(shown), "the drag selected something")
+        # the release never arrives: the next move without a button ends the drag
+        for lost in ("window.addEventListener('pointerup', (e) => e.stopImmediatePropagation(), { capture: true, once: true })", "dispatchEvent(new Event('resize'))", "dispatchEvent(new Event('blur'))"):
+            p.evaluate("() => { window.__c = 0; document.querySelector('.three-canvas').addEventListener('pointercancel', () => __c++, { once: true }) }")
+            x, y, _ = p.evaluate(name)
+            p.mouse.move(x, y); p.mouse.down(); p.mouse.move(x + 40, y, steps=5)
+            p.evaluate(f"() => {{ {lost} }}"); p.mouse.up(); p.mouse.move(x + 60, y + 5, steps=3); p.wait_for_timeout(100)
+            self.assertFalse(p.evaluate(holds), lost)
+        x, y, who = p.evaluate(name)
+        p.mouse.click(x, y); p.wait_for_timeout(600)
+        self.assertEqual(p.evaluate(shown), True, "a name can't be selected any more")
+
     def test_nothing_of_the_browser_shows_in_the_program(self):
         p = self.context.new_page()
         p.add_init_script("window.__program = true; window.__said = []; for (const t of ['keydown', 'contextmenu', 'wheel']) addEventListener(t, (e) => setTimeout(() => __said.push([t, e.key || '', e.defaultPrevented])), { passive: true })")
