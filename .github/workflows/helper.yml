@@ -44,6 +44,9 @@ jobs:
       - name: Try the Studio's own window
         shell: pwsh
         run: ./ci/studio.ps1
+      - name: Nothing of Edge shows in the Studio's window
+        shell: pwsh
+        run: python ci/edge_quiet.py
       - name: Try the Studio in Edge, full screen without the browser's note
         shell: pwsh
         run: python ci/edge.py
