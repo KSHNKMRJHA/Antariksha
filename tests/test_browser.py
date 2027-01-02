@@ -241,6 +241,54 @@ class Page(unittest.TestCase):
         self.assertLess(p.locator(".chatwin:not(.gs-min)").bounding_box()["x"], 200, "it comes back where it was")
         self.assertEqual(self.errors, [])
 
+    def test_the_map_of_the_sky_is_only_there_near_the_sun(self):
+        # the lines come from the big data, so the page gets one constellation here
+        line = {"id": "ORI", "abbr": "ORI", "name": "Orion", "label": True, "centroid": [90, 0, 0], "points": [[90, 0, 0], [88, 9, 9]]}
+        art = {"id": "ORI", "name": "Orion", "position": [90, 0, 0], "axisU": [0, 1, 0], "axisV": [0, 0, 1], "imageUrl": "/brand-icon-192.png"}
+        self.context.route("**/api/openspace/constellations", lambda r: r.fulfill(json={"lines": [line], "boundaries": [], "figures": [line], "artwork": [art]}))
+        p = self.open()
+        state = """() => { const s = window.__antariksha.scene, sky = s.studio().skyAnchor.children, of = (n) => sky.find((c) => c.userData.layer === n);
+            const c = of('constellations'), z = of('eclipticBand'), line = c.children.filter((x) => x.isLine).at(-1), art = c.children.find((x) => x.isGroup);
+            return { on: window.__antariksha.getLayer('constellations'), map: c.visible, band: z.visible, line: +line.material.opacity.toFixed(2), art: +art.children[0].material.opacity.toFixed(2), hidden: s.skyMapHidden,
+                name: Boolean(document.querySelector('.extra-label.constellation:not(.is-hidden)')) }; }"""
+        def at(parsecs):
+            p.evaluate("""(d) => { const s = window.__antariksha.scene, S = s.studio(); S.camera.position.setLength(d); S.controls.target.set(0, 0, 0); S.controls.update();
+                S.controls.target.copy(S.camera.position).add(new S.THREE.Vector3(1, 0, 0).applyQuaternion(S.skyAnchor.quaternion).multiplyScalar(d)); }""", parsecs)
+            p.wait_for_timeout(2500)
+            p.evaluate("() => document.querySelector('.win [data-yes], .win [aria-label=Close]')?.click()")      # Tara's hello lies over the middle
+            p.wait_for_timeout(700)
+            return p.evaluate(state)
+        p.evaluate("() => { window.__antariksha.setLayer('eclipticBand', true); window.__antariksha.scene.setConstellationOptions({ artwork: true, artOpacity: .5 }); }")
+        p.wait_for_timeout(2500)
+        home = p.evaluate(state)
+        self.assertEqual((home["map"], home["band"], home["line"], home["art"], home["hidden"]), (True, True, 0.52, 0.5, False))
+        p.evaluate("() => window.__antariksha.setAtlasMode('universe', true)")
+        # the camera is put in its place again when the catalogue has come, and flies for a moment
+        p.wait_for_function("() => window.__antariksha.getRecords().length > 1000 && document.querySelector('#dataStatus.ready')", timeout=60_000)
+        p.wait_for_timeout(3000)
+        near = at(1)
+        self.assertEqual((near["map"], near["band"], near["line"], near["art"], near["hidden"], near["name"]), (True, True, 0.52, 0.5, False, True))
+        far = at(300)
+        self.assertEqual((far["on"], far["map"], far["band"], far["art"], far["hidden"], far["name"]), (True, False, False, 0, True, False))
+        p.evaluate(f"() => {SHELL}.viewCard('figures')")
+        p.wait_for_timeout(1200)
+        self.assertIn("near the Sun", p.inner_text("[data-live=figures]"))
+        self.assertTrue(0 < at(5)["line"] < 0.52)
+        at(1)
+        self.assertEqual(p.inner_text("[data-live=figures]"), "")
+        # one unit is a megaparsec in the map of galaxies: one unit away the map is gone
+        p.evaluate("() => window.__antariksha.scene.setUniverse([{ x: 3, y: 0, z: 0, name: 'A galaxy' }], false, 'galaxies', 3, true, 'megaparsecs')")
+        self.assertFalse(at(1)["map"])
+        # a constellation from the search is shown where it is true
+        p.evaluate(f"() => {SHELL}.search(true)")
+        p.fill("#q", "Orion")
+        p.wait_for_timeout(500)
+        p.keyboard.press("Enter")
+        p.wait_for_timeout(3500)
+        self.assertEqual(p.evaluate("() => window.__antariksha.getMode()"), "solar")
+        self.assertTrue(p.evaluate(state)["map"])
+        self.assertEqual(self.errors, [])
+
     def test_windows_stay_on_the_screen_when_it_gets_smaller(self):
         p = self.open()
         p.set_viewport_size({"width": 1500, "height": 900})

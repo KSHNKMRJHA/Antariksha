@@ -16,6 +16,8 @@ const choice = (id) => ({ keep: true, get: () => $(id)?.value, set: (v) => { con
 const range = (id, type = "input") => ({ keep: true, get: () => Number($(id)?.value), set: (v) => { const n = $(id); if (n) { n.value = v; fire(n, type); } } });
 /** Values that Tara keeps on this PC (engine/tara_memory.py). */
 const mind = (key) => ({ get: () => window.__antarikshaTara?.mind[key], set: (v) => window.__antarikshaTara?.setMind(key, v) });
+/** Far from the Sun the map of the sky hides by itself (scene.js); the switch says so. */
+const mapHidden = () => A().scene?.skyMapHidden ? "Hidden here. These shapes are only true near the Sun." : "";
 const pc = (v) => `${Math.round(v * 100)}%`;
 
 export const TABS = [
@@ -110,11 +112,11 @@ export const VIEW = [
   ]],
   ["Sky", [
     { id: "stars", n: "Stars", t: "sw", on: SPACE, was: "3D starfield", ...layer("starfield") },
-    { id: "figures", n: "Constellations", tell: "star patterns of the sky, all parts of them", t: "sw", on: SPACE, was: "Constellation overlay", ...layer("constellations"), more: [
+    { id: "figures", n: "Constellations", tell: "star patterns of the sky, all parts of them", t: "sw", on: SPACE, live: mapHidden, was: "Constellation overlay", ...layer("constellations"), more: [
       { id: "c-lines", n: "Lines", tell: "only the lines between the stars", t: "sw", was: "3D stick figures", ...tickbox("constellationFigures") }, { id: "c-names", n: "Names", tell: "only the names of constellations", t: "sw", ...layer("constellationLabels") },
       { id: "c-stars", n: "Star names", tell: "only the names of single stars", t: "sw", ...layer("constellationStars") }, { id: "c-art", n: "Drawings", t: "sw", was: "Sky artwork plates", ...tickbox("constellationArtwork") },
       { id: "c-bound", n: "Borders", t: "sw", was: "IAU 88 boundaries", ...tickbox("constellationBoundaries") }, { id: "c-zod", n: "Only the zodiac", t: "sw", was: "Zodiac belt highlight", ...tickbox("constellationZodiacOnly") }] },
-    { id: "zodiac", n: "Zodiac band", t: "sw", on: SPACE, was: "Ecliptic zodiac band, 12 signs", ...layer("eclipticBand") },
+    { id: "zodiac", n: "Zodiac band", t: "sw", on: SPACE, live: mapHidden, was: "Ecliptic zodiac band, 12 signs", ...layer("eclipticBand") },
     { id: "nak", n: "27 nakshatras", t: "sw", on: SOLAR, was: "Nakshatra ring, lunar mansions", ...pref("nakshatraRing") },
     { id: "meteors", n: "Meteor shower", t: "sel", on: SPACE, was: "Meteor radiant", o: [["off", "Off"], ["quadrantids", "Quadrantids, January"], ["lyrids", "Lyrids, April"], ["eta-aquariids", "Eta Aquariids, May"], ["delta-aquariids", "Delta Aquariids, July"], ["perseids", "Perseids, August"], ["orionids", "Orionids, October"], ["leonids", "Leonids, November"], ["puppid-velids", "Puppid-Velids, December"], ["geminids", "Geminids, December"], ["ursids", "Ursids, December"]], ...choice("meteorShower") },
     { id: "skymap", n: "Sky picture", t: "sel", on: SPACE, was: "Local universe sky background, survey", o: [["visible", "Milky Way, as the eye sees it"], ["milkyway", "Milky Way in hydrogen light"], ["planck", "Afterglow of the Big Bang, Planck"], ["cobe", "Afterglow of the Big Bang, COBE"], ["stars", "Only stars"]], ...choice("skyBackground") },

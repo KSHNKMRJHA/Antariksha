@@ -242,6 +242,11 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
   let highDetailEnabled = true;
   let currentUniverseCatalog = "stars";
   let currentUniverseMaxRadius = 0;
+  // The constellations and the zodiac are the sky as seen from the Sun. From elsewhere the stars stand differently:
+  // 3 parsecs (10 light years) away the typical bright star has moved by 2 degrees, 8 parsecs (26 light years) away by 5,
+  // and every tenth by 18 or more (data/gaia/hipparcos.csv.gz). So the map fades between these two and is gone beyond.
+  const MAP_TRUE_PC = 3, MAP_GONE_PC = 8;
+  let universeUnitPc = 1, skyMap = 1;
   let placeGroup = null, turnedAt = 0;
   let modelPlace = "stars", modelTurn = true;           // what stands behind a spacecraft in 3D, and whether it turns by itself
   const layerState = {
@@ -980,6 +985,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       }
     }
 
+    dimSkyMap();
     syncConstellationArt();
     setExtraLabels("constellation", labels);
     applyLayerVisibility();
@@ -1015,7 +1021,26 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
       artPlates.set(item.id, { mesh, item, target: 0 });
     }
   }
-  function artTargetFor(entry) {
+  /** How much of the map of constellations and zodiac is true where the camera is: 1 near the Sun, 0 far from it. */
+  function skyMapHere() {
+    if (atlasMode !== "universe" || !camera) return 1;
+    return 1 - THREE.MathUtils.smoothstep(camera.position.length() * universeUnitPc, MAP_TRUE_PC, MAP_GONE_PC);
+  }
+  function dimSkyMap() {
+    for (const group of [constellationGroup, eclipticGroup]) group?.traverse(part => {
+      if (part.material && !part.userData.artAbbr) part.material.opacity = (part.material.userData.full ??= part.material.opacity) * skyMap;
+    });
+  }
+  function setSkyMap(k) {
+    if (k === skyMap) return;
+    const turned = (k > 0) !== (skyMap > 0);
+    skyMap = k;
+    dimSkyMap();
+    if (constellationOptions.artwork) syncConstellationArt();
+    if (turned) applyLayerVisibility();
+  }
+  function artTargetFor(entry) { return artWanted(entry) * skyMap; }
+  function artWanted(entry) {
     const o = constellationOptions;
     if (!o.artwork) return 0;
     const { item } = entry, focus = o.artFocus;
@@ -2179,7 +2204,8 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     galaxyInstancedMeshes = [];
   }
 
-  function setUniverse(points,append=false,catalogId="stars",catalogMaxRadius=0,preserveCamera=false){
+  function setUniverse(points,append=false,catalogId="stars",catalogMaxRadius=0,preserveCamera=false,units=""){
+    if(units)universeUnitPc = /^mega/i.test(units) ? 1e6 : /^kilo/i.test(units) ? 1e3 : 1;
     currentUniverseCatalog = catalogId;
     currentUniverseMaxRadius = catalogMaxRadius;
     pointRecords = append ? [...pointRecords, ...points] : points;
@@ -3073,6 +3099,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     skyEye.fov=eye.fov;skyEye.aspect=eye.aspect;skyEye.near=.1;skyEye.far=2e5;skyEye.view=eye.view?{...eye.view}:null;skyEye.updateProjectionMatrix();
     eye.updateMatrixWorld();eye.getWorldQuaternion(skyEye.quaternion);if(turn)skyEye.quaternion.premultiply(turn);
     skyEye.position.copy(skyAnchor.position);
+    if(target!==renderer)setSkyMap(1);      // the other pictures are all of places in the Solar System
     const lines=constellationGroup?.visible;if(constellationGroup&&!figures)constellationGroup.visible=false;
     target.render(skyStage,skyEye);
     if(constellationGroup)constellationGroup.visible=lines;
@@ -3254,6 +3281,8 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     if(!worldGroup)return;
     worldGroup.children.forEach(child=>{if(child.userData.layer)child.visible=layerState[child.userData.layer]!==false;});
     if(skyAnchor)skyAnchor.children.forEach(child=>{if(child.userData.layer)child.visible=layerState[child.userData.layer]!==false;});
+    if(constellationGroup)constellationGroup.visible=layerState.constellations&&skyMap>0;
+    if(eclipticGroup)eclipticGroup.visible=layerState.eclipticBand&&skyMap>0;
     starPoints.visible=(atlasMode!=="models"||modelPlace!=="plain")&&layerState.starfield;
     if(skyCatalogStars)skyCatalogStars.visible=(atlasMode!=="models"||modelPlace!=="plain")&&layerState.starfield;
     if(skyDome)skyDome.visible=(atlasMode!=="models"||modelPlace!=="plain")&&skyStyle!=="stars"&&Boolean(skyTextures.get(skyStyle)?.image);
@@ -3759,7 +3788,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     const denseBudget=labelDensity==="all"?Infinity:Math.max(6,Math.round(rect.width*rect.height/(labelDensity==="minimal"?52000:20000)));
     for(const entry of entries){
       const {el,group}=entry;
-      let allowed=Boolean(layerState.labels);
+      let allowed=Boolean(layerState.labels)&&(skyMap>.5||!/^(constellation|ecliptic)/.test(group));
       if(group==="universe")allowed=allowed&&atlasMode==="universe";
       else if(group==="focus")allowed=allowed&&atlasMode==="universe"&&focusGroup?.visible;
       else if(group.startsWith("satellite"))allowed=allowed&&atlasMode==="satellites"&&layerState.satellitePoints&&(camera.position.length()<70||group!=="satellite");
@@ -3923,6 +3952,7 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     }
     for(const hook of studioFrameHooks){ try{ hook(time); }catch(err){ console.warn("[studio] frame hook", err); studioFrameHooks.delete(hook); } }
     if(renderHeld&&!firstFrame) return;
+    setSkyMap(skyMapHere());
     const occupied=updateLabels();
     updateExtraLabels(occupied);
     paint();
@@ -4346,5 +4376,5 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     };
   }
 
-  return { studio,get satelliteShade(){return satelliteShade.uShade.value>0;},setSatelliteShade:on=>{satelliteShade.uShade.value=on?1:0;},setModelPlace,setModelTurn:on=>{modelTurn=Boolean(on);return modelTurn;},get modelPlace(){return modelPlace;},get modelTurn(){return modelTurn;},setSpaceTint,setPictureScale,setExposure,capture,setMoonEphemeris,moonEphemerisStatus,setObjects,setPositions,focus,setSelection,setMotion,setManualMode,setLayer,setHighDetail,setRenderStyle,setCatalogStyle,setSkyBackground,setSkyBrightness,setSkyMood,advanceSky,setConstellationLines,setConstellationOptions,setConstellationArtFocus,getConstellationArt,setMeteorShower,setSkyStars,skyDirectionForRaDec,focusSkyDirection,markSkyDirection,setFreeCamera,setOrbitTraces,setOrbitVisibility,setTrajectory,travelTo,reset,resize,zoomIn,zoomOut,setMode,setUniverse,setSatellites,advanceSatellites,setSatelliteOrbits,setSelectedSatelliteOrbit,setSpacecraftModels,setModelAsset,focusUniverseRecord,focusSatelliteRecord,dispose };
+  return { studio,get skyMapHidden(){return skyMapHere()<.5;},get satelliteShade(){return satelliteShade.uShade.value>0;},setSatelliteShade:on=>{satelliteShade.uShade.value=on?1:0;},setModelPlace,setModelTurn:on=>{modelTurn=Boolean(on);return modelTurn;},get modelPlace(){return modelPlace;},get modelTurn(){return modelTurn;},setSpaceTint,setPictureScale,setExposure,capture,setMoonEphemeris,moonEphemerisStatus,setObjects,setPositions,focus,setSelection,setMotion,setManualMode,setLayer,setHighDetail,setRenderStyle,setCatalogStyle,setSkyBackground,setSkyBrightness,setSkyMood,advanceSky,setConstellationLines,setConstellationOptions,setConstellationArtFocus,getConstellationArt,setMeteorShower,setSkyStars,skyDirectionForRaDec,focusSkyDirection,markSkyDirection,setFreeCamera,setOrbitTraces,setOrbitVisibility,setTrajectory,travelTo,reset,resize,zoomIn,zoomOut,setMode,setUniverse,setSatellites,advanceSatellites,setSatelliteOrbits,setSelectedSatelliteOrbit,setSpacecraftModels,setModelAsset,focusUniverseRecord,focusSatelliteRecord,dispose };
 }

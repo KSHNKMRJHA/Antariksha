@@ -816,7 +816,7 @@ async function loadUniverse(catalog=currentUniverseCatalog,query="",append=false
   try{
     const response=await fetch(`/api/openspace/universe?${params}`,{signal:controller.signal});const payload=await response.json();if(!response.ok)throw new Error(payload.error||"Catalog could not be loaded.");
     if(controller!==universeAbortController)return;
-    sceneView?.setUniverse(payload.points,append,catalog,payload.maxRadius,append);currentUniverseUnits=payload.units;exploreRecords=append?[...exploreRecords,...payload.points]:payload.points;renderExploreCards(exploreRecords,"universe");populateUniverseObjectSelector(exploreRecords);if(!append)loadUniverseNames(catalog,query);universeOffset=offset+payload.points.length;$("#loadMoreCatalog").hidden=payload.nextOffset===null;$("#objectCount").textContent=`${payload.total.toLocaleString()} RECORDS`;
+    sceneView?.setUniverse(payload.points,append,catalog,payload.maxRadius,append,payload.units);currentUniverseUnits=payload.units;exploreRecords=append?[...exploreRecords,...payload.points]:payload.points;renderExploreCards(exploreRecords,"universe");populateUniverseObjectSelector(exploreRecords);if(!append)loadUniverseNames(catalog,query);universeOffset=offset+payload.points.length;$("#loadMoreCatalog").hidden=payload.nextOffset===null;$("#objectCount").textContent=`${payload.total.toLocaleString()} RECORDS`;
     const label=$("#universeDataset").selectedOptions[0]?.textContent||catalog;
     status.className="top-live ready";status.innerHTML=`<i></i> ${label.toUpperCase()} · ${payload.total.toLocaleString()}`;
     $("#retrievedCaption").textContent=`LOCAL CATALOG · ${universeOffset.toLocaleString()} / ${payload.total.toLocaleString()}`;
