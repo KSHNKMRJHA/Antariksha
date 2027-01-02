@@ -45,6 +45,8 @@ export function goOnAtEdge(canvas, signal) {
     ctrlKey: drag.ctrl, shiftKey: drag.shift, metaKey: drag.meta, altKey: drag.alt,
   }));
   const end = () => { cancelAnimationFrame(frame); frame = 0; drag = null; };
+  /** The button went up where the page did not see it: without this the view sticks to the pointer, and names and planets get nothing. */
+  const letGo = () => { const held = drag; end(); if (held) canvas.dispatchEvent(new PointerEvent("pointercancel", { pointerId: held.id, pointerType: "mouse", isPrimary: true, bubbles: true })); };
   let last = 0;
   function push(now) {
     frame = 0;
@@ -68,7 +70,7 @@ export function goOnAtEdge(canvas, signal) {
   });
   on("pointermove", (e) => {
     if (!drag || !e.isTrusted || e.pointerId !== drag.id) return;
-    if (!e.buttons) return end();
+    if (!e.buttons) return letGo();
     if (drag.carried) for (let a = drag, all = e.getCoalescedEvents?.() ?? [], i = 0; i <= all.length; i++) {
       const b = all[i] ?? e, x = b.clientX - (a.clientX ?? a.x), y = b.clientY - (a.clientY ?? a.y); a = b;
       if (Math.abs(x) > innerWidth * 0.6) drag.ox -= x;
@@ -80,5 +82,5 @@ export function goOnAtEdge(canvas, signal) {
       last = performance.now(); frame = requestAnimationFrame(push);
     }
   });
-  on("pointerup", end); on("pointercancel", end); on("blur", (e) => { if (e.target === window) end(); });
+  on("pointerup", end); on("pointercancel", end); on("blur", (e) => { if (e.target === window) letGo(); }); on("resize", letGo);
 }
