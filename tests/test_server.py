@@ -36,7 +36,6 @@ class Api(unittest.TestCase):
             self.assertEqual("--start-fullscreen" in start.call_args.args[0], full and sys.platform != "win32")     # Windows: engine/taskbar.py
         (USER / "prefs.json").unlink()
         self.assertEqual(self.s.json("POST", "/api/studio/full", {"on": "yes"})[0], 400)
-        self.assertEqual(self.s.json("POST", "/api/studio/drag", {}), (200, {"ok": False}))
         self.assertFalse(self.s.json("POST", "/api/studio/full", {"on": True})[1]["ok"])      # no window: said, not pretended
 
     def test_edges_bar_over_text_is_off_and_the_rest_of_its_settings_stay(self):

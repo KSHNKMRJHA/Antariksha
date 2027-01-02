@@ -220,7 +220,7 @@ class Page(unittest.TestCase):
         shown = "() => getComputedStyle(document.querySelector('#card')).opacity === '1' && document.querySelector('#card').getBoundingClientRect().top < innerHeight"
         x, y, _ = p.evaluate(name)
         before = p.evaluate(eye)
-        p.mouse.move(x, y); p.mouse.down(); p.mouse.move(x + 90, y + 30, steps=8)
+        p.mouse.move(x, y); p.mouse.down(); p.wait_for_timeout(300); p.mouse.move(x + 90, y + 30, steps=8)
         self.assertGreater(away(before, p.evaluate(eye)), 8, "a drag from a name does nothing")
         p.mouse.up(); p.wait_for_timeout(200)
         self.assertFalse(p.evaluate(holds)); self.assertFalse(p.evaluate(shown), "the drag selected something")
@@ -228,12 +228,34 @@ class Page(unittest.TestCase):
         for lost in ("window.addEventListener('pointerup', (e) => e.stopImmediatePropagation(), { capture: true, once: true })", "dispatchEvent(new Event('resize'))", "dispatchEvent(new Event('blur'))"):
             p.evaluate("() => { window.__c = 0; document.querySelector('.three-canvas').addEventListener('pointercancel', () => __c++, { once: true }) }")
             x, y, _ = p.evaluate(name)
-            p.mouse.move(x, y); p.mouse.down(); p.mouse.move(x + 40, y, steps=5)
+            p.mouse.move(x, y); p.mouse.down(); p.wait_for_timeout(300); p.mouse.move(x + 40, y, steps=5)
             p.evaluate(f"() => {{ {lost} }}"); p.mouse.up(); p.mouse.move(x + 60, y + 5, steps=3); p.wait_for_timeout(100)
             self.assertFalse(p.evaluate(holds), lost)
-        x, y, who = p.evaluate(name)
+        p.evaluate("() => window.__antariksha.scene.studio().controls.reset()"); p.wait_for_timeout(1000); p.wait_for_function(name)
+        x, y, _ = p.evaluate(name)
         p.mouse.click(x, y); p.wait_for_timeout(600)
         self.assertEqual(p.evaluate(shown), True, "a name can't be selected any more")
+
+    def test_a_tap_that_moves_on_selects_and_the_view_stands_still_under_a_free_pointer(self):
+        p = self.open()
+        eye = "() => window.__antariksha.scene.studio().camera.position.toArray()"
+        away = lambda a, b: sum((m - n) ** 2 for m, n in zip(a, b)) ** 0.5
+        shown = "() => getComputedStyle(document.querySelector('#card')).opacity === '1' && document.querySelector('#card').getBoundingClientRect().top < innerHeight"
+        sky = p.evaluate("() => { for (let y = innerHeight * .75; y > 150; y -= 9) for (let x = innerWidth * .35; x < innerWidth * .6; x += 11) if ([0, 1, 2, 3].every((k) => document.elementFromPoint(x + k * 30, y)?.matches('.three-canvas'))) return [x, y] }")
+        # after a drag the view glides; a pointer that moves without a button stops it
+        p.mouse.move(*sky); p.mouse.down(); p.wait_for_timeout(300); p.mouse.move(sky[0] + 90, sky[1], steps=3); p.mouse.up()
+        for k in range(12):
+            p.mouse.move(sky[0] + 90 - 5 * k, sky[1]); p.wait_for_timeout(30)
+        before = p.evaluate(eye)
+        for k in range(12):
+            p.mouse.move(sky[0] + 30 + 5 * k, sky[1]); p.wait_for_timeout(30)
+        self.assertLess(away(before, p.evaluate(eye)), 0.3, "the view moves under a free pointer")
+        self.assertNotIn("grab", p.evaluate("() => document.querySelector('.three-canvas').style.cursor"))
+        x, y, _ = p.evaluate("() => { for (const n of document.querySelectorAll('.world-label')) { const r = n.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; if (r.width && x > 150 && x < innerWidth - 150 && document.elementFromPoint(x, y)?.closest('.world-label') === n) return [x, y, n.dataset.id] } }")
+        p.mouse.move(x, y); before = p.evaluate(eye)
+        p.mouse.down(); p.mouse.move(x + 60, y + 20, steps=3); moved = away(before, p.evaluate(eye)); p.mouse.up(); p.wait_for_timeout(600)
+        self.assertLess(moved, 0.3, "a tap that moves on drags the view")
+        self.assertEqual(p.evaluate(shown), True, "a tap that moves on selects nothing")
 
     def test_nothing_of_the_browser_shows_in_the_program(self):
         p = self.context.new_page()

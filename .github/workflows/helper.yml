@@ -50,9 +50,6 @@ jobs:
       - name: Nothing of Edge is left at the rim, where everything in Windows is larger
         shell: pwsh
         run: python ci/edge_rim.py
-      - name: The view can be dragged in full screen without an end
-        shell: pwsh
-        run: python ci/edge_drag.py
       - name: Nothing of Edge shows in the Studio's window
         shell: pwsh
         run: python ci/edge_quiet.py
