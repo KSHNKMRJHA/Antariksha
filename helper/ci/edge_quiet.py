@@ -66,6 +66,7 @@ def main():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     profile = Path(tempfile.mkdtemp()) / "app-window-profile"
     profile.mkdir()
+    taskbar.quiet(profile)
     taskbar.keep_icon(profile, ROOT, lambda: True)
     edge = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
     subprocess.Popen([edge, f"--app=http://127.0.0.1:{server.server_port}/", f"--user-data-dir={profile}", "--window-size=1600,960",

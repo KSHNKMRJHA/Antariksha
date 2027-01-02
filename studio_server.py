@@ -1229,6 +1229,7 @@ def main(argv: list[str] | None = None) -> None:
     threading.Thread(target=_prewarm, name="spice-prewarm", daemon=True).start()
     threading.Thread(target=_updates_auto_loop, name="update-auto", daemon=True).start()
     store.watch()
+    taskbar.quiet(APP_PROFILE)
     taskbar.keep_icon(APP_PROFILE, STUDIO_ROOT, _starts_full)
     if not args.no_window:
         threading.Timer(0.6, _open_window, args=(url, not args.browser)).start()

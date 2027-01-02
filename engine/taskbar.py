@@ -17,6 +17,7 @@ Everything here is optional: if a step fails, the Studio runs as before.
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
 import threading
@@ -40,6 +41,26 @@ def keep_icon(profile: Path, root: Path, full=lambda: False) -> None:
         starter = root / "Launch_Antariksha_Studio.bat"
     if icon.is_file():
         threading.Thread(target=_watch, args=(profile, icon, starter, full), name="taskbar-icon", daemon=True).start()
+
+
+def quiet(profile: Path) -> None:
+    """Edge's bar over chosen text has no switch for the command line, only a setting. It is set in the Studio's own profile,
+    which nobody browses with, before the window opens. The person's own Edge is not touched."""
+    file = profile / "Default" / "Preferences"
+    try:
+        if sys.platform == "win32" and _Taskbar(profile, profile, profile)._browser():
+            return      # it is open: Edge would write its own copy over this one
+        kept = json.loads(file.read_text("utf-8")) if file.is_file() else {}
+        menu = kept.setdefault("edge_quick_search", {})
+        if menu.get("show_mini_menu") is False:
+            return
+        menu["show_mini_menu"] = False
+        file.parent.mkdir(parents=True, exist_ok=True)
+        new = file.with_name("Preferences.studio")
+        new.write_text(json.dumps(kept, ensure_ascii=False, separators=(",", ":")), "utf-8")
+        os.replace(new, file)
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass        # then the bar shows, as before
 
 
 def full_screen(profile: Path, root: Path, on: bool) -> bool:
