@@ -173,7 +173,7 @@ export function createPictures({ openOverlay, closeOverlay, announce }) {
     const seen = p.state === "here" && state.levels ? `You see the original, all ${count(p.w * p.h)} pixels.` : p.good.state === "here" ? "You see the good size." : "You see a small preview. Choose how much of the picture you want on this computer.";
     if (box.firstElementChild.textContent !== seen) box.firstElementChild.textContent = seen;
     const size = (name, f, about) => `<h4>${name}</h4><small>${f.w.toLocaleString("en")} × ${f.h.toLocaleString("en")} pixels, ${mb(f.bytes)}</small><p>${about}</p>`;
-    part(box.querySelector('[data-size="good"]'), size("Good size", p.good, "A JPG, sharp on the whole screen and for a first look closer.") + (
+    part(box.querySelector('[data-size="good"]'), size("Good size", p.good, "A JPG that fills the whole screen sharply, with room to zoom in a little.") + (
       p.good.state === "coming" ? coming(p.good)
         : p.good.state === "here" ? `<div class="pics-do"><a class="studio-btn" href="${full(p)}" download="${p.id}.jpg">Save a copy</a>${button("remove", "Remove")}</div>`
           : `${warn(p.good.error)}${button("get", `${p.good.done ? "Go on with the download" : "Download"} (${mb(p.good.bytes - p.good.done)})`, true)}`));
