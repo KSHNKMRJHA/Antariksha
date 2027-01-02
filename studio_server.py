@@ -98,6 +98,7 @@ STUDIO_VERSION = version.VERSION   # from the file VERSION, see engine/version.p
 STUDIO_EDITION = "Antariksha Studio"
 WEB_ROOT = STUDIO_ROOT / "web"
 USER_ROOT = Path(os.getenv("ANTARIKSHA_USER_DIR") or STUDIO_ROOT / "user").resolve()
+APP_PROFILE = USER_ROOT / "app-window-profile"     # of the browser that draws the window; nothing of the person's own browser is in it
 CAPTURE_DIR = USER_ROOT / "captures"
 MAX_JSON_BODY = 256 * 1024
 MAX_SPEECH_BODY = 2 * 1024 * 1024            # half a minute of speech for Tara
@@ -875,9 +876,20 @@ class StudioHandler(core.AtlasHandler):
             print("\nSafe exit requested from the app: settings saved, stopping.", flush=True)
             threading.Thread(target=self.server.shutdown, name="safe-exit", daemon=True).start()
             return None
-        if path == "/api/studio/leave-full":
-            # a window that was opened in full screen (or by F11) can only be told by the same key; a page can't press it
-            return self.send_json({"ok": taskbar.press_f11(USER_ROOT / "app-window-profile", STUDIO_ROOT)})
+        if path == "/api/studio/full":
+            # only the system can let a window cover the screen without the browser's full screen and its note about Esc
+            body = self._read_body_json()
+            if not isinstance(body, dict) or not isinstance(body.get("on"), bool):
+                return self.send_json({"error": "Send {\"on\": true} or false."}, 400)
+            return self.send_json({"ok": _is_loopback(self.client_address[0]) and taskbar.full_screen(APP_PROFILE, STUDIO_ROOT, body["on"])})
+        if path == "/api/studio/open-link":
+            body = self._read_body_json()
+            url = body.get("url") if isinstance(body, dict) else None
+            if not isinstance(url, str) or len(url) > 4000 or not re.fullmatch(r"https?://[^\s\"<>\\^`{|}\x00-\x1f]+", url):
+                return self.send_json({"error": "Only web addresses can be opened."}, 400)
+            if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json" or not _is_loopback(self.client_address[0]):
+                return self.send_json({"error": "Links are only opened for the app itself."}, 403)
+            return self.send_json({"ok": sys.platform == "win32" and webbrowser.open(url)})
         if path == "/api/studio/open-captures":
             CAPTURE_DIR.mkdir(parents=True, exist_ok=True)
             _reveal_folder(CAPTURE_DIR)
@@ -1128,7 +1140,7 @@ def _starts_full() -> bool:
 def _open_window(url: str, prefer_app: bool) -> None:
     exe = _find_app_browser() if prefer_app else None
     if exe:
-        profile = USER_ROOT / "app-window-profile"
+        profile = APP_PROFILE
         profile.mkdir(parents=True, exist_ok=True)
         subprocess.Popen(
             [
@@ -1136,7 +1148,8 @@ def _open_window(url: str, prefer_app: bool) -> None:
                 f"--app={url}",
                 f"--user-data-dir={profile}",
                 "--window-size=1600,960",
-                *(["--start-fullscreen"] if _starts_full() else []),
+                *(["--start-fullscreen"] if _starts_full() and sys.platform != "win32" else []),     # on Windows taskbar.py fills the screen
+                *taskbar.QUIET,
                 "--no-first-run",
                 "--no-default-browser-check",
             ],
@@ -1216,7 +1229,7 @@ def main(argv: list[str] | None = None) -> None:
     threading.Thread(target=_prewarm, name="spice-prewarm", daemon=True).start()
     threading.Thread(target=_updates_auto_loop, name="update-auto", daemon=True).start()
     store.watch()
-    taskbar.keep_icon(USER_ROOT / "app-window-profile", STUDIO_ROOT, _starts_full)
+    taskbar.keep_icon(APP_PROFILE, STUDIO_ROOT, _starts_full)
     if not args.no_window:
         threading.Timer(0.6, _open_window, args=(url, not args.browser)).start()
     with contextlib.suppress(ValueError, OSError):  # ended by the system: close Tara's program too

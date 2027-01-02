@@ -1155,8 +1155,8 @@ export function createCosmos({ openOverlay, closeOverlay, announce, onJourney, g
     if (b.hasAttribute("data-more")) return $("[data-pop]").hidden ? openPop() : closePop();
     if (b.hasAttribute("data-bg-file")) return $("[data-bg-input]").click();
     if (b.hasAttribute("data-bg-link")) {
-      const v = window.prompt("Video link (.mp4 / .webm), or a path inside the media folder such as library/nebula.mp4:", "");
-      return v ? setBackground(parseSource(v)) : undefined;
+      const shell = window.__antarikshaShell;
+      return shell?.ask("A film behind the story", "Web address of an .mp4 or .webm film, or its place in the media folder, for example library/nebula.mp4", "", "Use it", 2000).then((v) => { if (v) setBackground(parseSource(v)); });
     }
     if (b.hasAttribute("data-bg-clear")) return setBackground(null);
     if (b.hasAttribute("data-rescan")) return rescan();

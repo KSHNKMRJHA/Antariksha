@@ -147,7 +147,7 @@ function buildPanel() {
     <section class="gal-detail" data-detail hidden aria-label="Picture">
       <div class="gal-stage" data-stage>
         <img data-img alt="" draggable="false" decoding="async">
-        <video data-video controls playsinline hidden></video>
+        <video data-video controls controlslist="nofullscreen nodownload noremoteplayback" disablepictureinpicture playsinline hidden></video>
         <p class="gal-noimg" data-noimg hidden></p>
         <span class="gal-spin" data-spin aria-hidden="true"></span>
         <span class="gal-zoom" data-zoomhud aria-live="off"></span>
