@@ -74,7 +74,8 @@ def main():
     root = Path(tempfile.mkdtemp(prefix="studio updater "))
     studio = root / "Antariksha"
     OLD["studio_server.py"] = b"# stand-in\n"
-    for f in [REPO / "tools/update.py", REPO / "tools/update_sources.json", REPO / "tools/file_check.py", *(REPO / "tools/updaters").glob("*.py")]:
+    for f in [REPO / "tools/update.py", REPO / "tools/update_sources.json", REPO / "tools/file_check.py", REPO / "tools/sign.py",
+              REPO / "tools/updaters/release_keys.txt", *(REPO / "tools/updaters").glob("*.py")]:
         OLD[f.relative_to(REPO).as_posix()] = f.read_bytes()
     OLD["MANIFEST.json"] = json.dumps({"files": {p: {"bytes": len(d), "sha256": hashlib.sha256(d).hexdigest()} for p, d in OLD.items()}}).encode()
     core = part("v2.0.0", "Antariksha-v2.0.0-core-01.zip", make_zip(OLD))
