@@ -1815,13 +1815,25 @@ export function createSolarScene(host, { onSelect, onSelectPoint, onSelectCard, 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.45, vertexColors: true, transparent: true, opacity: 0.42, depthWrite: false }));
+    // without a picture a point is a square, and close to the camera a big one: round and soft, and never larger than a small dot
+    const ice = new THREE.PointsMaterial({ map: dotTexture(), size: 0.5, vertexColors: true, transparent: true, opacity: 0.42, depthWrite: false });
+    ice.onBeforeCompile = (shader) => { shader.vertexShader = shader.vertexShader.replace("#include <logdepthbuf_vertex>", `gl_PointSize = min(gl_PointSize, ${(5 * renderer.getPixelRatio()).toFixed(1)});\n#include <logdepthbuf_vertex>`); };
+    const pts = new THREE.Points(geo, ice);
     const cagePts = [];
     for (let i = 0; i <= 96; i++) { const a = i/96*Math.PI*2; cagePts.push(new THREE.Vector3(Math.cos(a)*118, 0, Math.sin(a)*118)); }
     const cage = new THREE.Line(new THREE.BufferGeometry().setFromPoints(cagePts), new THREE.LineBasicMaterial({ color: 0x627ab8, transparent: true, opacity: 0.24, depthWrite: false }));
     const g = new THREE.Group();
     g.add(pts, cage);
     return g;
+  }
+
+  /** A round dot with a soft edge. */
+  function dotTexture() {
+    const canvas = document.createElement("canvas"); canvas.width = canvas.height = 64;
+    const context = canvas.getContext("2d"), fade = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+    fade.addColorStop(0, "#ffffffff"); fade.addColorStop(0.6, "#ffffffff"); fade.addColorStop(1, "#ffffff00");
+    context.fillStyle = fade; context.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(canvas);
   }
 
   function glowTexture(color) {
