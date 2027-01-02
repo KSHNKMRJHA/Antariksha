@@ -155,7 +155,7 @@ STUDIO_STATIC_FILES = {
 core.ALLOWED_STATIC_FILES = set(core.ALLOWED_STATIC_FILES) | STUDIO_STATIC_FILES
 # /ui/ holds the shared interface kit (web/ui: interaction kit, languages). New files there are
 # served without another allowlist change, so later UI modules need only a reload, not a restart.
-STUDIO_STATIC_PREFIXES = ("/missions/models/", "/packs/", "/ui/", "/data/constellation_art/", "/data/models/", "/data/isro/", "/data/pictures/", "/data/ground/")
+STUDIO_STATIC_PREFIXES = ("/missions/models/", "/packs/", "/ui/", "/data/constellation_art/", "/data/models/", "/data/isro/", "/data/pictures/", "/data/ground/", "/data/worldmaps/")
 core.ALLOWED_STATIC_PREFIXES = tuple(core.ALLOWED_STATIC_PREFIXES) + STUDIO_STATIC_PREFIXES
 
 # 3D Models gallery: OpenSpace sync models + downloaded mission spacecraft models.

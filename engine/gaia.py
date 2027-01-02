@@ -371,3 +371,14 @@ def points(catalog_id: str) -> tuple[object, float]:
             ly = star["distanceLy"] * scale
             rows.append((x * scale, y * scale, z * scale, f"{star['properName']}: {side} {ly:,.1f} ly", star["properName"] if side == "nearest" else ""))
     return rows, max((math.hypot(*r[:3]) for r in rows), default=0.0)
+
+
+@lru_cache(maxsize=1)
+def faint(brighter: float = 5.59, limit: float = 7.0) -> list[float]:
+    """The real stars behind the bright ones of the sky (data/v2_cards/sky_catalog.json ends at 5.59): right ascension,
+    declination, V and B-V of each in one flat list, brightest first."""
+    c = _table("hipparcos", ("ra", "de", "vmag", "b_v"))
+    good = np.flatnonzero((c["vmag"] > brighter) & (c["vmag"] <= limit) & np.isfinite(c["ra"]) & np.isfinite(c["de"]))
+    good = good[np.argsort(c["vmag"][good], kind="stable")]
+    rows = np.stack([c["ra"][good].round(4), c["de"][good].round(4), c["vmag"][good].round(2), np.nan_to_num(c["b_v"][good], nan=0.6).round(2)], axis=1)
+    return rows.ravel().tolist()

@@ -22,6 +22,7 @@ import own_packages
 own_packages.on_path()          # before the first import that needs numpy
 
 import feeds
+import exoplanets
 import gaia
 import satcat
 import smallbodies
@@ -725,7 +726,7 @@ BODY_DETAILS = {
         "distanceAu": 17.8,
         "funFact": "Halley's Comet returns roughly every 76 years; the next perihelion is expected around 2061.",
     },
-    "vesta": {"image": "rhea.jpg", "radiusKm": 262.7, "massKg": 2.59e20, "gravity": 0.25, "dayHours": 5.34, "yearDays": 1326.8, "tempC": -188, "moons": 0, "magnitude": 5.2, "distanceAu": 2.36, "funFact": "Rheasilvia, a giant impact crater on Vesta's south pole, rises higher than Mauna Kea from its floor."},
+    "vesta": {"image": "vesta.jpg", "radiusKm": 262.7, "massKg": 2.59e20, "gravity": 0.25, "dayHours": 5.34, "yearDays": 1326.8, "tempC": -188, "moons": 0, "magnitude": 5.2, "distanceAu": 2.36, "funFact": "Rheasilvia, a giant impact crater on Vesta's south pole, rises higher than Mauna Kea from its floor."},
     "orcus": {"image": "charon.jpg", "radiusKm": 455.0, "massKg": 6.3e20, "gravity": 0.20, "dayHours": 13.19, "yearDays": 89359.0, "tempC": -229, "moons": 1, "magnitude": 19.1, "distanceAu": 39.12, "funFact": "Orcus orbits nearly opposite Pluto in the same 2:3 resonance with Neptune, earning it the nickname 'anti-Pluto'."},
     "haumea": {"image": "enceladus.jpg", "radiusKm": 780.0, "massKg": 4.01e21, "gravity": 0.40, "dayHours": 3.92, "yearDays": 102662.0, "tempC": -241, "moons": 2, "magnitude": 17.3, "distanceAu": 42.91, "funFact": "Haumea spins so fast that centrifugal force stretches it into a triaxial ellipsoid nearly twice as long as it is tall."},
     "quaoar": {"image": "pluto.jpg", "radiusKm": 555.0, "massKg": 1.2e21, "gravity": 0.26, "dayHours": 17.68, "yearDays": 104692.0, "tempC": -229, "moons": 1, "magnitude": 18.6, "distanceAu": 43.47, "funFact": "Quaoar hosts an outer ring over seven planetary radii away, defying the classical Roche limit."},
@@ -746,6 +747,8 @@ for _body in BODIES:
         _body["imageUrl"] = (
             "/data/openspace-0.22.1/sync/http/userinterface_maps/1/" + _image
         )
+    if (DATA_ROOT / "worldmaps" / f"{_body['id']}.png").is_file():
+        _body["imageUrl"] = f"/data/worldmaps/{_body['id']}.png"
     if not _body.get("imageUrl") and _body["id"] == "sun":
         _body["imageUrl"] = "/data/openspace-0.22.1/sync/http/sun_textures/4/sun.jpg"
 
@@ -2266,6 +2269,21 @@ def _satellites_at(candidates: list[dict], choice: tuple, when: datetime, jd: fl
     ]
 
 
+ORBITS_GOOD_FOR = 60  # days: from there on a satellite would be drawn somewhere on its orbit, not where it was
+
+
+def _known_then(satellites: list[dict], when: datetime, now: datetime | None = None) -> tuple[list[dict], dict | None]:
+    """Without the satellites that were not in space yet at this date, and those whose orbit data is for another time.
+    Today they all stay, however old the data on this PC is: "stale" says so then."""
+    day = when.date().isoformat()
+    kept = [s for s in satellites if (s.get("launched") or "") <= day]
+    future, old = len(satellites) - len(kept), 0
+    if abs((when - (now or datetime.now(timezone.utc))).days) > ORBITS_GOOD_FOR:
+        near = [s for s in kept if abs(s["ageHours"]) <= ORBITS_GOOD_FOR * 24]
+        old, kept = len(kept) - len(near), near
+    return kept, {"old": old, "future": future} if old or future else None
+
+
 def satellite_positions(
     epoch: str, selected_feed: str = "all", query: str = "", country: str = ""
 ) -> dict:
@@ -2286,6 +2304,7 @@ def satellite_positions(
     with TLE_LOCK:
         satellites = _satellites_at(candidates, (selected_feed, query, country), when, jd, fr) if candidates else []
     errors = len(candidates) - len(satellites)
+    satellites, hidden = _known_then(satellites, when)
     # The middle one: some elements are predictions dated a day or two ahead, a few are weeks old.
     element_epochs = sorted(item["epoch"] for item in candidates)
     typical_epoch = element_epochs[len(element_epochs) // 2] if element_epochs else None
@@ -2298,6 +2317,7 @@ def satellite_positions(
         "propagationErrors": errors,
         # A few satellites always wait days for new elements, so the typical age decides.
         "stale": bool(ages) and ages[len(ages) // 2] > 72,
+        "hidden": hidden,
         "countries": satcat.place_list(SATELLITE_DATA, counts),
         "satellites": satellites,
     }
@@ -2939,6 +2959,10 @@ class AtlasHandler(SimpleHTTPRequestHandler):
             )
         if parsed.path == "/api/v2/sky-stars":
             return self.send_json(v2_sky_catalog())
+        if parsed.path == "/api/v2/faint-stars":
+            return self.send_json({"stars": gaia.faint() if gaia.available() else [], "source": "ESA, Hipparcos"})
+        if parsed.path == "/api/exoplanets/system":
+            return self.send_json(exoplanets.system(parse_qs(parsed.query).get("name", [""])[0][:120]))
         if parsed.path == "/api/openspace/catalog":
             return self.send_json(openspace_inventory())
         if parsed.path == "/api/openspace/models":

@@ -94,6 +94,30 @@ class Eclipses(unittest.TestCase):
 
 
 class FarDates(unittest.TestCase):
+    def test_satellites_only_at_dates_they_are_known_for(self):
+        from datetime import datetime, timezone
+        day = lambda *a: datetime(*a, tzinfo=timezone.utc)
+        row = lambda launched, hours: {"launched": launched, "ageHours": hours}
+        sky = [row("1998-11-20", 10), row("2026-12-30", 5), row("", 24 * 90)]
+        now = day(2027, 1, 2)
+        kept, hidden = core._known_then(sky, day(2027, 1, 2), now)
+        self.assertEqual((len(kept), hidden), (3, None))                                    # today nothing is left out, however old the data
+        kept, hidden = core._known_then(sky, day(2026, 12, 20), now)
+        self.assertEqual((len(kept), hidden), (2, {"old": 0, "future": 1}))
+        ages = [row(s["launched"], -24 * 365 * 127) for s in sky]
+        kept, hidden = core._known_then(ages, day(1900, 1, 1), now)
+        self.assertEqual((kept, hidden), ([], {"old": 1, "future": 2}))
+
+    def test_real_faint_stars_and_measured_orbits(self):
+        faint = core.gaia.faint()
+        self.assertEqual(len(faint) % 4, 0)
+        self.assertGreater(len(faint) // 4, 10_000)
+        self.assertTrue(all(5.59 < v <= 7 for v in faint[2::4]))
+        system = core.exoplanets.system("TRAPPIST 1")
+        self.assertEqual([p["name"][-1] for p in system["planets"]], list("bcdefgh"))
+        self.assertAlmostEqual(system["planets"][3]["au"], 0.029, places=3)
+        self.assertEqual(core.exoplanets.system("no such star")["planets"], [])
+
     def test_satellites_of_the_year_9999_are_refused(self):
         """SGP4 walks there in small steps: with the real 17,000 satellites one such request keeps a core busy for minutes and holds the lock."""
         if core.Satrec is None:
