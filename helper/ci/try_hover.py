@@ -26,9 +26,9 @@ with sync_playwright() as pw:
     window = bar.windows()[0]
     class CI(ctypes.Structure): _fields_ = [("size", ctypes.c_uint), ("flags", ctypes.c_uint), ("h", ctypes.c_void_p), ("x", ctypes.c_int), ("y", ctypes.c_int)]
     user.LoadCursorW.restype = ctypes.c_void_p; user.LoadCursorW.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
-    shapes = {user.LoadCursorW(None, ctypes.c_void_p(n)): w for n, w in ((32512, "arrow"), (32649, "finger"), (32513, "text"))}
+    shapes = {user.LoadCursorW(None, ctypes.c_void_p(n)): w for n, w in ((32512, "arrow"), (32649, "finger"), (32513, "text"), (32650, "starting"), (32514, "busy"), (32646, "move"))}
     def shape():
-        c = CI(ctypes.sizeof(CI)); user.GetCursorInfo(ctypes.byref(c)); return shapes.get(c.h, "other (hand)")
+        c = CI(ctypes.sizeof(CI)); user.GetCursorInfo(ctypes.byref(c)); return shapes.get(c.h, f"other {c.h} shown {c.flags}")
     def key():
         for up in (0, 2): user.keybd_event(0x7A, 0, up, 0)
         time.sleep(2); front=user.GetForegroundWindow(); print("   F11: in front", front==window, p.evaluate("()=>[innerWidth,innerHeight,document.hasFocus(),document.activeElement?.className,__l.slice(-6).join(' ')]"), flush=True)
