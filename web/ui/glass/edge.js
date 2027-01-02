@@ -37,7 +37,7 @@ addEventListener("keydown", (e) => { if (e.key === "Escape" && big) { if (big.is
 
 export function goOnAtEdge(canvas, signal) {
   let drag = null, frame = 0;
-  const way = (at, size) => (at <= 1 ? -1 : at >= size - 2 ? 1 : 0);
+  const way = (at, size) => (at <= 3 ? -1 : at >= size - 4 ? 1 : 0);      // the page reaches two dots past the screen (OVER in engine/taskbar.py)
   const send = (e) => canvas.dispatchEvent(new PointerEvent("pointermove", {
     pointerId: drag.id, pointerType: "mouse", isPrimary: true, bubbles: true, cancelable: true, button: -1, buttons: drag.buttons,
     clientX: drag.x + drag.ox, clientY: drag.y + drag.oy, screenX: e?.screenX ?? drag.x, screenY: e?.screenY ?? drag.y,

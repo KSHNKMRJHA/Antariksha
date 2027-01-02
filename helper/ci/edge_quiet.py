@@ -94,7 +94,7 @@ def main():
         time.sleep(1.6)
         seen, title = others(), bar._text(bar.user.GetWindowTextW, window)
         print(f"{name}: {title}\n    other windows: {seen}", flush=True)
-        if seen or bar._page(window) != bar._screen(window):
+        if seen or bar._page(window) != bar._aim(window):
             wrong.append(name)
         return title
 
